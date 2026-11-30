@@ -191,7 +191,13 @@ export interface LogEntry {
    * What only the post-game log may show: the true cards behind a glamoured look, where an Eavesdropper's copy came
    * from. Views strip it until the game has ended.
    */
-  hidden?: { truth?: RoleId[]; cards?: RoleId[]; source?: number | "ghost" | "none"; role?: RoleId };
+  hidden?: {
+    truth?: RoleId[]; cards?: RoleId[]; source?: number | "ghost" | "none"; role?: RoleId;
+    /** Night noise (rule nightNoise), per card of a look: null where the look was reported faithfully, else the role it would have shown without the noise. */
+    noise?: (RoleId | null)[];
+    /** For an overheard or ghost result: the truth behind each copied line that held a noisy look (null for the others). */
+    copied?: ({ truth: RoleId[]; noise: (RoleId | null)[] } | null)[];
+  };
 }
 
 export function shuffle<T>(xs: readonly T[], rng: Rng): T[] {
@@ -347,6 +353,54 @@ export function seenAt(state: GameState, s: Slot, actor: number, rng: Rng): { ro
   return { role, truth };
 }
 
+// ───────────────────────────── night information ─────────────────────────────
+
+/** The journal events that tell a player something (as opposed to recording what they did). */
+export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | "census" | "witness" | "overhear" | "announce" | "adopt" | "bitten" | "heir" }>;
+/**
+ * One piece of information on its way to a player at night. `card`: a single view of a single card, where `shown` is
+ * what the viewer is about to be told (after twins and distortions) and `truth` is the card. `event`: any other kind,
+ * carried as the journal event it will become.
+ */
+export type NightInfo =
+  | { kind: "card"; truth: RoleId; shown: RoleId; /** Set by `inform` when noise struck: what the view would have shown without it. */ unnoised?: RoleId }
+  | { kind: "event"; ev: InfoEvent };
+
+/**
+ * THE gate for night information: everything a player is told at night (a card seen, a count, a census, a notice at
+ * dawn) passes through here on its way to their journal, so the table's night noise (rule `nightNoise`) is applied in
+ * one place and a new kind of information gets a decision here instead of new plumbing.
+ *
+ * Card views: with probability nightNoise% the viewer is told a role drawn uniformly from the other distinct roles of
+ * the deck in play, never the card's true role. The card is untouched; each view is its own draw, from the game's
+ * random source. With no noise nothing is drawn, so the random stream is exactly what it was without the rule.
+ *
+ * Every other kind passes through unchanged for now (what "randomly wrong" means for each is an open design decision).
+ * What the game DOES with a card (a copy, a bite, a count) always follows the truth: noise only changes what is told.
+ */
+export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T): T {
+  const chance = state.rules.nightNoise ?? 0;
+  if (info.kind === "card") {
+    if (!(chance > 0) || rng() * 100 >= chance) return info;
+    const pool = [...new Set(state.instRole)].filter(r => r !== info.truth);
+    if (!pool.length) return info;
+    return { ...info, shown: pool[Math.floor(rng() * pool.length)], unnoised: info.shown };
+  }
+  switch (info.ev.kind) {
+    case "seats":    // who was dealt what (the pack, a Whisperer's wolf, the brood)
+    case "moved":    // the Sentry's movement notice
+    case "count":    // the Herder's count
+    case "census":   // the roles dealt to the centre
+    case "witness":  // a proclamation seen in the making
+    case "overhear": // a copy of another player's night (its card views were already drawn when they were made)
+    case "announce": // a proclamation, signed by the game
+    case "adopt":    // what a copier became
+    case "bitten":   // dawn notices
+    case "heir":
+      return info;
+  }
+}
+
 /** Moves the tokens of several slots along with their cards: `to[i]` receives what lay on `from[i]`. */
 function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
   const held = from.map(s => state.tokens[slotKey(s)]);
@@ -364,12 +418,18 @@ function applyEffect(e: Effect, c: Ctx): Applied {
   const touch = (s: Slot) => { if (!state.moved.includes(slotKey(s))) state.moved.push(slotKey(s)); };
   const players = state.dealt.length;
   const ref = (r: Ref) => resolveRef(r, seat, players, picks, progress);
+  /** Information that is not a single card view: through the gate as the event it will be in the journal. */
+  const told = <E extends InfoEvent>(ev: E): E => inform(state, c.rng, { kind: "event", ev }).ev;
   switch (e.kind) {
     case "look": {
       const slots = e.targets === "picks" ? picks : e.targets.map(ref);
-      const seen = slots.map(s => seenAt(state, s, seat, c.rng));
-      const roles = seen.map(x => x.role);
-      const hidden = seen.some(x => x.role !== x.truth) ? { truth: seen.map(x => x.truth) } : undefined;
+      const views = slots.map(s => seenAt(state, s, seat, c.rng));
+      // Each card seen goes through the gate on its own. Everything after this line (the journal, the plan's branches,
+      // a team-only look) uses what the viewer was TOLD.
+      const seen = views.map(x => inform<Extract<NightInfo, { kind: "card" }>>(state, c.rng, { kind: "card", truth: x.truth, shown: x.role }));
+      const roles = seen.map(x => x.shown);
+      const noisy = seen.some(x => x.unnoised !== undefined);
+      const hidden = seen.some(x => x.shown !== x.truth) ? { truth: seen.map(x => x.truth), ...(noisy ? { noise: seen.map(x => x.unnoised ?? null) } : {}) } : undefined;
       if (e.reveal === "role") { progress.seen[c.stepId] = roles; return { ev: { kind: "look", slots, roles }, hidden }; }
       return { ev: { kind: "look", slots, teams: roles.map(r => ROLE[r].team) }, hidden };
     }
@@ -396,13 +456,13 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       const atDawn = state.rules.dawnProclamations;
       // Always published as the Herald's, whoever made it (a Pale Herald, a copier): the label must not tell them apart.
       state.shown.push({ slots: picks, role, by: "herald", turn: c.turn, atDawn });
-      return { ev: { kind: "announce", slots: picks, roles: [role], atDawn }, hidden: { cards: seen.map(x => x.role), ...(seen.some(x => x.role !== x.truth) ? { truth: seen.map(x => x.truth) } : {}) } };
+      return { ev: told({ kind: "announce", slots: picks, roles: [role], atDawn }), hidden: { cards: seen.map(x => x.role), ...(seen.some(x => x.role !== x.truth) ? { truth: seen.map(x => x.truth) } : {}) } };
     }
-    case "count": return { ev: { kind: "count", label: e.label, n: state.cinst.filter(i => ROLE[effRole(state, i)].tags.includes(e.tag)).length } };
+    case "count": return { ev: told({ kind: "count", label: e.label, n: state.cinst.filter(i => ROLE[effRole(state, i)].tags.includes(e.tag)).length }) };
     case "adopt": {
       const role = effRole(state, instAt(state, picks[0]));
       state.adopted[String(seat)] = role; // the actor's dealt card is instance `seat`
-      return { ev: { kind: "adopt", role } };
+      return { ev: told({ kind: "adopt", role }) };
     }
     case "census": {
       if (state.rules.census === "off") return null;
@@ -412,7 +472,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       // Pack covers: each pack seat (by DEALT card) gets a different Centaur-team role from the centre to claim, the same
       // assignment for every pack member (it depends only on the deal), so their claims cannot collide with each other.
       const covers = state.rules.packCovers ? packCovers(state) : undefined;
-      return { ev: { kind: "census", roles: roles.sort(), of: state.dealtCenter.length, ...(covers ? { covers } : {}) } };
+      return { ev: told({ kind: "census", roles: roles.sort(), of: state.dealtCenter.length, ...(covers ? { covers } : {}) }) };
     }
     case "distort": {
       const slot = picks[0];
@@ -432,7 +492,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     }
     case "witness": {
       const made = state.shown.filter(s => s.by === e.by && !s.forged);
-      return { ev: { kind: "witness", by: e.by, slots: made.flatMap(s => s.slots), roles: made.map(s => s.role) } };
+      return { ev: told({ kind: "witness", by: e.by, slots: made.flatMap(s => s.slots), roles: made.map(s => s.role) }) };
     }
     case "forge": {
       state.shown.push({ slots: picks, role: c.named!, by: e.as, turn: c.turn, atDawn: true, forged: true });
@@ -442,12 +502,15 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       const role = c.named!;
       let source = -1;
       for (let k = 1; k < players && source < 0; k++) { const i = (seat + k) % players; if (state.dealt[i] === role) source = i; }
+      // A copied line that held a noisy look keeps its truth for the post-game log (only when there is one to keep).
+      const behind = (hs: LogEntry["hidden"][]) => (hs.some(h => h?.noise) ? { copied: hs.map(h => (h?.noise ? { truth: h.truth!, noise: h.noise } : null)) } : {});
       if (source >= 0) {
-        const copied = c.history.filter(h => h.seat === source && h.role === role && h.turn <= c.turn).map(h => ({ step: h.step, ev: h.ev }));
-        return { ev: { kind: "overhear", role, copied }, hidden: { source } };
+        const lines = c.history.filter(h => h.seat === source && h.role === role && h.turn <= c.turn);
+        return { ev: told({ kind: "overhear", role, copied: lines.map(h => ({ step: h.step, ev: h.ev })) }), hidden: { source, ...behind(lines.map(h => h.hidden)) } };
       }
-      if (!state.rules.eavesdropGhost) return { ev: { kind: "overhear", role, copied: [] }, hidden: { source: "none" } };
-      return { ev: { kind: "overhear", role, copied: ghostLooks(role, state, seat, c.turn, c.rng) }, hidden: { source: "ghost" } };
+      if (!state.rules.eavesdropGhost) return { ev: told({ kind: "overhear", role, copied: [] }), hidden: { source: "none" } };
+      const ghost = ghostLooks(role, state, seat, c.turn, c.rng);
+      return { ev: told({ kind: "overhear", role, copied: ghost.map(g => ({ step: g.step, ev: g.ev })) }), hidden: { source: "ghost", ...behind(ghost.map(g => g.hidden)) } };
     }
     case "bite": {
       const t = ref(e.target);
@@ -465,11 +528,11 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     case "learnSeats": {
       let seats = state.dealt.flatMap((r, i) => (i !== seat && ROLE[r].tags.includes(e.tag) ? [i] : []));
       if (e.limit !== undefined) seats = shuffle(seats, c.rng).slice(0, e.limit);
-      return { ev: { kind: "seats", label: e.label, seats } };
+      return { ev: told({ kind: "seats", label: e.label, seats }) };
     }
     case "learnMoved": {
       const slots: Slot[] = [...new Set([(seat + players - 1) % players, seat, (seat + 1) % players])].map(i => ({ k: "p" as const, i }));
-      return { ev: { kind: "moved", slots, moved: slots.map(s => state.moved.includes(slotKey(s))) } };
+      return { ev: told({ kind: "moved", slots, moved: slots.map(s => state.moved.includes(slotKey(s))) }) };
     }
   }
 }
@@ -478,8 +541,8 @@ function applyEffect(e: Effect, c: Ctx): Applied {
  * The Eavesdropper's own result when nobody holds the role it named: that role's information effects run from the
  * Eavesdropper's seat on random legal targets. Nothing moves, nothing is marked, and a proclamation becomes a private look.
  */
-function ghostLooks(role: RoleId, state: GameState, seat: number, turn: number, rng: Rng): Overheard[] {
-  const shape = shapeOf(state), progress = freshProgress(), out: Overheard[] = [];
+function ghostLooks(role: RoleId, state: GameState, seat: number, turn: number, rng: Rng): (Overheard & { hidden?: LogEntry["hidden"] })[] {
+  const shape = shapeOf(state), progress = freshProgress(), out: (Overheard & { hidden?: LogEntry["hidden"] })[] = [];
   for (const step of ROLE[role].steps ?? []) {
     if (!stepApplies(step, seat, state)) continue;
     const picks = step.pick ? shuffle(legalTargets(step, seat, shape), rng).slice(0, pickCount(step, shape)) : [];
@@ -488,7 +551,7 @@ function ghostLooks(role: RoleId, state: GameState, seat: number, turn: number, 
       const eff: Effect | null = e.kind === "announce" ? { kind: "look", targets: "picks", reveal: "role" } : INFORMATION.includes(e.kind) ? e : null;
       if (!eff) continue;
       const r = applyEffect(eff, { state, seat, picks, progress, stepId: step.id, turn, rng, history: [] });
-      if (r) out.push({ step: step.id, ev: r.ev });
+      if (r) out.push({ step: step.id, ev: r.ev, hidden: r.hidden });
     }
   }
   return out;
@@ -602,10 +665,10 @@ export function dawn(state: GameState, deck: RoleId[], turn: number, rng: Rng): 
     state.inst.forEach((inst, seat) => {
       if (!ROLE[effRole(state, inst)]?.heir) return;
       state.phoenixInst.push(inst);
-      log.push({ turn, seat, role: effRole(state, inst), step: "dawn", via: "auto", ev: { kind: "heir" } });
+      log.push({ turn, seat, role: effRole(state, inst), step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "heir" } }).ev });
     });
   }
-  for (const b of state.bitten) log.push({ turn, seat: b.seat, role: state.dealt[b.seat], step: "dawn", via: "auto", ev: { kind: "bitten", by: state.rules.biteNamesBiter ? b.by : null } });
+  for (const b of state.bitten) log.push({ turn, seat: b.seat, role: state.dealt[b.seat], step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "bitten", by: state.rules.biteNamesBiter ? b.by : null } }).ev });
   state.shown = [...state.shown.filter(s => !s.atDawn), ...shuffle(state.shown.filter(s => s.atDawn), rng)];
   state.dawn = true;
   return log;

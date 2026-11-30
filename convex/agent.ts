@@ -10,7 +10,7 @@ import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { actingRole, copierOptions, freshProgress, isAuto, isPhoenix, legalTargets, publicMarks, seededRng, shapeOf, shuffle, turnKey, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
-import { describeRules, rulesOf } from "../shared/settings";
+import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
 import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "../shared/text";
 import type { Game } from "./game";
 import { liveness, ONLINE_TIMEOUT_MS } from "./presence";
@@ -88,8 +88,10 @@ export const tick = internalQuery({
 
 const has = (deck: RoleId[], pred: (r: RoleId) => boolean) => deck.some(pred);
 /** What a deck means for anything a player sees or hears: one warning per mechanic in it. */
-export function caveats(deck: RoleId[]): string[] {
+export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): string[] {
   const out: string[] = [];
+  const noise = rules ? noiseWarning(rules) : null;
+  if (noise) out.push(noise);
   const any = (...ids: RoleId[]) => ids.some(id => deck.includes(id));
   const movers = deck.filter(r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "swap" || e.kind === "rotate")) || ROLE[r]?.dayPower === "swap");
   if (movers.length) out.push(`Cards move in this deck (${[...new Set(movers)].map(r => ROLE[r].name).join(", ")}): your own card may have been moved without your knowing, and a moved card takes its team with it. Every look shows a card as it was at that moment.`);
@@ -119,6 +121,9 @@ export function werewolfCensus(deck?: RoleId[]): string {
   const allies = ids.filter(r => ROLE[r]?.team === "werewolf" && !ROLE[r].tags.includes("wolf")).map(r => ROLE[r].name);
   return `Count as Werewolves (for elimination and for the Herder's count): ${wolves.join(", ") || "none"}. On the Werewolf team but NOT Werewolves (eliminating them never wins for the Centaurs): ${allies.join(", ") || "none"}.`;
 }
+
+/** The night noise in force, always stated (also when it is off). */
+const nightNoiseLine = (rules: Rules) => noiseWarning(rules) ?? "Night noise is 0% at this table: no look is randomly misreported.";
 
 // ───────────── the view ─────────────
 
@@ -168,7 +173,8 @@ export const view = internalQuery({
         timersSeconds: { dusk: room.settings.duskSeconds, eachNightTurn: room.settings.turnSeconds, discussion: room.settings.daySeconds, vote: room.settings.voteSeconds ?? 20 },
         rules: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, means: r.means })),
         werewolves: werewolfCensus(deckIds),
-        caveats: caveats(deckIds),
+        nightNoise: nightNoiseLine(rules),
+        caveats: caveats(deckIds, rules),
       },
       learned: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
       chat: chat(scope, rows, a.chatSince ?? 0),
@@ -333,6 +339,7 @@ Cards, looks and what you know
 - A look shows a card AS IT IS AT THAT MOMENT. Later turns may move it.
 - Night actions can move cards. Your own card may be swapped away without you knowing. A moved card takes its team with it: the card you HOLD when the votes are counted decides your team (unless you were bitten or became an Imago). Several roles MUST swap (Cutpurse, Pickpocket, Drifter, Poacher, Latecomer); with the "Mandatory night steps" rule, every optional step must be done too.
 - Distortion: Glamour (a chosen role on a card) and Will-o'-Wisp (a random wrong role on a card) make every look at that card show a wrong role until dawn, wherever the card moves; Mistweaver (a chosen role) and Fogbank (random) make every centre card ONE player looks at tonight show a wrong role. The victim is never told. A distorted look also distorts what a proclamation publishes and what a conditional plan branches on (it branches on what you SAW). The Werewolf team's own looks and the Herder's count always see the truth. The latest distortion of a card wins; a veil on the viewer is applied last. The results show both what was seen and what was true.
+- Night noise (table rule "Night noise", a percentage; 0 = off; the level in force is in room_view table.nightNoise and rules_read thisTable.nightNoise): each time a night action shows a player a card, with that chance the player is told a different role, drawn at random from the other roles in the deck, instead of the true one. Every look is a separate draw; it strikes every team alike (the Werewolf team's looks too); nobody is told when it happens, so your own "learned" lines may be wrong, and so may another player's honest claim. Only what is TOLD changes: the card is untouched, and what the game does with it (a copy, a bite, a swap, the Herder's count) follows the true card. A conditional plan branches on what you were told. Counts, the census, pack and seat knowledge, movement notices, proclamations and dawn notices are not affected by noise. The results mark every noisy look ("NIGHT NOISE: told X, was Y").
 - Twins: Moonsage, Pale Herald and Stray Herder show as their original to every look; Dun Centaur and Dusk Rustler show as themselves.
 - Copiers: the Gleaner (from a centre card) and the Echo (from a player) wake first and become a copy of the card's TRUE identity (never a distortion): its team, Werewolf or not, win rule, powers and night action, performed in that role's own turn. A copier can queue, for each role it might become, what that role will do (night_planStep with "as"). The pack does not learn about a copier that became a Werewolf. A look at a copier's card shows its own face; if the card moves, its new holder holds the copy.
 - The Pyre: the Phoenix wants to be eliminated; Kindlers (Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir) share an early turn, "The brood gathers", learning where the Phoenix was DEALT and who the other Kindlers were dealt to, and win when a Phoenix holder is eliminated. The Phoenix does not know the Kindlers unless the table rule says so.
@@ -395,7 +402,8 @@ export const rules = internalQuery({
         playtest: scope.room.playtest ? "This is a play-test table: its host may fix the deal and sees every card." : null,
         ruleSettings: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, isDefault: r.isDefault, means: r.means })),
         werewolves: werewolfCensus(deck),
-        caveats: caveats(deck),
+        nightNoise: nightNoiseLine(rules),
+        caveats: caveats(deck, rules),
       },
       rolesInThisDeck: [...new Set(deck)].map(id => ({ ...roleCard(id), copies: deck.filter(x => x === id).length, actsAtNight: ROLE[id].wake !== undefined, ...(ROLE[id].twinOf ? { actsInTurnOf: ROLE[ROLE[id].twinOf!].name } : {}) })),
     };

@@ -215,7 +215,7 @@ await run("setup.fixDeal", host.token, table.code, { seats: table.seats.map(s =>
 await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 6 });
 check("a play-test table may run night turns of 1 second", (await run("setup.setTimer", host.token, table.code, { timer: "turn", seconds: 1 }).then(() => true, () => false)));
 interface R3 { headline: string; pyreWon: boolean; seats: { summary: string; won: boolean }[]; scenario: { fingerprint: string; nightSeed: number }; nightLog: string[] }
-async function scenario3(first: boolean): Promise<R3> {
+async function scenario3(first: boolean, atDay?: () => Promise<void>): Promise<R3> {
   await tool(host.key, "game_start");
   if (first) {
     const ada3 = await tool<{ copier: { stepsIfYouBecome: Record<string, unknown> } }>(ada.key, "room_view");
@@ -234,6 +234,7 @@ async function scenario3(first: boolean): Promise<R3> {
     check("the Echo became a copy of the Werewolf and acted in its turn", adaL.some(l => /became a copy of the Werewolf/.test(l)) && adaL.some(l => /The pack: Ed \(seat 4\)/.test(l)));
     check("the brood gathered: a Kindler knows where the Phoenix was dealt", diL.some(l => /The Phoenix \(as dealt\): Bo \(seat 1\)/.test(l)));
   }
+  await atDay?.();
   for (const s of table.seats) await tool(s.key, "day_ready", { ready: true });
   for (const [s, target] of [[ada, 4], [bo, 4], [cy, 4], [di, 4], [ed, 0]] as const) await tool(s.key, "day_vote", { seat: target });
   const r = (await tool<V>(host.key, "room_view")).result as unknown as R3;
@@ -248,6 +249,33 @@ check("the result says what the copier became", r3.seats[0].summary.startsWith("
 const again = await scenario3(false);
 console.log(`       fingerprints: ${r3.scenario.fingerprint} / ${again.scenario.fingerprint}`);
 check("a replay with the same deal, night seed and decisions has the same fingerprint and night", again.scenario.fingerprint === r3.scenario.fingerprint && again.scenario.nightSeed === 12345 && JSON.stringify(again.nightLog.filter(l => !l.startsWith("[Day]"))) === JSON.stringify(r3.nightLog.filter(l => !l.startsWith("[Day]"))));
+
+console.log("\nnight noise: the same scenario with every look misreported");
+check("a noise level outside 0 to 100 is refused with the reason", /whole number from 0 to 100/.test((await refused(tool(host.key, "setup_setRule", { rule: "nightNoise", value: 101 }))) ?? ""));
+await tool(host.key, "setup_setRule", { rule: "nightNoise", value: 100 });
+const rulesNow = await tool<{ rules: string; thisTable: { nightNoise: string; caveats: string[]; ruleSettings: { rule: string; value: unknown }[] } }>(cy.key, "rules_read");
+check("the rules text an assistant reads explains night noise and states the level in force", /Night noise \(table rule/.test(rulesNow.rules) && /Night noise is 100%/.test(rulesNow.thisTable.nightNoise) && rulesNow.thisTable.ruleSettings.some(r => r.rule === "nightNoise" && r.value === 100) && /Night noise is 100%/.test(rulesNow.thisTable.caveats[0]));
+check("the app view shows the level to every player", ((await view(table.code, cy.token))!.settings.rules as { nightNoise: number }).nightNoise === 100);
+let adaTold = "";
+const noisy = await scenario3(false, async () => {
+  // Day: each player's own views (MCP and app) hold what they were told and no trace of the truth or of the noise.
+  const adaV = await tool<V & { table: { nightNoise: string } }>(ada.key, "room_view"), edV = await tool<V>(ed.key, "room_view");
+  adaTold = adaV.learned!.find(l => /^You looked at/.test(l)) ?? "";
+  console.log(`       Ada: ${adaV.learned!.join(" | ")}\n       Ed: ${edV.learned!.join(" | ")}`);
+  check("the Echo was told a wrong role for the Werewolf it looked at, yet became what the card really was", /^You looked at Ed \(seat 4\)'s card: (?!Werewolf)/.test(adaTold) && adaV.learned!.some(l => /became a copy of the Werewolf/.test(l)));
+  check("room_view states the noise level during the game", /Night noise is 100%/.test(adaV.table.nightNoise));
+  const appViews = await Promise.all(table.seats.map(s => view(table.code, s.token)));
+  check("before the result nothing marks a look as noisy, in any player's MCP or app view", !/NIGHT NOISE|"noise"|"truth"|"hidden"/.test(JSON.stringify([adaV, edV, appViews])));
+});
+const noisyLooks = noisy.nightLog.filter(l => /NIGHT NOISE: told/.test(l));
+console.log(`       ${noisyLooks.join("\n       ")}`);
+check("the result log marks every noisy look with what was told and what was true", noisyLooks.length >= 2 && noisyLooks.some(l => l.includes(adaTold.replace(/^You looked at /, "").replace(/\.$/, "")) && /was Werewolf/.test(l)));
+const noisyAgain = await scenario3(false);
+console.log(`       fingerprints: ${noisy.scenario.fingerprint} / ${noisyAgain.scenario.fingerprint}`);
+check("a noisy scenario replays exactly under its night seed, and differs from the noiseless one", noisyAgain.scenario.fingerprint === noisy.scenario.fingerprint && JSON.stringify(noisyAgain.nightLog) === JSON.stringify(noisy.nightLog) && noisy.scenario.fingerprint !== r3.scenario.fingerprint);
+await tool(host.key, "setup_setRule", { rule: "nightNoise", value: 0 });
+const quiet = await scenario3(false);
+check("back at 0% the scenario has the fingerprint it had before noise was ever set", quiet.scenario.fingerprint === r3.scenario.fingerprint);
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

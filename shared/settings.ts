@@ -49,6 +49,8 @@ export interface Rules {
   burningDeniesWolves: boolean;
   /** What the Pyre needs when no player holds a Phoenix at the count: any Kindler eliminated, or nothing (it cannot win). */
   pyreFallback: "kindler" | "none";
+  /** Night noise, a percentage 0-100: the chance that a card a night action shows a player is reported as a random other role (shared/engine.ts `inform`). */
+  nightNoise: number;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -73,6 +75,7 @@ export const DEFAULT_RULES: Rules = {
   phoenixKnowsKindlers: false,
   burningDeniesWolves: true,
   pyreFallback: "kindler",
+  nightNoise: 0,
 };
 
 /** The rules as they were before the defector mechanics: for control arms. */
@@ -84,7 +87,7 @@ interface RuleBase { id: RuleId; title: string; tooltip: string }
 export type RuleDef =
   | (RuleBase & { kind: "boolean"; on: string; off: string })
   | (RuleBase & { kind: "choice"; options: { value: string; means: string }[] })
-  | (RuleBase & { kind: "number"; min: number; max: number; means: (n: number) => string });
+  | (RuleBase & { kind: "number"; min: number; max: number; /** Shown after the value ("%"). */ unit?: string; means: (n: number) => string });
 
 export const RULE_DEFS: RuleDef[] = [
   {
@@ -193,7 +196,18 @@ export const RULE_DEFS: RuleDef[] = [
       { value: "none", means: "If no player holds a Phoenix card at the count, the Pyre cannot win." },
     ],
   },
+  {
+    id: "nightNoise", kind: "number", title: "Night noise", tooltip: "The chance, in percent, that a card seen at night is reported as a random other role.", min: 0, max: 100, unit: "%",
+    means: n => (n === 0
+      ? "No noise: a night look reports the card as that viewer sees it (distortion cards aside)."
+      : `Night noise is ${n}%: each time a night action shows a player a card, there is a ${n}% chance that they are told a different role, chosen at random from the other roles in the deck, instead of the true one. Every look is drawn separately, for every player on every team, and nobody is told when it happens. The card itself is unchanged; only the results show which looks were noisy.`),
+  },
 ];
+/** The warning every reader of night information needs while noise is on (null with no noise). */
+export const noiseWarning = (rules: Pick<Rules, "nightNoise">): string | null => (rules.nightNoise > 0
+  ? `Night noise is ${rules.nightNoise}% at this table: each card a night action showed anyone (you included) had a ${rules.nightNoise}% chance of being reported as a random other role from the deck. Nobody is told when it happens, so an honest account of a look can be wrong.`
+  : null);
+
 export const RULE_DEF: Record<RuleId, RuleDef> = Object.fromEntries(RULE_DEFS.map(r => [r.id, r])) as Record<RuleId, RuleDef>;
 
 /** Stored settings may predate a rule or hold junk: fill in the defaults and drop what is not valid. */
