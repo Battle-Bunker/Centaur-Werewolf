@@ -1,0 +1,66 @@
+# Every push to `develop` goes live on the project's Convex DEVELOPMENT deployment: the backend functions and the
+# built web app, which that same deployment serves (docs/deploy.md). Production is never touched: the deploy key in
+# the CONVEX_DEPLOY_KEY secret is a dev key (it starts with "dev:"), and this job refuses any other kind.
+name: Deploy develop
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits for the running one rather than racing it.
+concurrency:
+  group: deploy-develop
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Check the deploy key
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::The repository secret CONVEX_DEPLOY_KEY is not set. See docs/deploy.md."
+            exit 1
+          fi
+          case "$CONVEX_DEPLOY_KEY" in
+            dev:*) ;;
+            *) echo "::error::CONVEX_DEPLOY_KEY is not a development deploy key (it must start with \"dev:\"). This workflow only deploys to the dev deployment."; exit 1 ;;
+          esac
+
+      - name: Deploy Convex functions
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx convex deploy --yes
+
+      # Asks the deployment for its own URL, builds the web app with VITE_CONVEX_URL set to it, and uploads dist/ to
+      # the deployment's static-hosting component. The switch to the new files is atomic.
+      - name: Build and publish the web app
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          set -o pipefail
+          npx @convex-dev/static-hosting upload --build --build-command "npm run build" | tee upload.log
+          url=$(grep -o 'https://[a-z0-9.-]*\.convex\.site' upload.log | tail -n 1)
+          echo "Deployed to ${url:-the dev deployment}" >> "$GITHUB_STEP_SUMMARY"

@@ -47,6 +47,9 @@ CONVEX_AGENT_MODE=anonymous npx convex dev
 
 Other scripts: `npm test` (engine and registry tests), `npm run typecheck`, `npm run build`.
 
+Every push to `develop` is deployed to the Convex development deployment, which also serves the web app:
+[docs/deploy.md](docs/deploy.md).
+
 Play-testing against a running backend (`sim/`):
 
 ```bash
