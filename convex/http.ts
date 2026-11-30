@@ -9,10 +9,12 @@
  *   GET  /oauth/complete                         after they answer there: back to the client with a code
  *   POST /oauth/token                            authorization_code (PKCE S256) and refresh_token
  *   POST /oauth/revoke                           RFC 7009
+ *   GET  /*                                      everything else: the built web app (docs/deploy.md)
  */
 import { httpRouter } from "convex/server";
+import { registerStaticRoutes } from "@convex-dev/static-hosting";
 import { httpAction } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import { ACCESS_SECONDS, s256, secret, sha256 } from "./auth";
 import { appUrl, notAllowed, post, site } from "./mcp";
 
@@ -129,5 +131,8 @@ http.route({
 
 const preflight = httpAction(async () => new Response(null, { status: 204, headers: CORS }));
 for (const path of ["/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server"]) http.route({ path, method: "OPTIONS", handler: preflight });
+
+// The web app itself, uploaded by `npx @convex-dev/static-hosting upload`. A catch-all: the exact routes above win.
+registerStaticRoutes(http, components.staticHosting);
 
 export default http;

@@ -28,7 +28,12 @@ const BY_TOOL: Record<string, CommandDef> = Object.fromEntries(COMMANDS.map(c =>
 const NEEDS: Record<Grant, string> = { read: "look-only", act: "play", host: "host" };
 
 export const site = () => (process.env.CONVEX_SITE_URL ?? "").replace(/\/$/, "");
-export const appUrl = () => (process.env.SITE_URL ?? "http://localhost:5173").replace(/\/$/, "");
+/**
+ * Where the web app is served. On a cloud deployment that is this deployment's own HTTP origin (docs/deploy.md), so
+ * nothing needs setting; against a local backend it is the Vite dev server. SITE_URL overrides both (an app hosted
+ * elsewhere, or a custom domain).
+ */
+export const appUrl = () => (process.env.SITE_URL || (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(site()) || !site() ? "http://localhost:5173" : site())).replace(/\/$/, "");
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 
 interface Who { credential: Id<"credentials">; player: Id<"players">; code: string; permission: Grant; name: string; stale: boolean }
