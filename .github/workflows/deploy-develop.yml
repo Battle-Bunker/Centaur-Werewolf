@@ -19,6 +19,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: Develop
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
