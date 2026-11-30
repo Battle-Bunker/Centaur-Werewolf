@@ -8,6 +8,7 @@ import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans/400-italic.css";
 import "@fontsource-variable/jetbrains-mono";
+import { MediaProvider } from "./app/media";
 import { AppProvider } from "./app/store";
 import { Shell } from "./components/Shell";
 import "./styles/base.css";
@@ -32,7 +33,7 @@ function Root() {
   const reset = useCallback(() => setConvex(old => { void old.close(); return makeClient(); }), []);
   return (
     <ConvexProvider client={convex}>
-      <AppProvider resetConnection={reset}><Shell /></AppProvider>
+      <AppProvider resetConnection={reset}><MediaProvider><Shell /></MediaProvider></AppProvider>
     </ConvexProvider>
   );
 }

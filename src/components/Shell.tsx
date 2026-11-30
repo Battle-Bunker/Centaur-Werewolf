@@ -19,6 +19,7 @@ import { ConnectDialog } from "./ConnectDialog";
 import { ConnectPage } from "./ConnectPage";
 import { Home, JoinGate } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
+import { MediaBar } from "./MediaBar";
 import { RoleBook } from "./RoleBook";
 import { SidePanel } from "./SidePanel";
 import { Table } from "./Table";
@@ -57,6 +58,7 @@ export function Shell() {
           <div className={`stage${ui.sidebar ? "" : " no-side"}`}>
             <main className="table-area" id="main" tabIndex={-1}>
               <TurnTrack />
+              <MediaBar />
               <Table />
             </main>
             {ui.sidebar && <SidePanel />}

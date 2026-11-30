@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import { dawn, daySwap, heldRoles, isPhoenix, resolveVote, runTurn, secureRng, seededRng, shapeOf, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
 import type { RoleId } from "../shared/roles";
 import type { SeatEffect } from "./presence";
+import { syncMedia } from "./media";
 
 export interface Turn { role: RoleId | null; startsAt: number; endsAt: number }
 export interface Game {
@@ -109,6 +110,7 @@ export async function endTurn(ctx: MutationCtx, room: Doc<"rooms">) {
     game.dayEndsAt = Date.now() + openFor + room.settings.daySeconds * 1000;
     await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
     await ctx.db.patch(room._id, { phase: "day", game });
+    await syncMedia(ctx, room);
   }
 }
 
@@ -130,6 +132,7 @@ export async function startVote(ctx: MutationCtx, room: Doc<"rooms">) {
   game.voteEndsAt = Date.now() + (room.settings.voteSeconds ?? VOTE_SECONDS_DEFAULT) * 1000;
   await ctx.scheduler.runAt(game.voteEndsAt, internal.timers.voteEnds, { room: room._id, round: room.round });
   await ctx.db.patch(room._id, { phase: "vote", game });
+  await syncMedia(ctx, room);
 }
 
 /** Seated humans still in the room: the players the early ends of the discussion and of the vote wait for. */
@@ -152,4 +155,5 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
   game.fingerprint = fingerprint(game);
   game.outcome = resolveVote(heldRoles(s), game.votes, { forced: game.forcedVotes, bitten: s.bitten, marks: s.marks, held: s.inst, phoenix: s.inst.map(i => isPhoenix(s, i)), rules: s.rules });
   await ctx.db.patch(room._id, { phase: "ended", game });
+  await syncMedia(ctx, room);
 }

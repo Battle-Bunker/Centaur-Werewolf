@@ -23,6 +23,7 @@ export const publicShown = (game: Game) => visibleShown(game.state).map(({ forge
 import { site } from "./mcp";
 import { contextOf, loadScope } from "./scope";
 import { gateOf, HEARTBEAT_MS, liveness, ONLINE_TIMEOUT_MS, UNREACHABLE } from "./presence";
+import { accessOf, mediaConfigured } from "./media";
 
 /** The seal of an authenticated message, as every viewer sees it until its game ends (real and forged alike). */
 /**
@@ -79,6 +80,8 @@ export const view = query({
       /** The viewer's own assistant connections, and where an MCP client connects. */
       connections: creds.filter(c => !c.revokedAt && (c.kind === "oauth" ? (c.refreshExpiresAt ?? 0) : c.expiresAt) > Date.now()).map(c => ({ id: c._id, label: c.label, permission: c.permission, kind: c.kind, lastUsedAt: c.lastUsedAt ?? null, createdAt: c._creationTime })),
       mcpUrl: `${site()}/mcp`,
+      /** Video and audio: whether this server has it, and what the viewer may send and receive in this phase (convex/media.ts `accessOf`). */
+      media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
       watchers: game ? players.filter(p => !game.seats.includes(p._id)).map(p => p.name) : [],
       game: game ? {
         turns: game.turns,
