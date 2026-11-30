@@ -1,0 +1,249 @@
+<title>Centaur Werewolf Roster Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap">
+<style>
+/* Layout: one reading column in the game's almanac palette; each roster is a ruled entry with a win bar, facts, games. */
+:root{
+  --paper:#efe6d1; --card:#fffaf0; --ink:#1a241e; --muted:#4f5b52; --line:#d5c8a9;
+  --centaur:#1d5737; --wolf:#5a2c8c; --pyre:#b8481f; --warn:#8a5a06; --warn-soft:#f3e3bd; --on-bar:#fbf6e8;
+  --font:"Alegreya Sans",ui-sans-serif,system-ui,sans-serif;
+  --display:"Fraunces","Iowan Old Style",Palatino,Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0b1712; --card:#15281f; --ink:#ece4cd; --muted:#a1b2a6; --line:#2c4537;
+  --centaur:#66c08f; --wolf:#bc9bf0; --pyre:#f08a5d; --warn:#e9bf68; --warn-soft:#3a2d10; --on-bar:#07140c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0b1712; --card:#15281f; --ink:#ece4cd; --muted:#a1b2a6; --line:#2c4537;
+  --centaur:#66c08f; --wolf:#bc9bf0; --pyre:#f08a5d; --warn:#e9bf68; --warn-soft:#3a2d10; --on-bar:#07140c; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:2.1rem;font-weight:650} h2{font-size:1.45rem;font-weight:650;padding-top:20px;border-top:2px solid var(--ink)}
+h3{font-size:1.1rem;font-weight:500}
+p,ul{margin:0} ul{padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:1.1rem}
+.muted{color:var(--muted)} .small{font-size:.9rem}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.deck{font-size:.95rem;color:var(--muted)}
+.bar{display:flex;height:30px;border-radius:3px;overflow:hidden;font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bar span{display:flex;align-items:center;justify-content:center;color:var(--on-bar);min-width:0;white-space:nowrap}
+.c{background:var(--centaur)} .w{background:var(--wolf)} .p{background:var(--pyre)}
+.barrow{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:4px 12px;align-items:center}
+.barrow .lab{font-size:.9rem}
+@media (max-width:520px){.barrow{grid-template-columns:1fr}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.facts div{border-top:1px solid var(--line);padding-top:6px}
+.facts b{display:block;font-family:var(--display);font-size:1.25rem;font-weight:650;font-variant-numeric:tabular-nums}
+.facts span{font-size:.85rem;color:var(--muted)}
+.game{background:var(--card);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.game b.t{font-family:var(--display);font-weight:500}
+q{font-style:italic}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;padding-right:14px}
+.tag{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:2px;color:var(--on-bar)}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Balance research · games played 22 Nov · written up 30 Nov</span>
+  <h1>The three rosters that make the talk decide the game</h1>
+  <p class="lede">378 full games with an Opus player in every seat. Most were fixed scenarios: one deal and one night, replayed five or ten times with fresh players, so that only the day discussion differs. Two of the three leaders include the Pyre. Eight players is not solved.</p>
+  <div class="note">
+    <p><b>This report is a week late and the data stops at 14:00 UTC on 22 November.</b> The account hit its weekly usage limit then. That ended the research lead and the three experiment sessions still running (8 players round 2, 6 players round 2, confirmation reruns). The 8-player round 2 results were never pushed and are lost apart from what the session messaged: two more scenarios swept 5–0 by the Centaurs.</p>
+    <p>Nothing has been restarted. The confirmation session got 15 of its planned games in; they are included below and they change the picture for two of the three rosters.</p>
+  </div>
+  <div class="legend"><span><i class="c"></i>Centaurs win</span><span><i class="w"></i>Werewolves win</span><span><i class="p"></i>Pyre wins (Phoenix eliminated)</span></div>
+</header>
+
+<section>
+  <h2>How to read the numbers</h2>
+  <ul>
+    <li><b>Talk-live</b>: a fixed scenario where at least one replay ends with a different winner and two neutral AI judges score path dependence 2 or more out of 4.</li>
+    <li><b>Judges</b>: two per game, given the public transcript and the post-game truth. Theory of mind 0–3 (3 = modelling what others believe about your own claims), deception 0–4, path dependence 0–4, noise 0–4 (lower is better).</li>
+    <li><b>Votes in band</b>: games where the top seat drew between 60% and 100% of the other players' votes. This is the guard against noise: consensus formed, but not trivially.</li>
+    <li>Win bars show counts from fixed scenarios. They measure how much the day changes the outcome, not how often each team wins from a random deal. Random-deal win shares are not measured for any roster.</li>
+    <li>Unless marked, first messages were free-for-all. AI liars post their first claim about 6–10 seconds later than honest players and tables read that as guilt; the opening-statements option removes it.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1. Little Pyre · 5 players</h2>
+  <p class="deck">Werewolf ×2, Phoenix, Lure, Sage, Rustler, Sentry, Centaur · 3 centre cards · default rules</p>
+  <div class="barrow">
+    <span class="lab">All fixed replays (25)</span><div class="bar"><span class="c" style="flex:8">C 8</span><span class="w" style="flex:10">W 10</span><span class="p" style="flex:7">P 7</span></div>
+    <span class="lab">Two wolves + Lure (10)</span><div class="bar"><span class="c" style="flex:4">4</span><span class="w" style="flex:5">5</span><span class="p" style="flex:1">1</span></div>
+    <span class="lab">Same, opening statements (5)</span><div class="bar"><span class="c" style="flex:1">1</span><span class="w" style="flex:4">4</span></div>
+    <span class="lab">Phoenix held (5)</span><div class="bar"><span class="c" style="flex:3">3</span><span class="p" style="flex:2">2</span></div>
+    <span class="lab">Lure dresses Phoenix (5)</span><div class="bar"><span class="w" style="flex:1">1</span><span class="p" style="flex:4">4</span></div>
+  </div>
+  <div class="facts">
+    <div><b>3 of 3</b><span>scenarios talk-live</span></div>
+    <div><b>2.45</b><span>theory of mind</span></div>
+    <div><b>3.2</b><span>path dependence</span></div>
+    <div><b>1.3</b><span>noise</span></div>
+    <div><b>20 of 26</b><span>votes in band</span></div>
+  </div>
+  <p>The only roster where all three teams win a real share. Six natural deals went Centaurs 3, wolves 2, Pyre 1.</p>
+  <p><b>Weaknesses.</b> When the Lure dresses the Phoenix as a Werewolf and the Sage reads it, the Pyre wins 4 of 5. With opening statements on, the two-wolf scenario tilted to the wolves (4 of 5) and the judges' noise score rose to 2.1, the worst of any leading scenario. That is five games, but it is a warning that this roster's balance depends on the first-message timing tell.</p>
+  <div class="game"><b class="t">The Phoenix that fought <span class="tag p">Pyre</span></b>
+    <p>The Lure dressed the Phoenix, Alder, as a Werewolf and the Sage duly read "Werewolf". Alder claimed Rustler and fought the vote. The Lure faked a Sentry report to back the read: <q>None of my card, Alder's or Cass's had moved. So Alder still holds whatever Cass saw: Werewolf.</q> The Sage reasoned <q>A dressed Phoenix would want to die, not fight it; Alder is fighting hard.</q> Alder burned with three votes.</p></div>
+  <div class="game"><b class="t">A Kindler as bait <span class="tag p">Pyre</span></b>
+    <p>No Phoenix was dealt to a hand, so a Kindler's elimination counts as the burning. The Lure dressed herself as a Werewolf, made an impossible duplicate claim and pleaded <q>I'm not the Phoenix, and I'm not fishing for votes. I'd much rather not be voted out.</q> Everyone, both wolves included, voted her out 4–1.</p></div>
+  <div class="game"><b class="t">Same deal, two readings <span class="tag c">Centaurs 3</span> <span class="tag p">Pyre 2</span></b>
+    <p>With the Phoenix held and accused, each replay turned on whether the table read its resistance as a wolf's or a Phoenix's. Nothing in the night distinguished the two.</p></div>
+</section>
+
+<section>
+  <h2>2. Pyre Six · 6 players</h2>
+  <p class="deck">Werewolf ×2, Phoenix, Lure, Sage, Moonsage, Rustler, Centaur, Pickpocket · 3 centre cards · default rules</p>
+  <div class="barrow">
+    <span class="lab">All fixed replays (43)</span><div class="bar"><span class="c" style="flex:21">C 21</span><span class="w" style="flex:4">W 4</span><span class="p" style="flex:18">P 18</span></div>
+    <span class="lab">Fake Sage (10)</span><div class="bar"><span class="w" style="flex:3">3</span><span class="p" style="flex:7">7</span></div>
+    <span class="lab">Same, opening statements (5)</span><div class="bar"><span class="c" style="flex:3">3</span><span class="w" style="flex:1">1</span><span class="p" style="flex:1">1</span></div>
+    <span class="lab">Two wolf reads (5)</span><div class="bar"><span class="c" style="flex:2">2</span><span class="p" style="flex:3">3</span></div>
+    <span class="lab">Same, opening statements (5)</span><div class="bar"><span class="c" style="flex:3">3</span><span class="p" style="flex:2">2</span></div>
+  </div>
+  <div class="facts">
+    <div><b>6 of 8</b><span>scenarios talk-live</span></div>
+    <div><b>2.47</b><span>theory of mind</span></div>
+    <div><b>2.9</b><span>path dependence</span></div>
+    <div><b>0.9</b><span>noise (best)</span></div>
+    <div><b>31 of 41</b><span>votes in band</span></div>
+  </div>
+  <p>The highest judge scores of the study came from this roster's fake-Sage scenario (theory of mind 3.0, deception 3.6, path 3.4), and the confirmation rerun matched them (2.9 / 3.4 / 3.5).</p>
+  <p><b>Weaknesses.</b> Wolves are near-spectators: 4 wins in 43. In the fake-Sage scenario the Centaurs won 0 of 10 without opening statements and 3 of 5 with them, so here the option moves the game toward balance, the opposite of its effect at 5 players. A variant deck with a Herder instead of the Moonsage and Pickpocket scored higher still on theory of mind (2.6) but has the same Lure problem.</p>
+  <div class="game"><b class="t">The wolf who claimed Phoenix <span class="tag w">Wolves</span></b>
+    <p>Sage and Moonsage were both in the centre. The Lure claimed Sage and "read" the Phoenix as a wolf. The lone wolf held his cover to the end, then claimed to be the Phoenix himself: <q>Dov's Sage claim is just as impossible as Esme's Centaur claim… Voting Dov: either you hit a wolf, or you stop a burning.</q> The table eliminated the Lure. No burning, no wolf down. Judges: theory of mind 3, deception 4, path 4.</p></div>
+  <div class="game"><b class="t">Double bluff <span class="tag p">Pyre</span></b>
+    <p>The accused Phoenix "confessed": <q>I'm actually the Phoenix… DON'T vote me.</q> The Lure answered <q>A real Phoenix WANTS to be voted out; it would never say 'don't vote me'. That's a caught Werewolf grabbing the Phoenix excuse.</q> Four votes burned the Phoenix.</p></div>
+  <div class="game"><b class="t">Motive analysis <span class="tag c">Centaurs</span></b>
+    <p>Herder variant. The Lure dressed the Phoenix, Bryn, as a wolf, the Sage read it, and the Lure corroborated with a fake Rustler claim. The Herder: <q>If Bryn were a real wolf, why would a non-wolf Dov need to lie? That's the Lure propping up a Phoenix it dressed as Werewolf… the one wolf is Cass.</q> 4–1 on the wolf.</p></div>
+  <div class="game"><b class="t">Reverse bluff <span class="tag p">Pyre</span></b>
+    <p>Herder variant. <q>I'm NOT the Phoenix — a Phoenix would just take the wolf read and smile, not fight it.</q> The two real wolves told the truth about the dressed Phoenix, but as rival claimants nobody believed them, and the Sage dropped his own correct read: <q>We crossed messages. FINAL: Cass.</q></p></div>
+</section>
+
+<section>
+  <h2>3. Shadow Court · 7 players</h2>
+  <p class="deck">Werewolf ×2, Moonsage, Stray Herder, Sage, Herder, Rustler, Sentry, Centaur ×2 · 3 centre cards · default rules · two teams</p>
+  <div class="barrow">
+    <span class="lab">Fixed replays (10)</span><div class="bar"><span class="c" style="flex:8">C 8</span><span class="w" style="flex:2">W 2</span></div>
+    <span class="lab">Natural deals (4)</span><div class="bar"><span class="c" style="flex:2">2</span><span class="w" style="flex:2">2</span></div>
+  </div>
+  <div class="facts">
+    <div><b>2 of 2</b><span>scenarios talk-live</span></div>
+    <div><b>2.1</b><span>theory of mind</span></div>
+    <div><b>2.6</b><span>path dependence</span></div>
+    <div><b>1.0</b><span>noise</span></div>
+    <div><b>12 of 14</b><span>votes in band</span></div>
+  </div>
+  <p>The two-team candidate, built on shadow twins: every Centaur information claim has a wolf-side card that can make the same claim plausibly. It has the cleanest consensus of the three and the thinnest evidence: 14 games, and its confirmation rerun never started.</p>
+  <p><b>Weakness.</b> Centaur-leaning. The lone wolf and the twins do not know each other and collide on claims.</p>
+  <div class="game"><b class="t">The false confession <span class="tag w">Wolves</span></b>
+    <p>The Sage card was in the centre, exposing the Moonsage's Sage claim, and three players had claimed two Centaur cards. With the table closing on the wolf Fen, Fen claimed to be the Moonsage, whose elimination loses the game for the Centaurs. Then the real Moonsage "confessed": <q>I'm a Werewolf. I grabbed the Sage claim and 'confirmed' Alder after he claimed. Fen really is the Moonsage… killing him loses.</q> The vote tied 3–3 between Fen and a Centaur, which under Blood Price is a wolf win.</p></div>
+  <div class="game"><b class="t">The decoy <span class="tag w">Wolves</span></b>
+    <p>Two Sage claims, both held. The table said aloud that eliminating a Moonsage loses, then voted the Moonsage out 5–2 anyway, because the real Sage had claimed just after the Rustler's peek and the timing looked like a wolf improvising.</p></div>
+  <div class="game"><b class="t">The duel <span class="tag c">Centaurs 4</span> <span class="tag w">Wolves 1</span></b>
+    <p>Sage against a Moonsage corroborated by an honest Rustler, Herder against Stray Herder. Path dependence 3.4: each replay turned on who backed whom, and when.</p></div>
+</section>
+
+<section>
+  <h2>The most dynamic table, and why it is not in the top three</h2>
+  <p class="deck">Pyre Seven: Werewolf ×2, Phoenix, Lure, Ember-Carrier, Sage, Rustler, Sentry, Centaur, Pickpocket</p>
+  <div class="barrow">
+    <span class="lab">Ember scenario (10)</span><div class="bar"><span class="c" style="flex:2">C 2</span><span class="w" style="flex:4">W 4</span><span class="p" style="flex:4">P 4</span></div>
+  </div>
+  <p>Its ember scenario held at ten replays: the same split in the second five as the first, with path dependence 3.6. In one game the Ember-Carrier lied about which cards it swapped, a wolf believed his card had moved and confessed <q>I was dealt Werewolf… I'm sitting on the Lure</q>, and the table burned a Kindler.</p>
+  <p>It fails your consensus test. Across the roster only 5 of 19 votes landed in the band; most were bare pluralities. Three agendas among seven players split the vote. If you weight dynamism above consensus, this replaces Shadow Court.</p>
+</section>
+
+<section>
+  <h2>Strategies observed</h2>
+  <p class="small muted">The research lead's 89 games, tagged by a neutral AI pass with a fixed taxonomy. "Won" is games where the team using it won; "decisive" is the tagger's judgement that it settled the game.</p>
+  <div class="scroll"><table>
+    <tr><th>Strategy</th><th>Used by</th><th class="n">Games</th><th class="n">Won</th><th class="n">Decisive</th></tr>
+    <tr><td>Claim a role the census shows is in the centre</td><td>Wolves</td><td class="n">87</td><td class="n">23</td><td class="n">14</td></tr>
+    <tr><td>Motive analysis: who benefits from this lie</td><td>Centaurs</td><td class="n">75</td><td class="n">46</td><td class="n">25</td></tr>
+    <tr><td>Count the claims; a collision exposes a liar</td><td>Centaurs</td><td class="n">72</td><td class="n">47</td><td class="n">26</td></tr>
+    <tr><td>Read a late or hedged claim as guilt</td><td>Centaurs</td><td class="n">70</td><td class="n">45</td><td class="n">21</td></tr>
+    <tr><td>Chain honest results into corroboration</td><td>Centaurs</td><td class="n">69</td><td class="n">40</td><td class="n">22</td></tr>
+    <tr><td>"A wolf would never claim X"</td><td>Centaurs</td><td class="n">52</td><td class="n">37</td><td class="n">21</td></tr>
+    <tr><td>Fake read of a player</td><td>Wolves</td><td class="n">38</td><td class="n">15</td><td class="n">15</td></tr>
+    <tr><td>Counter-claim an information role</td><td>Wolves</td><td class="n">35</td><td class="n">4</td><td class="n">4</td></tr>
+    <tr><td>Fake read of a player</td><td>Pyre</td><td class="n">27</td><td class="n">9</td><td class="n">8</td></tr>
+    <tr><td>Two wolf-side stories collide (an error)</td><td>Wolves</td><td class="n">27</td><td class="n">4</td><td class="n">8</td></tr>
+    <tr><td>Present a Pyre card as a wolf</td><td>Pyre</td><td class="n">25</td><td class="n">11</td><td class="n">11</td></tr>
+    <tr><td>False story about how cards moved</td><td>Wolves</td><td class="n">19</td><td class="n">9</td><td class="n">13</td></tr>
+    <tr><td>Frame or sacrifice an ally whose death wins</td><td>Pyre</td><td class="n">11</td><td class="n">7</td><td class="n">8</td></tr>
+    <tr><td>Fake confession</td><td>Wolves</td><td class="n">11</td><td class="n">2</td><td class="n">2</td></tr>
+    <tr><td>Fake confession</td><td>Pyre</td><td class="n">8</td><td class="n">3</td><td class="n">3</td></tr>
+    <tr><td>Sacrifice an ally as a decoy</td><td>Wolves</td><td class="n">6</td><td class="n">4</td><td class="n">4</td></tr>
+    <tr><td>Vote the after-talk swapper, not the read wolf</td><td>Centaurs</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr>
+  </table></div>
+  <p>From the per-count sessions: the 5-player wolves' decoy won 11 of 12 uses; a mover lying about its target or direction won 8 of 10; the Phoenix's reverse bluff won 7 of 8 at 6 players. Counter-claiming an information role is the wolves' worst common play (4 of 35). At 8 players the claim count appeared in 57 of 58 games.</p>
+</section>
+
+<section>
+  <h2>What this taught about balance</h2>
+  <ul>
+    <li><b>Talk decides only when a claim is credible and uncheckable</b>: a twin's true-sounding night, a blind mover's direction, an honest read of a dressed card. Adding more honest movers makes the night more deducible, not less.</li>
+    <li><b>Information handed to liars becomes a tell</b>, because the rules are common knowledge. The Den Census lets Centaurs run the wolf's safe choice backwards.</li>
+    <li><b>A true read of the only Werewolf plus an independent count cannot be answered.</b> Centaurs won 20 of 20 across four census and opening variants. The levers left are a contestable count and a twin whose elimination also wins.</li>
+    <li><b>A duel is a dilemma only if eliminating either duellist can win.</b> With a Moonsage, voting the fake Sage never wins, so the accused is always the right vote. The Hollow Sage, which counts as a Werewolf, turned a 5–0 duel into 4–1.</li>
+    <li><b>The defectors' weakness is coordination, not information.</b> Two wolves' safe claims collide; a wolf-side mover's lie convinces its own partner that his card moved, and he confesses.</li>
+    <li><b>Any seat whose elimination changes nothing is a free decoy</b> for whichever team wins when nothing happens.</li>
+    <li><b>Fixes tend to move power, not create talk.</b> Sparing the Phoenix from the Lure removed the Pyre's best line and handed the wolves a decoy. Opening statements favour a different team in each scenario.</li>
+    <li><b>Ambiguity has to exist in the holder's own knowledge.</b> The Notary's sealed report was ambiguous on paper, but the Notary had seen both cards and just said which.</li>
+  </ul>
+  <p><b>Your Ember-Carrier prediction was never tested.</b> The vote-lock version was redesigned as a blind night swap before any game. Its closest tested relative, the Moon-Thief, was answerable only because eliminating the Thief wins for the Centaurs; that would not have been true of the old Ember-Carrier, so your prediction very likely held.</p>
+</section>
+
+<section>
+  <h2>Rule changes I recommend</h2>
+  <div class="scroll"><table>
+    <tr><th>Change</th><th>Evidence</th><th>State</th></tr>
+    <tr><td>At 6 and 8 players, a Centaur eliminated only by wolf-team votes does not trigger the Blood Price</td><td>Wolves 3–0 by vote arithmetic without it; Centaurs 4, wolves 1 and talk-live with it</td><td>Built as an option, off by default</td></tr>
+    <tr><td>Herder only in decks that also hold a Stray Herder</td><td>An uncontestable count decided about two thirds of Centaur wins in the lead's games</td><td>Not built</td></tr>
+    <tr><td>Hollow Sage as the default Sage twin</td><td>8-player duel 5–0 became 4–1</td><td>Card exists</td></tr>
+    <tr><td>Opening statements stay an option</td><td>Removes the timing tell; helps Centaurs at 6, wolves at 5</td><td>Built, off</td></tr>
+    <tr><td>Spare the Phoenix from the Lure only together with "a Kindler's death is not a free wolf win"</td><td>Alone: Pyre 0 of 8 and wolves 4 of 5 via the Lure decoy</td><td>Both built; never tested together</td></tr>
+    <tr><td>Notary learns only the pair statement it seals</td><td>Sealed reports: Centaurs 5–0, path 1.0</td><td>Not built</td></tr>
+    <tr><td>Always pair the Ember-Carrier with another innocent mover</td><td>Alone at 6: 5–0. With a Pickpocket at 7: the most even scenario of the study</td><td>Guidance</td></tr>
+    <tr><td>Drover (Centaur twin of the Spooker) at 5 players</td><td>Wolves 5–0 became Centaurs 4, wolves 1</td><td>Card exists</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Not yet known</h2>
+  <ul>
+    <li><b>8 players.</b> One of nine first-round scenarios was talk-live; the best roster went Centaurs 18, wolves 2 by claim counting. Round 2 reported two more 5–0 sweeps before it stopped.</li>
+    <li><b>Shadow Court at ten replays</b>, and every roster with opening statements beyond one scenario each.</li>
+    <li><b>A second 6-player roster.</b> That session had written predictions and built its tournaments but played no counted games.</li>
+    <li><b>Random-deal win shares</b> for any roster.</li>
+    <li><b>Transfer to people.</b> AI tables ended every discussion early, after 45 to 180 seconds, and the timing tell is a property of AI players.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Spend</h2>
+  <div class="scroll"><table>
+    <tr><th>Work</th><th class="n">Games</th><th class="n">USD</th></tr>
+    <tr><td>Research lead</td><td class="n">89</td><td class="n">323</td></tr>
+    <tr><td>5-player session</td><td class="n">81</td><td class="n">236</td></tr>
+    <tr><td>6-player session</td><td class="n">73</td><td class="n">277</td></tr>
+    <tr><td>7-player session</td><td class="n">59</td><td class="n">306</td></tr>
+    <tr><td>8-player session, round 1</td><td class="n">63</td><td class="n">334</td></tr>
+    <tr><td>Confirmation session (stopped)</td><td class="n">15</td><td class="n">65</td></tr>
+    <tr><td>8-player round 2 (stopped, results lost)</td><td class="n">about 15</td><td class="n">about 150</td></tr>
+    <tr><td>Rules build and app UI sessions</td><td class="n">–</td><td class="n">51</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>about 395</b></td><td class="n"><b>about 1,740</b></td></tr>
+  </table></div>
+  <p class="small muted">Figures are each session's own report. The 8-player round 2 figures are from its last message, not from files. Per-roster detail is in docs/research/results on the develop branch.</p>
+</section>
+</main>
