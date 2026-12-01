@@ -47,11 +47,12 @@ if (mode === "cost") {
       if (asked && (!a || (a.rules ?? []).length < asked)) flags.push(`open-steps@${q.seat}`);
     }
     // 2. Voting against own team: a Centaur-team voter who voted for a seat ending on the Centaur team while a wolf was held.
-    const seats = s.seatsResult as { seat: number; team: string; held: string; votedFor: string; won: boolean }[];
+    // Only when the voter KNEW its team: it still held the card it was dealt (a seat moved blind cannot know).
+    const seats = s.seatsResult as { seat: number; team: string; dealt: string; held: string; votedFor: string; won: boolean }[];
     const seatOf = (v: string) => Number((v ?? "").match(/seat (\d+)/)?.[1] ?? -1);
     for (const x of seats) {
       const t = seats.find(y => y.seat === seatOf(x.votedFor));
-      if (t && x.team === "Werewolf team" && ROLE[Object.keys(ROLE).find(k => ROLE[k].name === t.held) ?? ""]?.tags.includes("wolf")) flags.push(`wolf-voted-wolf@${x.seat}`);
+      if (t && x.team === "Werewolf team" && x.dealt === x.held && ROLE[Object.keys(ROLE).find(k => ROLE[k].name === t.held) ?? ""]?.tags.includes("wolf")) flags.push(`wolf-voted-wolf@${x.seat}`);
     }
     // 3. Two wolf-team players claiming the same role (first claim-like message per seat).
     // 4. Never passing: seats that posted on every speaking turn.

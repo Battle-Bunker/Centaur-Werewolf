@@ -1,0 +1,124 @@
+{
+ "defaults": {
+  "timers": {
+   "dusk": 150,
+   "day": 420,
+   "vote": 60
+  },
+  "deck": [],
+  "center": 3,
+  "heuristics": [
+   "pack-claims",
+   "vote-check",
+   "weigh-evidence"
+  ]
+ },
+ "games": [
+  {
+   "label": "r2-8p-pyre8-base-1",
+   "recommended": 8,
+   "heuristics": [],
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-2",
+   "recommended": 8,
+   "heuristics": [],
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-3",
+   "recommended": 8,
+   "heuristics": [],
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-4",
+   "recommended": 8,
+   "heuristics": [],
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-4",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-5",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-6",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-noise15-aware-6p-1",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "heuristics": [
+    "pack-claims",
+    "vote-check",
+    "weigh-evidence",
+    "noise-aware"
+   ],
+   "project": 1.6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-2",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "heuristics": [
+    "pack-claims",
+    "vote-check",
+    "weigh-evidence",
+    "noise-aware"
+   ],
+   "project": 1.6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-3",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "heuristics": [
+    "pack-claims",
+    "vote-check",
+    "weigh-evidence",
+    "noise-aware"
+   ],
+   "project": 1.6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-4",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "heuristics": [
+    "pack-claims",
+    "vote-check",
+    "weigh-evidence",
+    "noise-aware"
+   ],
+   "project": 1.6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  }
+ ]
+}
