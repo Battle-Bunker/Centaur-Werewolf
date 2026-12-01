@@ -540,7 +540,13 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   team in words ("Whisperer", "Werewolf team"), "dealt Echo" when the deal was something else, and tags for
   eliminated, bitten, a random vote and the votes against. The tile is tinted and bordered in the final team's
   colour; winners share a gold band and ring, losers are greyed. `seatEnding` reads all of it from the engine's
-  result (`outcome.teams`, `outcome.winners`, `adopted`, `inst`, `bitten`); nothing is decided in the UI. The
+  result (`outcome.teams`, `outcome.winners`, `adopted`, `inst`, `bitten`, `marks`); nothing is decided in the UI. A
+  tile shows the seat's EFFECTIVE team, the side whose result decided its own: the engine's team for everyone except
+  a loner whose card wins with another seat (the Oxpecker, `win: "markWins"`), which takes the effective team of the
+  seat its card is bonded to (tint, border, the card's letter, "Werewolf team" with "bonded to Pejman" beneath; the
+  side panel's row says "Oxpecker · with the Werewolf team (bonded to Pejman)"). A loner with a condition of its own
+  (the Cuckoo) stays "Loner" and names it ("egged Di: wins if Di is eliminated"). Whenever the card that decided a
+  seat's game is not the one it was dealt, the dealt card is the small badge on the main card's corner. The
   middle keeps the verdict (with "You won" / "You lost" as its loudest line), sized to the room it has, the reason
   and the centre cards; the vote arrows end at the tiles' edges. Where a ring tile would be narrower than 184 px (a
   phone, a narrow window with many seats) the same tiles are laid out as a grid under the verdict (`ResultBoard`):
