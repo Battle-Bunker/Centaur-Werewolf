@@ -11,7 +11,9 @@ import { describeOrder, moveInOrder, nightOrderProblem } from "../../shared/nigh
 import { isCopier } from "../app/teams";
 import { decisionLabel, slotLabel } from "../../shared/text";
 import { savedName, saveName } from "../app/session";
-import type { FreshKey, View } from "../app/store";
+import type { FreshKey, PresetList, View } from "../app/store";
+import { PRESET_LIMITS, type PresetSummary } from "../../shared/presets";
+import { fullLibrary, hiddenCount, offered } from "../app/library";
 
 export interface PickOption {
   id: string; label: string; detail?: string; unavailable?: string;
@@ -25,6 +27,8 @@ export type Page =
 
 export interface PageEnv {
   view: View | null | undefined;
+  /** The viewer's presets and the built-in ones. */
+  presets: PresetList | null;
   exec(id: CommandId, args?: Record<string, unknown>): Promise<unknown>;
   /** Show a key just made, once, in the Connect dialog. */
   showKey(fresh: FreshKey): void;
@@ -48,15 +52,25 @@ function decisions(step: StepDef, seat: number, shape: Shape): Decision[] {
   return out;
 }
 
-const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv): Page => ({
-  kind: "pick", title: COMMAND[cmd].title,
-  options: ROLES.map(r => {
-    const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
-    const count = env.view?.settings.deck.filter(x => x === r.id).length ?? 0;
-    return { id: r.id, label: r.name, detail: `${TEAM_NAME[r.team]} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
-  }),
-  onPick: async role => { await env.exec(cmd, { role }); },
-});
+/** Pick a role: the primary set and the deck's cards first (as in the deck builder), the extended library behind one more row. */
+const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv, all = fullLibrary()): Page => {
+  const deck = env.view?.settings.deck ?? [];
+  const roles = ROLES.filter(r => offered(r, deck, all)).sort((a, b) => Number(a.library === "extended") - Number(b.library === "extended"));
+  const more = all ? 0 : hiddenCount(deck);
+  return {
+    kind: "pick", title: COMMAND[cmd].title,
+    options: [
+      ...roles.map(r => {
+        const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
+        const count = deck.filter(x => x === r.id).length;
+        return { id: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
+      }),
+      ...(more ? [{ id: MORE, label: `Show full library (${more} more)`, detail: "Every other card: playable, outside the lean primary set" }] : []),
+    ],
+    onPick: async role => { if (role === MORE) return rolePick(cmd, env, true); await env.exec(cmd, { role }); },
+  };
+};
+const MORE = "__library";
 
 const message = (id: "chat.send" | "chat.sendSigned", env: PageEnv, confirm?: string): Page => ({
   kind: "field", title: COMMAND[id].title, label: "Message", placeholder: "Up to 600 characters",
@@ -67,7 +81,43 @@ const message = (id: "chat.send" | "chat.sendSigned", env: PageEnv, confirm?: st
   },
 });
 
+// ── presets ──
+const presetDetail = (kind: string, s: PresetSummary) => `${kind} · ${s.cards} cards${s.players !== null && s.players > 0 ? ` for ${s.players} players` : ""}${s.rulesChanged ? ` · ${s.rulesChanged} rules changed` : ""}${s.nightOrder ? " · custom night order" : ""}`;
+const presetOptions = (env: PageEnv, which: "all" | "mine", confirm?: (name: string) => string): PickOption[] => [
+  ...(which === "all" ? (env.presets?.builtIn ?? []).map(b => ({ id: b.id, label: b.recommended ? `Recommended: ${b.name}` : b.name, detail: presetDetail(b.recommended ? "Built in, for this table" : `Built in, for ${b.forPlayers} players`, b.summary) })) : []),
+  ...(env.presets?.mine ?? []).map(p => ({ id: p.id, label: p.name, detail: presetDetail("Mine", p.summary), ...(confirm ? { confirm: confirm(p.name) } : {}) })),
+];
+const presetNameField = (title: string, initial: string, onSubmit: (name: string) => Page | void | Promise<Page | void>): Page => ({
+  kind: "field", title, label: "Preset name", initial, placeholder: `Up to ${PRESET_LIMITS.name} characters`,
+  validate: v => (!v.trim() ? "Give it a name." : v.trim().length > PRESET_LIMITS.name ? `${PRESET_LIMITS.name} characters at most.` : null),
+  onSubmit: v => onSubmit(v.replace(/\s+/g, " ").trim()),
+});
+const NO_PRESETS = "You have no presets yet: save this setup first.";
+
 export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
+  "preset.load": env => ({
+    kind: "pick", title: "Load a preset", options: presetOptions(env, "all"),
+    onPick: async (preset): Promise<Page | void> => {
+      const r = (await env.exec("preset.load", { preset })) as { loaded: string; dropped: string[]; notes: string[]; deckProblem: string | null };
+      if (r.dropped.length || r.notes.length) return { kind: "info", title: `Loaded “${r.loaded}”`, lines: [...(r.dropped.length ? ["Left out:", ...r.dropped.map(d => `• ${d}`)] : []), ...r.notes, ...(r.deckProblem ? [r.deckProblem] : [])] };
+    },
+  }),
+  "preset.save": env => presetNameField("Save this setup as a preset", env.view?.preset?.mine ? env.view.preset.name : "", async (name): Promise<Page | void> => {
+    const existing = env.presets?.mine.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (!existing) { await env.exec("preset.save", { name }); return; }
+    return { kind: "pick", title: "Save over it?", options: [{ id: "over", label: `Save over “${existing.name}”`, detail: "Replaces that preset with this table's setup", confirm: `Press ↵ again to replace “${existing.name}”.` }], onPick: async () => { await env.exec("preset.save", { name, replace: existing.id }); } };
+  }),
+  "preset.rename": env => ({
+    kind: "pick", title: "Rename a preset", empty: NO_PRESETS, options: presetOptions(env, "mine"),
+    onPick: preset => presetNameField("New name", env.presets?.mine.find(p => p.id === preset)?.name ?? "", async name => { await env.exec("preset.rename", { preset, name }); }),
+  }),
+  "preset.duplicate": env => ({ kind: "pick", title: "Duplicate a preset", options: presetOptions(env, "all"), onPick: async preset => { await env.exec("preset.duplicate", { preset }); } }),
+  "preset.delete": env => ({ kind: "pick", title: "Delete a preset", empty: NO_PRESETS, options: presetOptions(env, "mine", n => `Press ↵ again to delete “${n}” for good.`), onPick: async preset => { await env.exec("preset.delete", { preset }); } }),
+  "preset.import": env => ({
+    kind: "field", title: "Import a preset", label: "Code or JSON", placeholder: "Paste a preset's code (cwp.…) or its JSON",
+    validate: v => (!v.trim() ? "Paste a preset's code or JSON." : v.length > PRESET_LIMITS.text ? "That is too long to be a preset." : null),
+    onSubmit: async (text): Promise<Page> => { const r = (await env.exec("preset.import", { text: text.trim() })) as { name: string }; return { kind: "info", title: "Imported", lines: [`Added to your presets as “${r.name}”. Load it with “Load a preset”.`] }; },
+  }),
   "room.create": env => ({
     kind: "field", title: "Create a room", label: "Your name", placeholder: "What should the table call you?", initial: savedName(),
     validate: v => (v.trim().length < 1 ? "Enter a name." : v.trim().length > 24 ? "24 characters at most." : null),

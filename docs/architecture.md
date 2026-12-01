@@ -93,6 +93,67 @@ Timers (`setup.setTimer`): dusk, each night turn, discussion, vote (default 20 s
 
 `LEGACY_RULES` (Blood Price, census and dawn proclamations off) is the control arm for play-tests.
 
+### Presets
+
+A **preset** is a named snapshot of everything a host configures before a game: the deck (the roles, their counts and
+their order), the number of centre cards, the four timers, every rule setting, and any setting added later (a custom
+night-action order is an ordinary room setting and is carried like the rest). `shared/presets.ts` holds the format,
+`shared/presetLoad.ts` the loading, `convex/presets.ts` the storage.
+
+```json
+{ "v": 1, "name": "Friday night",
+  "config": { "deck": ["werewolf", "werewolf", "phoenix", "…"], "centerCount": 3,
+              "duskSeconds": 20, "turnSeconds": 12, "daySeconds": 300, "voteSeconds": 20,
+              "rules": { "bloodPrice": true, "nightNoise": 15, "…": "every rule, not only the changed ones" } } }
+```
+
+- **Captured generically.** `snapshotConfig(room.settings)` copies the room's whole settings object (with defaults
+  made explicit, so a preset keeps its meaning if a default changes). Nothing lists the settings by hand: a field
+  added to `rooms.settings` is in every preset saved after it. The only exclusion is `NOT_IN_PRESET`.
+- **Not part of a preset: play-test scenarios.** A fixed deal (`setup.fixDeal`: seating, cards, the deal seed and the
+  night seed) belongs to one table and one set of players. It is never saved, never exported, refused if a pasted
+  preset carries one, and left exactly as it is on the table when a preset is loaded.
+- **Loading is tolerant, and validated as manual changes are.** `preset.load` goes through the dispatcher (host only,
+  lobby only). Each value is then checked by the registry entry of the command that would set it by hand
+  (`setup.addRole` per card, `setup.setCenter`, `setup.setTimer`, `setup.setRule`: its zod schema, then its
+  `available` check); a setting with no command of its own is accepted if the database schema for `rooms.settings`
+  can hold the value (`settingAccepts`, read from `convex/schema.ts`, so nothing is listed twice). What fails is
+  skipped and returned in `dropped` with its reason ("the card "sagittarius": no longer in the game"), and the app
+  shows the list. A setting the preset lacks takes a new room's value. A deck that does not fit the table loads anyway;
+  the lobby's usual guidance ("Take 3 out", "Before you can start…") and the result's `deckProblem` say what to fix.
+  A setting that needs more than a check of its shape (the night order: do the ids exist?) adds one line to `FIELDS`
+  in `shared/presetLoad.ts` naming its command.
+- **Versions.** `v` is `PRESET_VERSION` when written. `MIGRATIONS[n]` turns a version-n configuration into n + 1 and
+  is needed only when a stored setting is renamed or changes meaning: an added setting needs none (old presets take
+  its default), nor does a removed one (the load skips it). A preset written by a newer version loads with what this
+  version knows.
+- **Text.** `preset.export` returns a preset as a compact code (`cwp.` and URL-safe base64 of the JSON: one unbroken
+  token) and as JSON. `preset.import { text }` saves one to the caller's presets; `preset.load { text }` loads one
+  without saving. All text from outside goes through `parsePreset` → `checkPreset` as untrusted input: bounded length
+  (16 000 characters), configuration size (8 000 bytes) and depth, no `__proto__`-style keys, a cleaned one-line name,
+  and only `v`, `name` and `config` are kept. Whether the cards and settings inside exist is decided by the load.
+- **Storage and ownership.** The `presets` table: `owner`, `name`, `version`, `config`, `updatedAt`. A person keeps
+  at most 30, with names unique without regard to case. `ownerKey(me)` in `convex/presets.ts` is the one function
+  that decides who owns a preset; every read and write of the table goes through it, and a preset that is missing
+  and one that is someone else's get the same answer. Today the owner is the browser (`browser:<token>`). **When
+  sign-in lands** (players carry a `user`), change that one line to `me?.user ?? null`, change `presets.list` to
+  find the caller as `rooms.view` then does, and move existing presets across: the app, once signed in, sends the
+  old `cw.token` it still holds in localStorage to a one-off mutation that re-keys every `presets` row from
+  `browser:<token>` to the user's id (the token is a secret only that browser has, so it proves ownership), then
+  forgets the token. Until a browser has done that, its old presets are simply not listed; nothing is lost.
+- **Built-in presets** (`BUILT_IN`, read-only): the research decks of `RESEARCH_DECKS` with their recommended rules
+  (the usual rules; "Blood Price counts the condemned" at 6 and 8 players): Little Pyre (5), Pyre Six (6), Shadow
+  Court (7), Pyre Eight (8), and `builtin:recommended`, which follows the table (the deck for its size, trimmed or
+  topped up by `recommendedDeck` for other sizes and centre counts). A built-in names the deck, the centre and the
+  rules and leaves the timers alone. `setup.useRecommended` IS `preset.load { preset: "builtin:recommended" }`: there
+  is one way to start from a recommended setup, and the lobby offers it as the first entry of the Presets list.
+- **The room remembers** which preset its setup came from (`rooms.preset`: the name, where from, and the
+  configuration as it was then). Both views report it with `modified` (the current configuration differs) and whether
+  the setup has a custom night order.
+- **Assistants.** With any grant an assistant may `preset_list` and `preset_export` (its person's presets and the
+  built-in ones); with a host grant it may `preset_load`. Saving, renaming, duplicating, deleting and importing are
+  not MCP tools: a preset belongs to a person and outlives the room, and a connection is a grant for one room.
+
 ### How a game is decided (`resolveVote`)
 
 The exact, current order and every card's entry are in [docs/rules-reference.md](rules-reference.md) (generated from
@@ -159,9 +220,10 @@ Noise changes only what is told (journal, team-only looks, the branch a conditio
 with a card (bite, count, win) follows the truth. A look that noise changed keeps the truth in `LogEntry.hidden.noise`
 (per card: what the look would have shown without noise) beside `hidden.truth`; a draw that changed nothing leaves no mark.
 
-**To add a role:** add an entry to `ROLES` in `shared/roles.ts`, with `night: [...]` naming the night actions it
-performs (existing ones, or new ones: see "To add a night action" below), and a `public/art/<id>.webp` (512×512). If it
-needs a new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
+**To add a role:** add an entry to `ROLES` in `shared/roles.ts` (with its `card` description, and `night: [...]` naming
+the night actions it performs: existing ones, or new ones, see "To add a night action" below), a colour in
+`src/cards/palette.ts` and a silhouette `src/cards/silhouettes/<id>.svg` (see [design/avatars.md](design/avatars.md)). If it needs a
+new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
 A queued step that turns out not to happen logs a `void` entry, and a conditional decision records the branch it took
 (`LogEntry.cond`). What only the post-game log may show goes in `LogEntry.hidden` (views strip it until the end).
 
@@ -314,7 +376,8 @@ the app view (`game.playtestDeal`, host only; never in the MCP view). Other play
 Deals draw seating and cards from independent generators (`secureRng`, or two streams of the seed);
 `sim/deal-uniformity.ts` checks uniformity through the real server.
 
-Identity is a random token kept in the browser's localStorage. There are no accounts yet.
+Identity is a random token kept in the browser's localStorage. There are no accounts yet. Saved presets belong to
+that identity through one function (`ownerKey`, see "Presets").
 
 ## Commands
 
@@ -400,11 +463,14 @@ The app treats every failure as one thing: *no answer by the deadline*.
 `src/` is drawn from the data: teams, turns (shared and twin turns), steps, effects, rule settings and the registry.
 Nothing names a card id, so a new or changed card renders without UI changes; an unknown log event still reads as text.
 
-- **Lobby** (`Setup.tsx`): the deck by team with search, the night order (`NightOrder.tsx`: the deck's night actions
-  with their performers' art and descriptions, reordered by dragging a handle, by arrow keys on it, or by its earlier
-  and later buttons, with warnings on the rows they concern and a reset; read-only for everyone but the host), the
-  table rules (one `setup.setRule` per control), timers,
-  and at a play-test table the host's fixed-deal editor (seating, cards per seat, deal and night seeds).
+- **Lobby** (`Setup.tsx`): presets first (`Presets.tsx`: which preset the setup came from and whether it was modified
+  since, a list to load from with the built-in ones apart from "My presets", "Save current as…", and a dialog to
+  rename, duplicate, delete, share as text and import), then the deck by team with search, the night order
+  (`NightOrder.tsx`: the deck's night actions with their performers' cards and descriptions, reordered by dragging a
+  handle, by arrow keys on it, or by its earlier and later buttons, with warnings on the rows they concern and a
+  reset; read-only for everyone but the host), the table rules (one `setup.setRule` per control), timers, and at a
+  play-test table the host's fixed-deal editor (seating, cards per seat, deal and night seeds). Copying a preset's
+  text uses the clipboard and, where the page may not (an embedded frame), selects the text for a manual copy.
 - **Night** (`PlanBuilder.tsx`): one click queues an unconditional choice; a step after a look can branch on sets of
   cards; steps that name a role show the legal roles. Copiers get "If I become…": a tab per role they might become,
   the same editor with `as`, and a coverage line across roles; after the copy, the copied role's steps, live in its turn.

@@ -51,7 +51,7 @@ export function PaletteTrigger() {
 /** The commands worth offering first, given where the game is. */
 function suggestedIds(phase: string, host: boolean, players: number, openSteps: number): CommandId[] {
   if (phase === "home") return ["room.create", "room.join"];
-  if (phase === "lobby") return host ? (players < 3 ? ["room.addBot", "ui.copyInvite"] : ["game.start", "setup.useRecommended"]) : ["ui.copyInvite", "ui.showRoles"];
+  if (phase === "lobby") return host ? (players < 3 ? ["room.addBot", "ui.copyInvite"] : ["game.start", "setup.useRecommended", "preset.load"]) : ["ui.copyInvite", "ui.showRoles"];
   if (phase === "night") return openSteps ? ["night.planStep"] : ["ui.showRoles"];
   if (phase === "day") return ["day.ready", "chat.send", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal", "day.cutLine", "day.queueSwap"];
   if (phase === "vote") return ["day.vote", "day.clearVote", "day.cutLine", "day.queueSwap"];
@@ -59,7 +59,7 @@ function suggestedIds(phase: string, host: boolean, players: number, openSteps: 
 }
 
 export function Palette() {
-  const { palette, openPalette, closePalette, ctx, view, exec, setDialog } = useApp();
+  const { palette, openPalette, closePalette, ctx, view, presets, exec, setDialog } = useApp();
   const [query, setQuery] = useState("");
   const [stack, setStack] = useState<Page[]>([]);
   const [selected, setSelected] = useState(0);
@@ -69,7 +69,7 @@ export function Palette() {
   const input = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const page = stack[stack.length - 1];
-  const env = useMemo(() => ({ view, exec, showKey: (fresh: FreshKey) => setDialog({ kind: "connect", fresh }) }), [view, exec, setDialog]);
+  const env = useMemo(() => ({ view, presets, exec, showKey: (fresh: FreshKey) => setDialog({ kind: "connect", fresh }) }), [view, presets, exec, setDialog]);
 
   // Global keys: the palette itself, and the single-letter shortcuts the registry declares.
   useEffect(() => {

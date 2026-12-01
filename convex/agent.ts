@@ -12,6 +12,8 @@ import { actingRole, copierOptions, freshProgress, isAuto, isPhoenix, legalTarge
 import { actionName } from "../shared/nightActions";
 import { describeOrder } from "../shared/nightOrder";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
+import { canonical, snapshotConfig } from "../shared/presets";
+import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
 import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "../shared/text";
 import { turnAction, type Game } from "./game";
@@ -70,7 +72,8 @@ function versionParts(scope: Scope, chatCount: number): Record<string, string | 
   const mine = g && seat >= 0 ? myTurns(g, g.state.dealt[seat]) : [];
   // Your own night turn: before it, during it, after it (or none).
   const turn = !g || room.phase !== "night" || !mine.length ? "-" : mine.includes(g.turn) ? "now" : mine.some(i => i > g.turn) ? "before" : "after";
-  const settings = JSON.stringify([room.settings.deck, room.settings.centerCount, room.settings.rules ?? {}, room.settings.nightOrder ?? [], room.settings.duskSeconds, room.settings.turnSeconds, room.settings.daySeconds, room.settings.voteSeconds, !!room.settings.fixedDeal, room.host]);
+  // The whole configuration (every setting, present and future: shared/presets.ts), whether a deal is fixed, and the host.
+  const settings = canonical([snapshotConfig(room.settings), !!room.settings.fixedDeal, room.host, room.preset?.name ?? null]);
   let h = 0;
   for (const c of settings + players.map(p => p.name).join("|")) h = (h * 31 + c.charCodeAt(0)) | 0;
   return {
@@ -201,6 +204,8 @@ export const view = internalQuery({
       table: a.compact ? null : {
         centreCards: game ? game.state.center.length : room.settings.centerCount, deck, deckSize: deckIds.length,
         timersSeconds: { dusk: room.settings.duskSeconds, eachNightTurn: room.settings.turnSeconds, discussion: room.settings.daySeconds, vote: room.settings.voteSeconds ?? 20 },
+        /** The preset the setup was loaded from or saved as, and whether it was changed since (null: built by hand). */
+        preset: (p => (p ? { name: p.name, builtIn: p.builtIn, modified: p.modified, customNightOrder: p.nightOrder } : null))(loadedFrom(room, me)),
         rules: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, means: r.means })),
         werewolves: werewolfCensus(deckIds),
         nightNoise: nightNoiseLine(rules),
@@ -413,6 +418,9 @@ Day
 - day_ready { "ready": true } says you are done talking. The vote opens when everyone is ready, or on the timer.
 - day_vote { "seat": <number> } during the VOTE phase only.
 - The player dealt the Moon-Thief may queue a swap during discussion or the vote: day_queueSwap { "a": <seat>, "b": <seat> }. The player dealt Hush may cut a player off once: day_cutLine { "seat": <seat> }. Signet, Notary and Counterfeiter post sealed messages (chat_sendSigned, chat_sendReport, chat_forgeSeal).
+
+Setting the table up (lobby; host permission)
+- A preset is a whole setup: the deck in its order, the centre cards, the timers, every rule and the night order. preset_list shows the built-in ones (the research decks with their recommended rules) and your person's own; preset_load { "preset": <id> } replaces the table's setup with one, and preset_load { "text": <code or JSON> } with one given as text. It reports what it left out (cards or settings that no longer exist) and what the deck still needs. setup_useRecommended loads the built-in for this table's size. Saving, renaming and deleting presets are for the person at the app.
 
 Waiting and reading
 - room_wait { "version": <latest>, "until": "any" | "phase" | "chat" | "turn" } returns as soon as that kind of thing changes, or after a few seconds with "changed": false: then call it again. Every countdown in room_view has an absolute "endsAt" and "secondsLeft", computed against "serverNow".

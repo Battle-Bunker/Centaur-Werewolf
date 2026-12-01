@@ -62,6 +62,8 @@ Play-testing against a running backend (`sim/`):
 
 ```bash
 npx tsx sim/smoke.ts                                   # a whole game over MCP, plus auth checks
+npx tsx sim/presets-check.ts                           # presets through the real server: save, load, ownership, import
+node e2e/presets.cjs                                   # presets in a real browser (needs `npx vite` too)
 npx tsx sim/baseline.ts sim/tournaments/stage2-mechanics.json 20000   # random-play baselines per deck and rules
 npx tsx sim/deal-uniformity.ts 2000                    # deal uniformity through the real server
 npx tsx sim/tournaments/make-stages.ts                 # regenerate the play-test deck files
@@ -85,7 +87,7 @@ forced random moves.
 | `convex/game.ts`, `convex/timers.ts` | Turn and day transitions, and their scheduled ends |
 | `src/palette/` | The command palette and its argument pages |
 | `src/components/` | Shell (layout), Table (the circle), PlanBuilder (conditional plans), SidePanel |
-| `public/art/` | Character art |
+| `src/cards/` | The role cards: palette, silhouettes, the card component and its validator ([guide](docs/design/avatars.md)) |
 | `sim/` | Play-test harness: smoke test, baselines, deal check, AI tournaments (`arena.ts`) |
 
 See [docs/architecture.md](docs/architecture.md) for the roster, night actions and the night order, the primitives, the rule settings,

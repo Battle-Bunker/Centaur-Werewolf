@@ -1,5 +1,5 @@
 /**
- * The lobby: who is here, the table's rules, the deck (built by team, with art), the centre and the timers, the
+ * The lobby: who is here, the presets (whole setups to load and save), the table's rules, the deck (built by team, with art), the centre and the timers, the
  * play-test deal (play-test tables only), then Start. Every control is a registry command; everything is drawn from
  * the role and rule data, so new cards and new rules appear here without changes.
  */
@@ -14,7 +14,10 @@ import { actionName } from "../../shared/nightActions";
 import { turnKey } from "../../shared/nightOrder";
 import { NightOrder } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
-import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconShuffle, IconSun } from "./icons";
+import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconSun } from "./icons";
+import { thumbSrc as art } from "../cards/RoleArt";
+import { hiddenCount, offered, useFullLibrary } from "../app/library";
+import { PresetsControl } from "./Presets";
 
 export function Setup() {
   const { view, ctx } = useApp();
@@ -55,6 +58,7 @@ export function Setup() {
         </section>
       )}
       {players < 3 && people}
+      <PresetsControl />
       <section>
         <h2 className="section-title">Centre cards</h2>
         <p className="quiet small">Cards that lie face down in the middle, held by nobody. More of them means more roles that might not be at the table, so claims are harder to check.</p>
@@ -72,7 +76,6 @@ export function Setup() {
           </span>
         </div>
         <p className="quiet small">One card per player plus {center} for the centre. Any card may appear more than once. {gap > 0 ? <b className="warn-text">Add {gap} more.</b> : gap < 0 ? <b className="warn-text">Take {-gap} out.</b> : "Just right."}</p>
-        <div className="row"><CommandButton id="setup.useRecommended" variant="plain" icon={<IconShuffle size={16} />} /></div>
         {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
         <DeckBuilder v={v} host={ctx.host} />
       </section>
@@ -128,24 +131,37 @@ function CentreOption({ n, on }: { n: number; on: boolean }) {
 function DeckBuilder({ v, host }: { v: View; host: boolean }) {
   const [q, setQ] = useState("");
   const [onlyIn, setOnlyIn] = useState(!host);
+  const [full, setFull] = useFullLibrary();
   const deck = v.settings.deck;
-  const match = (r: RoleDef) => !q.trim() || `${r.name} ${r.blurb}`.toLowerCase().includes(q.trim().toLowerCase());
+  const query = q.trim().toLowerCase();
+  const match = (r: RoleDef) => !query || `${r.name} ${r.card} ${r.blurb}`.toLowerCase().includes(query);
+  // The primary set (and anything already in the deck) by default; a search or the full-library switch reaches the rest.
+  const shown = (r: RoleDef) => !!query || offered(r, deck, full);
+  const hidden = hiddenCount(deck);
   return (
     <div className="deck-builder">
       <div className="deck-tools">
         <label className="deck-search"><IconSearch size={15} /><input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={`Search ${ROLES.length} cards`} aria-label="Search the cards" /></label>
         <label className="check"><input type="checkbox" checked={onlyIn} onChange={e => setOnlyIn(e.target.checked)} /> Only cards in the deck</label>
+        {!onlyIn && (hidden > 0 || full) && (
+          <button type="button" className="btn btn-quiet library-toggle" aria-pressed={full} onClick={() => setFull(!full)} title="The primary set is the lean, tested core; the extended library holds every other card, all playable.">
+            {full ? "Show the primary set only" : `Show full library (${hidden} more)`}
+          </button>
+        )}
       </div>
       {TEAMS.map(team => {
         const all = ROLES.filter(r => r.team === team);
-        const list = all.filter(r => match(r) && (!onlyIn || deck.includes(r.id)));
+        const list = all.filter(r => match(r) && (!onlyIn || deck.includes(r.id)) && shown(r));
+        const main = list.filter(r => r.library === "primary" || deck.includes(r.id)), extra = list.filter(r => !main.includes(r));
         const inDeck = deck.filter(id => ROLE[id]?.team === team).length;
         if (!list.length) return null;
         return (
           <details key={team} className={`deck-group team-${team}`} open={!!q.trim() || onlyIn || inDeck > 0 || team === TEAMS[0]}>
             <summary className="deck-group-head"><span className="team-pip" /><b>{TEAM_NAME[team]}</b><span className="deck-group-count">{inDeck ? `${inDeck} in the deck` : "none in the deck"}</span><span className="quiet small deck-group-note">{TEAM_NOTE[team] ?? ""}</span></summary>
             <ul className="deck">
-              {list.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
+              {main.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
+              {extra.length > 0 && <li className="deck-ext-head" aria-hidden>Extended library</li>}
+              {extra.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
             </ul>
           </details>
         );
@@ -161,13 +177,13 @@ function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean
     r.chat || r.dayPower || r.vote ? "Day" : null,
   ].filter(Boolean) as string[];
   return (
-    <li className={`deck-role${count ? " is-in" : ""}`}>
+    <li className={`deck-role${count ? " is-in" : ""}${r.library === "extended" ? " is-extended" : ""}`}>
       <button type="button" className="deck-role-art" onClick={() => setDialog({ kind: "roles", role: r.id })} title={`${r.name}: ${r.blurb} (open the role reference)`}>
-        <img src={`/art/${r.id}.webp`} alt="" loading="lazy" />
+        <img src={art(r.id)} alt="" loading="lazy" />
         {count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}
       </button>
       <div className="deck-role-text">
-        <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}</b>
+        <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}{r.library === "extended" && <span className="lib-tag" title="In the extended library: playable, but outside the lean primary set">extended</span>}</b>
         <span className="quiet">{r.blurb}</span>
         {tags.length > 0 && <span className="deck-role-tags">{tags.map(t => <span key={t} className="mini-tag">{t.startsWith("Night") ? <IconMoon size={11} /> : <IconSun size={11} />}{t}</span>)}</span>}
       </div>

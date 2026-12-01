@@ -24,6 +24,7 @@ import { reducedMotion, useApp, useNow, type View } from "../app/store";
 import { actsAtNight, isCopier, teamShort, TEAMS } from "../app/teams";
 import { Avatar, Card } from "./bits";
 import { IconCheck, IconClock, IconMirror, IconPlus, IconX } from "./icons";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 interface Row { roles: RoleId[]; decision?: Decision }
 interface Draft { branches: Row[]; otherwise?: Decision }
@@ -168,7 +169,7 @@ function CopyPlans({ v, outcomes, shape, publish }: { v: View; outcomes: RoleId[
         <header className="copy-head">
           <IconMirror size={18} />
           <div><span className="eyebrow">Your copy</span><h3>You became the {b.name}</h3></div>
-          <img src={`/art/${b.id}.webp`} alt="" className="copy-art" />
+          <img src={art(b.id)} alt="" className="copy-art" />
         </header>
         <p className="step-note">{turnHere ? `You act as the ${b.name} in its own turn (turn ${n.copyTurn}).` : isCopier(b.id) ? "You copied a copier that had not copied anything: you have nothing left to do tonight." : actsAtNight(b) ? "Its turn has already passed: it does nothing more tonight." : `The ${b.name} has no night action. Its powers, if any, are yours in the day.`}</p>
         {turnHere && <Steps v={v} role={b} as={b.id} plan={adoptPlans[b.id] ?? {}} progress={mine.adoptProgress ?? FRESH} open={openFor(b.id)} turn={n.copyTurn} outcomes={outcomes} shape={shape} publish={publish} journal={mine.journal.filter(e => e.role === b.id)} />}
@@ -191,7 +192,7 @@ function CopyPlans({ v, outcomes, shape, publish }: { v: View; outcomes: RoleId[
           {planning.map(r => (
             <button key={r} type="button" role="tab" aria-selected={current === r} className={`copy-tab team-${ROLE[r].team}${current === r ? " is-on" : ""} is-${states[r]}`} onClick={() => setSel(r)}
               title={`${roleName(r)}: ${states[r] === "full" ? "queued for every outcome" : states[r] === "partial" ? "partly queued" : "not planned"}`}>
-              <img src={`/art/${r}.webp`} alt="" /><span>{roleName(r)}</span><i className="copy-dot" aria-hidden />
+              <img src={art(r)} alt="" /><span>{roleName(r)}</span><i className="copy-dot" aria-hidden />
             </button>
           ))}
         </div>
@@ -367,7 +368,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
                   return (
                     <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${on ? " is-on" : ""}${elsewhere ? " is-elsewhere" : ""}`} aria-pressed={on} onClick={() => toggleRole(i, r)}
                       title={on ? `Untick to send ${roleName(r)} back to Otherwise.` : elsewhere ? `Move ${roleName(r)} here from the other condition.` : `Add ${roleName(r)} to this condition.`}>
-                      <img src={`/art/${r}.webp`} alt="" />{roleName(r)}{on && <IconCheck size={12} strokeWidth={2.6} />}
+                      <img src={art(r)} alt="" />{roleName(r)}{on && <IconCheck size={12} strokeWidth={2.6} />}
                     </button>
                   );
                 })}
@@ -423,7 +424,7 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
             return (
               <button key={`${s.k}${s.i}`} type="button" className={`target${on ? " is-on" : ""}${s.k === "c" ? " is-centre" : ""}`} aria-pressed={on} onClick={() => onTarget(s)}
                 title={on && count > 1 ? `Picked ${k + 1} of ${count}. Click to unpick.` : `${label(s)}`}>
-                <span className="target-face">{s.k === "c" ? <img src="/art/back.webp" alt="" /> : <Avatar name={p?.name ?? "?"} bot={p?.bot} size="sm" />}</span>
+                <span className="target-face">{s.k === "c" ? <img src={art(null)} alt="" /> : <Avatar name={p?.name ?? "?"} bot={p?.bot} size="sm" />}</span>
                 <span className="target-name">{label(s)}</span>
                 {on && <span className="target-order">{count > 1 ? k + 1 : <IconCheck size={11} strokeWidth={3} />}</span>}
               </button>
@@ -437,7 +438,7 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
           <div className="role-chip-group" role="group" aria-label="Name a role">
             {names.map(r => (
               <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${named === r ? " is-on" : ""}`} aria-pressed={named === r} onClick={() => onName(r)} title={`${roleName(r)}: ${ROLE[r].blurb}`}>
-                <img src={`/art/${r}.webp`} alt="" />{roleName(r)}{named === r && <IconCheck size={12} strokeWidth={2.6} />}
+                <img src={art(r)} alt="" />{roleName(r)}{named === r && <IconCheck size={12} strokeWidth={2.6} />}
               </button>
             ))}
             {!names.length && <span className="step-note">There is no role you can name.</span>}

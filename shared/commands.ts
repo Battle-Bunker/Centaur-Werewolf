@@ -12,6 +12,7 @@
 import { z } from "zod";
 import { deckProblem } from "./engine";
 import { CENTER_DEFAULT, CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleId } from "./roles";
+import { PRESET_LIMITS } from "./presets";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
 import { TURN_ACTIONS, type ActionId } from "./nightActions";
 import { moveInOrder, nightOrderProblem, nightSchedule } from "./nightOrder";
@@ -90,8 +91,11 @@ export interface CommandDef<P extends z.ZodObject = z.ZodObject> {
   shortcut?: string;
   /** Why it is not offered in a phase it leaves out, where the general "Only …" would not say. Such rows are dimmed, not hidden. */
   contextReasons?: Partial<Record<Phase, string>>;
-  /** Surfaces it is left off, and why. `consent`: authorising an assistant must be a person's own click. */
-  surfaces?: { except: Surface[]; because: "consent" | "shown" | "agent" };
+  /**
+   * Surfaces it is left off, and why. `consent`: authorising an assistant must be a person's own click. `personal`: it
+   * changes something of the person's own that outlives the room (their saved presets), which a room-scoped grant does not cover.
+   */
+  surfaces?: { except: Surface[]; because: "consent" | "shown" | "agent" | "personal" };
   /** Arguments that are a seat number: the palette and the MCP description pair them with names. */
   seatArgs?: string[];
   /**
@@ -119,6 +123,9 @@ const decision = z.discriminatedUnion("kind", [
 const DECISION_SHAPES = '{ "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
 const actionId = z.string().min(1).max(40).describe(`A night action id from the table's night order (room_view table.nightOrder), e.g. ${TURN_ACTIONS.slice(0, 3).map(a => JSON.stringify(a.id)).join(", ")}.`);
 const ruleValue = z.union([z.boolean(), z.number().int(), z.string()]);
+const presetRef = z.string().trim().min(1).max(80).describe("A preset's id from preset_list: one of the caller's own, or a built-in (\"builtin:…\").");
+const presetName = z.string().trim().min(1).max(PRESET_LIMITS.name).describe(`A name for the preset, up to ${PRESET_LIMITS.name} characters.`);
+const presetText = z.string().min(1).max(PRESET_LIMITS.text).describe("A preset as text: its code (\"cwp.…\") or its JSON ({ \"v\", \"name\", \"config\" }).");
 const stepPlan = z.object({
   branches: z.array(z.object({ roles: z.array(roleId).min(1), decision }).strict()).max(12)
     .describe("Conditional decisions, tried in order: the first whose roles include the card seen at the earlier step applies."),
@@ -170,7 +177,7 @@ export const COMMANDS = [
   // ── setup ──
   define({
     id: "setup.addRole", perceivable: true, title: "Add a role to the deck", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
-    description: "Adds one copy of a role to the deck. Arguments: { \"role\": <role id> }. The deck must hold one card per player plus the centre cards.",
+    description: "Adds one copy of a role to the deck. Arguments: { \"role\": <role id> }. The deck must hold one card per player plus the centre cards. Any role may be added: the primary library is the lean set the app offers first, the extended library the rest (rules_read lists both).",
     tooltip: "Put one more copy of a role in the deck.", keywords: ["card", "include", "deck"],
     params: z.object({ role: roleId }).strict(),
     available: (ctx, args) => {
@@ -190,9 +197,9 @@ export const COMMANDS = [
     },
   }),
   define({
-    id: "setup.useRecommended", perceivable: true, title: "Use the recommended deck", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
-    description: "Replaces the deck with a balanced one for the current number of players.",
-    tooltip: "Fill the deck with a balanced set for this many players.", keywords: ["preset", "default", "auto", "deck"], params: none,
+    id: "setup.useRecommended", perceivable: true, title: "Use the recommended setup", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Loads the built-in preset recommended for the current number of players: the research deck for that size (trimmed or topped up for other sizes and centre counts) with its recommended rule settings. Timers are left as they are. The same as preset_load { \"preset\": \"builtin:recommended\" }.",
+    tooltip: "Load the recommended deck and rules for this many players.", keywords: ["preset", "default", "auto", "deck", "recommended", "balanced"], params: none,
     available: ctx => (ctx.players < 3 ? no(`Needs 3 players (${ctx.players} seated).`) : OK),
   }),
   define({
@@ -269,6 +276,58 @@ export const COMMANDS = [
     id: "setup.clearDeal", perceivable: false, title: "Clear the fixed deal", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
     description: "At a play-test table: the next deal is random again.", tooltip: "Go back to random deals.", keywords: ["seed", "deal", "random"], params: none,
     available: ctx => (ctx.playtest ? OK : no("Only at a play-test table.", true)),
+  }),
+  // ── presets: whole configurations, saved and loaded ──
+  define({
+    id: "preset.list", perceivable: false, title: "List the presets", group: "setup", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Lists the saved game configurations the caller can load: `mine` (the presets of the person the caller acts for) and `builtIn` (read-only: the research decks with their recommended rules, and \"builtin:recommended\" for this table's size), each with an id, a name and a summary (cards, players it fits, changed rules, whether it has a custom night order); and `loaded`, the preset this room was last loaded from and whether the setup has been modified since. A preset is the whole setup: the deck in its order, the centre cards, the timers, every rule, and the night-action order. A play-test scenario (a fixed deal, seeds) is never part of one.",
+    tooltip: "See the saved setups you can load.", keywords: ["preset", "saved", "configuration", "setup"], params: none,
+    surfaces: { except: ["palette"], because: "shown" },
+  }),
+  define({
+    id: "preset.load", perceivable: true, title: "Load a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Replaces this table's setup with a preset's: the deck, centre cards, timers, rules and night-action order. Arguments: { \"preset\": <id from preset_list> }, or { \"text\": <a preset's code or JSON> } to load one directly without saving it. Every value is checked as the same change made by hand would be; a card or setting that no longer exists is left out and listed in `dropped`, a setting the preset lacks takes its default (a built-in leaves the timers as they are), and a deck that does not fit the number of players loads anyway (`deckProblem` says what to fix before starting). A fixed play-test deal is not touched.",
+    tooltip: "Replace the table's setup with a saved one.", keywords: ["preset", "saved", "configuration", "setup", "recommended", "deck", "import"],
+    params: z.object({ preset: presetRef.optional(), text: presetText.optional() }).strict(),
+    available: (_ctx, args) => (args && (args.preset === undefined) === (args.text === undefined) ? no("Give one of \"preset\" (an id) or \"text\" (a preset's code or JSON).") : OK),
+  }),
+  define({
+    id: "preset.export", perceivable: false, title: "Export a preset as text", group: "setup", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Returns a preset as text to share by copy and paste: `code` (one unbroken token) and `json` (the same, readable). Arguments: { \"preset\": <id from preset_list> }, or none for this table's current setup. Either text can be given to preset_load { \"text\" } or imported by a person in the app.",
+    tooltip: "Get a preset as a code or JSON to share.", keywords: ["preset", "share", "code", "json", "copy"],
+    params: z.object({ preset: presetRef.optional() }).strict(),
+    surfaces: { except: ["palette"], because: "shown" },
+  }),
+  define({
+    id: "preset.save", perceivable: false, title: "Save this setup as a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
+    description: `Saves this table's whole setup (deck, centre, timers, rules, night-action order) to the caller's own presets under a name, or over one of their presets with { "replace": <its id> }. A person keeps at most ${PRESET_LIMITS.perOwner}. For a person at the app only: a preset belongs to its owner and outlives the room, which an assistant's room-scoped connection does not cover.`,
+    tooltip: "Keep this table's whole setup under a name, to load at another table.", keywords: ["preset", "save", "store", "configuration", "setup", "keep"],
+    params: z.object({ name: presetName, replace: presetRef.optional().describe("One of the caller's own presets to overwrite.") }).strict(),
+    surfaces: { except: ["mcp"], because: "personal" },
+  }),
+  define({
+    id: "preset.rename", perceivable: false, title: "Rename a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
+    description: "Renames one of the caller's own presets.", tooltip: "Give one of your presets another name.", keywords: ["preset", "name"],
+    params: z.object({ preset: presetRef, name: presetName }).strict(),
+    surfaces: { except: ["mcp"], because: "personal" },
+  }),
+  define({
+    id: "preset.duplicate", perceivable: false, title: "Duplicate a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
+    description: "Copies a preset (one of the caller's own, or a built-in) into the caller's presets under a new name.", tooltip: "Make a copy of a preset that you can change.", keywords: ["preset", "copy", "clone"],
+    params: z.object({ preset: presetRef, name: presetName.optional() }).strict(),
+    surfaces: { except: ["mcp"], because: "personal" },
+  }),
+  define({
+    id: "preset.delete", perceivable: false, title: "Delete a preset", group: "setup", runs: "server", effect: "destructive", confirm: "inline", caller: "member", contexts: ["lobby", "ended"],
+    description: "Deletes one of the caller's own presets for good. Tables already loaded from it keep their setup.", tooltip: "Delete one of your presets for good.", keywords: ["preset", "remove", "erase"],
+    params: z.object({ preset: presetRef }).strict(),
+    surfaces: { except: ["mcp"], because: "personal" },
+  }),
+  define({
+    id: "preset.import", perceivable: false, title: "Import a preset from text", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
+    description: "Saves a preset someone shared (its code or JSON) to the caller's own presets. The text is checked as untrusted input; nothing is loaded into the table until the preset is loaded.", tooltip: "Add a preset someone shared with you, from its code or JSON.", keywords: ["preset", "paste", "code", "json", "share"],
+    params: z.object({ text: presetText, name: presetName.optional() }).strict(),
+    surfaces: { except: ["mcp"], because: "personal" },
   }),
   // ── talk ──
   define({

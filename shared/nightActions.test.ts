@@ -296,7 +296,7 @@ describe("the engine runs the order in force", () => {
   });
   it("a character may perform several actions in several turns, each in its own; one scheduled out of sequence waits for the one before it", () => {
     // A test character with two turn actions (no card has two today): it reads a card, then checks the watch.
-    const twice: RoleDef = { id: "testtwice", name: "Test Twice", team: "centaur", tags: [], max: 12, blurb: "", rules: "", night: ["read", "watch"] };
+    const twice: RoleDef = { id: "testtwice", name: "Test Twice", team: "centaur", tags: [], max: 12, card: "", library: "extended", blurb: "", rules: "", night: ["read", "watch"] };
     twice.steps = twice.night!.flatMap(a => NIGHT_ACTION[a].steps);
     ROLES.push(twice); ROLE.testtwice = twice;
     try {

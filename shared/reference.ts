@@ -4,7 +4,7 @@
  * the role data in shared/roles.ts, so it cannot drift from the engine. `sim/make-rules-reference.ts` writes the file
  * and a test fails if the committed file is out of date.
  */
-import { pickCount, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
+import { pickCount, PRIMARY_ROLES, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
 import { DEFAULT_RULES, describeRules, RULE_DEFS } from "./settings";
 import { TIMERS } from "./commands";
 import { NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, actionTraits } from "./nightActions";
@@ -60,6 +60,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   const wolf = r.tags.includes("wolf"), pack = r.tags.includes("pack");
   lines.push(`### ${r.name} (\`${r.id}\`)`);
   lines.push("");
+  lines.push(`- **Library:** ${r.library === "primary" ? "primary (shown first when building a deck)" : "extended (the archive: fully playable, shown on request)"}. **In one line:** ${r.card.replace(/\.$/, "")}.`);
   lines.push(`- **Team:** ${TEAM_NAME[r.team]}. **Counts as a Werewolf:** ${wolf ? "yes" : "no"}.${pack ? " **Pack:** wakes knowing the other pack seats and gets the census." : ""} Tags: ${r.tags.length ? r.tags.join(", ") : "none"}. Copies allowed: up to ${r.max}.`);
   const turns = turnsOf(r.id);
   const where = turns.map(t => `"${NIGHT_ACTION[t].name}" (position ${turnPos.get(t)} of the full roster's default night order${performersOf(t).length > 1 ? `; one public turn shared with ${performersOf(t).filter(x => x !== r.id).map(x => ROLE[x].name).join(", ")}` : ""})`);
@@ -271,6 +272,10 @@ ${NIGHT_ACTIONS.filter(a => a.rides !== undefined).map(a => `- **${a.name}** (\`
 Roles with no night action: ${ROLES.filter(r => !r.steps).map(r => r.name).join(", ")}.
 
 ## 9. Every card
+
+Cards are in two libraries. The **primary** library is the lean set offered first when building a deck, chosen from the
+balance research (docs/design/library.md): ${PRIMARY_ROLES.map(r => r.name).join(", ")}. Every other card is in the **extended**
+library: fully playable, one click away in the deck builder and the roles gallery, and addable by id (\`setup.addRole\`).
 
 ${(["werewolf", "centaur", "pyre", "loner"] as const).map(t => `## ${TEAM_NAME[t]}\n\n${byTeam(t).map(r => card(r, turnPos)).join("\n\n")}`).join("\n\n")}
 `.replace(/\n{3,}/g, "\n\n");

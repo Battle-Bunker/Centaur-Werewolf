@@ -16,6 +16,7 @@ import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
 import { Curtain } from "./Curtain";
 import { ConnectDialog } from "./ConnectDialog";
+import { PresetsDialog } from "./Presets";
 import { ConnectPage } from "./ConnectPage";
 import { Home, JoinGate } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
@@ -24,6 +25,7 @@ import { RoleBook } from "./RoleBook";
 import { SidePanel } from "./SidePanel";
 import { Table } from "./Table";
 import { TurnTrack } from "./TurnTrack";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 export function Shell() {
   const { route, code, view, ui, toasts, go, link, dialog } = useApp();
@@ -70,6 +72,7 @@ export function Shell() {
       <Palette />
       {dialog?.kind === "roles" && <RoleBook />}
       {dialog?.kind === "connect" && <ConnectDialog />}
+      {dialog?.kind === "presets" && <PresetsDialog />}
       <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast${t.tone ? ` toast-${t.tone}` : ""}`}>{t.text}</div>)}</div>
     </div>
   );
@@ -96,7 +99,7 @@ function Header() {
   return (
     <header className="top">
       <button type="button" className="brand" onClick={() => go(null)} title="Front page (you keep your seat)">
-        <img src="/art/back.webp" alt="" width={30} height={30} />
+        <img src={art(null)} alt="" width={30} height={30} />
         <span className="brand-name">Centaur <i>Werewolf</i></span>
       </button>
       {view && (

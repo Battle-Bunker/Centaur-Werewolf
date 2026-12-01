@@ -11,7 +11,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { deckProblem } from "../../shared/engine";
-import { recommendedDeck, ROLE } from "../../shared/roles";
+import { legacyRecommendedDeck, ROLE } from "../../shared/roles";
 import { LEGACY_RULES } from "../../shared/settings";
 
 const PER_ARM = Number(process.argv[2] ?? 4);
@@ -47,7 +47,7 @@ const c1 = ["werewolf", "werewolf", "sage", "centaur", "centaur", "herald", "rus
 const controls: [string, string[], number, string[]][] = [
   ["C1-control5x3", c1, 3, FIVE],
   ["C1-control5x6", [...c1, "centaur", "farrier", "herder"], 6, FIVE],
-  ["C2-control7x4", recommendedDeck(7, 4), 4, SEVEN],
+  ["C2-control7x4", legacyRecommendedDeck(7, 4), 4, SEVEN],
 ];
 const stage1: Arm[] = controls.flatMap(([label, deck, center, players]) => ARMS_RULES.map(([arm, rules]) => ({ label: `${label}-${arm}`, deck, center, players, rules })));
 write("stage1-controls", "Control decks in three rule arms (legacy; +Blood Price; +Blood Price and Census, i.e. the defaults). Same deal seeds across arms.", tables(stage1, a => controls.findIndex(c => a.label.startsWith(c[0])) + 1));

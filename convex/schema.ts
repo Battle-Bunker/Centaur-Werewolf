@@ -25,6 +25,11 @@ export default defineSchema({
     playtest: v.optional(v.boolean()),
     /** The game in progress (convex/game.ts `Game`). It holds hidden information: only convex/rooms.ts reads it out. */
     game: v.optional(v.any()),
+    /**
+     * The preset this room's setup was last loaded from or saved as (convex/presets.ts), and the setup as it was then
+     * (canonical JSON), to tell whether it has been changed since. `by`: the owner key of who loaded it.
+     */
+    preset: v.optional(v.object({ name: v.string(), source: v.union(v.literal("builtin"), v.literal("mine"), v.literal("import")), ref: v.optional(v.string()), by: v.optional(v.string()), loaded: v.string() })),
     /** When a video-call token was last issued for this room (convex/media.ts): rooms that never used video are never synced to LiveKit. */
     mediaAt: v.optional(v.number()),
   }).index("code", ["code"]),
@@ -38,6 +43,20 @@ export default defineSchema({
     /** The last heartbeat (convex/presence.ts): the only source of what others see of this player's connection. */
     lastSeenAt: v.optional(v.number()),
   }).index("room", ["room"]).index("token", ["token", "room"]),
+
+  /**
+   * Saved presets (shared/presets.ts): a named snapshot of a room's whole configuration, belonging to `owner`
+   * (convex/presets.ts `ownerKey`: the only reader and writer of that field). `config` is plain JSON of bounded size,
+   * checked on the way in and again, value by value, when it is loaded into a room.
+   */
+  presets: defineTable({
+    owner: v.string(),
+    name: v.string(),
+    /** The preset format it was written in (PRESET_VERSION then). */
+    version: v.number(),
+    config: v.any(),
+    updatedAt: v.number(),
+  }).index("owner", ["owner"]),
 
   /** Table talk. Public to everyone in the room. */
   messages: defineTable({

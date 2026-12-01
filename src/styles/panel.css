@@ -7,9 +7,9 @@
 
 /* ── role card ── */
 .role-card { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: start; }
-.role-card .card3d { width: 112px; height: 112px; }
-.role-card.is-compact { grid-template-columns: 64px 1fr; gap: 12px; }
-.role-card.is-compact .card3d { width: 64px; height: 64px; }
+.role-card .card3d { width: 112px; }
+.role-card.is-compact { grid-template-columns: 80px 1fr; gap: 12px; }
+.role-card.is-compact .card3d { width: 80px; }
 .role-card-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .role-card-text h3 { font-size: 26px; font-weight: 600; }
 .role-card.is-compact h3 { font-size: 19px; }
@@ -65,12 +65,11 @@
 .role-chips { display: flex; flex-direction: column; gap: 6px; }
 .role-chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
 .role-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border: 1px solid var(--line-strong); background: var(--card); border-radius: 13px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all var(--t-fast); }
-.role-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; filter: grayscale(.6); opacity: .8; transition: filter var(--t-fast), opacity var(--t-fast); }
+.role-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .role-chip:hover { border-color: var(--team); }
 .role-chip.is-on { background: var(--team); border-color: var(--team); color: var(--card); font-weight: 700; }
-.role-chip.is-on img { filter: none; opacity: 1; box-shadow: 0 0 0 1.5px var(--card); }
+.role-chip.is-on img { box-shadow: 0 0 0 1.5px var(--card); }
 .role-chip.is-elsewhere { border-style: dashed; color: var(--muted); }
-.role-chip.team-loner.is-on { color: #1d1405; }
 
 .decision { display: flex; flex-direction: column; gap: 8px; }
 .targets { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -149,18 +148,18 @@
 .meter.is-ok .meter-bar span { background: var(--primary); }
 .deck-group { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .deck-group-head { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 4px 8px; padding: 8px 0 4px; border-bottom: 2px solid var(--team); }
-.deck-group-head b { font: 600 15px var(--display); color: var(--team); }
-.deck-group.team-loner .deck-group-head b { color: var(--amber-text); }
+.deck-group-head b { font: 600 15px var(--display); color: var(--team-text); }
 .deck-group-head .quiet { grid-column: 1 / -1; }
 .deck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .deck-role { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .deck-role:last-child { border-bottom: 0; }
 .deck-role-art { position: relative; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r2); cursor: zoom-in; background: none; }
-.deck-role-art img { width: 48px; height: 48px; border-radius: var(--r2); object-fit: cover; filter: grayscale(.7) contrast(.9); opacity: .65; transition: filter var(--t), opacity var(--t), transform var(--t) var(--ease-out); box-shadow: var(--shadow-1); }
-.deck-role.is-in .deck-role-art img { filter: none; opacity: 1; }
-.deck-role-art:hover img { transform: scale(1.06) rotate(-2deg); }
-.deck-role-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--team); color: var(--card); font: 700 11px var(--font); box-shadow: 0 0 0 2px var(--paper-2); animation: pop .35s var(--spring); }
-.team-loner .deck-role-count { color: #1d1405; }
+/* Not in the deck: full colour (the colour is the cue), drawn smaller, flat and set back on a dashed slot. In the deck: full size, lifted, ringed in its team's colour, with a count. */
+.deck-role-art::before { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--line-strong); border-radius: var(--r2); }
+.deck-role-art img { position: relative; width: 48px; height: 48px; border-radius: var(--r2); object-fit: cover; transform: scale(.78); transition: transform var(--t) var(--ease-out), box-shadow var(--t); }
+.deck-role.is-in .deck-role-art img { transform: none; box-shadow: 0 0 0 2px var(--paper-2), 0 0 0 3.5px var(--team), var(--shadow-1); }
+.deck-role-art:hover img, .deck-role.is-in .deck-role-art:hover img { transform: scale(1.06) rotate(-2deg); }
+.deck-role-count { position: absolute; z-index: 1; right: -6px; top: -6px; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--team); color: var(--card); font: 700 11px var(--font); box-shadow: 0 0 0 2px var(--paper-2); animation: pop .35s var(--spring); }
 .deck-role-text { display: flex; flex-direction: column; min-width: 0; }
 .deck-role-text b { font-size: 15px; }
 .deck-role-text .quiet { font-size: 12.5px; line-height: 1.3; }

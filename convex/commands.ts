@@ -7,12 +7,13 @@
  */
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, type CommandId } from "../shared/commands";
 import { advance, dealFixed, freshProgress, secureRng, seededRng, shapeOf, shuffle, turnsOf, validPlan, type StepPlan } from "../shared/engine";
 import { defaultOrder, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder } from "../shared/nightOrder";
-import { aRole, CENTER_DEFAULT, recommendedDeck, ROLE } from "../shared/roles";
+import { defaultSettings } from "../shared/presets";
+import { aRole, ROLE } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
 import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, turnAction, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
@@ -20,6 +21,7 @@ import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
 import { answerRequest, createKey } from "./auth";
 import { issueToken, syncMedia } from "./media";
+import * as presets from "./presets";
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
 
 /** Commands that change something. Reads (room.view, room.wait, rules.read) are answered by convex/agent.ts. */
@@ -68,7 +70,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     let code = "";
     do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
     while (await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique());
-    const room = await ctx.db.insert("rooms", { code, phase: "lobby", round: 0, playtest: a.playtest ?? false, settings: { deck: recommendedDeck(3), centerCount: CENTER_DEFAULT, duskSeconds: 20, turnSeconds: 12, daySeconds: 300, voteSeconds: VOTE_SECONDS_DEFAULT, rules: {} } });
+    const room = await ctx.db.insert("rooms", { code, phase: "lobby", round: 0, playtest: a.playtest ?? false, settings: { ...(defaultSettings() as Doc<"rooms">["settings"]), voteSeconds: VOTE_SECONDS_DEFAULT, rules: {} } });
     const host = await ctx.db.insert("players", { room, token, name: a.name, bot: false });
     await ctx.db.patch(room, { host });
     return { code };
@@ -107,9 +109,16 @@ const HANDLERS: Record<ServerId, Handler> = {
     deck.splice(deck.lastIndexOf(a.role), 1);
     await ctx.db.patch(room._id, { settings: { ...room.settings, deck } });
   },
-  "setup.useRecommended": async (ctx, s) => {
-    await ctx.db.patch(s!.room._id, { settings: { ...s!.room.settings, deck: recommendedDeck(s!.players.length, s!.room.settings.centerCount) } });
-  },
+  // One way to start from a recommended setup: this is the built-in preset for the table's size, loaded as any preset is.
+  "setup.useRecommended": (ctx, s) => presets.loadRecommended(ctx, s!),
+  "preset.list": (ctx, s) => presets.listFor(ctx, s!),
+  "preset.export": (ctx, s, a) => presets.exportPreset(ctx, s!, a.preset),
+  "preset.load": (ctx, s, a) => presets.load(ctx, s!, a),
+  "preset.save": (ctx, s, a) => presets.save(ctx, s!, a),
+  "preset.rename": (ctx, s, a) => presets.rename(ctx, s!, a),
+  "preset.duplicate": (ctx, s, a) => presets.duplicate(ctx, s!, a),
+  "preset.delete": (ctx, s, a) => presets.remove(ctx, s!, a),
+  "preset.import": (ctx, s, a) => presets.importText(ctx, s!, a),
   "setup.setTimer": async (ctx, s, a) => {
     const key = ({ dusk: "duskSeconds", turn: "turnSeconds", day: "daySeconds", vote: "voteSeconds" } as const)[a.timer as "dusk" | "turn" | "day" | "vote"];
     await ctx.db.patch(s!.room._id, { settings: { ...s!.room.settings, [key]: a.seconds } });
