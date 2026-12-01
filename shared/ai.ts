@@ -1,0 +1,307 @@
+/**
+ * The AI turn contract, shared by the server (convex/ai.ts) and both drivers (the external runner sim/ai-runner.ts and
+ * the server driver in convex/ai.ts). Pure: no Convex, no network.
+ *
+ * A TURN is one decision asked of one AI seat: PLAN its night rules, SPEAK (one message or a pass, plus notes and an
+ * intent), or VOTE. The server decides when a turn exists. The request is built from that seat's OWN view, the same
+ * object the MCP `room_view` returns to an assistant connected for that seat (convex/agent.ts `view`, the secrecy
+ * boundary), plus the public rules text and the seat's own notes from its previous turn. Nothing else goes in, so a
+ * request can never hold anything the seat's own view does not.
+ *
+ * Request layout, for prompt caching (stable first):
+ *   system = prompt pack (shared/aiPrompt.ts: identical everywhere)
+ *          + table digest (the game's rules, the deck, its rule settings and night order: identical for every seat of
+ *            a table, and across tables with the same setup)
+ *   user   = the seat block (who you are, what you learned at night: stable through the day)
+ *          + the turn block (the table talk so far with the new part marked, what is asked now, your notes)
+ * The answer is ONE JSON object, validated here, then turned into registry commands (`commandsFor`) that the server
+ * dispatches as that player, through the same dispatcher and checks as a person's.
+ */
+import { z } from "zod";
+import { ROLE } from "./roles";
+import { playerPrompt } from "./aiPrompt";
+
+export type AiTurnKind = "plan" | "speak" | "vote";
+export type AiTier = "strong" | "fast";
+export const AI_TIERS: Record<AiTier, string> = { strong: "Strong (slower, sharper)", fast: "Fast (cheaper, quicker)" };
+/** At most this many AI players at a table. */
+export const AI_MAX_SEATS = 11;
+
+/** Scheduler limits (convex/ai.ts), also told to the model so it can pace itself. */
+export const AI_LIMITS = {
+  /** Speaking turns per AI seat per discussion (opening statement included). */
+  seatTurns: 5,
+  /** Messages per AI seat per discussion. */
+  seatMessages: 4,
+  /** Speaking rounds per discussion, whatever the table size. */
+  dayBatches: 6,
+  /** Wait after the last new message before the next round is asked (ms). */
+  debounceMs: 3500,
+  /** Spacing between messages of one released round (ms). */
+  postSpacingMs: 1200,
+  /** A round not fully answered by then is released without the missing answers (ms). */
+  batchMs: 120_000,
+  /** Characters per message. */
+  sayMax: 600,
+};
+
+// ───────────── what the view looks like (the fields read here; convex/agent.ts `view`) ─────────────
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export type SeatView = Record<string, any>;
+
+export interface TurnInput {
+  kind: AiTurnKind;
+  view: SeatView;
+  /** The public rules text (convex/agent.ts RULES, the part about the game itself). */
+  rulesText: string;
+  /** The seat's notes from its previous turn this game. */
+  notes?: string;
+  /** How many chat messages the seat had already seen at its previous turn (the delta starts there). */
+  chatSeen?: number;
+  /** An opening-statement turn (rule openingStatements). */
+  opening?: boolean;
+  /** Speaking turns left after this one. */
+  turnsLeft?: number;
+  /** Messages the seat may still post. */
+  messagesLeft?: number;
+  /** Heuristic ids of the prompt pack (default: the pack's default set). */
+  heuristics?: string[];
+}
+export interface AiRequest {
+  kind: AiTurnKind;
+  system: string;
+  user: string;
+  /** The prompt pack's version (recorded with every answer). */
+  promptVersion: string;
+  chatCount: number;
+}
+
+// ───────────── the request ─────────────
+
+const lines = (xs: (string | null | undefined | false)[]) => xs.filter(Boolean).join("\n");
+const slotText = (s: { k: string; i: number }) => JSON.stringify({ k: s.k, i: s.i });
+
+/** The table digest: everything about this table that is the same for every seat (and every turn of the game). */
+export function tableDigest(view: SeatView, rulesText: string): string {
+  const t = view.table;
+  if (!t) return "";
+  const roles = (t.deck as { id: string; role: string; team: string; copies: number; actsInTurnOf?: string }[]).map(d =>
+    `- ${d.role} (id "${d.id}") x${d.copies}, ${d.team}${d.actsInTurnOf ? `, acts in the ${d.actsInTurnOf}'s turn` : ""}: ${ROLE[d.id]?.rules ?? ""}`);
+  const order = (t.nightOrder?.entries ?? []) as { position: number; name: string; does: string; performedBy: string[]; cards: number; kind: string }[];
+  return lines([
+    "# The game's rules",
+    rulesText.trim(),
+    "",
+    "# This table",
+    `Deck: ${t.deckSize} cards, ${t.centreCards} in the centre, one per player. By team: ${(t.deckByTeam as { team: string; cards: number }[]).map(x => `${x.team} ${x.cards}`).join(", ")}.`,
+    t.werewolves,
+    "Cards in the deck:",
+    ...roles,
+    "",
+    `Night order (${t.nightOrder?.inForce ?? "default"}):`,
+    ...order.map(e => `${e.position}. ${e.name} [${e.performedBy.join(", ")}${e.cards > 1 ? ` x${e.cards}` : ""}]: ${e.does}${e.kind.startsWith("one card") ? "" : ` (${e.kind})`}`),
+    "",
+    "Rule settings:",
+    ...(t.rules as { title: string; means: string }[]).map(r => `- ${r.title}: ${r.means}`),
+    t.nightNoise ? `Night noise: ${typeof t.nightNoise === "string" ? t.nightNoise : JSON.stringify(t.nightNoise)}` : null,
+    "",
+    "What this deck means for anything you see or hear:",
+    ...(t.caveats as string[]).map(c => `- ${c}`),
+    `Timers: night planning ${t.timersSeconds?.nightPlanning}s, discussion ${t.timersSeconds?.discussion}s, vote ${t.timersSeconds?.vote}s.`,
+  ]);
+}
+
+/** The seat block: who this seat is and what it knows privately. */
+export function seatBlock(view: SeatView): string {
+  const you = view.you ?? {};
+  const players = (view.players ?? []) as { seat: number | null; name: string; you: boolean }[];
+  const status = you.status ?? {};
+  const timeline = (view.nightTimeline ?? []) as { position: number; name: string; yourEvents: string[]; yourPlaceInThisStack?: string }[];
+  const mine = timeline.filter(r => r.yourEvents.length);
+  return lines([
+    "# You",
+    `You are ${you.name}, seat ${you.seat}. You were dealt: ${you.dealt ? `${you.dealt.name} (${you.dealt.team}). Its rule: ${you.dealt.rule}` : "nothing (watching)"}`,
+    status.bitten ? `BITTEN by ${status.bitten.by}: ${status.winsBy}` : status.heir ? `HEIR: ${status.winsBy}` : status.winsBy ? `You win ${status.winsBy.replace(/^By/, "by")}` : null,
+    view.copier ? `Copier: ${view.copier.became ? `you copied the ${view.copier.became}. ${view.copier.note}` : view.copier.note}` : null,
+    `Players, clockwise: ${players.map(p => `seat ${p.seat} ${p.name}${p.you ? " (you)" : ""}`).join(" · ")}`,
+    mine.length ? "\n# Your night (where your events sat in the night order; only you know these)" : null,
+    ...mine.map(r => `${r.position}. ${r.name}${r.yourPlaceInThisStack ? ` (you were ${r.yourPlaceInThisStack} in this stack)` : ""}: ${r.yourEvents.join(" ")}`),
+    !mine.length && (view.learned ?? []).length ? `\n# What you learned at night\n${(view.learned as string[]).join("\n")}` : null,
+    (view.proclamations ?? []).length ? `\n# Proclamations (public)\n${(view.proclamations as { says: string }[]).map(p => `- ${p.says}`).join("\n")}` : null,
+    (view.marks ?? []).length ? `\n# Public marks\n${(view.marks as { what: string; on: string; note: string | null }[]).map(m => `- ${m.what} on ${m.on}${m.note ? `: ${m.note}` : ""}`).join("\n")}` : null,
+  ]);
+}
+
+/** The table talk: every message of this game, with the new ones (since the seat's last turn) marked. */
+function talk(view: SeatView, chatSeen: number): string {
+  const chat = ((view.chat ?? []) as { n: number; from: string; text: string; phase: string; yours?: boolean }[]).filter(m => m.phase !== "lobby");
+  if (!chat.length) return "# Table talk\n(nothing said yet)";
+  const fresh = chat.filter(m => m.n >= chatSeen).length;
+  return lines([
+    `# Table talk (${chat.length} message${chat.length === 1 ? "" : "s"}${chatSeen > 0 && fresh ? `; the last ${fresh} are new since your last turn` : ""})`,
+    ...chat.map(m => `[${m.n}] ${m.from}${m.yours ? " (yours)" : ""}: ${m.text}`),
+  ]);
+}
+
+function planAsk(view: SeatView): string {
+  const steps = ((view.yourNightSteps ?? []) as SeatView[]).filter(s => s.choices);
+  if (!steps.length) return "You have no night step to plan. Answer {\"notes\": \"...\", \"rules\": []}.";
+  const out = steps.map(s => {
+    const pick = s.choices.find((c: SeatView) => c.kind === "pick");
+    return lines([
+      `Step "${s.step}"${s.as ? ` (as your copied ${ROLE[s.as]?.name ?? s.as}: put "as": "${s.as}")` : ""}: ${s.title}. ${s.mandatory ? "Mandatory." : "Optional (\"skip\" allowed)."}${s.note ? ` ${s.note}` : ""}${s.queuedPlan ? " (already has a rule: you may replace it)" : ""}`,
+      pick ? `  Pick ${pick.targetsNeeded} target${pick.targetsNeeded > 1 ? "s" : ""} from: ${(pick.legalTargets as { slot: { k: string; i: number }; is: string }[]).map(t => `${slotText(t.slot)} = ${t.is}`).join("; ")}` : null,
+      s.legalRoles ? `  Role to name, one of: ${(s.legalRoles as { id: string }[]).map(r => r.id).join(", ")}` : null,
+      !pick && !s.legalRoles ? `  Decisions: ${s.choices.map((c: SeatView) => `{"kind":"${c.kind}"} (${c.means})`).join(" or ")}` : null,
+      s.youSaw ? `  You already saw: ${s.youSaw.join(", ")}` : null,
+      s.canBranchOn ? `  May branch on ${s.canBranchOn}; possible cards: ${s.possibleCards.join(", ")}` : null,
+    ]);
+  });
+  return lines([
+    "# Now: PLAN your night",
+    ...out,
+    "",
+    "Answer with ONE JSON object:",
+    `{"notes": "<your private notes>", "rules": [{"step": "<id>", ${steps.some(s => s.as) ? "\"as\": \"<copied role id, only for its steps>\", " : ""}"plan": {"branches": [{"roles": ["<role id>", ...], "decision": <decision>}], "otherwise": <decision>}}]}`,
+    "A decision is {\"kind\":\"pick\",\"targets\":[<slot>, ...]} with exactly the number of targets asked (add \"role\":\"<id>\" where a role is named),",
+    "or {\"kind\":\"pick\",\"targets\":[],\"random\":{\"avoid\":[\"known\"]}} (a target rule), {\"kind\":\"name\",\"role\":\"<id>\"}, {\"kind\":\"do\"} or {\"kind\":\"skip\"} (optional steps only).",
+    "\"branches\" may be empty; the first branch naming the card you saw at the earlier step applies, \"otherwise\" covers the rest. Write a rule for EVERY step listed.",
+  ]);
+}
+
+function speakAsk(view: SeatView, input: TurnInput): string {
+  const day = view.day ?? {};
+  const powers = powerOptions(view);
+  return lines([
+    input.opening ? "# Now: your OPENING STATEMENT" : "# Now: SPEAK or pass",
+    input.opening
+      ? "Every player posts one statement now; all are revealed together in seat order. Make your opening claim (or a deliberate non-claim)."
+      : `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${day.discussionEnds?.secondsLeft ?? "?"}s.`,
+    `You may post ${input.messagesLeft ?? AI_LIMITS.seatMessages} more message(s) and have ${input.turnsLeft ?? 0} more speaking turn(s) after this one.`,
+    powers.length ? `Your once-per-game powers (use at most one, via "power"): ${powers.join(" | ")}` : null,
+    "",
+    "Answer with ONE JSON object:",
+    `{"notes": "<your private notes>", "say": "<one message, or \\"\\" to pass>", "ready": <true when you have nothing more to say>, "lean": <the seat you would vote for now, or null>${powers.length ? ", \"power\": null or {\"command\": \"...\", \"args\": {...}}" : ""}}`,
+  ]);
+}
+
+function voteAsk(view: SeatView): string {
+  const me = view.you?.seat;
+  const seats = ((view.players ?? []) as { seat: number; name: string }[]).filter(p => p.seat !== me);
+  return lines([
+    "# Now: VOTE",
+    "Chat is closed. Vote to eliminate one other player. Remember the win conditions and Blood Price.",
+    `Seats you may vote for: ${seats.map(p => `${p.seat} ${p.name}`).join(", ")}`,
+    "",
+    "Answer with ONE JSON object:",
+    "{\"notes\": \"<one line: why>\", \"vote\": <seat number>}",
+  ]);
+}
+
+/** The day powers this seat may use now, as commands with their argument shapes. */
+export function powerOptions(view: SeatView): string[] {
+  const out: string[] = [];
+  const day = view.day ?? {};
+  const powers = (view.you?.powers ?? view.powers ?? null) as string[] | null;
+  if (day.yourCut) out.push(`{"command":"day.cutLine","args":{"seat":<n>}}: ${day.yourCut}`);
+  if (day.yourSwap?.none) out.push(`{"command":"day.queueSwap","args":{"a":<seat>,"b":<seat>}}: ${day.yourSwap.none}`);
+  for (const p of powers ?? []) out.push(p);
+  return out;
+}
+
+/** The whole request for one turn. */
+export function buildRequest(input: TurnInput): AiRequest {
+  const { view, kind } = input;
+  const pack = playerPrompt(input.heuristics);
+  const system = `${pack.text}\n\n${tableDigest(view, input.rulesText)}`;
+  const ask = kind === "plan" ? planAsk(view) : kind === "speak" ? speakAsk(view, input) : voteAsk(view);
+  const user = lines([
+    seatBlock(view),
+    "",
+    kind === "plan" ? null : talk(view, input.chatSeen ?? 0),
+    kind === "plan" ? null : "",
+    `# Your notes from your last turn\n${input.notes?.trim() || "(none yet)"}`,
+    "",
+    ask,
+  ]);
+  return { kind, system, user, promptVersion: pack.version, chatCount: view.chatCount ?? 0 };
+}
+
+// ───────────── the answer ─────────────
+
+const notes = z.string().max(2000).default("");
+const anyPlan = z.object({ branches: z.array(z.any()).default([]), otherwise: z.any().optional() }).passthrough();
+export const DECISIONS = {
+  plan: z.object({ notes, rules: z.array(z.object({ step: z.string(), as: z.string().optional(), plan: anyPlan })).default([]) }),
+  speak: z.object({
+    notes,
+    say: z.string().nullable().default(""),
+    ready: z.boolean().default(false),
+    lean: z.number().int().nullable().default(null),
+    power: z.object({ command: z.string(), args: z.record(z.string(), z.any()).default({}) }).nullable().optional(),
+  }),
+  vote: z.object({ notes, vote: z.number().int() }),
+};
+export type PlanDecision = z.infer<typeof DECISIONS.plan>;
+export type SpeakDecision = z.infer<typeof DECISIONS.speak>;
+export type VoteDecision = z.infer<typeof DECISIONS.vote>;
+export type AiDecision = PlanDecision | SpeakDecision | VoteDecision;
+
+/** The first JSON object in a model's text (it may be fenced or surrounded by prose). */
+export function extractJson(text: string): unknown {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = fenced ? fenced[1] : text;
+  const start = body.indexOf("{");
+  if (start < 0) throw new Error("no JSON object in the answer");
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < body.length; i++) {
+    const c = body[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === "\"") inStr = false; continue; }
+    if (c === "\"") inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return JSON.parse(body.slice(start, i + 1));
+  }
+  throw new Error("unterminated JSON object in the answer");
+}
+
+/** Parses and validates an answer of this kind. Throws with the reason. */
+export function parseDecision(kind: AiTurnKind, answer: unknown): AiDecision {
+  const raw = typeof answer === "string" ? extractJson(answer) : answer;
+  const r = DECISIONS[kind].safeParse(raw);
+  if (!r.success) throw new Error(`invalid ${kind} answer: ${r.error.issues.map(i => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  return r.data;
+}
+
+/** Day powers an AI may use through a SPEAK answer (each still checked by the registry and the dispatcher). */
+export const AI_POWER_COMMANDS = ["day.cutLine", "day.queueSwap", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal"] as const;
+
+export interface Command { id: string; args: Record<string, unknown> }
+/**
+ * The registry commands a decision becomes, in order. They are dispatched as the AI player, exactly as a person's
+ * commands are: anything the rules refuse is refused there, with the same reason.
+ */
+export function commandsFor(kind: AiTurnKind, d: AiDecision): { now: Command[]; ready: boolean; lean: number | null } {
+  if (kind === "plan") {
+    const p = d as PlanDecision;
+    return { now: p.rules.map(r => ({ id: "night.planStep", args: { step: r.step, plan: r.plan, ...(r.as ? { as: r.as } : {}) } })), ready: true, lean: null };
+  }
+  if (kind === "vote") return { now: [{ id: "day.vote", args: { seat: (d as VoteDecision).vote } }], ready: false, lean: (d as VoteDecision).vote };
+  const s = d as SpeakDecision;
+  const now: Command[] = [];
+  const say = (s.say ?? "").trim();
+  if (say && !/^(pass|\(pass\))$/i.test(say)) now.push({ id: "chat.send", args: { text: say.slice(0, AI_LIMITS.sayMax) } });
+  if (s.power && (AI_POWER_COMMANDS as readonly string[]).includes(s.power.command)) now.push({ id: s.power.command, args: s.power.args });
+  return { now, ready: s.ready, lean: s.lean };
+}
+
+// ───────────── names ─────────────
+
+const NAMES = ["Ada", "Bramble", "Cobalt", "Dahlia", "Elm", "Flint", "Garnet", "Heron", "Indigo", "Jasper", "Kite", "Linden", "Moss", "Nettle", "Onyx", "Pike", "Quill", "Rook", "Sorrel", "Thistle", "Umber", "Vale", "Wren", "Yarrow"];
+/** A name for a new AI player, not taken at the table. */
+export function aiName(taken: string[], pick: (n: number) => number = n => Math.floor(Math.random() * n)): string {
+  // Never a role's name: "Echo is the Sage" would be ambiguous at the table and in every text.
+  const roles = new Set(Object.values(ROLE).map(r => r.name.toLowerCase()));
+  const free = NAMES.filter(n => !taken.includes(n) && !roles.has(n.toLowerCase()));
+  return free.length ? free[pick(free.length)] : `AI ${taken.length + 1}`;
+}

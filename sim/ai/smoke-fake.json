@@ -1,0 +1,2 @@
+{ "defaults": { "timers": { "dusk": 30, "day": 90, "vote": 20 } },
+  "games": [ { "label": "fake6", "deck": ["werewolf","werewolf","phoenix","lure","sage","moonsage","rustler","centaur","pickpocket"], "center": 3 } ] }

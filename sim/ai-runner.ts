@@ -1,0 +1,238 @@
+/**
+ * The EXTERNAL driver for AI players (convex/ai.ts, shared/ai.ts): it asks the server for pending AI turns with a
+ * room's runner key and answers each with ONE headless `claude -p` call (no tools, no MCP, no polling by the model),
+ * or with a scripted fake brain for tests. Every model call goes through the one budget meter (sim/budget.ts).
+ *
+ *   Serve one room you host in the browser (lobby: "Connect an AI runner" gives the key):
+ *     npx tsx sim/ai-runner.ts serve --key cwr_... [--brain claude|fake] [--model opus] [--effort medium]
+ *
+ *   Play all-AI games through the real server (local backend with AUTH_DEV_BYPASS=1); the host sits out and watches:
+ *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake] [--cap 220]
+ *                                  [--budget docs/research/ai-players/budget.json] [--only label,label] [--project 1.5]
+ *
+ * A spec is { "defaults"?: {...}, "games": [ { "label", "deck": [...], "center": 3, "rules"?: {...},
+ *   "timers"?: { "dusk", "day", "vote" }, "tier"?: "strong", "heuristics"?: [ids], "model"?: "opus", "effort"?: "medium",
+ *   "nightOrder"?: [...], "scenario"?: { "cards": [...] (seat order, then centre), "seed"?: n,
+ *   "plans"?: { "<seat>": [{ "step", "plan", "as"? }] } }, "replays"?: n, "stopRule"?: "sequential" } ] }.
+ * With a scenario the deal is fixed (play-test table); seats with plans get them without a model call (a replayed
+ * night). "stopRule": "sequential" stops a scenario's replays at the first different winner or after 3 identical ones.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { resolve, basename } from "node:path";
+import { tmpdir } from "node:os";
+import { SITE_URL, run, token, tool, view } from "./lib";
+import { Budget } from "./budget";
+
+const argv = process.argv.slice(2);
+const flag = (name: string, dflt?: string) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : dflt; };
+const mode = argv[0];
+const BRAIN = flag("brain", "claude")!;
+const CAP = Number(flag("cap", "220"));
+const BUDGET_FILE = resolve(flag("budget", "docs/research/ai-players/budget.json")!);
+const PER_CALL_MAX = Number(flag("per-call-max", "0.6"));
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const stamp = () => new Date().toISOString().slice(11, 19);
+const ENV_KEEP = ["PATH", "ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "CLAUDE_CODE_OAUTH_TOKEN"];
+const SANDBOX = resolve(tmpdir(), "cw-ai-runner");
+
+interface Request { kind: "plan" | "speak" | "vote"; system: string; user: string; promptVersion: string; chatCount: number }
+interface Turn { turn: string; kind: Request["kind"]; code: string; seat: number; deadline: number; tier: string; request: Request }
+interface Answered { turn: string; seat: number; kind: string; costUsd: number; ms: number; systemChars: number; userChars: number; text: string; usage?: Record<string, number>; error?: string; scripted?: boolean; numTurns?: number }
+
+async function post<T>(path: string, key: string, body: unknown): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(`${SITE_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
+      return (await res.json()) as T;
+    } catch (e) { if (i >= 4) throw e; await sleep(500 * 2 ** i); }
+  }
+}
+
+// ───────────── brains ─────────────
+
+/** One `claude -p` call: the request's system prompt and user message, nothing else (no tools, settings or MCP). */
+function claudeBrain(model: string, effort: string, budget: Budget) {
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const box = resolve(SANDBOX, `${t.code}-${t.seat}`);
+    mkdirSync(`${box}/home`, { recursive: true }); mkdirSync(`${box}/work`, { recursive: true });
+    writeFileSync(`${box}/system.txt`, t.request.system);
+    const env: Record<string, string> = { HOME: `${box}/home` };
+    for (const k of ENV_KEEP) if (process.env[k]) env[k] = process.env[k]!;
+    // The account connection: the CLI's own credentials must be reachable from the scrubbed HOME.
+    const realHome = process.env.HOME ?? "/root";
+    for (const f of [".claude/.credentials.json", ".claude.json"]) if (existsSync(`${realHome}/${f}`) && !existsSync(`${box}/home/${f}`)) { mkdirSync(`${box}/home/.claude`, { recursive: true }); writeFileSync(`${box}/home/${f}`, readFileSync(`${realHome}/${f}`)); }
+    const args = ["-p", "--model", model, "--effort", effort, "--output-format", "json", "--system-prompt-file", `${box}/system.txt`, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence", "--max-budget-usd", String(PER_CALL_MAX)];
+    const started = Date.now();
+    const out = await new Promise<{ code: number | null; stdout: string; stderr: string }>(res => {
+      const child = spawn("claude", args, { cwd: `${box}/work`, env, stdio: ["pipe", "pipe", "pipe"] });
+      let stdout = "", stderr = "";
+      child.stdout.on("data", d => { stdout += d; });
+      child.stderr.on("data", d => { stderr += d; });
+      const kill = setTimeout(() => child.kill("SIGKILL"), Math.max(20_000, t.deadline - Date.now() + 5_000));
+      child.on("exit", code => { clearTimeout(kill); res({ code, stdout, stderr }); });
+      child.stdin.end(t.request.user);
+    });
+    const ms = Date.now() - started;
+    let r: { result?: string; total_cost_usd?: number; usage?: Record<string, number>; is_error?: boolean; num_turns?: number; subtype?: string } = {};
+    try { r = JSON.parse(out.stdout); } catch { /* below */ }
+    const cost = r.total_cost_usd ?? 0;
+    budget.spend(`player:${t.kind}`, cost);
+    if (/rate.?limit|usage limit|weekly limit/i.test(out.stdout + out.stderr)) { console.error(`${stamp()} RATE/USAGE LIMIT signalled by the CLI: stopping.\n${(out.stdout + out.stderr).slice(0, 400)}`); process.exit(3); }
+    return { costUsd: cost, ms, systemChars: t.request.system.length, userChars: t.request.user.length, text: r.result ?? "", usage: r.usage, numTurns: r.num_turns, ...(r.is_error || out.code !== 0 ? { error: `claude exit ${out.code}: ${(r.result ?? out.stderr).slice(0, 300)}` } : {}) };
+  };
+}
+
+/** A scripted brain for tests: valid decisions, no model. Plans random target rules; speaks once; votes the first seat listed. */
+async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> {
+  const u = t.request.user;
+  let answer: unknown;
+  if (t.kind === "plan") {
+    const rules = [...u.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: [] } } } }));
+    answer = { notes: "fake: random targets", rules };
+  } else if (t.kind === "speak") {
+    const said = /\(yours\)|You may post 3/.test(u);
+    answer = { notes: "fake", say: said ? "" : `Seat ${t.seat} here. I have nothing to hide.`, ready: said, lean: (t.seat + 1) % 3 };
+  } else {
+    const m = u.match(/Seats you may vote for: (\d+)/);
+    answer = { notes: "fake", vote: m ? Number(m[1]) : (t.seat + 1) % 3 };
+  }
+  await sleep(200 + Math.random() * 1500); // latency that varies by seat: the server's release rules must hide it
+  return { costUsd: 0, ms: 0, systemChars: t.request.system.length, userChars: u.length, text: JSON.stringify(answer) };
+}
+
+// ───────────── serving turns ─────────────
+
+/** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
+async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
+  const inFlight = new Set<string>();
+  while (!opts.stop()) {
+    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics }).catch(() => ({ turns: [] as Turn[] }));
+    for (const t of turns) {
+      if (inFlight.has(t.turn)) continue;
+      inFlight.add(t.turn);
+      void (async () => {
+        let a: Answered;
+        const fixed = opts.scripted?.(t);
+        if (fixed !== undefined) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: JSON.stringify(fixed), scripted: true };
+        else if (opts.budget && opts.budget.total >= opts.budget.cap) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: "budget cap reached: no model call" };
+        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await brain(t).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
+        opts.onAnswer?.(a);
+        opts.onRequest?.(t, a);
+        await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}) }).catch(e => console.error(`answer failed: ${e}`));
+        inFlight.delete(t.turn);
+      })();
+    }
+    await sleep(800);
+  }
+  while (inFlight.size) await sleep(300);
+}
+
+// ───────────── all-AI games ─────────────
+
+interface GameSpec { label: string; deck: string[]; center: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards: string[]; seed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
+
+async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
+  const seats = g.deck.length - g.center;
+  const dir = `${outDir}/${g.label.replace(/[^\w#.-]/g, "_")}`;
+  if (existsSync(`${dir}/game.json`)) { console.log(`${stamp()} [${g.label}] already played: skipping`); return JSON.parse(readFileSync(`${dir}/game.json`, "utf8")); }
+  mkdirSync(dir, { recursive: true });
+  const host = token();
+  const { code } = (await run("room.create", host, undefined, { name: "Host", ...(g.scenario ? { playtest: true } : {}) })) as { code: string };
+  await run("room.sitOut", host, code, { out: true });
+  const { key } = (await run("ai.connectRunner", host, code)) as { key: string };
+  for (let i = 0; i < seats; i++) await run("room.addAI", host, code);
+  await run("setup.setCenter", host, code, { count: g.center });
+  for (const role of (await view(code, host))!.settings.deck) await run("setup.removeRole", host, code, { role });
+  for (const role of g.deck) await run("setup.addRole", host, code, { role });
+  const timers = g.timers ?? { dusk: 150, day: 420, vote: 60 };
+  for (const [timer, seconds] of Object.entries(timers)) await run("setup.setTimer", host, code, { timer, seconds });
+  for (const [rule, value] of Object.entries(g.rules ?? {})) await run("setup.setRule", host, code, { rule, value });
+  if (g.nightOrder) await run("setup.setNightOrder", host, code, { order: g.nightOrder });
+  const players = ((await view(code, host))!.players as { id: string; name: string; ai: boolean; sittingOut?: boolean }[]).filter(p => p.ai);
+  if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), cards: g.scenario.cards, nightSeed: g.scenario.seed ?? 1 });
+  const hostKey = ((await run("connect.createKey", host, code, { permission: "read", label: "spectator" })) as { key: string }).key;
+  const t0 = Date.now();
+  await run("game.start", host, code);
+  const answers: Answered[] = [];
+  let phase = "night", ended = false;
+  const scripted = (t: Turn) => (t.kind === "plan" && g.scenario?.plans?.[String(t.seat)] ? { notes: "This night was fixed by the scenario: these were your rules.", rules: g.scenario.plans[String(t.seat)] } : undefined);
+  const watcher = (async () => {
+    while (!ended) {
+      await sleep(2000);
+      const v = await tool<{ phase: string }>(hostKey, "room_view", { compact: true }).catch(() => null);
+      if (v && v.phase !== phase) { phase = v.phase; console.log(`${stamp()} [${g.label}] ${phase} at ${Math.round((Date.now() - t0) / 1000)}s`); }
+      if (phase === "ended" || Date.now() - t0 > (timers.dusk + timers.day + timers.vote + 120) * 1000) ended = true;
+    }
+  })();
+  await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
+  await watcher;
+  const result = await tool<Record<string, any>>(hostKey, "room_view");
+  const usd = answers.reduce((x, a) => x + a.costUsd, 0);
+  const summary = summarise(g, code, result, answers, Date.now() - t0);
+  writeFileSync(`${dir}/result.json`, JSON.stringify(result, null, 1));
+  writeFileSync(`${dir}/game.json`, JSON.stringify(summary, null, 1));
+  appendFileSync(`${outDir}/games.jsonl`, JSON.stringify(summary) + "\n");
+  budget.game(g.label, usd, answers.filter(a => !a.scripted).length, seats, g.note);
+  console.log(`${stamp()} [${g.label}] ${summary.winner} in ${Math.round(summary.seconds)}s, $${usd.toFixed(2)} (${answers.length} turns). ${budget.line()}`);
+  return summary;
+}
+
+/** The compact per-game record kept in git (raw runs stay ignored). */
+function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: Answered[], ms: number) {
+  const r = v.result ?? {};
+  const byKind: Record<string, { n: number; usd: number; ms: number; userChars: number }> = {};
+  for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
+  const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
+  return {
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, note: g.note ?? null,
+    winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
+    seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
+    centre: r.dealtCentre ?? null,
+    usd: answers.reduce((x, a) => x + a.costUsd, 0), turns: answers.length, errors: answers.filter(a => a.error).map(a => `${a.kind}@${a.seat}: ${a.error}`), byKind,
+    messages: chat.length, seconds: ms / 1000, fingerprint: r.scenario?.fingerprint ?? null,
+    promptVersion: null as string | null,
+  };
+}
+
+async function games(file: string) {
+  const spec = JSON.parse(readFileSync(file, "utf8")) as { defaults?: Partial<GameSpec>; games: GameSpec[] };
+  const out = resolve(flag("out", `sim/runs/ai/${basename(file, ".json")}`)!);
+  mkdirSync(out, { recursive: true });
+  const budget = new Budget(BUDGET_FILE, CAP);
+  const only = flag("only")?.split(",");
+  const projectDefault = Number(flag("project", "1.5"));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
+  for (const base of spec.games) {
+    const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
+    if (only && !only.some(o => g0.label === o)) continue;
+    const n = g0.replays ?? 1;
+    const winners: string[] = [];
+    for (let k = 1; k <= n; k++) {
+      const g = { ...g0, label: n > 1 ? `${g0.label}#${k}` : g0.label };
+      const projected = BRAIN === "fake" ? 0 : g.project ?? projectDefault;
+      if (!budget.allows(projected)) { console.log(`${stamp()} [${g.label}] REFUSED: projected $${projected} would pass the cap. ${budget.line()}`); return; }
+      const s = await playGame(g, out, budget, brainFor);
+      winners.push(String(s.winningTeam ?? s.winner) + (s.pyreWon ? "+pyre" : ""));
+      // Sequential stopping: a different winner settles "talk-live"; 3 identical results settle the other way.
+      if (g0.stopRule === "sequential" && (new Set(winners).size > 1 || (winners.length >= 3 && new Set(winners).size === 1))) { console.log(`${stamp()} [${g0.label}] stopped after ${k}: ${winners.join(", ")}`); break; }
+    }
+  }
+  console.log(`${stamp()} done. ${budget.line()}`);
+}
+
+if (mode === "serve") {
+  const key = flag("key");
+  if (!key) { console.error("serve needs --key (from the lobby's \"Connect an AI runner\")"); process.exit(2); }
+  const budget = new Budget(BUDGET_FILE, CAP);
+  const brain = BRAIN === "fake" ? fakeBrain : claudeBrain(flag("model", "opus")!, flag("effort", "medium")!, budget);
+  console.log(`${stamp()} serving AI turns for this key with the ${BRAIN} brain. ${budget.line()}`);
+  await serve(key, brain, { stop: () => false, budget, onAnswer: a => console.log(`${stamp()} ${a.kind} seat ${a.seat}: $${a.costUsd.toFixed(3)} ${a.error ?? ""}`) });
+} else if (mode === "games") {
+  await games(argv[1]);
+  process.exit(0);
+} else {
+  console.error("usage: tsx sim/ai-runner.ts serve --key <key> | games <spec.json> [--brain fake]");
+  process.exit(2);
+}

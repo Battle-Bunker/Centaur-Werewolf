@@ -34,7 +34,13 @@ export default defineSchema({
     preset: v.optional(v.object({ name: v.string(), source: v.union(v.literal("builtin"), v.literal("mine"), v.literal("import")), ref: v.optional(v.string()), by: v.optional(v.string()), loaded: v.string() })),
     /** When a video-call token was last issued for this room (convex/media.ts): rooms that never used video are never synced to LiveKit. */
     mediaAt: v.optional(v.number()),
-  }).index("code", ["code"]),
+    /**
+     * AI players at this table (convex/ai.ts): which driver answers their turns ("server": a Convex action calling the
+     * Anthropic API, only where ANTHROPIC_API_KEY is set; "external": a runner process holding this room's runner key,
+     * stored as a hash), and the model tier the server driver uses.
+     */
+    ai: v.optional(v.object({ driver: v.union(v.literal("server"), v.literal("external")), tier: v.union(v.literal("strong"), v.literal("fast")), runnerKeyHash: v.optional(v.string()) })),
+  }).index("code", ["code"]).index("runner", ["ai.runnerKeyHash"]),
 
   players: defineTable({
     room: v.id("rooms"),
@@ -50,6 +56,13 @@ export default defineSchema({
     /** Their account's picture when they sat down, if any. Shown to the table; the account's email never is. */
     image: v.optional(v.string()),
     bot: v.boolean(),
+    /**
+     * An AI player (convex/ai.ts): no account of its own; the signed-in host who added it is the responsible person.
+     * It plays through the same dispatcher as everyone, and is marked as AI at the table and in the result.
+     */
+    ai: v.optional(v.object({ addedBy: v.id("players") })),
+    /** A member who watches the next games instead of taking a seat (a host running an all-AI table). Lobby setting. */
+    sitOut: v.optional(v.boolean()),
     /** The last heartbeat (convex/presence.ts): the only source of what others see of this player's connection. */
     lastSeenAt: v.optional(v.number()),
   }).index("room", ["room"]).index("user", ["user", "room"]),
@@ -82,7 +95,7 @@ export default defineSchema({
     name: v.string(),
     text: v.string(),
     /** How it was sent: by the person at the app, or by an assistant acting for them over MCP. */
-    via: v.union(v.literal("app"), v.literal("agent")),
+    via: v.union(v.literal("app"), v.literal("agent"), v.literal("ai")),
     /** signed: the game vouches it came from the player dealt Signet. unsigned: the sender's name is withheld until the game ends. */
     mark: v.optional(v.union(v.literal("signed"), v.literal("unsigned"))),
     /** An authenticated message: the role whose seal it carries ("signet", "notary"). Real and forged look identical. */
@@ -90,6 +103,49 @@ export default defineSchema({
     /** A forged seal: revealed only after its game has ended. */
     forged: v.optional(v.boolean()),
   }).index("room", ["room"]).index("game", ["room", "game"]),
+
+  /**
+   * AI players' turns (convex/ai.ts): one decision asked of one AI seat. The server decides when a turn exists; a
+   * driver claims it, builds the request from that seat's own view, and answers with a structured decision, which the
+   * server applies through the dispatcher. Turns of one `batch` are released together, so nothing about a single
+   * answer's latency reaches the table.
+   */
+  aiTurns: defineTable({
+    room: v.id("rooms"),
+    round: v.number(),
+    player: v.id("players"),
+    seat: v.number(),
+    kind: v.union(v.literal("plan"), v.literal("speak"), v.literal("vote")),
+    batch: v.number(),
+    /** Day turns: an opening statement (rule openingStatements). */
+    opening: v.optional(v.boolean()),
+    status: v.union(v.literal("pending"), v.literal("claimed"), v.literal("answered"), v.literal("applied"), v.literal("dropped")),
+    createdAt: v.number(),
+    deadline: v.number(),
+    claimedAt: v.optional(v.number()),
+    claimedBy: v.optional(v.string()),
+    answeredAt: v.optional(v.number()),
+    /** How many table-talk messages the seat had seen when its request was built (the next turn's delta starts there). */
+    chatSeen: v.optional(v.number()),
+    answer: v.optional(v.any()),
+    /** The seat's private notes after this turn: carried into its next request. */
+    notes: v.optional(v.string()),
+    /** Who answered and what it cost (reported by the driver), and anything refused when the answer was applied. */
+    meta: v.optional(v.any()),
+    errors: v.optional(v.array(v.string())),
+  }).index("room", ["room", "round"]).index("status", ["status"]),
+
+  /** Per room: the AI day scheduler's state (convex/ai.ts). */
+  aiState: defineTable({
+    room: v.id("rooms"),
+    round: v.number(),
+    batch: v.number(),
+    /** A speak or vote batch is out: nothing more is asked until it is released. */
+    open: v.boolean(),
+    /** When the next debounced day tick is scheduled, if one is. */
+    tickAt: v.optional(v.number()),
+    dayBatches: v.number(),
+  }).index("room", ["room"]),
 
   /**
    * An assistant's permission to act as one player in one room. Only SHA-256 hashes of secrets are stored.

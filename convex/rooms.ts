@@ -8,6 +8,7 @@
  * Every query here is for a signed-in person (convex/identity.ts) and refuses anyone else. A viewer's seat is found by
  * their user id. What leaves about other players is their chosen name and picture: never an email or a user id.
  */
+import { aiDriver } from "./ai";
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { SIGNED_OUT, userOf } from "./identity";
@@ -55,7 +56,7 @@ export const view = query({
     // the timing of a burst of activity (an assistant planning in its turn).
     const person = (id: string, i: number) => {
       const p = players.find(x => x._id === id);
-      return { id, seat: i, name: p?.name ?? "(left)", image: p?.image ?? null, bot: p?.bot ?? false, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
+      return { id, seat: i, name: p?.name ?? "(left)", image: p?.image ?? null, bot: p?.bot ?? false, ai: !!p?.ai, sittingOut: !!p?.sitOut, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
     };
     const ended = room.phase === "ended";
     const rows = await ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", talkGame(room))).order("desc").take(200);
@@ -92,6 +93,12 @@ export const view = query({
       mcpUrl: `${site()}/mcp`,
       /** Video and audio: whether this server has it, and what the viewer may send and receive in this phase (convex/media.ts `accessOf`). */
       media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
+      /**
+       * AI players at this table (convex/ai.ts): who answers their turns, the model tier, and whether a speaking round
+       * or the vote is being decided right now. Table-level only (never per seat), and never at night, so it tells
+       * nobody anything about a seat.
+       */
+      ai: { driver: aiDriver(room), tier: room.ai?.tier ?? "strong", thinking: game && (room.phase === "day" || room.phase === "vote") ? (await ctx.db.query("aiTurns").withIndex("room", q => q.eq("room", room._id).eq("round", room.round)).collect()).some(t => t.kind !== "plan" && (t.status === "pending" || t.status === "claimed" || t.status === "answered")) : false },
       watchers: game ? players.filter(p => !game.seats.includes(p._id)).map(p => p.name) : [],
       game: game ? {
         /** The night: one planning phase for everyone (these are its start and end), then it resolves at once. */

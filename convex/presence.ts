@@ -43,9 +43,12 @@ export function gateOf(game: Game | undefined, phase: Doc<"rooms">["phase"], rul
 }
 
 /** What other players may see of a player's connection. The only source is the heartbeat timestamp. */
-export function liveness(player: Pick<Doc<"players">, "bot" | "lastSeenAt"> | undefined, now: number): "online" | "offline" | "bot" {
+export function liveness(player: Pick<Doc<"players">, "bot" | "lastSeenAt" | "ai"> | undefined, now: number): "online" | "offline" | "bot" {
   if (!player) return "offline";
   if (player.bot) return "bot";
+  // An AI player is online until a game starts; in a game its heartbeat is the AI pulse (convex/ai.ts), which stops
+  // exactly when a person's app would (a cut), so it goes "offline" with the same lag.
+  if (player.ai && player.lastSeenAt === undefined) return "online";
   return player.lastSeenAt !== undefined && now - player.lastSeenAt < ONLINE_TIMEOUT_MS ? "online" : "offline";
 }
 
