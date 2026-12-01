@@ -36,13 +36,11 @@ export function openSteps(game: Game, seat: number): string[] {
   return (ROLE[game.state.dealt[seat]].steps ?? []).filter((s, i) => i >= p.step && !isAuto(s)).map(s => s.id);
 }
 
-/** A copier's plannable roles: any before its copy; the copy's role while that script still has open steps; else none. */
-export function adoptOpen(game: Game, seat: number): RoleId[] | "any" {
-  if (!ROLE[game.state.dealt[seat]].steps?.some(s => s.effects.some(e => e.kind === "adopt"))) return [];
+/** The role a copier copied and may write rules for: none before the copy, and none for a copy with no night action (another copier, a card that sleeps). */
+export function adoptOpen(game: Game, seat: number): RoleId[] {
   const a = game.state.adopted[String(seat)];
-  if (!a) return "any";
-  const p = game.adoptProgress?.[seat];
-  return p?.done ? [] : (ROLE[a].steps ?? []).some((s, i) => i >= (p?.step ?? 0) && !isAuto(s)) ? [a] : [];
+  if (!a || ROLE[a].steps?.some(s => s.effects.some(e => e.kind === "adopt"))) return [];
+  return (ROLE[a].steps ?? []).some(s => !isAuto(s)) ? [a] : [];
 }
 
 export function contextOf(scope: Scope | null): CommandContext {
@@ -68,5 +66,6 @@ export function contextOf(scope: Scope | null): CommandContext {
     playtest: !!room.playtest,
     media: mediaConfigured(),
     rules: rulesOf(room.settings.rules),
+    nightOrder: room.settings.nightOrder?.length ? room.settings.nightOrder : null,
   };
 }

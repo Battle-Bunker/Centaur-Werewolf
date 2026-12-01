@@ -1,28 +1,30 @@
 /**
- * The night plan: decide your move before your turn comes, so it plays by itself.
+ * The night rules: the whole night is planned in one phase and then plays at once, so every decision is written here
+ * in advance and nothing is asked live.
  *
- * One click on a target queues an unconditional decision ("Whatever happens → Alice"). A step that follows a look can
+ * One click on a target writes an unconditional rule ("Whatever happens → Alice"). A step that follows a look can
  * instead branch on what you will have seen:
  *
  *   + If I see: [Werewolf] [Centaur] [Pyre] [Loner] [Choose cards…]       one click adds a branch
  *   If I see  [Werewolf ✓] [Tracker ✓] [Sage] [Centaur] …  → target       a branch is a set of cards; tick to refine
  *   Otherwise (Sage, Centaur, …)                            → target       everything no branch names
  *
- * A card belongs to at most one branch. Whatever is left undecided is asked live on your turn, and decided at random if
- * time runs out. Steps that name a role show the roles you may name; steps with several targets are picked in order.
+ * A target may also be a RULE: "at random", optionally leaving out the players you are told of tonight (your pack) or
+ * the cards you have looked at, for a choice that depends on what you only learn as the night resolves. A card belongs
+ * to at most one branch. Whatever is left without a rule is decided at random.
  *
- * Copiers (a step with the `adopt` effect) get a second part, "If I become…": one tab per role they might become, each
- * with that role's own steps and the same editor (plans sent with `as: <role>`), and a coverage line across roles.
- * After the copy, the role it became is shown alone, live in that role's turn.
+ * Copiers (a step with the `adopt` effect) copy first: choosing the card makes the copy at once. Then the card they
+ * became is shown with its own steps and the same editor (rules sent with `as: <role>`).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isAuto, legalTargets, uncovered, type Decision, type LogEntry, type Plan, type Progress, type StepPlan } from "../../shared/engine";
+import { isAuto, legalTargets, uncovered, type Decision, type LogEntry, type Plan, type Progress, type RandomPick, type StepPlan } from "../../shared/engine";
+import { NIGHT_ACTION } from "../../shared/nightActions";
 import { condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
-import { describe, slotLabel, viaLabel } from "../../shared/text";
+import { describe, randomLabel, slotLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
-import { actsAtNight, isCopier, teamShort, TEAMS } from "../app/teams";
-import { Avatar, Card } from "./bits";
+import { actsAtNight, isCopier, TEAMS } from "../app/teams";
+import { Avatar, Card, CommandButton } from "./bits";
 import { IconCheck, IconClock, IconMirror, IconPlus, IconX } from "./icons";
 import { thumbSrc as art } from "../cards/RoleArt";
 
@@ -31,7 +33,7 @@ interface Draft { branches: Row[]; otherwise?: Decision }
 type Focus = number | "else";
 
 const sameDecision = (a: Decision | undefined, b: Decision) =>
-  !!a && a.kind === b.kind && (a.kind !== "pick" || (b.kind === "pick" && a.role === b.role && a.targets.length === b.targets.length && a.targets.every((t, i) => sameSlot(t, b.targets[i])))) && (a.kind !== "name" || (b.kind === "name" && a.role === b.role));
+  !!a && a.kind === b.kind && (a.kind !== "pick" || (b.kind === "pick" && a.role === b.role && JSON.stringify(a.random ?? null) === JSON.stringify(b.random ?? null) && a.targets.length === b.targets.length && a.targets.every((t, i) => sameSlot(t, b.targets[i])))) && (a.kind !== "name" || (b.kind === "name" && a.role === b.role));
 const toPlan = (d: Draft): StepPlan => ({ branches: d.branches.flatMap(b => (b.roles.length && b.decision ? [{ roles: b.roles, decision: b.decision }] : [])), ...(d.otherwise ? { otherwise: d.otherwise } : {}) });
 const isEmpty = (p: StepPlan) => !p.branches.length && !p.otherwise;
 const FRESH: Progress = { step: 0, picks: {}, seen: {}, done: false };
@@ -48,14 +50,6 @@ export function useShape(v: View): Shape {
   return useMemo(() => ({ players: v.players.length, center: v.settings.centerCount, deck: v.settings.deck, mandatory: v.settings.rules.mandatorySteps }), [v.players.length, v.settings.centerCount, v.settings.deck, v.settings.rules.mandatorySteps]);
 }
 
-/** Whether a role's plan covers every outcome of every step still to decide. */
-function planState(role: RoleDef, plan: Plan | undefined, outcomes: RoleId[]): "none" | "auto" | "partial" | "full" {
-  const steps = (role.steps ?? []).filter(s => !isAuto(s));
-  if (!steps.length) return "auto";
-  const done = steps.filter(s => plan?.[s.id] && !uncovered(plan[s.id], outcomes).length).length;
-  return done === steps.length ? "full" : done || steps.some(s => plan?.[s.id]) ? "partial" : "none";
-}
-
 export function PlanBuilder() {
   const { view } = useApp();
   const now = useNow(1000);
@@ -66,43 +60,43 @@ export function PlanBuilder() {
   const shape = useShape(v);
   const copier = isCopier(role.id);
   const ownOpen = v.context.openSteps;
-  const allQueued = ownOpen.every(id => { const p = mine.plan[id] as StepPlan | undefined; return p && !uncovered(p, outcomes).length; });
+  const adoptPlan = ((mine.adoptPlans ?? {}) as Record<RoleId, Plan>)[n.became ?? ""] ?? {};
+  const ruled = (plan: Plan, ids: string[]) => ids.every(id => { const p = plan[id] as StepPlan | undefined; return p && !uncovered(p, outcomes).length; });
+  const copyOpen = n.copyActs ? (ROLE[n.became!].steps ?? []).filter(st => !isAuto(st)).map(st => st.id) : [];
+  const allRuled = ruled(mine.plan, ownOpen) && ruled(adoptPlan, copyOpen) && !(copier && !n.became);
 
   if (!role.steps?.length) return (
     <div className="plan-status is-sleep">
       <b>You sleep through the night.</b>
-      <span>Watch the turns go by: every role in the deck gets one, held or not. {role.vote ? "Your card matters at the vote." : role.chat || role.dayPower ? "Your card's power is for the day." : ""}</span>
+      <span>Nothing to decide: say you are ready. {role.vote ? "Your card matters at the vote." : role.chat || role.dayPower ? "Your card's power is for the day." : ""}</span>
+      <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"} className="plan-ready">{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>
     </div>
   );
-  const at = n.next >= 0 ? n.next : n.ownTurn;
-  const secs = at > 0 ? Math.max(0, Math.ceil((game.turns[at].startsAt - now) / 1000)) : 0;
-  const copyLeft = copier && n.became && n.copyTurn > game.turn;
-  const status = n.awake ? { tone: "awake", head: "You are awake.", sub: "Anything still undecided when the turn ends is chosen at random." }
-    : mine.progress.done && !copyLeft ? { tone: "done", head: "Your night is done.", sub: "What you learned is pinned to the table." }
-    : at > game.turn ? (allQueued && !copyLeft
-      ? { tone: "queued", head: `Queued. You wake in ${secs}s.`, sub: "Your move will play by itself. You can still change it." }
-      : { tone: "todo", head: `You wake in ${secs}s${copyLeft ? ` as the ${roleName(n.became!)}` : ""}.`, sub: "Decide now and it plays by itself. Anything left open is asked on your turn." })
-    : { tone: "done", head: "Your turn has passed.", sub: "" };
+  const secs = Math.max(0, Math.ceil((game.planEndsAt - now) / 1000));
+  const status = mine.planReady ? { tone: "queued", head: "You are ready.", sub: "The night plays as soon as everyone is ready, or when the time is up. You can still change your rules." }
+    : copier && !n.became ? { tone: "awake", head: `Choose what to copy · ${secs}s`, sub: "Your copy is made the moment you choose, and cannot be changed. Then you write the rules of the card you copied." }
+    : allRuled ? { tone: "queued", head: `Your rules are set · ${secs}s`, sub: "The whole night plays at once when planning ends. You can still change them." }
+    : { tone: "todo", head: `Write your night rules · ${secs}s`, sub: "Nothing is asked later: a step left without a rule is decided at random." };
   const ownPublishes = ownOpen.length > 0;
   return (
     <div className="plan">
       <div className={`plan-status is-${status.tone}`} aria-live="polite">
-        {status.tone === "awake" ? <span className="plan-pulse" aria-hidden /> : status.tone === "queued" || status.tone === "done" ? <IconCheck size={18} /> : <IconClock size={18} />}
+        {status.tone === "awake" ? <span className="plan-pulse" aria-hidden /> : status.tone === "queued" ? <IconCheck size={18} /> : <IconClock size={18} />}
         <div><b>{status.head}</b>{status.sub && <span>{status.sub}</span>}</div>
       </div>
-      <Steps v={v} role={role} plan={mine.plan} progress={mine.progress} open={ownOpen} turn={n.ownTurn} outcomes={outcomes} shape={shape} publish={ownPublishes} journal={mine.journal.filter(e => e.role === role.id)} />
+      <Steps v={v} role={role} plan={mine.plan} progress={mine.progress} open={ownOpen} outcomes={outcomes} shape={shape} publish={ownPublishes} journal={mine.journal.filter(e => e.role === role.id)} />
       {copier && <CopyPlans v={v} outcomes={outcomes} shape={shape} publish={!ownPublishes} />}
+      <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"} className="plan-ready">{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>
     </div>
   );
 }
 
 /** One role's steps: done ones with their results, automatic ones, and an editor for each one still to decide. */
-function Steps({ v, role, as, plan, progress, open, turn, outcomes, shape, publish, journal }: {
-  v: View; role: RoleDef; as?: RoleId; plan: Plan; progress: Progress; open: string[]; turn: number; outcomes: RoleId[]; shape: Shape; publish: boolean; journal: LogEntry[];
+function Steps({ v, role, as, plan, progress, open, outcomes, shape, publish, journal }: {
+  v: View; role: RoleDef; as?: RoleId; plan: Plan; progress: Progress; open: string[]; outcomes: RoleId[]; shape: Shape; publish: boolean; journal: LogEntry[];
 }) {
   const game = v.game!, mine = game.mine!;
   const steps = role.steps ?? [];
-  const awake = v.phase === "night" && game.turn === turn && turn > 0 && (!as || mine.status.became === as);
   const firstOpen = steps.findIndex((s, i) => i >= progress.step && open.includes(s.id));
   return (
     <>
@@ -111,7 +105,8 @@ function Steps({ v, role, as, plan, progress, open, turn, outcomes, shape, publi
         const done = progress.done || i < progress.step;
         const editable = !done && open.includes(step.id);
         const p = plan[step.id] as StepPlan | undefined;
-        const live = editable && awake && i === firstOpen;
+        // The one step decided on the spot: a copier's copy, made the moment it is chosen.
+        const live = editable && step.effects.some(e => e.kind === "adopt");
         const state = done ? "done" : !editable ? "auto" : live ? "live" : p && !uncovered(p, outcomes).length ? "queued" : p ? "partial" : "open";
         const mandatoryHere = step.optional && shape.mandatory;
         return (
@@ -119,7 +114,7 @@ function Steps({ v, role, as, plan, progress, open, turn, outcomes, shape, publi
             <header className="step-head">
               <span className="step-n">{done ? <IconCheck size={14} strokeWidth={2.4} /> : i + 1}</span>
               <h3>{step.title}</h3>
-              <span className={`step-pill pill-${state}`}>{{ done: "Done", auto: isAuto(step) ? "Automatic" : "Waiting", live: "Decide now", queued: "Queued", partial: "Partly queued", open: "Not decided" }[state]}</span>
+              <span className={`step-pill pill-${state}`}>{{ done: "Done", auto: isAuto(step) ? "Automatic" : "Waiting", live: "Choose now", queued: "Rule set", partial: "Partly set", open: "Left to chance" }[state]}</span>
             </header>
             {!done && (step.onlyIfAlone || step.ifRule || mandatoryHere) && (
               <p className="step-note">
@@ -129,7 +124,7 @@ function Steps({ v, role, as, plan, progress, open, turn, outcomes, shape, publi
               </p>
             )}
             {done && <StepResults results={results} v={v} seat={mine.seat} step={step} />}
-            {!done && !editable && <p className="step-note">{isAuto(step) ? "Happens by itself on your turn." : "Can be decided once its turn is near."}</p>}
+            {!done && !editable && <p className="step-note">{isAuto(step) ? "Happens by itself when the night plays." : "Nothing to decide here."}</p>}
             {editable && <StepEditor key={`${v.round}:${as ?? ""}:${step.id}`} v={v} role={role} as={as} step={step} plan={plan} progress={progress} outcomes={outcomes} shape={shape} publish={publish && i === firstOpen} live={live} />}
           </section>
         );
@@ -138,77 +133,33 @@ function Steps({ v, role, as, plan, progress, open, turn, outcomes, shape, publi
   );
 }
 
-/**
- * The copier's plans: "If I become…" one tab per role it might become (before the copy), or the role it became.
- * Same editor, same one-click choices; the coverage line counts roles, not cards.
- */
+/** The copier's second part: once it has copied, the card it became, with that card's steps to write rules for. */
 function CopyPlans({ v, outcomes, shape, publish }: { v: View; outcomes: RoleId[]; shape: Shape; publish: boolean }) {
   const game = v.game!, mine = game.mine!;
   const n = myNight(v)!;
   const own = ROLE[mine.dealt];
-  const possible = useMemo(() => [...new Set(v.settings.deck)].filter(r => ROLE[r] && !isCopier(r)), [v.settings.deck]);
-  const acting = possible.filter(r => actsAtNight(ROLE[r]));
-  const planning = acting.filter(r => (ROLE[r].steps ?? []).some(s => !isAuto(s)));
-  const quiet = possible.filter(r => !planning.includes(r));
-  const [sel, setSel] = useState<RoleId | null>(null);
   const adoptPlans = (mine.adoptPlans ?? {}) as Record<RoleId, Plan>;
-  const ctxOpen = v.context.adoptOpen;
-  const openFor = (r: RoleId): string[] => {
-    const steps = ROLE[r].steps ?? [];
-    if (ctxOpen === "any") return steps.filter(s => !isAuto(s)).map(s => s.id);
-    if (!ctxOpen.includes(r)) return [];
-    const p = mine.adoptProgress ?? FRESH;
-    return steps.filter((s, i) => i >= p.step && !isAuto(s)).map(s => s.id);
-  };
-
-  if (n.became) {
-    const b = ROLE[n.became];
-    const turnHere = n.copyTurn > 0;
+  if (!n.became) {
+    const pool = own.steps?.some(s => s.pick?.pools.includes("center")) ? "a centre card" : "another player's card";
     return (
-      <section className="copy is-became">
-        <header className="copy-head">
-          <IconMirror size={18} />
-          <div><span className="eyebrow">Your copy</span><h3>You became the {b.name}</h3></div>
-          <img src={art(b.id)} alt="" className="copy-art" />
-        </header>
-        <p className="step-note">{turnHere ? `You act as the ${b.name} in its own turn (turn ${n.copyTurn}).` : isCopier(b.id) ? "You copied a copier that had not copied anything: you have nothing left to do tonight." : actsAtNight(b) ? "Its turn has already passed: it does nothing more tonight." : `The ${b.name} has no night action. Its powers, if any, are yours in the day.`}</p>
-        {turnHere && <Steps v={v} role={b} as={b.id} plan={adoptPlans[b.id] ?? {}} progress={mine.adoptProgress ?? FRESH} open={openFor(b.id)} turn={n.copyTurn} outcomes={outcomes} shape={shape} publish={publish} journal={mine.journal.filter(e => e.role === b.id)} />}
+      <section className="copy">
+        <header className="copy-head"><IconMirror size={18} /><div><span className="eyebrow">Then, as your copy</span><h3>The card you copy</h3></div></header>
+        <p className="step-note">Choose {pool} above. You become what it truly is, at once, and its steps appear here for you to write rules for in the time that is left. If you have not chosen when planning ends, a card is copied at random.</p>
       </section>
     );
   }
-  const current = sel && planning.includes(sel) ? sel : planning[0] ?? null;
-  const states = Object.fromEntries(planning.map(r => [r, planState(ROLE[r], adoptPlans[r], outcomes)]));
-  const full = planning.filter(r => states[r] === "full"), part = planning.filter(r => states[r] === "partial");
-  const pool = own.steps?.some(s => s.pick?.pools.includes("center")) ? "a centre card" : "another player's card";
+  const b = ROLE[n.became];
+  const where = (b.night ?? []).map(a => NIGHT_ACTION[a]).filter(a => !a.group).map(a => `right after “${a.name}”`).concat((b.night ?? []).map(a => NIGHT_ACTION[a]).filter(a => a.group).map(a => `with “${a.name}”`));
+  const open = (b.steps ?? []).filter((st, i) => i >= (mine.adoptProgress ?? FRESH).step && !isAuto(st) && v.context.adoptOpen.includes(b.id)).map(st => st.id);
   return (
-    <section className="copy">
+    <section className="copy is-became">
       <header className="copy-head">
         <IconMirror size={18} />
-        <div><span className="eyebrow">Then, as your copy</span><h3>If I become…</h3></div>
+        <div><span className="eyebrow">Your copy</span><h3>You became the {b.name}</h3></div>
+        <img src={art(b.id)} alt="" className="copy-art" />
       </header>
-      <p className="step-note">You will become whatever {pool} truly is, and act as it in its own turn. Queue a move for each role you might become; anything you leave open is asked live in that turn, else chosen at random.</p>
-      {planning.length > 0 && (
-        <div className="copy-tabs" role="tablist" aria-label="Roles you might become">
-          {planning.map(r => (
-            <button key={r} type="button" role="tab" aria-selected={current === r} className={`copy-tab team-${ROLE[r].team}${current === r ? " is-on" : ""} is-${states[r]}`} onClick={() => setSel(r)}
-              title={`${roleName(r)}: ${states[r] === "full" ? "queued for every outcome" : states[r] === "partial" ? "partly queued" : "not planned"}`}>
-              <img src={art(r)} alt="" /><span>{roleName(r)}</span><i className="copy-dot" aria-hidden />
-            </button>
-          ))}
-        </div>
-      )}
-      {current && (
-        <div className="copy-body" role="tabpanel" aria-label={`If I become the ${roleName(current)}`}>
-          <p className="copy-if"><span className="rule-if">If I become</span> <b>the {roleName(current)}</b> <span className="quiet small">· {teamShort(ROLE[current].team)}</span></p>
-          <Steps v={v} role={ROLE[current]} as={current} plan={adoptPlans[current] ?? {}} progress={FRESH} open={openFor(current)} turn={-1} outcomes={outcomes} shape={shape} publish={publish} journal={[]} />
-        </div>
-      )}
-      <p className={`coverage${full.length === planning.length && planning.length ? " is-full" : ""}`} aria-live="polite">
-        {!planning.length ? "No role you might become has anything to decide."
-          : full.length === planning.length ? <><IconCheck size={14} strokeWidth={2.4} /> Planned for every role you might become.</>
-          : `Planned for ${full.length} of ${planning.length}${full.length ? ` (${full.map(roleName).join(", ")})` : ""}${part.length ? `; partly for ${part.map(roleName).join(", ")}` : ""}. The rest is asked live in that role's turn, else random.`}
-      </p>
-      {quiet.length > 0 && <p className="quiet small">Nothing to decide if you become {quiet.map(roleName).join(", ")}.</p>}
+      <p className="step-note">{n.copyActs ? `You act as the ${b.name}: ${where.join(", ")} in the night order.` : isCopier(b.id) ? `You copied another copier's card: you are on its team and have nothing more to do tonight.` : actsAtNight(b) ? "It has nothing to decide tonight." : `The ${b.name} has no night action. Its powers, if any, are yours in the day.`}</p>
+      {n.copyActs && <Steps v={v} role={b} as={b.id} plan={adoptPlans[b.id] ?? {}} progress={mine.adoptProgress ?? FRESH} open={open} outcomes={outcomes} shape={shape} publish={publish} journal={mine.journal.filter(e => e.role === b.id)} />}
     </section>
   );
 }
@@ -342,7 +293,9 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
     return () => setPicker(null);
   }, [publish, focus, focusedJson, JSON.stringify(draft), JSON.stringify(partialRole), step.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} mandatory={!!shape.mandatory}
+  // Target rules on offer: at random; and, where the actor will have met a group or looked at a card, at random without them.
+  const rules: RandomPick[] = !step.pick || live ? [] : [{ avoid: [] }, ...((role.night ?? []).some(a => NIGHT_ACTION[a].group) && step.pick.pools.includes("others") ? [{ avoid: ["known"] } as RandomPick] : []), ...(src ? [{ avoid: ["seen"] } as RandomPick] : [])];
+  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} mandatory={!!shape.mandatory} rules={rules}
     onTarget={s => pickTarget(at, s)} onName={r => nameRole(at, r)} onChoose={d => { setFocus(at); choose(at, d); }} />;
 
   return (
@@ -350,7 +303,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
       {seen && (
         <div className="seen">
           <span className="result-cards">{seen.map((r, j) => <Card key={j} role={r} size={54} reveal flipDelay={150} />)}</span>
-          <p>You saw <b>{seen.map(roleName).join(", ")}</b>. {live ? "Decide now." : "Your move for this is below."}</p>
+          <p>You saw <b>{seen.map(roleName).join(", ")}</b>. Your rule for this is below.</p>
         </div>
       )}
       {canBranch && draft.branches.map((b, i) => (
@@ -397,17 +350,17 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
         </div>
       )}
       <p key={flash} className={`coverage${open.length ? "" : " is-full"}${flash ? " is-flash" : ""}`} aria-live="polite">
-        {!open.length ? <><IconCheck size={14} strokeWidth={2.4} /> {live ? "Decided." : "Queued for every outcome."}</>
-          : canBranch && open.length < outcomes.length ? `Not decided if you see ${open.map(roleName).join(", ")}: you will be asked on your turn.`
-          : live ? "Choose now, or it is chosen at random when the turn ends." : "Not decided yet."}
+        {!open.length ? <><IconCheck size={14} strokeWidth={2.4} /> {live ? "Chosen." : "A rule for every outcome."}</>
+          : canBranch && open.length < outcomes.length ? `No rule if you see ${open.map(roleName).join(", ")}: that case is decided at random.`
+          : live ? "Choose now: it happens at once and cannot be changed. Left alone, a card is copied at random when planning ends." : "No rule yet: this step would be decided at random."}
       </p>
     </div>
   );
 }
 
 /** One decision: the targets as small tiles (picked in order when there are several), a role to name, plus Skip or Do it. */
-function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, mandatory, onTarget, onName, onChoose }: {
-  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Slot[]; named: RoleId | undefined; names: RoleId[]; mandatory: boolean;
+function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, mandatory, rules, onTarget, onName, onChoose }: {
+  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Slot[]; named: RoleId | undefined; names: RoleId[]; mandatory: boolean; rules: RandomPick[];
   onTarget(s: Slot): void; onName(r: RoleId): void; onChoose(d: Decision): void;
 }) {
   const rotate = step.effects.some(e => e.kind === "rotate");
@@ -429,6 +382,16 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
                 {on && <span className="target-order">{count > 1 ? k + 1 : <IconCheck size={11} strokeWidth={3} />}</span>}
               </button>
             );
+          })}
+        </div>
+      )}
+      {step.pick && rules.length > 0 && (
+        <div className="choices" role="group" aria-label="Or choose by rule">
+          <span className="rule-then">or</span>
+          {rules.map(r => {
+            const on = value?.kind === "pick" && !!value.random && JSON.stringify(value.random) === JSON.stringify(r);
+            const needsName = !!step.names && !named;
+            return <button key={r.avoid.join()} type="button" className={`chip chip-rule${on ? " is-on" : ""}`} aria-pressed={on} disabled={needsName} title={needsName ? "Name a role first." : "The target is drawn when your action plays, among the ones allowed."} onClick={() => onChoose({ kind: "pick", targets: [], random: r, ...(step.names ? { role: named } : {}) })}>{randomLabel(r)}</button>;
           })}
         </div>
       )}

@@ -1,5 +1,5 @@
 /** Words for slots, decisions and log entries, in the second person for your own journal and the third for the log. */
-import type { Decision, LogEntry, LogEvent } from "./engine";
+import type { Decision, LogEntry, LogEvent, RandomPick } from "./engine";
 import { aRole, ROLE, roleName, TEAM_NAME, type RoleId, type Slot, type StepDef } from "./roles";
 
 /** All the wording needs of a table: its players' names by seat. */
@@ -23,10 +23,14 @@ export function decisionLabel(d: Decision, step: StepDef, v: Names, viewer: numb
   if (d.kind === "skip") return step.skipLabel ?? "Skip";
   if (d.kind === "do") return step.doLabel ?? "Do it";
   if (d.kind === "name") return roleName(d.role);
+  if (d.random) return `${randomLabel(d.random)}${d.role ? ` as ${roleName(d.role)}` : ""}`;
   return `${d.targets.map(t => slotLabel(t, v, viewer)).join(" + ")}${d.role ? ` as ${roleName(d.role)}` : ""}`;
 }
 
-const VIA: Record<LogEntry["via"], string> = { auto: "", queued: "queued", live: "chosen live", forced: "random, out of time" };
+/** A target rule in words: "At random, not my group". */
+export const randomLabel = (r: RandomPick) => `At random${r.avoid.includes("known") ? ", not my group" : ""}${r.avoid.includes("seen") ? ", not a card I looked at" : ""}`;
+
+const VIA: Record<LogEntry["via"], string> = { auto: "", queued: "by your rule", live: "chosen", forced: "random: no rule" };
 export const viaLabel = (e: LogEntry) => VIA[e.via];
 
 const teamWords = (t: keyof typeof TEAM_NAME) => (t === "loner" ? "a loner (wins alone)" : t === "pyre" ? "of the Pyre" : `on the ${TEAM_NAME[t]}`);
@@ -108,6 +112,7 @@ export function revealHidden(e: LogEntry, v: Names): string {
   if (h.noise) out.push(noiseNote(e.ev, h.truth ?? [], h.noise));
   h.copied?.forEach((c, k) => { if (c) out.push(`in the copy, ${noiseNote(e.ev.kind === "overhear" ? e.ev.copied[k]?.ev : undefined, c.truth, c.noise)}`); });
   if (h.role) out.push(`it showed ${roleName(h.role)}`);
+  if (h.instance) out.push(`acted ${h.instance.n} of ${h.instance.of} in this stack`);
   if (h.source !== undefined) out.push(h.source === "ghost" ? "nobody held it: a ghost result from their own seat" : h.source === "none" ? "nobody held it" : `copied from ${seatName(h.source, v)}`);
   return out.length ? ` [${out.join("; ")}]` : "";
 }

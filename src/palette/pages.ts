@@ -7,6 +7,7 @@ import { availability, COMMAND, GRANTS, TIMERS, type CommandId, type Grant } fro
 import { isAuto, legalTargets, type Decision } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
+import { describeOrder, moveInOrder, nightOrderProblem } from "../../shared/nightOrder";
 import { isCopier } from "../app/teams";
 import { decisionLabel, slotLabel } from "../../shared/text";
 import type { FreshKey, PresetList, View } from "../app/store";
@@ -180,6 +181,29 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
       },
     };
   },
+  "setup.moveNightAction": env => {
+    const v = env.view!, d = describeOrder(v.settings.deck, v.settings.nightOrder);
+    return {
+      kind: "pick", title: "Move a night action", empty: "No card in the deck acts at night.",
+      options: d.turns.map(t => ({ id: t.action.id, label: `${t.position}. ${t.action.name}`, detail: `${t.performers.map(roleName).join(", ")} · ${t.action.description}${t.issues.length ? ` · Warning: ${t.issues[0].text}` : ""}` })),
+      onPick: action => ({
+        kind: "pick", title: `Move “${d.turns.find(t => t.action.id === action)!.action.name}” to…`,
+        options: d.turns.map(t => {
+          const problem = nightOrderProblem(v.settings.deck, moveInOrder(d.order, action, t.position));
+          return { id: String(t.position), label: `Turn ${t.position}`, detail: t.action.id === action ? "Where it is now" : `Now: ${t.action.name}`, unavailable: problem ?? undefined };
+        }),
+        onPick: async position => { await env.exec("setup.moveNightAction", { action, position: Number(position) }); },
+      }),
+    };
+  },
+  "setup.setNightOrder": env => {
+    const v = env.view!, d = describeOrder(v.settings.deck, v.settings.nightOrder);
+    return {
+      kind: "field", title: "Set the night order", label: "Action ids, first turn first", initial: d.order.join(" "), placeholder: d.default.join(" "),
+      validate: x => nightOrderProblem(v.settings.deck, x.trim().split(/[\s,]+/).filter(Boolean)),
+      onSubmit: async x => { await env.exec("setup.setNightOrder", { order: x.trim().split(/[\s,]+/).filter(Boolean) }); },
+    };
+  },
   "setup.fixDeal": env => {
     const num = (x: string) => (/^\d+$/.test(x.trim()) ? null : "A whole number.");
     return {
@@ -242,11 +266,10 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     /** Every step that can be decided now: your own, and a copier's plans per role it might become. */
     const entries: { role: RoleDef; step: StepDef; as?: RoleId }[] = (ROLE[mine.dealt].steps ?? []).filter(s => ctx.openSteps.includes(s.id)).map(step => ({ role: ROLE[mine.dealt], step }));
     if (isCopier(mine.dealt)) {
-      const roles = ctx.adoptOpen === "any" ? [...new Set(v.settings.deck)].filter(r => ROLE[r]?.steps && !isCopier(r)) : ctx.adoptOpen;
-      for (const r of roles) for (const step of ROLE[r]?.steps ?? []) if (!isAuto(step) && (ctx.adoptOpen === "any" || (mine.adoptProgress?.step ?? 0) <= (ROLE[r].steps ?? []).indexOf(step))) entries.push({ role: ROLE[r], step, as: r });
+      for (const r of ctx.adoptOpen) for (const step of ROLE[r]?.steps ?? []) if (!isAuto(step) && (mine.adoptProgress?.step ?? 0) <= (ROLE[r].steps ?? []).indexOf(step)) entries.push({ role: ROLE[r], step, as: r });
     }
     const send = async (e: (typeof entries)[number], d: Decision) => { await env.exec("night.planStep", { step: e.step.id, plan: { branches: [], otherwise: d }, ...(e.as ? { as: e.as } : {}) }); };
-    const title = (e: (typeof entries)[number]) => (e.as ? `If I become the ${roleName(e.as)}: ${e.step.title}` : e.step.title);
+    const title = (e: (typeof entries)[number]) => (e.as ? `As the ${roleName(e.as)}: ${e.step.title}` : e.step.title);
     /** Name a role, for a step that names one. */
     const naming = (e: (typeof entries)[number], targets: Slot[] | null): Page => ({
       kind: "pick", title: `${title(e)}: name a role`,

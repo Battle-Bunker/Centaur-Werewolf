@@ -187,7 +187,7 @@ async function playTable(t: TableSpec) {
   registerTable(table);
   const host = table.seats[0];
   const turns = nightTurns(t.deck).length;
-  const t0 = now(), budget = (LOBBY_MAX + timers.dusk + turns * timers.turn + timers.day + (timers.vote ?? 20) + DEBRIEF_MAX + 60) * 1000;
+  const t0 = now(), budget = (LOBBY_MAX + timers.dusk + timers.day + (timers.vote ?? 20) + DEBRIEF_MAX + 60) * 1000;
   log(label, `room ${table.code}: ${t.players.length} players, ${turns} night turns, budget ${Math.round(budget / 1000)}s`);
   const timeline: Record<string, unknown> & { phases: Record<string, number>; queuedAt: Record<string, number | null>; votes: { at: number; who: string[] }[]; ready: { at: number; who: string[] }[]; messagesAt: number[] } = { code: table.code, startedAt: t0, phases: {}, queuedAt: {}, votes: [], ready: [], messagesAt: [] };
   let endedAt: number | null = null;

@@ -9,7 +9,10 @@ import { deckProblem } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, TEAM_NAME, type RoleDef, type RoleId } from "../../shared/roles";
 import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } from "../../shared/settings";
 import { useApp, useCommand, useNow, type View } from "../app/store";
-import { actsAtNight, TEAM_NOTE, TEAMS } from "../app/teams";
+import { actsAtNight, sharesTurn, TEAM_NOTE, TEAMS } from "../app/teams";
+import { actionName } from "../../shared/nightActions";
+import { turnKey } from "../../shared/nightOrder";
+import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
 import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconSun } from "./icons";
 import { thumbSrc as art } from "../cards/RoleArt";
@@ -82,8 +85,10 @@ export function Setup() {
       <section>
         <h2 className="section-title">Timers</h2>
         {(Object.keys(TIMERS) as (keyof typeof TIMERS)[]).map(t => <TimerField key={t} timer={t} value={v.settings[`${t}Seconds`] ?? 20} playtest={v.playtest} />)}
-        <p className="quiet small">Every night turn lasts exactly the turn time, whether or not anyone holds that role. The discussion ends early when every player is ready; the vote ends early when everyone has voted. A move or vote not made in time is made at random.</p>
+        <p className="quiet small">The night is one planning phase for everyone, then it plays at once: its length does not depend on the number of roles. It ends early when every player is ready, as the discussion does; the vote ends early when everyone has voted. A night step left without a rule, or a vote not cast in time, is decided at random.</p>
       </section>
+
+      <AdvancedEntry v={v} />
 
       {v.playtest && ctx.host && <FixDeal v={v} />}
 
@@ -168,7 +173,7 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
 function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean }) {
   const { setDialog } = useApp();
   const tags = [
-    actsAtNight(r) ? (r.twinOf ? `Night, in the ${ROLE[r.twinOf]?.name}'s turn` : r.turnOf ? `Night, in the shared ${ROLE[r.turnOf]?.name} turn` : "Night") : null,
+    actsAtNight(r) ? (r.twinOf ? `Night, in the ${ROLE[r.twinOf]?.name}'s turn` : sharesTurn(r) ? `Night, in the shared turn “${actionName(turnKey(r.id)!)}”` : "Night") : null,
     r.chat || r.dayPower || r.vote ? "Day" : null,
   ].filter(Boolean) as string[];
   return (
@@ -254,7 +259,7 @@ function RuleRow({ def, value, means, isDefault }: { def: RuleDef; value: unknow
 
 function TimerField({ timer, value, playtest }: { timer: keyof typeof TIMERS; value: number; playtest: boolean }) {
   const { max, label } = TIMERS[timer];
-  const min = playtest && (timer === "dusk" || timer === "turn") ? 1 : TIMERS[timer].min;
+  const min = playtest && timer === "dusk" ? 1 : TIMERS[timer].min;
   const step = timer === "day" ? 30 : 5;
   const [text, setText] = useState<string | null>(null);
   const set = useCommand("setup.setTimer");
