@@ -250,11 +250,11 @@ const again = await scenario3(false);
 console.log(`       fingerprints: ${r3.scenario.fingerprint} / ${again.scenario.fingerprint}`);
 check("a replay with the same deal, night seed and decisions has the same fingerprint and night", again.scenario.fingerprint === r3.scenario.fingerprint && again.scenario.nightSeed === 12345 && JSON.stringify(again.nightLog.filter(l => !l.startsWith("[Day]"))) === JSON.stringify(r3.nightLog.filter(l => !l.startsWith("[Day]"))));
 
-console.log("\nnight noise: the same scenario with every look misreported");
+console.log("\nnight noise: the same scenario with noise triggering on every look");
 check("a noise level outside 0 to 100 is refused with the reason", /whole number from 0 to 100/.test((await refused(tool(host.key, "setup_setRule", { rule: "nightNoise", value: 101 }))) ?? ""));
 await tool(host.key, "setup_setRule", { rule: "nightNoise", value: 100 });
 const rulesNow = await tool<{ rules: string; thisTable: { nightNoise: string; caveats: string[]; ruleSettings: { rule: string; value: unknown }[] } }>(cy.key, "rules_read");
-check("the rules text an assistant reads explains night noise (card looks only, a copied card spared) and states the level in force", /Night noise \(table rule/.test(rulesNow.rules) && /CARD LOOKS ONLY/.test(rulesNow.rules) && /always told the true card it copies/.test(rulesNow.rules) && /Night noise is 100%/.test(rulesNow.thisTable.nightNoise) && rulesNow.thisTable.ruleSettings.some(r => r.rule === "nightNoise" && r.value === 100) && /Night noise is 100%/.test(rulesNow.thisTable.caveats[0]));
+check("the rules text an assistant reads explains night noise (card looks only, a copied card spared) and states the level in force", /Night noise \(table rule/.test(rulesNow.rules) && /CARD LOOKS ONLY/.test(rulesNow.rules) && /show a random card from the deck/.test(rulesNow.rules) && /sealed report \(Notary\) reports what its author was told/.test(rulesNow.rules) && /always sees the card it copies/.test(rulesNow.rules) && /Night noise is 100%/.test(rulesNow.thisTable.nightNoise) && rulesNow.thisTable.ruleSettings.some(r => r.rule === "nightNoise" && r.value === 100) && /Night noise is 100%/.test(rulesNow.thisTable.caveats[0]));
 check("the app view shows the level to every player", ((await view(table.code, cy.token))!.settings.rules as { nightNoise: number }).nightNoise === 100);
 let adaTold = "";
 const noisy = await scenario3(false, async () => {
@@ -267,9 +267,11 @@ const noisy = await scenario3(false, async () => {
   const appViews = await Promise.all(table.seats.map(s => view(table.code, s.token)));
   check("before the result nothing marks a look as noisy, in any player's MCP or app view", !/NIGHT NOISE|"noise"|"truth"|"hidden"/.test(JSON.stringify([adaV, edV, appViews])));
 });
+// At 100% a random card is drawn for the lone Werewolf's scent; it is marked only if the team told changed.
+const scentLine = noisy.nightLog.find(l => /^\[Werewolf\] Ed \(seat 4\) learned the team of/.test(l)) ?? "";
 const noisyLooks = noisy.nightLog.filter(l => /NIGHT NOISE: told/.test(l));
-console.log(`       ${noisyLooks.join("\n       ")}`);
-check("the result log marks the noisy look (the lone Werewolf's scent) with what was told and what was true, and not the copier's spared look", noisyLooks.length === 1 && /^\[Werewolf\] Ed \(seat 4\) learned the team of/.test(noisyLooks[0]) && /was Ember-Carrier/.test(noisyLooks[0]) && adaTold !== "");
+console.log(`       ${scentLine}`);
+check("the result log marks a look only where noise changed what was told, with the truth beside it, and never the copier's spared look", scentLine !== "" && noisyLooks.every(l => l === scentLine && /was Ember-Carrier/.test(l)) && /of the Pyre/.test(scentLine) !== noisyLooks.includes(scentLine));
 const noisyAgain = await scenario3(false);
 console.log(`       fingerprints: ${noisy.scenario.fingerprint} / ${noisyAgain.scenario.fingerprint}`);
 check("a noisy scenario replays exactly under its night seed, and differs from the noiseless one", noisyAgain.scenario.fingerprint === noisy.scenario.fingerprint && JSON.stringify(noisyAgain.nightLog) === JSON.stringify(noisy.nightLog) && noisy.scenario.fingerprint !== r3.scenario.fingerprint);

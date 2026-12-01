@@ -93,7 +93,7 @@ export function describe(e: LogEntry, v: Names, viewer: number): string {
 
 /** "NIGHT NOISE: told Sage, was Werewolf": one clause per noisy card of a look (for a team-only look: the team told, from a random other role). */
 export function noiseNote(look: LogEvent | undefined, truth: RoleId[], noise: (RoleId | null)[]): string {
-  const told = (i: number) => (look?.kind !== "look" ? "another role" : look.roles ? roleName(look.roles[i]) : `"${teamWords(look.teams![i])}" (the team of a random other role)`);
+  const told = (i: number) => (look?.kind !== "look" ? "another role" : look.roles ? roleName(look.roles[i]) : `"${teamWords(look.teams![i])}" (the team of a random card)`);
   const parts = noise.flatMap((n, i) => (n === null ? [] : [`told ${told(i)}, was ${roleName(truth[i])}${n !== truth[i] ? ` (without the noise it would have shown ${roleName(n)})` : ""}`]));
   return `NIGHT NOISE: ${parts.join("; ")}`;
 }

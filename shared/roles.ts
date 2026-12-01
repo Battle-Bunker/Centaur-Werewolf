@@ -79,8 +79,8 @@ export type Effect =
  * about it. `ref` names that card from the effect's own step. A look at the same card in the same script "feeds" that
  * action; `sparesNoise` says whether such a look is exempt from night noise (rule nightNoise, shared/engine.ts `inform`).
  *  - adopt: the copier becomes the card and then plays that card's script, so it must be told the card it became. Exempt.
- *  - bite: whether the bite takes depends on the card's true team. Not exempt: the Biter plays no script of the card,
- *    and only a bite that fails on a card it was told was harmless hints at the noise.
+ *  - bite: whether the bite takes depends on the card's true team. Not exempt (the owner's rule): a player's actions
+ *    operate on the real card whatever they believe it is, and inferring noise from a bite's outcome is acceptable.
  * Effects that move or mark without reading the card (swap, rotate, mark) are not listed: their outcome is the same
  * whatever the card is.
  */
