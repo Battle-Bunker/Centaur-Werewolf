@@ -1,0 +1,61 @@
+{
+ "cap": 220,
+ "total": 5.1929,
+ "calls": 112,
+ "byKind": {
+  "smoke": {
+   "calls": 3,
+   "usd": 0.29000000000000004
+  },
+  "player:plan": {
+   "calls": 18,
+   "usd": 0.9036666000000002
+  },
+  "player:speak": {
+   "calls": 73,
+   "usd": 3.2667999999999995
+  },
+  "player:vote": {
+   "calls": 18,
+   "usd": 0.7324221999999999
+  }
+ },
+ "games": [
+  {
+   "label": "pilot-5p-little-pyre",
+   "at": "2026-12-01T09:54:58.385Z",
+   "usd": 1.2116,
+   "calls": 30,
+   "players": 5,
+   "note": "calibration pilot"
+  },
+  {
+   "label": "pilot-6p-pyre-six",
+   "at": "2026-12-01T09:58:17.002Z",
+   "usd": 1.8783,
+   "calls": 37,
+   "players": 6,
+   "note": "calibration pilot"
+  },
+  {
+   "label": "pilot-7p-shadow-court",
+   "at": "2026-12-01T10:00:59.461Z",
+   "usd": 1.813,
+   "calls": 42,
+   "players": 7,
+   "note": "calibration pilot"
+  }
+ ],
+ "other": [
+  {
+   "at": "2026-12-01T09:55:00Z",
+   "what": "two CLI smoke calls (Opus, one speak request)",
+   "usd": 0.14
+  },
+  {
+   "at": "2026-12-01T10:03:01.732Z",
+   "what": "two CLI calls testing the 5-minute cache TTL",
+   "usd": 0.15
+  }
+ ]
+}

@@ -57,7 +57,9 @@ function claudeBrain(model: string, effort: string, budget: Budget) {
     const box = resolve(SANDBOX, `${t.code}-${t.seat}`);
     mkdirSync(`${box}/home`, { recursive: true }); mkdirSync(`${box}/work`, { recursive: true });
     writeFileSync(`${box}/system.txt`, t.request.system);
-    const env: Record<string, string> = { HOME: `${box}/home` };
+    // 5-minute prompt-cache writes (1.25x input) instead of the CLI's 1-hour default in print mode (2x): every turn of
+    // a game is seconds apart, and each turn's own message is never read again (docs/research/ai-players-budget.md).
+    const env: Record<string, string> = { HOME: `${box}/home`, FORCE_PROMPT_CACHING_5M: "1" };
     for (const k of ENV_KEEP) if (process.env[k]) env[k] = process.env[k]!;
     // The account connection: the CLI's own credentials must be reachable from the scrubbed HOME.
     const realHome = process.env.HOME ?? "/root";
@@ -191,6 +193,8 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   writeFileSync(`${dir}/result.json`, JSON.stringify(result, null, 1));
   writeFileSync(`${dir}/game.json`, JSON.stringify(summary, null, 1));
   appendFileSync(`${outDir}/games.jsonl`, JSON.stringify(summary) + "\n");
+  // The compact record kept in git (raw runs stay ignored), beside the budget file.
+  if (BRAIN !== "fake") appendFileSync(resolve(BUDGET_FILE, "../games.jsonl"), JSON.stringify(summary) + "\n");
   budget.game(g.label, usd, answers.filter(a => !a.scripted).length, seats, g.note);
   console.log(`${stamp()} [${g.label}] ${summary.winner} in ${Math.round(summary.seconds)}s, $${usd.toFixed(2)} (${answers.length} turns). ${budget.line()}`);
   return summary;
