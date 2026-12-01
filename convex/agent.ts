@@ -20,7 +20,7 @@ import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "
 import { nightLength, type Game } from "./game";
 import { liveness, ONLINE_TIMEOUT_MS } from "./presence";
 import { redact, sealNote } from "./rooms";
-import { loadScope, type Scope } from "./scope";
+import { loadScope, talkGame, type Scope } from "./scope";
 
 const secs = (ms: number) => Math.max(0, Math.round(ms / 1000));
 /** The label every text uses for a slot ("centre card 1" for { k: "c", i: 0 }), shown beside every slot argument. */
@@ -34,9 +34,9 @@ const roleCard = (id: RoleId) => ({ id, name: ROLE[id].name, team: TEAM_NAME[ROL
 
 // ───────────── chat ─────────────
 
+/** The current game's table talk only (convex/scope.ts `talkGame`): `n` and `chatCount` start again with each game. */
 async function chatRows(ctx: QueryCtx, scope: Scope) {
-  const rows = await ctx.db.query("messages").withIndex("room", q => q.eq("room", scope.room._id)).collect();
-  return rows.filter(m => m.round === scope.room.round || m.phase === "lobby");
+  return ctx.db.query("messages").withIndex("game", q => q.eq("room", scope.room._id).eq("game", talkGame(scope.room))).collect();
 }
 function chat(scope: Scope, rows: Awaited<ReturnType<typeof chatRows>>, since: number) {
   const ended = scope.room.phase === "ended";
@@ -77,7 +77,7 @@ function versionParts(scope: Scope, chatCount: number): Record<string, string | 
   let h = 0;
   for (const c of settings + players.map(p => p.name).join("|")) h = (h * 31 + c.charCodeAt(0)) | 0;
   return {
-    r: room.round, ph: room.phase, t: turn, c: chatCount,
+    r: room.round, ph: room.phase, t: turn, c: `${talkGame(room)}-${chatCount}`,
     v: `${g?.votes.filter(x => x !== null).length ?? 0}-${g?.ready?.filter(Boolean).length ?? 0}`,
     j: g && seat >= 0 ? g.log.filter(e => e.seat === seat).length + Object.keys(g.plans[seat] ?? {}).length : 0,
     s: (h >>> 0).toString(36), d: g ? visibleShown(g.state).length : 0, w: g?.daySwap && g.daySwap.by === seat ? `${g.daySwap.a}-${g.daySwap.b}` : "-",
@@ -428,7 +428,7 @@ Setting the table up (lobby; host permission)
 
 Waiting and reading
 - room_wait { "version": <latest>, "until": "any" | "phase" | "chat" | "turn" } ("turn": the night resolving, or a new phase) returns as soon as that kind of thing changes, or after a few seconds with "changed": false: then call it again. Every countdown in room_view has an absolute "endsAt" and "secondsLeft", computed against "serverNow".
-- room_view { "compact": true, "chatSince": <chatCount you last saw> } returns only what is new in the chat and leaves out the deck, rules and night order.
+- room_view { "compact": true, "chatSince": <chatCount you last saw> } returns only what is new in the chat and leaves out the deck, rules and night order. The chat is the current game's only: it starts empty (chatCount 0, numbering from 0) each time the table returns to the lobby for a new game.
 - A tool that cannot be used right now answers with the reason. If the server cannot be reached (HTTP 503), your connection has dropped: wait and try again.`;
 
 export const rules = internalQuery({

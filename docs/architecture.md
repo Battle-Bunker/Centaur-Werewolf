@@ -11,7 +11,10 @@ Dawn publishes the proclamations and the egg and tells a bitten player or an Hei
 then a separate timed **vote** phase, then the count. You win or lose by the card you **hold** at the count (unless you
 were bitten), which may not be the card you were dealt.
 
-Phases: `lobby → night → day (discussion) → vote → ended`. Discussion ends by its timer, the host, or when every
+Phases: `lobby → night → day (discussion) → vote → ended`. Table talk belongs to one game (`talkGame` in
+`convex/scope.ts`, stamped on each message as `game`): every view shows the current game's only, the result still shows
+the finished game's, and it starts afresh when the table returns to the lobby (whose chatter belongs to the next
+game). Older messages stay stored. Discussion ends by its timer, the host, or when every
 seated human is ready; the vote by its timer (20 s default) or when every seated human has voted.
 
 The rules come from [docs/design/synthesis.md](design/synthesis.md) ("Recommendation") and the binding
