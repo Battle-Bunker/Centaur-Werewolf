@@ -38,11 +38,14 @@ describe("deal", () => {
     }
   });
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
-    expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["werewolf", "sage", "centaur", "farrier", "sentry"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["gleaner", "echo", "kindler", "werewolf", "stalkinghorse", "glamour", "moonthief", "wisp", "tracker", "mistweaver", "fogbank", "mirage", "whisperer", "cuckoo", "sage", "notary", "centaur", "herald", "forger", "poacher", "rustler", "cutpurse", "pickpocket", "drifter", "farrier", "spooker", "herder", "oxpecker", "latecomer", "sentry", "eavesdropper", "biter"]);
+    // A turn is a night action (shared/nightActions.ts); `turnKey` gives the turn a card acts in.
+    const turnsOfCards = (...ids: string[]) => ids.map(id => turnKey(id));
+    expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(turnsOfCards("werewolf", "sage", "centaur", "farrier", "sentry"));
+    expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["wolves", "read", "glance", "shoe", "watch"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(turnsOfCards("gleaner", "echo", "kindler", "werewolf", "stalkinghorse", "glamour", "moonthief", "wisp", "tracker", "mistweaver", "fogbank", "mirage", "whisperer", "cuckoo", "sage", "notary", "centaur", "herald", "forger", "poacher", "rustler", "cutpurse", "pickpocket", "drifter", "farrier", "spooker", "herder", "oxpecker", "latecomer", "sentry", "eavesdropper", "biter"));
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
-    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["sage", "centaur"]);
-    expect(nightTurns(["moonsage", "centaur"])).toEqual(["sage", "centaur"]);
+    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
+    expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
   });
   it("retires Sagittarius, the Augur, the Hybrid and the Wildwood creatures; the Pyre is a team, Cuckoo and Oxpecker are loners", () => {
     for (const id of ["sagittarius", "augur", "hybrid", "sporeling", "moth", "elderbark"]) expect(ROLE[id]).toBeUndefined();
@@ -50,7 +53,7 @@ describe("deal", () => {
     expect(ROLES.filter(r => r.team === "loner").map(r => r.id)).toEqual(["cuckoo", "oxpecker"]);
     expect(ROLES.every(r => r.max >= 12)).toBe(true); // any number of copies of any card
     // Every Kindler kind (and the Phoenix) acts in one shared turn, so the timetable never tells them apart.
-    expect(nightTurns(["phoenix", "lure", "heir", "centaur"])).toEqual(["kindler", "centaur"]);
+    expect(nightTurns(["phoenix", "lure", "heir", "centaur"])).toEqual(["brood", "glance"]);
   });
   it("recommends a valid deck for 3 to 12 players and 3 to 6 centre cards", () => {
     for (let n = 3; n <= 12; n++) for (let c = CENTER_MIN; c <= CENTER_MAX; c++) expect(deckProblem(recommendedDeck(n, c), n, c), `${n}p ${c}c`).toBeNull();
@@ -444,7 +447,7 @@ describe("creatures at night", () => {
     expect(log.map(e => e.ev.kind)).toEqual(["seats", "seats", "swap"]);
     expect(s.cards).toEqual(["embercarrier", "sage", "werewolf", "phoenix"]);
     expect(ROLE.embercarrier.steps![1].optional).toBeUndefined();
-    expect(turnKey("embercarrier")).toBe("kindler");
+    expect(turnKey("embercarrier")).toBe(turnKey("kindler"));
   });
   it("lays the Cuckoo's egg (public at dawn) and the Oxpecker's bond (private); an unheld Cuckoo's egg is laid at random", () => {
     const s = state(["cuckoo", "oxpecker", "sage", "werewolf"], ["herald", "centaur", "sentry"]);
@@ -501,7 +504,7 @@ describe("duplicates and card instances", () => {
 describe("shadow twins", () => {
   it("acts in its original's turn with the original's steps, truthfully", () => {
     const s = state(["moonsage", "sage", "werewolf", "centaur"], ["herald", "centaur", "rustler"]);
-    expect(turnKey("moonsage")).toBe("sage");
+    expect(turnKey("moonsage")).toBe(turnKey("sage"));
     expect(act(s, 0, { read: always(P(2)) })[0].ev).toEqual({ kind: "look", slots: [P(2)], roles: ["werewolf"] });
   });
   it("passes for its original under a look if it is that kind of twin, and counts as a Werewolf only if tagged", () => {

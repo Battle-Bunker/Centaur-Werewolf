@@ -8,8 +8,8 @@
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { sha256 } from "./auth";
-import type { Game } from "./game";
-import { publicMarks, visibleShown, type LogEntry } from "../shared/engine";
+import { turnAction, type Game } from "./game";
+import { orderOf, publicMarks, visibleShown, type LogEntry } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
 
 /** A log entry as a player may see it during the game: without what only the post-game log shows. */
@@ -84,7 +84,10 @@ export const view = query({
       media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
       watchers: game ? players.filter(p => !game.seats.includes(p._id)).map(p => p.name) : [],
       game: game ? {
-        turns: game.turns,
+        /** The night's timetable: dusk (`action: null`), then one turn per night action in the order in force. Public. */
+        turns: game.turns.map(t => ({ action: turnAction(t), startsAt: t.startsAt, endsAt: t.endsAt })),
+        /** The night order in force in this game (night action ids). Public: the order of actions, never who performs them. */
+        order: orderOf(game.state),
         turn: game.turn,
         dayEndsAt: game.dayEndsAt ?? null,
         voteEndsAt: game.voteEndsAt ?? null,

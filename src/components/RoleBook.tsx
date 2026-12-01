@@ -1,6 +1,7 @@
 /** The role reference: every role with its art, team, rule and when it wakes, filterable by team or by this deck. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
+import { actionName } from "../../shared/nightActions";
 import { ROLE, ROLES, roleName, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
 import { actsAtNight, rolesInTurn, ROSTER_TURNS, teamShort, TEAMS } from "../app/teams";
 
@@ -54,12 +55,13 @@ export function RoleBook() {
   const [sel, setSel] = useState<RoleId>(dialog?.kind === "roles" && dialog.role ? dialog.role : ROLES[0].id);
   const list = useMemo(() => ROLES.filter(r => filter === "all" || (filter === "deck" ? deck.includes(r.id) : r.team === filter)), [filter, deck]);
   const r = ROLE[sel];
-  const wakeAt = r && actsAtNight(r) ? ROSTER_TURNS.indexOf(turnKey(r.id)) : -1;
+  const turn = r ? turnKey(r.id) : undefined;
+  const wakeAt = turn ? ROSTER_TURNS.indexOf(turn) : -1;
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: `All ${ROLES.length}` }, ...TEAMS.map(t => ({ id: t as Filter, label: teamShort(t) })),
     ...(deck.length ? [{ id: "deck" as Filter, label: "In this deck" }] : []),
   ];
-  const kin = r ? rolesInTurn(turnKey(r.id)).filter(x => x !== r.id) : [];
+  const kin = turn ? rolesInTurn(turn).filter(x => x !== r.id) : [];
   return (
     <Modal onClose={() => setDialog(null)} className="rolebook" labelledBy="rolebook-title">
       <header className="modal-head">
@@ -90,7 +92,7 @@ export function RoleBook() {
             <p className="rolebook-rule">{r.rules}</p>
             <dl>
               <dt>At night</dt>
-              <dd>{wakeAt >= 0 ? <><IconMoon size={14} /> Wakes {ordinal(wakeAt + 1)} of the {ROSTER_TURNS.length} night turns{r.twinOf ? `, in the ${roleName(r.twinOf)}'s turn (a shadow twin)` : r.turnOf && r.turnOf !== r.id ? `, in the shared ${roleName(r.turnOf)} turn` : ""}{kin.length ? `. Also in this turn: ${kin.map(roleName).join(", ")}` : ""}.</> : "Sleeps through the night."}</dd>
+              <dd>{wakeAt >= 0 ? <><IconMoon size={14} /> By default, {ordinal(wakeAt + 1)} of the roster's {ROSTER_TURNS.length} night turns: “{actionName(turn!)}”{r.twinOf ? `, the ${roleName(r.twinOf)}'s turn (a shadow twin)` : ""}{kin.length ? `. Also in this turn: ${kin.map(roleName).join(", ")}` : ""}.</> : "Sleeps through the night."}</dd>
               {r.steps && actsAtNight(r) && <><dt>Steps</dt><dd>{r.steps.map(s => `${s.title}${s.optional ? " (may decline)" : ""}`).join(" → ")}</dd></>}
               {r.looksAs && <><dt>When looked at</dt><dd>Shows as a {roleName(r.looksAs)} (except to the Werewolf team).</dd></>}
               {r.vote && <><dt>At the vote</dt><dd>{r.vote.weight ? `Whoever holds it votes ${r.vote.weight === 2 ? "twice" : `${r.vote.weight} times`}.` : r.vote.takesTargetDown ? "If eliminated, takes their vote target down too." : "Protects whoever they vote for."}</dd></>}

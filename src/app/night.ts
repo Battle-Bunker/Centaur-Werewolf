@@ -1,5 +1,5 @@
 /** Where this player is in the night: their own turn, and for a copier, the turn of the role it became. */
-import { turnKey } from "../../shared/engine";
+import { turnsOf } from "../../shared/nightOrder";
 import { ROLE, type RoleId } from "../../shared/roles";
 import type { View } from "./store";
 import { actsAtNight, isCopier } from "./teams";
@@ -20,7 +20,8 @@ export interface MyNight {
 export function myNight(v: View): MyNight | null {
   const game = v.game, mine = game?.mine;
   if (!game || !mine) return null;
-  const turnOf = (r: RoleId) => game.turns.findIndex(t => t.role === turnKey(r));
+  // A role's turn in the timetable: the one in progress or still to come, else its last (a role has one turn today).
+  const turnOf = (r: RoleId) => { const at = turnsOf(r).map(a => game.turns.findIndex(t => t.action === a)).filter(i => i >= 0).sort((a, b) => a - b); return at.find(i => i >= game.turn) ?? at[at.length - 1] ?? -1; };
   const own = ROLE[mine.dealt];
   const ownTurn = own && actsAtNight(own) ? turnOf(mine.dealt) : -1;
   const became = mine.status.became ?? null;

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ROLE, roleName, type RoleId } from "../../shared/roles";
 import { noiseWarning } from "../../shared/settings";
+import { actionName } from "../../shared/nightActions";
 import { viaLabel } from "../../shared/text";
 import { looseFacts, notices, shownSentence } from "../app/knowledge";
 import { myNight } from "../app/night";
@@ -86,7 +87,7 @@ function Night({ v }: { v: View }) {
     <div className="panel">
       <section className="panel-hero">
         <RoleCard role={mine.dealt} caption="You were dealt" reveal={game.turn === 0 && Date.now() - game.turns[0].startsAt < 4000}>
-          <p className="role-when">{role.steps && n.ownTurn > 0 ? <>You wake <b>{ordinal(n.ownTurn)}</b> of {game.turns.length - 1} turns{role.twinOf ? <>, in the {roleName(role.twinOf)}'s turn</> : role.turnOf && role.turnOf !== role.id ? <>, in the shared {roleName(role.turnOf)} turn</> : null}.</> : "You sleep through the night."}</p>
+          <p className="role-when">{role.steps && n.ownTurn > 0 ? <>You wake <b>{ordinal(n.ownTurn)}</b> of {game.turns.length - 1} turns{game.turns[n.ownTurn]?.action ? <>, in the turn “{actionName(game.turns[n.ownTurn].action!)}”</> : null}.</> : "You sleep through the night."}</p>
         </RoleCard>
       </section>
       <Notices v={v} />

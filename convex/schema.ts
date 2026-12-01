@@ -16,6 +16,8 @@ export default defineSchema({
       voteSeconds: v.optional(v.number()),
       /** Rule variants (shared/settings.ts); missing ones take their defaults. */
       rules: v.optional(v.record(v.string(), v.union(v.boolean(), v.number(), v.string()))),
+      /** The table's own night order: night action ids (shared/nightOrder.ts `nightSchedule`); absent for the default order. */
+      nightOrder: v.optional(v.array(v.string())),
       /** Play-test tables only: a fixed seed, seating and/or cards for the next deal. */
       fixedDeal: v.optional(v.object({ seed: v.optional(v.number()), seats: v.optional(v.array(v.id("players"))), cards: v.optional(v.array(v.string())), nightSeed: v.optional(v.number()) })),
     }),

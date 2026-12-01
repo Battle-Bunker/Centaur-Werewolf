@@ -2,17 +2,23 @@
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { dawn, daySwap, heldRoles, isPhoenix, resolveVote, runTurn, secureRng, seededRng, shapeOf, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
+import { dawn, daySwap, heldRoles, isPhoenix, resolveVote, runTurn, secureRng, seededRng, shapeOf, turnKey, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
 import type { RoleId } from "../shared/roles";
+import type { ActionId } from "../shared/nightActions";
+import { fnv, scenarioFingerprint } from "../shared/fingerprint";
+export { fnv };
 import type { SeatEffect } from "./presence";
 import { syncMedia } from "./media";
 
-export interface Turn { role: RoleId | null; startsAt: number; endsAt: number }
+/** One turn of the night's timetable: the night action taken in it (null: dusk). */
+export interface Turn { action: ActionId | null; startsAt: number; endsAt: number }
+/** The action of a turn, also for a game dealt before turns were night actions (its turns named the role that woke). */
+export const turnAction = (t: (Turn & { role?: RoleId | null }) | undefined): ActionId | null => (!t ? null : t.action !== undefined ? t.action : t.role ? turnKey(t.role) ?? null : null);
 export interface Game {
   /** Seat → player, clockwise. */
   seats: Id<"players">[];
   state: GameState;
-  /** The whole night's timetable, fixed at the deal. Turn 0 is dusk (`role: null`); a twin acts in its original's turn. */
+  /** The whole night's timetable, fixed at the deal from the night order in force. Turn 0 is dusk (`action: null`). */
   turns: Turn[];
   /** The turn in progress; `turns.length` once the night is over. */
   turn: number;
@@ -51,29 +57,14 @@ export interface Game {
 }
 
 export const VOTE_SECONDS_DEFAULT = 20;
-/** FNV-1a over a string, as 8 hex digits: for seeds derived from labels and for scenario fingerprints. */
-export function fnv(text: string, seed = 0x811c9dc5): string {
-  let h = seed >>> 0;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, "0");
-}
 /**
  * The generator for one random moment of a game (a turn's start or end, a live decision, dawn, the random votes). With a
  * play-test night seed, each moment has its own seeded stream, so a replay with identical decisions draws identically.
  */
 export const rngFor = (game: Game, label: string): Rng => (game.nightSeed === undefined ? secureRng : seededRng(parseInt(fnv(`${game.nightSeed}:${label}`), 16)));
 
-/** The canonical fingerprint of a scenario: the deal, the night seed and every night event (who, which step, what happened). */
-export function fingerprint(game: Game): string {
-  const s = game.state;
-  const night = game.log.filter(e => e.turn <= game.turns.length).map(e => [e.turn, e.seat, e.role, e.step, e.ev, e.hidden ?? null]);
-  const shown = s.shown.map(x => [x.slots, x.role, x.by, x.forged ?? false]);
-  // With no night noise the rule is left out, so scenarios recorded before it existed keep their fingerprints.
-  const { nightNoise, ...rest } = s.rules;
-  const rules = nightNoise ? { ...rest, nightNoise } : rest;
-  const text = JSON.stringify({ dealt: s.dealt, centre: s.dealtCenter, nightSeed: game.nightSeed ?? null, rules, night, shown });
-  return `${fnv(text)}${fnv(text, 0x12345678)}`;
-}
+/** The canonical fingerprint of a scenario: the deal, the night seed, the rules, the night order in force and every night event (shared/fingerprint.ts). */
+export const fingerprint = (game: Game): string => scenarioFingerprint(game.state, game.log, game.turns.length, game.nightSeed);
 
 /** The game's night seats as the engine's runTurn wants them (shared objects, so progress is kept). */
 export function nightSeats(game: Game): NightSeat[] {
@@ -83,10 +74,10 @@ export function nightSeats(game: Game): NightSeat[] {
 }
 /** Runs a turn's actors and writes back any adopted-script progress the engine created. */
 export function playTurn(game: Game, opts: { force?: boolean } = {}) {
-  const role = game.turns[game.turn]?.role;
-  if (!role) return;
+  const action = turnAction(game.turns[game.turn]);
+  if (!action) return;
   const seats = nightSeats(game);
-  game.log.push(...runTurn(game.state, role, seats, game.turn, rngFor(game, `t${game.turn}:${opts.force ? "end" : "begin"}`), game.log, opts));
+  game.log.push(...runTurn(game.state, action, seats, game.turn, rngFor(game, `t${game.turn}:${opts.force ? "end" : "begin"}`), game.log, opts));
   seats.forEach((s, i) => { game.adoptProgress![i] = s.adoptProgress ?? null; });
 }
 

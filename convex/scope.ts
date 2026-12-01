@@ -68,5 +68,6 @@ export function contextOf(scope: Scope | null): CommandContext {
     playtest: !!room.playtest,
     media: mediaConfigured(),
     rules: rulesOf(room.settings.rules),
+    nightOrder: room.settings.nightOrder?.length ? room.settings.nightOrder : null,
   };
 }

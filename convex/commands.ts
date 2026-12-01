@@ -10,11 +10,12 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, type CommandId } from "../shared/commands";
-import { advance, dealFixed, freshProgress, nightTurns, secureRng, seededRng, shapeOf, shuffle, turnKey, validPlan, type StepPlan } from "../shared/engine";
+import { advance, dealFixed, freshProgress, secureRng, seededRng, shapeOf, shuffle, turnsOf, validPlan, type StepPlan } from "../shared/engine";
+import { defaultOrder, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder } from "../shared/nightOrder";
 import { aRole, CENTER_DEFAULT, recommendedDeck, ROLE } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
-import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
+import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, turnAction, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
 import { answerRequest, createKey } from "./auth";
@@ -120,6 +121,12 @@ const HANDLERS: Record<ServerId, Handler> = {
     const { room } = s!;
     await ctx.db.patch(room._id, { settings: { ...room.settings, rules: { ...rulesOf(room.settings.rules), [a.rule]: a.value } } });
   },
+  "setup.setNightOrder": (ctx, s, a) => saveNightOrder(ctx, s!, a.order),
+  "setup.moveNightAction": (ctx, s, a) => saveNightOrder(ctx, s!, moveInOrder(nightSchedule(s!.room.settings.deck, s!.room.settings.nightOrder), a.action, a.position)),
+  "setup.resetNightOrder": async (ctx, s) => {
+    const { nightOrder: _gone, ...settings } = s!.room.settings;
+    await ctx.db.patch(s!.room._id, { settings });
+  },
   "setup.fixDeal": async (ctx, s, a) => {
     const { room, players } = s!;
     const problem = fixedDealProblem({ seats: a.seats, cards: a.cards }, players.map(p => p._id), room.settings.deck);
@@ -193,10 +200,12 @@ const HANDLERS: Record<ServerId, Handler> = {
     const dealSeed = fixed?.seed ?? Math.floor(secureRng() * 2 ** 31);
     const seatRng = seededRng(dealSeed), cardRng = seededRng(dealSeed ^ 0x5bd1e995);
     const seats = fixed?.seats ?? shuffle(players, seatRng).map(p => p._id);
-    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules);
+    // The night order in force is fixed at the deal: the table's own order where it has one, else the default.
+    const order = nightSchedule(deck, room.settings.nightOrder);
+    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order);
     let t = Date.now();
-    const turns: Turn[] = [{ role: null, startsAt: t, endsAt: (t += duskSeconds * 1000) }];
-    for (const role of nightTurns(deck)) turns.push({ role, startsAt: t, endsAt: (t += turnSeconds * 1000) });
+    const turns: Turn[] = [{ action: null, startsAt: t, endsAt: (t += duskSeconds * 1000) }];
+    for (const action of order) turns.push({ action, startsAt: t, endsAt: (t += turnSeconds * 1000) });
     const game: Game = {
       seats, state, turns, turn: 0, log: [],
       plans: seats.map(() => ({})), adoptPlans: seats.map(() => ({})), adoptProgress: seats.map(() => null),
@@ -215,18 +224,18 @@ const HANDLERS: Record<ServerId, Handler> = {
     const role = ROLE[a.as ?? game.state.dealt[seat]];
     const err = validPlan(role, a.step, seat, shapeOf(game.state), a.plan as StepPlan);
     if (err) return fail(err);
-    const turnRole = game.turns[game.turn]?.role;
+    const action = turnAction(game.turns[game.turn]);
     if (a.as) {
       const seats = nightSeats(game);
       (game.adoptPlans![seat][a.as] ??= {})[a.step] = a.plan;
       // Planned during the copy's own turn: it runs at once, as a live decision.
-      if (game.state.adopted[String(seat)] === a.as && turnRole === turnKey(a.as)) {
-        game.log.push(...advance(game.state, seat, game.adoptPlans![seat][a.as], (seats[seat].adoptProgress ??= freshProgress()), game.turn, rngFor(game, `live${game.turn}:${seat}:${a.as}:${a.step}`), { live: a.step, history: game.log, role: a.as }));
+      if (game.state.adopted[String(seat)] === a.as && action && turnsOf(a.as).includes(action)) {
+        game.log.push(...advance(game.state, seat, game.adoptPlans![seat][a.as], (seats[seat].adoptProgress ??= freshProgress()), game.turn, rngFor(game, `live${game.turn}:${seat}:${a.as}:${a.step}`), { live: a.step, history: game.log, role: a.as, action }));
         game.adoptProgress![seat] = seats[seat].adoptProgress ?? null;
       }
     } else {
       game.plans[seat][a.step] = a.plan;
-      if (turnRole === turnKey(role.id)) game.log.push(...advance(game.state, seat, game.plans[seat], game.progress[seat], game.turn, rngFor(game, `live${game.turn}:${seat}:${a.step}`), { live: a.step, history: game.log }));
+      if (action && turnsOf(role.id).includes(action)) game.log.push(...advance(game.state, seat, game.plans[seat], game.progress[seat], game.turn, rngFor(game, `live${game.turn}:${seat}:${a.step}`), { live: a.step, history: game.log, action }));
     }
     await ctx.db.patch(room._id, { game });
   },
@@ -291,6 +300,21 @@ const HANDLERS: Record<ServerId, Handler> = {
   "game.playAgain": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
   "media.join": (ctx, s, _a, _t, via) => issueToken(ctx, s!, via),
 };
+
+/**
+ * Stores a table's own night order: the order in force for the current deck (unknown ids dropped, missing actions in
+ * their default places), or nothing when that is the default order. Answers with the order and what it costs.
+ */
+async function saveNightOrder(ctx: MutationCtx, s: Scope, wanted: string[]) {
+  const { room } = s;
+  const deck = room.settings.deck;
+  const problem = nightOrderProblem(deck, wanted);
+  if (problem) return fail(problem);
+  const order = nightSchedule(deck, wanted), isDefault = sameOrder(order, defaultOrder(deck));
+  const { nightOrder: _old, ...rest } = room.settings;
+  await ctx.db.patch(room._id, { settings: isDefault ? rest : { ...rest, nightOrder: order } });
+  return { order, isDefault, ignored: wanted.filter(id => !order.includes(id)), warnings: orderIssues(deck, order).map(i => i.text) };
+}
 
 /** Why a fixed seating or deal does not fit the room's players and deck, or null. */
 function fixedDealProblem(f: { seats?: string[]; cards?: string[] }, players: string[], deck: string[]): string | null {

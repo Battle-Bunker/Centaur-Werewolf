@@ -9,7 +9,10 @@ import { deckProblem } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, TEAM_NAME, type RoleDef, type RoleId } from "../../shared/roles";
 import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } from "../../shared/settings";
 import { useApp, useCommand, useNow, type View } from "../app/store";
-import { actsAtNight, TEAM_NOTE, TEAMS } from "../app/teams";
+import { actsAtNight, sharesTurn, TEAM_NOTE, TEAMS } from "../app/teams";
+import { actionName } from "../../shared/nightActions";
+import { turnKey } from "../../shared/nightOrder";
+import { NightOrder } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
 import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconShuffle, IconSun } from "./icons";
 
@@ -73,6 +76,8 @@ export function Setup() {
         {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
         <DeckBuilder v={v} host={ctx.host} />
       </section>
+
+      <NightOrder v={v} host={ctx.host} />
 
       <RulesSection v={v} />
 
@@ -152,7 +157,7 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
 function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean }) {
   const { setDialog } = useApp();
   const tags = [
-    actsAtNight(r) ? (r.twinOf ? `Night, in the ${ROLE[r.twinOf]?.name}'s turn` : r.turnOf ? `Night, in the shared ${ROLE[r.turnOf]?.name} turn` : "Night") : null,
+    actsAtNight(r) ? (r.twinOf ? `Night, in the ${ROLE[r.twinOf]?.name}'s turn` : sharesTurn(r) ? `Night, in the shared turn “${actionName(turnKey(r.id)!)}”` : "Night") : null,
     r.chat || r.dayPower || r.vote ? "Day" : null,
   ].filter(Boolean) as string[];
   return (

@@ -16,7 +16,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | Phase | What happens | Ends |
 | --- | --- | --- |
 | Night: Dusk | Everyone reads their card and may queue their night decisions. | Dusk timer (5-120 s, default 20) |
-| Night: turns | One turn per night role in the deck, in wake order, each exactly the turn length (5-120 s, default 12), **whether or not anyone holds that card**. A shadow twin acts in its original's turn. Everyone sees which turn it is. Each player acts in the turn of the card they were DEALT, even if it has been moved. Undecided steps at the end of a player's turn get a uniformly random legal decision. | Last turn |
+| Night: turns | One turn per night action performed by a card of the deck, in the table's night order (section 8), each exactly the turn length (5-120 s, default 12), **whether or not anyone holds a card that performs it**. Cards that perform the same action share its turn (a shadow twin and its original). Everyone sees which turn it is. Each player acts in the turn of the action(s) of the card they were DEALT, even if it has been moved. Undecided steps at the end of a player's turn get a uniformly random legal decision. | Last turn |
 | Dawn | Proclamations are published (in random order under the dawn rule); a public mark nobody made (an unheld Cuckoo's egg) is laid on a random seat; if the deck's Phoenix is held by no player, every held Heir card becomes a Phoenix; bitten players and Heirs so turned are told privately. | Immediately |
 | Discussion | Chat. Players mark themselves ready. A Hush may cut; a Moon-Thief may queue its swap (only under the day-swap rule, off by default). No voting. | Its timer (30-1800 s, default 300), the host, or every seated human ready |
 | Vote | Each seated player votes for one other player and may change it. Votes are secret until the end; only "has voted" is public. Chat closed unless the rule opens it. | Its timer (5-120 s, default 20) or every seated human has voted |
@@ -143,40 +143,100 @@ To replay one scenario many times with only the day varying:
    deal, the night seed, the rules, every night event (with what random draws produced) and the order the dawn
    proclamations were published in; runs with equal fingerprints differed only in the day.
 
-## 8. Night order (the full roster)
+## 8. Night actions and the night order
 
-1. Gleaner (wake 2)
-2. Echo (wake 3)
-3. Kindler (wake 5)
-4. Werewolf (wake 10)
-5. Stalking Horse (wake 11)
-6. Glamour (wake 12)
-7. Moon-Thief (wake 13)
-8. Will-o'-Wisp (wake 14)
-9. Tracker (wake 15)
-10. Mistweaver (wake 16)
-11. Fogbank (wake 17)
-12. Mirage (wake 18)
-13. Whisperer (wake 20)
-14. Cuckoo (wake 25)
-15. Sage (wake 30) + Moonsage + Hollow Sage
-16. Notary (wake 32)
-17. Centaur (wake 35) + Dun Centaur
-18. Herald (wake 40) + Pale Herald
-19. Forger (wake 42)
-20. Poacher (wake 44)
-21. Rustler (wake 45) + Dusk Rustler
-22. Cutpurse (wake 46)
-23. Pickpocket (wake 47)
-24. Drifter (wake 48)
-25. Farrier (wake 50)
-26. Spooker (wake 55) + Drover
-27. Herder (wake 80) + Stray Herder + Grey Herder
-28. Oxpecker (wake 85)
-29. Latecomer (wake 88)
-30. Sentry (wake 90)
-31. Eavesdropper (wake 93)
-32. Biter (wake 96)
+What happens at night is a set of **night actions**, entities of their own (`shared/nightActions.ts`). A card
+references the actions it performs; several cards may perform the same action, and then they share its turn. Most
+actions have a turn of their own. A **rider** has none: it is performed inside another turn, so the timetable does not
+tell apart the cards that act in it.
+
+**The default order is derived**, not numbered: each action declares a phase and constraints, and the default is a
+stable topological sort of the deck's actions over all of them. Ties go to the earlier phase, then to the action
+declared first. The phases, in order:
+
+1. **Copies** (`copy`): Copiers take their role before anything else, so that they can perform it in that role's own turn.
+2. **Gathering and disguises** (`opening`): Teams recognise each other and every disguise or distortion is cast, so that every later look can meet it.
+3. **Looks** (`look`): Cards are read where they were dealt, before anything is stolen or swapped.
+4. **Steals and swaps** (`move`): Cards change hands after the looks, so a look reports the deal and a thief can still surprise it.
+5. **After the moves** (`aftermath`): Reads that want the table as the movers left it.
+6. **Late movers** (`late`): A last move after the others, so that almost nothing can answer it.
+7. **Last word** (`last`): Whoever must see or use the night as it finally stands: the watch, the overheard copy, the bite.
+
+The constraints (an order that breaks one marked *warning* still plays, with that consequence; one marked *refused*
+cannot be run by the engine and is not accepted):
+
+- Copies come before every other action. (refused)
+- Disguises and distortions are cast before the looks they are meant to fool. (warning)
+- Looks read the cards as dealt, before the steals and swaps. (warning)
+- Reads of the table as the movers left it come after the steals and swaps. (warning)
+- The late mover moves after the other steals and swaps. (warning)
+- The watch comes after every move it could notice. (warning)
+- An overheard copy comes after everything it could copy. (warning)
+- The bite comes after the cards have stopped moving. (warning)
+- "Echo a role" comes after "Glean a role". An Echo that copies a Gleaner's card takes what the Gleaner has become. Before the Gleaner has copied there is nothing to take, so that Echo would be left with no night action. (warning)
+- "Forge a proclamation" comes after "Proclaim". The forger sees the proclamations made so far before forging its own. Placed before "Proclaim", it would see none, and could not shape its forgery around the real one. (warning)
+
+**A table may set its own order** (the host, in the lobby: `setup.setNightOrder`, `setup.moveNightAction`,
+`setup.resetNightOrder`). It is a list of action ids. Ids that are unknown or not in the deck are ignored; an action
+of the deck that the list leaves out (for instance one added to the deck later) goes just before the first listed
+action that follows it in the default order. The order in force is public (the order of actions, never who performs
+them), is stated in the rules text every player and assistant reads, and is part of the scenario fingerprint when it
+is not the default.
+
+How the special cases map onto actions:
+- **Copiers** (Gleaner, Echo) perform a copy action, then the actions of the card they became, in those actions' own
+  turns. That is why copies must come first.
+- **Shadow twins** reference the same actions as their original, so they act in its turn and can describe it truthfully.
+- **A bitten player** changes team at dawn, not during the night: they perform the actions of the card they were dealt,
+  whatever the order. The bite itself is the last step of the action "Bite".
+- **Conditional actions** (the lone wolf's scent, the Phoenix's "Know your kin") keep their turn whenever a card that
+  performs them is in the deck; whether a step happens is decided for each performer when the turn comes, so the
+  timetable gives nothing away.
+- **The pack** does not meet in one turn: "Meet the pack" is a rider each pack card performs as it wakes for its own turn.
+
+### The default order for the full roster
+
+| # | Turn (`id`) | Phase | Performed by | What happens |
+| --- | --- | --- | --- | --- |
+| 1 | Glean a role (`glean`) | Copies | Gleaner | Looks at one centre card and becomes a copy of it for the rest of the game. |
+| 2 | Echo a role (`echo`) | Copies | Echo | Looks at another player's card and becomes a copy of it for the rest of the game. |
+| 3 | The brood gathers (`brood`) | Gathering and disguises | Phoenix, Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir | The Pyre's cards wake together. Kindlers learn where the Phoenix was dealt and who their fellows are; whatever else a Kindler kind does happens inside this same turn, so the timetable never tells the kinds apart. *Automatic.* |
+| 4 | The Werewolves wake (`wolves`) | Gathering and disguises | Werewolf | The Werewolves meet the pack. A Werewolf with no pack beside it may scent one player's team. *Optional.* *Conditional.* |
+| 5 | The Stalking Horse wakes (`stalk`) | Gathering and disguises | Stalking Horse | The Stalking Horse meets the pack. With no pack beside it, it may scent one player's team. *Optional.* *Conditional.* |
+| 6 | Cast a glamour (`glamour`) | Gathering and disguises | Glamour | Disguises one card as a chosen role: every look at it shows that role until dawn, wherever the card moves. |
+| 7 | The Moon-Thief wakes (`moonrise`) | Gathering and disguises | Moon-Thief | The Moon-Thief meets the pack. It does nothing else at night. *Automatic.* |
+| 8 | Lead a look astray (`wisp`) | Gathering and disguises | Will-o'-Wisp | Makes one card show a random wrong role to every look until dawn. |
+| 9 | Pick up a trail (`track`) | Gathering and disguises | Tracker | Is told the seat of one player dealt an information role. *Automatic.* |
+| 10 | Veil a player's eyes (`veil`) | Gathering and disguises | Mistweaver | Makes every centre card one player looks at tonight show a chosen role. |
+| 11 | Fog a player's eyes (`fog`) | Gathering and disguises | Fogbank | Makes every centre card one player looks at tonight show a random wrong role. |
+| 12 | Cast a mirage (`mirage`) | Gathering and disguises | Mirage | Disguises a card that is not the caster's own as a chosen role until dawn. |
+| 13 | Hear a name (`whisper`) | Gathering and disguises | Whisperer | Is told the seat of one player dealt a Werewolf card. *Automatic.* |
+| 14 | Lay the egg (`egg`) | Looks | Cuckoo | Looks at one player's card, then lays an egg on a player; everyone sees the egg at dawn. |
+| 15 | Read a card (`read`) | Looks | Sage, Moonsage, Hollow Sage | Looks at one other player's card. |
+| 16 | Read two cards (`attest`) | Looks | Notary | Looks at two other players' cards. A sealed report by day comes from this look. |
+| 17 | Look at the centre (`glance`) | Looks | Centaur, Dun Centaur | Looks at one centre card. |
+| 18 | Proclaim (`proclaim`) | Looks | Herald, Pale Herald | Chooses two centre cards: at dawn everyone is shown that at least one of them is a certain role. |
+| 19 | Forge a proclamation (`forge`) | Looks | Forger | Sees what has been proclaimed tonight, then adds a forged proclamation that looks exactly the same. |
+| 20 | Poach a card (`poach`) | Steals and swaps | Poacher | Must swap cards with a player, then looks at the card taken. |
+| 21 | Peek and trade (`rustle`) | Steals and swaps | Rustler, Dusk Rustler | Looks at one other player's card, then may trade cards with them. |
+| 22 | Cut a purse (`steal`) | Steals and swaps | Cutpurse | Must swap cards with a player, then looks at the card taken. |
+| 23 | Pick a pocket (`lift`) | Steals and swaps | Pickpocket | Must swap cards with a player, blind. |
+| 24 | Drift to the centre (`drift`) | Steals and swaps | Drifter | Must swap its card with a centre card, then looks at the card taken. |
+| 25 | Shoe a horse (`shoe`) | Steals and swaps | Farrier | Looks at one centre card, then may give it to itself or to the next seat clockwise. |
+| 26 | Stampede (`stampede`) | Steals and swaps | Spooker, Drover | Moves three cards one place along, seeing none of them. |
+| 27 | Count the strays (`count`) | After the moves | Herder, Stray Herder, Grey Herder | Learns how many Werewolf cards lie in the centre at that moment. *Automatic.* |
+| 28 | Bond to a player (`bond`) | After the moves | Oxpecker | Looks at one player's card and bonds to that seat. |
+| 29 | Arrive late (`lateswap`) | Late movers | Latecomer | Must swap cards with a player, blind, after the other movers. |
+| 30 | Check the watch (`watch`) | Last word | Sentry | Learns whether its own card and each neighbour's card has been moved tonight. *Automatic.* |
+| 31 | Overhear a role (`listen`) | Last word | Eavesdropper | Names a role and gets a copy of everything its holder has learned tonight. |
+| 32 | Bite (`bite`) | Last word | Biter | Looks at one player's true card, then may bite them: at dawn they join the Werewolf team. |
+
+Riders (no turn of their own):
+
+- **Meet the pack** (`pack`), performed by Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder in the performer's own turn: Learns which other players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre. Each pack card does this as it wakes for its own turn.
+- **Know your kin** (`kin`), performed by Phoenix in the turn "The brood gathers": Only under the "Phoenix knows its kin" rule: the Phoenix learns the Kindlers' seats, inside the brood's turn.
+- **Dress a card for the pyre** (`lure`), performed by Lure in the performer's own turn: Makes one card show a chosen role to every look until dawn, inside the brood's turn.
+- **Carry the ember** (`carry`), performed by Ember-Carrier in the performer's own turn: Must blindly swap two other players' cards, inside the brood's turn.
 
 Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 
@@ -187,7 +247,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Werewolf (`werewolf`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 10 (position 4 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then The Werewolves wake (`wolves`), in the turn "The Werewolves wake" (position 4 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
@@ -198,7 +258,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Stalking Horse (`stalkinghorse`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. **Pack:** wakes knowing the other pack seats and gets the census. Tags: pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 11 (position 5 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then The Stalking Horse wakes (`stalk`), in the turn "The Stalking Horse wakes" (position 5 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
@@ -209,7 +269,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Glamour (`glamour`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 12 (position 6 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Cast a glamour (`glamour`), in the turn "Cast a glamour" (position 6 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Cast a glamour* (MANDATORY): chooses your own card or another player's card or a centre card; names any role in the deck; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows the role they name; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
@@ -220,7 +280,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Moon-Thief (`moonthief`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 13 (position 7 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then The Moon-Thief wakes (`moonrise`), in the turn "The Moon-Thief wakes" (position 7 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** the player DEALT it may queue a swap of two other players' cards during discussion or the vote; it happens as the vote ends, before counting (day_queueSwap).
@@ -230,7 +290,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Tracker (`tracker`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 15 (position 9 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Pick up a trail (`track`), in the turn "Pick up a trail" (position 9 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Pick up a trail* (automatic): learns which other seats were DEALT a card tagged "seer" (only 1, chosen at random) (journal label "An information role").
 - **A look at this card shows:** this card, unless distorted.
@@ -241,7 +301,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Whisperer (`whisperer`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 20 (position 13 of the full roster's night order).
+- **Night:** performs Hear a name (`whisper`), in the turn "Hear a name" (position 13 of the full roster's default night order).
   - *Hear a name* (automatic): learns which other seats were DEALT a card tagged "wolf" (only 1, chosen at random) (journal label "A Werewolf").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -251,7 +311,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Forger (`forger`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 42 (position 19 of the full roster's night order).
+- **Night:** performs Forge a proclamation (`forge`), in the turn "Forge a proclamation" (position 19 of the full roster's default night order).
   - *See the Herald's proclamation* (automatic): sees what the Herald proclaimed so far tonight (or that nothing was).
   - *Forge a proclamation* (MANDATORY): chooses 2 different cards (each a centre card); names any role in the deck; adds a forged proclamation "at least one of the two chosen centre cards is a <named role>", published at dawn exactly as the Herald's, in random order with the real ones.
 - **A look at this card shows:** this card, unless distorted.
@@ -262,7 +322,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Spooker (`spooker`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 55 (position 26 of the full roster's night order).
+- **Night:** performs Stampede (`stampede`), in the turn "Stampede" (position 26 of the full roster's default night order; one public turn shared with Drover).
   - *Stampede three cards* (MANDATORY): chooses 3 different cards (each another player's card or a centre card); moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -272,7 +332,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Eavesdropper (`eavesdropper`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 93 (position 31 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Overhear a role (`listen`), in the turn "Overhear a role" (position 31 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Name a role to overhear* (MANDATORY): names a role in the deck that acts at night and is not of the pack (not itself); names a role; receives a copy of everything the first player clockwise who was DEALT it learned tonight (or, if nobody was, a ghost result per the table rule).
 - **A look at this card shows:** this card, unless distorted.
@@ -283,7 +343,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Biter (`biter`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 96 (position 32 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Bite (`bite`), in the turn "Bite" (position 32 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Look at a player's true card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Bite them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately).
@@ -295,7 +355,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Will-o'-Wisp (`wisp`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 14 (position 8 of the full roster's night order).
+- **Night:** performs Lead a look astray (`wisp`), in the turn "Lead a look astray" (position 8 of the full roster's default night order).
   - *Lead a look astray* (MANDATORY): chooses your own card or another player's card or a centre card; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows one random other role from the deck, drawn once; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -305,7 +365,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Mistweaver (`mistweaver`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 16 (position 10 of the full roster's night order).
+- **Night:** performs Veil a player's eyes (`veil`), in the turn "Veil a player's eyes" (position 10 of the full roster's default night order).
   - *Veil a player's eyes* (MANDATORY): chooses another player's card; names any role in the deck; veils the chosen player: tonight every centre card they look at shows the role named.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -315,7 +375,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Fogbank (`fogbank`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 17 (position 11 of the full roster's night order).
+- **Night:** performs Fog a player's eyes (`fog`), in the turn "Fog a player's eyes" (position 11 of the full roster's default night order).
   - *Fog a player's eyes* (MANDATORY): chooses another player's card; veils the chosen player: tonight every centre card they look at shows a random wrong role, drawn at each look.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -325,7 +385,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Poacher (`poacher`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 44 (position 20 of the full roster's night order).
+- **Night:** performs Poach a card (`poach`), in the turn "Poach a card" (position 20 of the full roster's default night order).
   - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -353,7 +413,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Moonsage (`moonsage`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** acts in the Sage's turn (a shadow twin: one public turn for both), wake 30 (position 15 of the full roster's night order).
+- **Night:** performs Read a card (`read`), in the turn "Read a card" (position 15 of the full roster's default night order; one public turn shared with Sage, Hollow Sage). A shadow twin of the Sage.
   - *Read a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** a Sage (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
@@ -363,7 +423,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Dun Centaur (`duncentaur`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** acts in the Centaur's turn (a shadow twin: one public turn for both), wake 35 (position 17 of the full roster's night order).
+- **Night:** performs Look at the centre (`glance`), in the turn "Look at the centre" (position 17 of the full roster's default night order; one public turn shared with Centaur). A shadow twin of the Centaur.
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -373,7 +433,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Pale Herald (`paleherald`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** acts in the Herald's turn (a shadow twin: one public turn for both), wake 40 (position 18 of the full roster's night order).
+- **Night:** performs Proclaim (`proclaim`), in the turn "Proclaim" (position 18 of the full roster's default night order; one public turn shared with Herald). A shadow twin of the Herald.
   - *Proclaim two centre cards* (MANDATORY): chooses 2 different cards (each a centre card); publishes to everyone "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's.
 - **A look at this card shows:** a Herald (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
@@ -383,7 +443,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Dusk Rustler (`duskrustler`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** acts in the Rustler's turn (a shadow twin: one public turn for both), wake 45 (position 21 of the full roster's night order).
+- **Night:** performs Peek and trade (`rustle`), in the turn "Peek and trade" (position 21 of the full roster's default night order; one public turn shared with Rustler). A shadow twin of the Rustler.
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
@@ -394,7 +454,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Hollow Sage (`hollowsage`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** acts in the Sage's turn (a shadow twin: one public turn for both), wake 30 (position 15 of the full roster's night order).
+- **Night:** performs Read a card (`read`), in the turn "Read a card" (position 15 of the full roster's default night order; one public turn shared with Sage, Moonsage). A shadow twin of the Sage.
   - *Read a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** a Sage (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
@@ -404,7 +464,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Stray Herder (`strayherder`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** acts in the Herder's turn (a shadow twin: one public turn for both), wake 80 (position 27 of the full roster's night order).
+- **Night:** performs Count the strays (`count`), in the turn "Count the strays" (position 27 of the full roster's default night order; one public turn shared with Herder, Grey Herder). A shadow twin of the Herder.
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
@@ -414,7 +474,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Mirage (`mirage`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 18 (position 12 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Cast a mirage (`mirage`), in the turn "Cast a mirage" (position 12 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Cast a mirage* (MANDATORY): chooses another player's card or a centre card; names any role in the deck; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows the role they name; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
@@ -425,7 +485,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Grey Herder (`greyherder`)
 
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. **Pack:** wakes knowing the other pack seats and gets the census. Tags: pack. Copies allowed: up to 12.
-- **Night:** acts in the Herder's turn (a shadow twin: one public turn for both), wake 80 (position 27 of the full roster's night order).
+- **Night:** performs Meet the pack (`pack`), then Count the strays (`count`), in the turn "Count the strays" (position 27 of the full roster's default night order; one public turn shared with Herder, Stray Herder). A shadow twin of the Herder.
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
@@ -438,7 +498,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Sage (`sage`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 30 (position 15 of the full roster's night order).
+- **Night:** performs Read a card (`read`), in the turn "Read a card" (position 15 of the full roster's default night order; one public turn shared with Moonsage, Hollow Sage).
   - *Read a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -448,7 +508,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Centaur (`centaur`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 35 (position 17 of the full roster's night order).
+- **Night:** performs Look at the centre (`glance`), in the turn "Look at the centre" (position 17 of the full roster's default night order; one public turn shared with Dun Centaur).
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -458,7 +518,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Herald (`herald`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 40 (position 18 of the full roster's night order).
+- **Night:** performs Proclaim (`proclaim`), in the turn "Proclaim" (position 18 of the full roster's default night order; one public turn shared with Pale Herald).
   - *Proclaim two centre cards* (MANDATORY): chooses 2 different cards (each a centre card); publishes to everyone "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -468,7 +528,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Notary (`notary`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 32 (position 16 of the full roster's night order).
+- **Night:** performs Read two cards (`attest`), in the turn "Read two cards" (position 16 of the full roster's default night order).
   - *Read two players' cards* (MANDATORY): chooses 2 different cards (each another player's card); sees the role of the chosen cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it posts a sealed report the game composes from its night look, "at least one of <A>'s and <B>'s cards was a <role>", with no name on it (chat_sendReport).
@@ -478,7 +538,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Rustler (`rustler`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 45 (position 21 of the full roster's night order).
+- **Night:** performs Peek and trade (`rustle`), in the turn "Peek and trade" (position 21 of the full roster's default night order; one public turn shared with Dusk Rustler).
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
@@ -489,7 +549,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Farrier (`farrier`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 50 (position 25 of the full roster's night order).
+- **Night:** performs Shoe a horse (`shoe`), in the turn "Shoe a horse" (position 25 of the full roster's default night order).
   - *Peek at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
   - *Give that card to…* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses your own card or the card of the player clockwise of you; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
@@ -500,7 +560,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Cutpurse (`cutpurse`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 46 (position 22 of the full roster's night order).
+- **Night:** performs Cut a purse (`steal`), in the turn "Cut a purse" (position 22 of the full roster's default night order).
   - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -510,7 +570,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Pickpocket (`pickpocket`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 47 (position 23 of the full roster's night order).
+- **Night:** performs Pick a pocket (`lift`), in the turn "Pick a pocket" (position 23 of the full roster's default night order).
   - *Swap blind with a player* (MANDATORY): chooses another player's card; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -520,7 +580,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Drifter (`drifter`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 48 (position 24 of the full roster's night order).
+- **Night:** performs Drift to the centre (`drift`), in the turn "Drift to the centre" (position 24 of the full roster's default night order).
   - *Swap with a centre card* (MANDATORY): chooses a centre card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -530,7 +590,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Herder (`herder`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 80 (position 27 of the full roster's night order).
+- **Night:** performs Count the strays (`count`), in the turn "Count the strays" (position 27 of the full roster's default night order; one public turn shared with Stray Herder, Grey Herder).
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -540,7 +600,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Latecomer (`latecomer`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 88 (position 29 of the full roster's night order).
+- **Night:** performs Arrive late (`lateswap`), in the turn "Arrive late" (position 29 of the full roster's default night order).
   - *Swap blind with a player* (MANDATORY): chooses another player's card; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -550,7 +610,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Sentry (`sentry`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 90 (position 30 of the full roster's night order).
+- **Night:** performs Check the watch (`watch`), in the turn "Check the watch" (position 30 of the full roster's default night order).
   - *Check the watch* (automatic): learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -578,7 +638,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Gleaner (`gleaner`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 2 (position 1 of the full roster's night order).
+- **Night:** performs Glean a role (`glean`), in the turn "Glean a role" (position 1 of the full roster's default night order).
   - *Take a role from the centre* (MANDATORY): chooses a centre card; sees the role of the chosen card; then becomes a copy of that card for the rest of the game (its TRUE current identity, not a distortion): team, Werewolf or not, win rule, vote/chat/day powers, and its night action, performed in that role's own turn.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -588,7 +648,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Echo (`echo`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 3 (position 2 of the full roster's night order).
+- **Night:** performs Echo a role (`echo`), in the turn "Echo a role" (position 2 of the full roster's default night order).
   - *Take a role from a player* (MANDATORY): chooses another player's card; sees the role of the chosen card; then becomes a copy of that card for the rest of the game (its TRUE current identity, not a distortion): team, Werewolf or not, win rule, vote/chat/day powers, and its night action, performed in that role's own turn.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -598,7 +658,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Drover (`drover`)
 
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** acts in the Spooker's turn (a shadow twin: one public turn for both), wake 55 (position 26 of the full roster's night order).
+- **Night:** performs Stampede (`stampede`), in the turn "Stampede" (position 26 of the full roster's default night order; one public turn shared with Spooker). A shadow twin of the Spooker.
   - *Stampede three cards* (MANDATORY): chooses 3 different cards (each another player's card or a centre card); moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -610,7 +670,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Phoenix (`phoenix`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: phoenix. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs Know your kin (`kin`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir).
   - *Know your kin* (automatic): learns which other seats were DEALT a card tagged "kindler" (journal label "Your Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -620,7 +680,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Kindler (`kindler`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -630,7 +690,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Lure (`lure`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), then Dress a card for the pyre (`lure`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Kindler, False Witness, Ember-Carrier, Heavy Hand, Heir).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
   - *Dress a card for the pyre* (MANDATORY): chooses your own card or another player's card or a centre card; names any role in the deck; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows the role they name; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
@@ -641,7 +701,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### False Witness (`falsewitness`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Kindler, Lure, Ember-Carrier, Heavy Hand, Heir).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it posts a forged Signet or Notary seal, identical to a real one until the end (chat_forgeSeal).
@@ -651,7 +711,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Ember-Carrier (`embercarrier`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), then Carry the ember (`carry`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Kindler, Lure, False Witness, Heavy Hand, Heir).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
   - *Carry the ember* (MANDATORY): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
@@ -662,7 +722,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Heavy Hand (`heavyhand`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Kindler, Lure, False Witness, Ember-Carrier, Heir).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** the holder's vote counts 2 times.
@@ -672,7 +732,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Heir (`heir`)
 
 - **Team:** Pyre. **Counts as a Werewolf:** no. Tags: kindler. Copies allowed: up to 12.
-- **Night:** acts in the shared "Kindler" turn, wake 5 (position 3 of the full roster's night order).
+- **Night:** performs The brood gathers (`brood`), in the turn "The brood gathers" (position 3 of the full roster's default night order; one public turn shared with Phoenix, Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand).
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -684,7 +744,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Cuckoo (`cuckoo`)
 
 - **Team:** Loner (wins alone). **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 25 (position 14 of the full roster's night order).
+- **Night:** performs Lay the egg (`egg`), in the turn "Lay the egg" (position 14 of the full roster's default night order).
   - *Look at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Lay your egg on a player* (MANDATORY): chooses another player's card; lays the egg on the chosen player (bound to THIS card; shown to everyone at dawn, not who laid it).
 - **A look at this card shows:** this card, unless distorted.
@@ -695,7 +755,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ### Oxpecker (`oxpecker`)
 
 - **Team:** Loner (wins alone). **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** has its own turn, wake 85 (position 28 of the full roster's night order).
+- **Night:** performs Bond to a player (`bond`), in the turn "Bond to a player" (position 28 of the full roster's default night order).
   - *Bond to a player* (MANDATORY): chooses another player's card; sees the role of the chosen card; then binds this card to the chosen player's seat (your bond, private).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.

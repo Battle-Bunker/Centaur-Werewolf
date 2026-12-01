@@ -1,0 +1,41 @@
+/* The lobby's night order: a compact, reorderable list of the deck's night actions (components/NightOrder.tsx). */
+
+.order-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.order-row { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; column-gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); background: var(--paper-2, transparent); transition: background var(--t-fast) var(--ease); }
+.is-host .order-row { grid-template-columns: 20px 26px auto minmax(0, 1fr) auto; }
+.night-order:not(.is-host) .order-row { grid-template-columns: 20px auto minmax(0, 1fr); }
+.order-row:last-child { border-bottom: 0; }
+.order-row.is-moved { background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 12%, transparent), transparent 80%); }
+.order-row.is-dragging { background: var(--primary-soft); box-shadow: var(--shadow-2); position: relative; z-index: 1; }
+.order-n { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; padding-top: 6px; }
+
+.order-handle { display: grid; place-items: center; width: 26px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--r2); background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.order-handle:hover { color: var(--ink); border-color: var(--line-strong); }
+.order-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; color: var(--ink); }
+.is-dragging .order-handle { cursor: grabbing; color: var(--ink); }
+
+.order-arts { display: inline-flex; align-items: center; padding-top: 1px; min-width: 30px; }
+.order-arts img { width: 30px; height: 30px; object-fit: cover; border: 1px solid var(--line-strong); border-radius: var(--r2); background: var(--card); }
+.order-arts img + img { margin-left: -12px; }
+.order-arts i { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 3px; }
+
+.order-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.order-text b { font-size: 14.5px; line-height: 1.25; }
+.order-who { font-size: 12.5px; color: var(--ink-2); }
+.order-phase { font-style: normal; color: var(--muted); }
+.order-does { font-size: 12.5px; line-height: 1.35; }
+.order-issue { display: block; margin-top: 4px; padding: 5px 8px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); background: var(--amber-soft); border-left: 3px solid var(--amber); }
+.order-issue svg { vertical-align: -2px; color: var(--amber-text); }
+.order-issue.is-block { background: var(--danger-soft); border-left-color: var(--danger); }
+.order-issue.is-block svg { color: var(--danger); }
+
+.order-nudge { display: inline-flex; flex-direction: column; gap: 2px; }
+.order-nudge .btn { min-height: 0; width: 28px; height: 22px; padding: 0; display: grid; place-items: center; }
+
+@media (max-width: 600px) {
+  .order-arts img { width: 26px; height: 26px; }
+  .order-does { font-size: 12px; }
+  .order-nudge .btn { width: 34px; height: 28px; }
+  .order-handle { width: 30px; height: 36px; }
+  .is-host .order-row { grid-template-columns: 16px 30px auto minmax(0, 1fr) auto; column-gap: 6px; }
+}

@@ -1,12 +1,15 @@
 /**
- * Role definitions for Centaur Werewolf. A role is DATA: its night behaviour is a short script of steps built from a
- * few primitive effects (look, swap, learn, mark…), so the engine, the plan builder, the forced-random mover, the
- * journal and the post-game log all work for any role without role-specific code. Add a role by adding an entry to ROLES.
+ * Role definitions for Centaur Werewolf. A role is DATA. What it does at night is not written here: a role REFERENCES
+ * the night actions it performs (`night`, shared/nightActions.ts), each a short script of steps built from a few
+ * primitive effects (look, swap, learn, mark…), so the engine, the plan builder, the forced-random mover, the journal
+ * and the post-game log all work for any role without role-specific code. Add a role by adding an entry to ROLES.
  *
- * What a role can be made of (see docs/architecture.md): night steps built from effects, `vote` modifiers applied by
+ * What a role can be made of (see docs/architecture.md): night actions, `vote` modifiers applied by
  * the card held at the count, a `win` rule that is not simply the team's, flags the resolution reads (`decoy`,
  * `curse`, `metamorph`), a once-per-game `chat` power and a `dayPower` of the player dealt the card.
  */
+
+import { NIGHT_ACTION, type ActionId } from "./nightActions";
 
 /** pyre: the third team (the Phoenix and its Kindlers). loner: cards that win by their own rule alongside the result. */
 export type Team = "centaur" | "werewolf" | "pyre" | "loner";
@@ -135,8 +138,12 @@ export interface RoleDef {
   blurb: string;
   /** The full rule, in the second person. */
   rules: string;
-  /** Position in the night; absent for roles that sleep through it. */
-  wake?: number;
+  /**
+   * The night actions this role performs (ids of shared/nightActions.ts), in the order it performs them; absent for
+   * roles that sleep through the night. When each happens is the night order's business (shared/nightOrder.ts).
+   */
+  night?: ActionId[];
+  /** DERIVED, never written in a role definition: the role's whole night script, the steps of its `night` actions in order. */
   steps?: StepDef[];
   /** Day-vote modifiers, applied by the card a player HOLDS when the vote is counted. */
   vote?: { weight?: number; protectsTarget?: boolean; takesTargetDown?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
@@ -146,8 +153,6 @@ export interface RoleDef {
   decoy?: boolean;
   /** If no player holds a Phoenix at dawn, this card becomes a Phoenix. */
   heir?: boolean;
-  /** Acts in this role's night turn (a shared turn, so the timetable does not tell the kinds apart). */
-  turnOf?: RoleId;
   /**
    * A once-per-game chat power of the player DEALT this card. signed: a free-text post sealed as from the player dealt
    * this card. report: a sealed post the game composes from the actor's night look. forge: a post carrying any seal of
@@ -159,113 +164,87 @@ export interface RoleDef {
    * phase ends. cut: once, cut one player off the table for a while, exactly as if their connection dropped.
    */
   dayPower?: "swap" | "cut";
-  /** A twin: acts in the named role's turn with the same steps, on another team. */
+  /** A twin: performs the named role's night actions (so it acts in the same turn), on another team. */
   twinOf?: RoleId;
   /** What a look at this card shows instead of the card itself (a twin that passes for its original). */
   looksAs?: RoleId;
 }
 
-const look = (targets: Ref[] | "picks", reveal: "role" | "team" = "role"): Effect => ({ kind: "look", targets, reveal });
-/** R2: every pack card begins its turn seeing the other pack seats and the census of the centre. */
-const pack: StepDef = { id: "pack", title: "Meet the pack", effects: [{ kind: "learnSeats", tag: "pack", label: "The pack" }, { kind: "census" }] };
-const scent: StepDef = { id: "scent", title: "Alone: scent a player", onlyIfAlone: "pack", optional: true, skipLabel: "Don't scent", pick: { pools: ["others"], count: 1 }, effects: [look("picks", "team")] };
 const KINDLER_RULE = "You are a Kindler of the Pyre. In the early turn \"The brood gathers\" (shared by every Kindler kind, and by the Phoenix only under the \"Phoenix knows its kin\" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one).";
-const GATHER: StepDef = { id: "gather", title: "The brood gathers", effects: [{ kind: "learnSeats", tag: "phoenix", label: "The Phoenix (as dealt)" }, { kind: "learnSeats", tag: "kindler", label: "Fellow Kindlers" }] };
 const COPY_RULE = "You wake before everyone else. For the rest of the game you are a copy of the card you take: its team, whether it counts as a Werewolf, its win rule, its vote and chat and day powers (your own uses of them), and its night action, which you then perform in that role's own turn (decide it live, or queue it in advance for each role you might become; undecided steps get a random move). You take the card's TRUE identity even if a distortion showed you something else, and you are told what you became. If the card is itself a copier, you become what it has become (or, if it has not, a copier with nothing left to do, on the Centaur team). The pack does not learn about you; if you become a pack card, you do see the pack. A look at your card always shows your own face (Gleaner or Echo), and if your card is moved its new holder holds the copy. If you never become anything, you are on the Centaur team.";
 const PACK_RULE = "You wake knowing which other players were dealt cards of the pack (the Werewolves and the cards that wake with them) and, under the Den Census rule, which roles lie in the centre (not where).";
 
 export const ROLES: RoleDef[] = [
   // ── Werewolf team: the pack ──
   {
-    id: "werewolf", name: "Werewolf", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 10,
+    id: "werewolf", name: "Werewolf", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "wolves"],
     blurb: "Knows the pack and the centre's roles. Alone, scents one player's team.",
     rules: `${PACK_RULE} If no other pack card was dealt, you may also scent one player and learn which team their card is on. Your team wins by the table's win rule: no Werewolf eliminated, or (with Blood Price) no more Werewolves than Centaurs eliminated.`,
-    steps: [pack, scent],
   },
   {
-    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, wake: 11, decoy: true,
+    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", "stalk"], decoy: true,
     blurb: "Wakes with the pack and knows what it knows, but is not a Werewolf. Eliminated, its team wins.",
     rules: `${PACK_RULE} If no other pack card was dealt, you may scent one player's team. You are NOT a Werewolf. If whoever holds this card is eliminated, the Werewolf team wins, even if a Werewolf falls too.`,
-    steps: [pack, scent],
   },
   {
-    id: "glamour", name: "Glamour", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 12,
+    id: "glamour", name: "Glamour", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "glamour"],
     blurb: "A Werewolf who disguises one card as any role until dawn.",
     rules: `You are a Werewolf. ${PACK_RULE} Then choose any one card (a player's, your own, or a centre card) and any role in the deck: until dawn, every look at that card shows the role you chose and its team, wherever the card moves. This fools reads, centre glances, proclamations and creatures' looks; the Werewolf team's own looks and the Herder's count see the truth.`,
-    steps: [pack, { id: "glamour", title: "Cast a glamour", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
   },
   {
-    id: "moonthief", name: "Moon-Thief", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 13, dayPower: "swap",
+    id: "moonthief", name: "Moon-Thief", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "moonrise"], dayPower: "swap",
     blurb: "A Werewolf who, under the table's day-swap rule, may secretly queue a swap of two other players' cards, made as the votes lock.",
     rules: `You are a Werewolf. ${PACK_RULE} Only if the table's "Moon-Thief's day swap" rule is on (it is off by default): during the day, if you were DEALT this card, you may secretly queue one swap of two other players' cards, and change or clear it until the votes lock. The swap happens the instant voting ends, before anything is counted: votes are weighed and every win is decided by the cards after the swap.`,
-    steps: [pack],
   },
   {
-    id: "tracker", name: "Tracker", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 15,
+    id: "tracker", name: "Tracker", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "track"],
     blurb: "A Werewolf who is also told where one information role sits.",
     rules: `You are a Werewolf. ${PACK_RULE} You are also told the seat of one player dealt an information role (Sage, Herald or Herder), chosen at random.`,
-    steps: [pack, { id: "track", title: "Pick up a trail", effects: [{ kind: "learnSeats", tag: "seer", label: "An information role", limit: 1 }] }],
   },
   {
-    id: "whisperer", name: "Whisperer", team: "werewolf", tags: [], max: 12, wake: 20,
+    id: "whisperer", name: "Whisperer", team: "werewolf", tags: [], max: 12, night: ["whisper"],
     blurb: "A human ally of the wolves who is told one Werewolf's seat.",
     rules: "You are not a Werewolf, but you side with them. You are told one player dealt a Werewolf card, chosen at random; they do not know you. You win when the Werewolf team wins, even if you are eliminated.",
-    steps: [{ id: "whisper", title: "Hear a name", effects: [{ kind: "learnSeats", tag: "wolf", label: "A Werewolf", limit: 1 }] }],
   },
   {
-    id: "forger", name: "Forger", team: "werewolf", tags: [], max: 12, wake: 42,
+    id: "forger", name: "Forger", team: "werewolf", tags: [], max: 12, night: ["forge"],
     blurb: "A wolf ally who sees the Herald's proclamation, then forges one of their own.",
     rules: "You are not a Werewolf, but you side with them. You see what the Herald proclaimed tonight, or that nothing was. Then you choose two centre cards and a role in the deck: at dawn \"at least one of these two centre cards is a <role>\" is published exactly like a Herald's proclamation, and nobody can tell which is which until the results. A deck with a Forger has a Herald, and a deck with a Herald has a Forger. You win when the Werewolf team wins.",
-    steps: [
-      { id: "witness", title: "See the Herald's proclamation", effects: [{ kind: "witness", by: "herald" }] },
-      { id: "forge", title: "Forge a proclamation", names: "deck", pick: { pools: ["center"], count: 2 }, effects: [{ kind: "forge", as: "herald" }] },
-    ],
   },
   {
-    id: "spooker", name: "Spooker", team: "werewolf", tags: [], max: 12, wake: 55,
+    id: "spooker", name: "Spooker", team: "werewolf", tags: [], max: 12, night: ["stampede"],
     blurb: "A wolf ally who stampedes three cards around, unseen.",
     rules: "You are not a Werewolf, but you side with them. Choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. You win when the Werewolf team wins.",
-    steps: [{ id: "stampede", title: "Stampede three cards", pick: { pools: ["others", "center"], count: 3 }, effects: [{ kind: "rotate" }] }],
   },
   {
-    id: "eavesdropper", name: "Eavesdropper", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 93,
+    id: "eavesdropper", name: "Eavesdropper", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "listen"],
     blurb: "A Werewolf who names a role and learns exactly what its holder learned tonight.",
     rules: `You are a Werewolf. ${PACK_RULE} Then name one role in the deck that acts at night and does not wake with the pack. If a player was dealt it (with two copies, the first clockwise from you), you get a copy of everything that player learned tonight, trades included. If nobody was dealt it, then under the table's rule the game secretly runs that role's looks from your seat on random targets and gives you those true results (it moves no card); you are not told which case happened.`,
-    steps: [pack, { id: "listen", title: "Name a role to overhear", names: "nightNonPack", effects: [{ kind: "overhear" }] }],
   },
   {
-    id: "biter", name: "Biter", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 96,
+    id: "biter", name: "Biter", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "bite"],
     blurb: "A Werewolf who looks at a player's true card, then may bite them onto the Werewolf team.",
     rules: `You are a Werewolf and wake last. ${PACK_RULE} Look at one other player's card (glamour does not fool you), then decide whether to bite them; you can queue that decision on the card you will see. If their card is not on the Werewolf team, at dawn they are told they were bitten (and, under the table's rule, by your seat): from then on they win only with the Werewolf team, though they are not a Werewolf. A bitten creature loses its creature rules.`,
-    steps: [
-      pack,
-      { id: "sniff", title: "Look at a player's true card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
-      { id: "bite", title: "Bite them?", optional: true, doLabel: "Bite", skipLabel: "Let them be", effects: [{ kind: "bite", target: { from: "sniff", pick: 0 } }] },
-    ],
   },
   {
-    id: "wisp", name: "Will-o'-Wisp", team: "werewolf", tags: [], max: 12, wake: 14,
+    id: "wisp", name: "Will-o'-Wisp", team: "werewolf", tags: [], max: 12, night: ["wisp"],
     blurb: "A wolf ally who makes one card show a random wrong role to every look tonight.",
     rules: "You are not a Werewolf, but you side with them. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins.",
-    steps: [{ id: "wisp", title: "Lead a look astray", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "random" }] }],
   },
   {
-    id: "mistweaver", name: "Mistweaver", team: "werewolf", tags: [], max: 12, wake: 16,
+    id: "mistweaver", name: "Mistweaver", team: "werewolf", tags: [], max: 12, night: ["veil"],
     blurb: "A wolf ally who makes one player see a role of their choosing in every centre card they look at tonight.",
     rules: "You are not a Werewolf, but you side with them. Choose another player and a role in the deck: tonight, every centre card that player looks at (a glance, a peek, a proclamation) shows that role. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
-    steps: [{ id: "veil", title: "Veil a player's eyes", names: "deck", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "distort", target: "viewer", value: "chosen" }] }],
   },
   {
-    id: "fogbank", name: "Fogbank", team: "werewolf", tags: [], max: 12, wake: 17,
+    id: "fogbank", name: "Fogbank", team: "werewolf", tags: [], max: 12, night: ["fog"],
     blurb: "A wolf ally who makes one player see random wrong roles in every centre card they look at tonight.",
     rules: "You are not a Werewolf, but you side with them. Choose another player: tonight, every centre card that player looks at shows a random other role from the deck. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
-    steps: [{ id: "fog", title: "Fog a player's eyes", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "distort", target: "viewer", value: "random" }] }],
   },
   {
-    id: "poacher", name: "Poacher", team: "werewolf", tags: [], max: 12, wake: 44,
+    id: "poacher", name: "Poacher", team: "werewolf", tags: [], max: 12, night: ["poach"],
     blurb: "A wolf ally who must swap cards with a player, then looks at what they took.",
     rules: "You are not a Werewolf, but you start on their side. You must swap your card with another player's card, then you look at your new card. Your Poacher card, and its team, go to them: you are now on the team of the card you took. They are not told.",
-    steps: [{ id: "poach", title: "Swap with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
   },
   {
     id: "counterfeiter", name: "Counterfeiter", team: "werewolf", tags: [], max: 12, chat: "forge",
@@ -279,82 +258,64 @@ export const ROLES: RoleDef[] = [
   },
   // ── Centaur team ──
   {
-    id: "sage", name: "Sage", team: "centaur", tags: ["seer"], max: 12, wake: 30,
+    id: "sage", name: "Sage", team: "centaur", tags: ["seer"], max: 12, night: ["read"],
     blurb: "Reads one other player's card.",
     rules: "Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it).",
-    steps: [{ id: "read", title: "Read a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] }],
   },
   {
-    id: "centaur", name: "Centaur", team: "centaur", tags: [], max: 12, wake: 35,
+    id: "centaur", name: "Centaur", team: "centaur", tags: [], max: 12, night: ["glance"],
     blurb: "Looks at one centre card.",
     rules: "Look at one centre card. Your team wins by the table's win rule: a Werewolf eliminated (with Blood Price: more Werewolves than Centaurs eliminated).",
-    steps: [{ id: "glance", title: "Look at a centre card", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] }],
   },
   {
-    id: "herald", name: "Herald", team: "centaur", tags: ["seer"], max: 12, wake: 40,
+    id: "herald", name: "Herald", team: "centaur", tags: ["seer"], max: 12, night: ["proclaim"],
     blurb: "Proclaims to everyone that at least one of two centre cards is a certain role. A Forger's proclamation looks the same.",
     rules: "Choose two centre cards. At dawn everyone, you included, is shown \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) showed at that moment. It does not say which of the two, nor who proclaimed it. A deck with a Herald always holds a Forger, whose forged proclamations look exactly the same; only the results tell them apart. The cards stay face down and may still be moved later.",
-    steps: [{ id: "proclaim", title: "Proclaim two centre cards", pick: { pools: ["center"], count: 2 }, effects: [{ kind: "announce" }] }],
   },
   {
-    id: "notary", name: "Notary", team: "centaur", tags: ["seer"], max: 12, wake: 32, chat: "report",
+    id: "notary", name: "Notary", team: "centaur", tags: ["seer"], max: 12, night: ["attest"], chat: "report",
     blurb: "Reads two players' cards; once in the day, posts a sealed report that at least one of them was a certain role.",
     rules: "Look at two other players' cards. Once during the day you may post a sealed report the game composes from what you saw: \"at night, at least one of <A>'s and <B>'s cards was a <role>\", naming one of the two roles you saw (your choice). It is sealed \"the Notary\" and carries no name: nobody learns who posted it until the game ends. A deck with a Notary always holds a seal forger (Counterfeiter or False Witness), whose forged reports look exactly the same.",
-    steps: [{ id: "read", title: "Read two players' cards", pick: { pools: ["others"], count: 2 }, effects: [look("picks")] }],
   },
   {
-    id: "rustler", name: "Rustler", team: "centaur", tags: [], max: 12, wake: 45,
+    id: "rustler", name: "Rustler", team: "centaur", tags: [], max: 12, night: ["rustle"],
     blurb: "Peeks at a player's card, then decides whether to trade cards with them.",
     rules: "Look at one other player's card. Then decide whether to swap your card with it. If you swap, you are now on that card's team.",
-    steps: [
-      { id: "peek", title: "Peek at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
-      { id: "trade", title: "Trade cards with them?", optional: true, doLabel: "Trade", skipLabel: "Keep mine", effects: [{ kind: "swap", a: "self", b: { from: "peek", pick: 0 } }] },
-    ],
   },
   {
-    id: "farrier", name: "Farrier", team: "centaur", tags: [], max: 12, wake: 50,
+    id: "farrier", name: "Farrier", team: "centaur", tags: [], max: 12, night: ["shoe"],
     blurb: "Peeks at a centre card, then may shoe themselves or the next seat clockwise with it.",
     rules: "Look at one centre card. Then you may swap it with your own card or with the card of the player clockwise of you.",
-    steps: [
-      { id: "peek", title: "Peek at a centre card", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] },
-      { id: "shoe", title: "Give that card to…", optional: true, skipLabel: "Nobody", pick: { pools: ["self", "cw"], count: 1 }, effects: [{ kind: "swap", a: { from: "peek", pick: 0 }, b: { pick: 0 } }] },
-    ],
   },
   {
-    id: "cutpurse", name: "Cutpurse", team: "centaur", tags: [], max: 12, wake: 46,
+    id: "cutpurse", name: "Cutpurse", team: "centaur", tags: [], max: 12, night: ["steal"],
     blurb: "Must swap cards with a player, then looks at the card they took.",
     rules: "You must swap your card with another player's card, then you look at your new card: you know what you became, they do not. You are now on the team of the card you took.",
-    steps: [{ id: "steal", title: "Swap with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
   },
   {
-    id: "pickpocket", name: "Pickpocket", team: "centaur", tags: [], max: 12, wake: 47,
+    id: "pickpocket", name: "Pickpocket", team: "centaur", tags: [], max: 12, night: ["lift"],
     blurb: "Must swap cards with a player, blind: learns nothing of what they took.",
     rules: "You must swap your card with another player's card. You do not look at what you took. You are now on the team of that card, whatever it is.",
-    steps: [{ id: "lift", title: "Swap blind with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }] }],
   },
   {
-    id: "drifter", name: "Drifter", team: "centaur", tags: [], max: 12, wake: 48,
+    id: "drifter", name: "Drifter", team: "centaur", tags: [], max: 12, night: ["drift"],
     blurb: "Must swap their card with a centre card, then looks at their new card.",
     rules: "You must swap your card with a centre card, then you look at your new card. You are now on its team.",
-    steps: [{ id: "drift", title: "Swap with a centre card", pick: { pools: ["center"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
   },
   {
-    id: "herder", name: "Herder", team: "centaur", tags: ["seer"], max: 12, wake: 80,
+    id: "herder", name: "Herder", team: "centaur", tags: ["seer"], max: 12, night: ["count"],
     blurb: "After the cards have moved, counts the Werewolves in the centre.",
     rules: "Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count.",
-    steps: [{ id: "tally", title: "Count the strays", effects: [{ kind: "count", zone: "center", tag: "wolf", label: "Werewolf cards in the centre" }] }],
   },
   {
-    id: "latecomer", name: "Latecomer", team: "centaur", tags: [], max: 12, wake: 88,
+    id: "latecomer", name: "Latecomer", team: "centaur", tags: [], max: 12, night: ["lateswap"],
     blurb: "Late in the night, must swap cards with a player, blind.",
     rules: "Late in the night, after almost every other move, you must swap your card with another player's card. You do not look at it. You are now on the team of that card.",
-    steps: [{ id: "swap", title: "Swap blind with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }] }],
   },
   {
-    id: "sentry", name: "Sentry", team: "centaur", tags: [], max: 12, wake: 90,
+    id: "sentry", name: "Sentry", team: "centaur", tags: [], max: 12, night: ["watch"],
     blurb: "Near the end of the night, learns whether their own or their neighbours' cards were moved.",
     rules: "You wake near the end of the night. You learn whether your card, and the card of the player on each side of you, was moved during the night so far.",
-    steps: [{ id: "watch", title: "Check the watch", effects: [{ kind: "learnMoved", scope: "selfAndNeighbours" }] }],
   },
   {
     id: "chiron", name: "Chiron", team: "centaur", tags: [], max: 12,
@@ -369,80 +330,66 @@ export const ROLES: RoleDef[] = [
   },
   // ── The Pyre: a third team. The Phoenix must burn (be eliminated) for its Kindlers to win. ──
   {
-    id: "phoenix", name: "Phoenix", team: "pyre", tags: ["phoenix"], max: 12, wake: 5, turnOf: "kindler",
+    id: "phoenix", name: "Phoenix", team: "pyre", tags: ["phoenix"], max: 12, night: ["kin"],
     blurb: "The Pyre's sacrifice: the Pyre wins if whoever holds this card is eliminated.",
     rules: "You are the Pyre's sacrifice. The whole Pyre team (you and every Kindler) wins if the player HOLDING a Phoenix card is eliminated. You do not know who the Kindlers are (unless the table's \"Phoenix knows its kin\" rule is on: then you wake with the brood and learn their seats). If the card moves, its new holder is the Phoenix, untold.",
-    steps: [{ id: "kin", title: "Know your kin", ifRule: "phoenixKnowsKindlers", effects: [{ kind: "learnSeats", tag: "kindler", label: "Your Kindlers" }] }],
   },
   {
-    id: "kindler", name: "Kindler", team: "pyre", tags: ["kindler"], max: 12, wake: 5,
+    id: "kindler", name: "Kindler", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"],
     blurb: "Pyre: learns where the Phoenix was dealt and who the other Kindlers are; wins when the Phoenix burns.",
     rules: `${KINDLER_RULE}`,
-    steps: [GATHER],
   },
   {
-    id: "lure", name: "Lure", team: "pyre", tags: ["kindler"], max: 12, wake: 5, turnOf: "kindler",
+    id: "lure", name: "Lure", team: "pyre", tags: ["kindler"], max: 12, night: ["brood", "lure"],
     blurb: "A Kindler who makes one card read as a role of their choosing tonight, so honest eyes accuse it.",
     rules: `${KINDLER_RULE} Then choose any one card and any role in the deck: until dawn every look at that card (except the Werewolf team's) shows that role, wherever it moves. Dress the Phoenix as a Werewolf and let honest seers condemn it.`,
-    steps: [GATHER, { id: "lure", title: "Dress a card for the pyre", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
   },
   {
-    id: "falsewitness", name: "False Witness", team: "pyre", tags: ["kindler"], max: 12, wake: 5, turnOf: "kindler", chat: "forge",
+    id: "falsewitness", name: "False Witness", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], chat: "forge",
     blurb: "A Kindler who can post one forged seal, e.g. a Notary's report naming the Phoenix as a Werewolf.",
     rules: `${KINDLER_RULE} Once during the day you may post one forged sealed message (a Signet message, or a Notary's report \"at night, at least one of <A>'s and <B>'s cards was a <role>\" of your choosing), identical to a real one until the game ends. The sealing role must be in the deck.`,
-    steps: [GATHER],
   },
   {
-    id: "embercarrier", name: "Ember-Carrier", team: "pyre", tags: ["kindler"], max: 12, wake: 5, turnOf: "kindler",
+    id: "embercarrier", name: "Ember-Carrier", team: "pyre", tags: ["kindler"], max: 12, night: ["brood", "carry"],
     blurb: "A Kindler who, at night, must blindly swap two other players' cards: carry the Phoenix to someone who does not know.",
     rules: `${KINDLER_RULE} Then, still in the brood's turn, you must swap the cards of two other players, seeing neither. Knowing where the Phoenix was dealt, you can carry it to a player who does not know they now want to burn (and the brood's knowledge goes stale). Nobody is told.`,
-    steps: [GATHER, { id: "carry", title: "Carry the ember", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
   },
   {
-    id: "heavyhand", name: "Heavy Hand", team: "pyre", tags: ["kindler"], max: 12, wake: 5, turnOf: "kindler", vote: { weight: 2 },
+    id: "heavyhand", name: "Heavy Hand", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], vote: { weight: 2 },
     blurb: "A Kindler whose vote counts double.",
     rules: `${KINDLER_RULE} Whoever holds this card when the votes are counted has a vote that counts twice, whoever it goes to (so a misplaced vote costs the Pyre too).`,
-    steps: [GATHER],
   },
   {
-    id: "heir", name: "Heir", team: "pyre", tags: ["kindler"], max: 12, wake: 5, turnOf: "kindler", heir: true,
+    id: "heir", name: "Heir", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], heir: true,
     blurb: "A Kindler whose card becomes a Phoenix if no player holds one at dawn.",
     rules: `${KINDLER_RULE} If at dawn no player holds a Phoenix card (it lies in the centre or was moved there), the card of the Heir becomes a Phoenix for the rest of the game and whoever holds it is told: the Pyre always has something to burn.`,
-    steps: [GATHER],
   },
   // ── Loners: each wins by its own rule, alongside whatever team wins. ──
   {
-    id: "cuckoo", name: "Cuckoo", team: "loner", tags: [], max: 12, wake: 25, win: "markEliminated",
+    id: "cuckoo", name: "Cuckoo", team: "loner", tags: [], max: 12, night: ["egg"], win: "markEliminated",
     blurb: "A loner: looks at a card, then lays its egg on a player; wins if the egged player is eliminated.",
     rules: "You are a loner: you win by your own rule, alongside whatever team wins, and lose otherwise. Look at one other player's card, then lay your egg on any other player. At dawn everyone sees which seat holds the egg, but not who laid it. The egg stays with this CARD: whoever holds it when the votes are counted wins if the egged player is eliminated and they are not. If nobody holds the Cuckoo at night, the game lays the egg on a random seat and it benefits nobody.",
-    steps: [
-      { id: "peek", title: "Look at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
-      { id: "egg", title: "Lay your egg on a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "mark", target: { pick: 0 }, public: true, label: "The egg" }] },
-    ],
   },
   {
-    id: "oxpecker", name: "Oxpecker", team: "loner", tags: [], max: 12, wake: 85, win: "markWins",
+    id: "oxpecker", name: "Oxpecker", team: "loner", tags: [], max: 12, night: ["bond"], win: "markWins",
     blurb: "A loner: looks at a player's card and bonds to them; wins exactly when they win.",
     rules: "You are a loner. Late in the night, look at one other player's card and bond to that seat. The bond stays with this CARD: whoever holds it wins exactly when the player in the bonded seat wins, whatever side that turns out to be, and loses otherwise.",
-    steps: [{ id: "bond", title: "Bond to a player", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "mark", target: { pick: 0 }, public: false, label: "Your bond" }] }],
   },
   // ── Copiers: become another role for the rest of the game. ──
   {
-    id: "gleaner", name: "Gleaner", team: "centaur", tags: [], max: 12, wake: 2,
+    id: "gleaner", name: "Gleaner", team: "centaur", tags: [], max: 12, night: ["glean"],
     blurb: "Wakes first, looks at a centre card and becomes that role for the rest of the game.",
     rules: `${COPY_RULE} You look at one centre card and become a copy of it.`,
-    steps: [{ id: "glean", title: "Take a role from the centre", pick: { pools: ["center"], count: 1 }, effects: [look("picks"), { kind: "adopt" }] }],
   },
   {
-    id: "echo", name: "Echo", team: "centaur", tags: [], max: 12, wake: 3,
+    id: "echo", name: "Echo", team: "centaur", tags: [], max: 12, night: ["echo"],
     blurb: "Wakes first, looks at another player's card and becomes that role for the rest of the game.",
     rules: `${COPY_RULE} You look at another player's card and become a copy of it.`,
-    steps: [{ id: "echo", title: "Take a role from a player", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "adopt" }] }],
   },
 ];
 
 /**
- * Shadow twins: an enemy-team card with the same night steps as a Centaur original, acting IN the original's turn (the
+ * Shadow twins: an enemy-team card that performs the SAME night actions as a Centaur original, so it acts IN the original's turn (the
  * public timetable shows one turn for both), so its holder can truthfully describe the original's action. `looksAs`:
  * whether a look at it shows the original (it passes) or the twin itself. `wolf`: whether it counts as a Werewolf.
  */
@@ -457,7 +404,7 @@ const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; 
 for (const t of TWINS) {
   const o = ROLES.find(r => r.id === t.of)!;
   ROLES.push({
-    id: t.id, name: t.name, team: t.team, tags: t.wolf ? ["wolf"] : [], max: 12, wake: o.wake, steps: o.steps, twinOf: o.id, ...(t.passes ? { looksAs: o.id } : {}), blurb: t.blurb,
+    id: t.id, name: t.name, team: t.team, tags: t.wolf ? ["wolf"] : [], max: 12, night: o.night, twinOf: o.id, ...(t.passes ? { looksAs: o.id } : {}), blurb: t.blurb,
     rules: `You act in the ${o.name}'s turn and do exactly what the ${o.name} does: ${o.rules} But you are on the Werewolf team${t.wolf ? " and you count as a Werewolf (you do not wake with the pack, and the pack does not know you)" : ", and you are not a Werewolf"}. ${t.passes ? `Any look at your card shows a ${o.name}.` : `A look at your card shows the ${t.name}.`} You win when the Werewolf team wins.`,
   });
 }
@@ -466,13 +413,12 @@ for (const t of TWINS) {
   const herder = ROLES.find(r => r.id === "herder")!;
   ROLES.push(
     {
-      id: "mirage", name: "Mirage", team: "werewolf", tags: ["wolf", "pack"], max: 12, wake: 18,
+      id: "mirage", name: "Mirage", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "mirage"],
       blurb: "A Werewolf who must disguise ANOTHER card (never its own) as any role until dawn.",
       rules: `You are a Werewolf. ${PACK_RULE} Then choose one card that is not yours (another player's, or a centre card) and any role in the deck: until dawn, every look at that card shows the role you chose and its team, wherever the card moves. You cannot disguise your own card. The Werewolf team's own looks and the Herder's count see the truth.`,
-      steps: [pack, { id: "mirage", title: "Cast a mirage", names: "deck", pick: { pools: ["others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
     },
     {
-      id: "greyherder", name: "Grey Herder", team: "werewolf", tags: ["pack"], max: 12, wake: herder.wake, steps: [pack, ...herder.steps!], twinOf: "herder", looksAs: "herder",
+      id: "greyherder", name: "Grey Herder", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", ...herder.night!], twinOf: "herder", looksAs: "herder",
       blurb: "A Stray Herder that wakes with the pack: it knows the pack and the census, and the pack knows it.",
       rules: `You act in the Herder's turn and do exactly what the Herder does: ${herder.rules} You also wake with the pack: you learn which players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre (not where), and the pack learns your seat. You are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins.`,
     },
@@ -486,20 +432,20 @@ for (const t of TWINS) {
 {
   const sp = ROLES.find(r => r.id === "spooker")!;
   ROLES.push({
-    id: "drover", name: "Drover", team: "centaur", tags: [], max: 12, wake: sp.wake, steps: sp.steps, twinOf: "spooker",
+    id: "drover", name: "Drover", team: "centaur", tags: [], max: 12, night: sp.night, twinOf: "spooker",
     blurb: "A Centaur who stampedes three cards in the Spooker's turn, exactly as the Spooker does.",
     rules: "You act in the Spooker's turn and do exactly what the Spooker does: choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. But you are on the Centaur team. A look at your card shows the Drover.",
   });
 }
+
+// A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
+for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
 
 export const ROLE: Record<RoleId, RoleDef> = Object.fromEntries(ROLES.map(r => [r.id, r]));
 export const roleName = (id: RoleId) => ROLE[id]?.name ?? id;
 /** "a Sage", "an Eavesdropper": a role name with its article, for the texts the game composes. */
 export const aRole = (id: RoleId) => `${/^[AEIOU]/i.test(roleName(id)) ? "an" : "a"} ${roleName(id)}`;
 export const TEAM_NAME: Record<Team, string> = { centaur: "Centaur team", werewolf: "Werewolf team", pyre: "Pyre", loner: "Loner (wins alone)" };
-
-/** Roles that take a night turn, in wake order. */
-export const NIGHT_ROLES = ROLES.filter(r => r.steps && r.wake !== undefined).sort((a, b) => a.wake! - b.wake!);
 
 /** The step whose `role` look a later step can branch on: the nearest earlier step that looks at a card's role. */
 export function condSource(role: RoleDef, stepId: string): StepDef | undefined {
@@ -517,7 +463,7 @@ export function legalRoles(step: StepDef, deck: RoleId[], actor?: RoleId): RoleI
   if (!step.names) return [];
   const ids = [...new Set(deck)].filter(r => ROLE[r]);
   if (step.names === "deck") return ids;
-  return ids.filter(r => r !== actor && ROLE[r].steps && ROLE[r].wake !== undefined && !ROLE[r].tags.includes("pack"));
+  return ids.filter(r => r !== actor && ROLE[r].steps && !ROLE[r].tags.includes("pack"));
 }
 
 /** A sensible deck for a table: wolves and their allies scale with its size, the rest mixes information, movement and vote roles. */

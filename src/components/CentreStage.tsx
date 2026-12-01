@@ -10,7 +10,8 @@ import { useApp, useNow, type Picker } from "../app/store";
 import { clock } from "../../shared/text";
 import { shownSlots } from "../app/knowledge";
 import { myNight } from "../app/night";
-import { rolesInTurn, teamShort } from "../app/teams";
+import { rolesInTurn, teamShort, turnFace } from "../app/teams";
+import { actionName } from "../../shared/nightActions";
 import { Card, CommandButton, CountdownRing, ordinal } from "./bits";
 import { IconCheck, IconEye, IconHand, IconMoon, IconSun, IconVote } from "./icons";
 import { Pin } from "./Pin";
@@ -88,22 +89,23 @@ function NightNow({ size, compact }: { size: number; compact: boolean }) {
   if (!turn) return <div className="now"><div className="now-text"><h3>Dawn is coming</h3></div></div>;
   const isMine = !!n && game.turn > 0 && (game.turn === n.ownTurn || game.turn === n.copyTurn);
   const nightTurns = game.turns.length - 1;
-  const kin = turn.role ? rolesInTurn(turn.role, v.settings.deck).filter(r => r !== turn.role) : [];
-  const title = turn.role ? <>The <em>{ROLE[turn.role]?.name ?? turn.role}</em> wakes{kin.length ? <span className="now-kin"> (and {kin.map(roleName).join(", ")})</span> : null}</> : <>Dusk</>;
+  // The turn is a night action; the cards named are those of the DECK that perform it, never who holds them.
+  const kin = turn.action ? rolesInTurn(turn.action, v.settings.deck) : [];
+  const title = turn.action ? <><em>{actionName(turn.action)}</em>{kin.length ? <span className="now-kin"> ({kin.map(roleName).join(", ")})</span> : null}</> : <>Dusk</>;
   const ahead = n && n.next > 0 ? n.next : -1;
   const asCopy = n && ahead === n.copyTurn && n.became ? ` as the ${roleName(n.became)}` : "";
   const sub = !mine ? "You are watching this round."
-    : turn.role === null ? (ahead > 0 ? `Read your card. You wake ${ordinal(ahead)} of ${nightTurns}${asCopy}: queue your move now.` : "Read your card. You sleep through the night.")
+    : turn.action === null ? (ahead > 0 ? `Read your card. You wake ${ordinal(ahead)} of ${nightTurns}${asCopy}: queue your move now.` : "Read your card. You sleep through the night.")
     : isMine ? (n!.awake ? "Your turn. Decide now." : "Your move has played.")
     : ahead > 0 ? `Your turn${asCopy} ${ahead - game.turn === 1 ? "is next" : `comes in ${ahead - game.turn} turns`}, in about ${Math.max(0, Math.ceil((game.turns[ahead].startsAt - now) / 1000))}s.`
-    : "Every role in the deck takes a turn, held or not.";
+    : "Every night action in the deck takes its turn, whether or not anyone holds a card that performs it.";
   return (
     <div key={game.turn} className={`now now-night${isMine ? " is-mine" : ""}${compact ? " is-compact" : ""}`}>
       <CountdownRing from={turn.startsAt} until={turn.endsAt} size={ring} label="Time left in this turn">
-        {turn.role ? <img src={`/art/${turn.role}.webp`} alt="" className="now-art" /> : <IconMoon size={ring * 0.42} strokeWidth={1.3} />}
+        {turn.action ? <img src={`/art/${turnFace(turn.action, v.settings.deck)}.webp`} alt="" className="now-art" /> : <IconMoon size={ring * 0.42} strokeWidth={1.3} />}
       </CountdownRing>
       <div className="now-text">
-        <span className="eyebrow">{turn.role ? `Turn ${game.turn} of ${nightTurns}` : "Night begins"} · <span className="mono">{Math.max(0, Math.ceil((turn.endsAt - now) / 1000))}s</span></span>
+        <span className="eyebrow">{turn.action ? `Turn ${game.turn} of ${nightTurns}` : "Night begins"} · <span className="mono">{Math.max(0, Math.ceil((turn.endsAt - now) / 1000))}s</span></span>
         <h3>{title}</h3>
         {!compact && <p>{sub}</p>}
       </div>

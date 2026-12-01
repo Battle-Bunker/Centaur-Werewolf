@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { COMMAND } from "../../shared/commands";
-import { ROLE } from "../../shared/roles";
+import { actionName } from "../../shared/nightActions";
 import { useApp } from "../app/store";
 import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
@@ -90,7 +90,7 @@ function Header() {
   const turn = game && view?.phase === "night" ? game.turns[game.turn] : null;
   const phaseWords = !view ? null
     : view.phase === "lobby" ? "Lobby"
-    : view.phase === "night" ? (game?.turn === 0 ? "Dusk" : turn?.role ? `Night · ${ROLE[turn.role].name}` : "Night")
+    : view.phase === "night" ? (game?.turn === 0 ? "Dusk" : turn?.action ? `Night · ${actionName(turn.action)}` : "Night")
     : view.phase === "day" ? "Day · discussion" : view.phase === "vote" ? "The vote" : "Result";
   const inRoom = route.kind === "room" && !!view?.me;
   return (

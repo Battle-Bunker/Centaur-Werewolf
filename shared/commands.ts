@@ -13,6 +13,8 @@ import { z } from "zod";
 import { deckProblem } from "./engine";
 import { CENTER_DEFAULT, CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleId } from "./roles";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
+import { TURN_ACTIONS, type ActionId } from "./nightActions";
+import { moveInOrder, nightOrderProblem, nightSchedule } from "./nightOrder";
 
 export type Phase = "home" | "lobby" | "night" | "day" | "vote" | "ended";
 export type Caller = "anyone" | "member" | "seated" | "host";
@@ -54,10 +56,12 @@ export interface CommandContext {
   playtest: boolean;
   /** The table's rule settings. */
   rules: Rules;
+  /** The table's own night order (action ids), or null when the night runs in the default order. */
+  nightOrder: ActionId[] | null;
   /** Video and audio are set up on this server (LiveKit). Without it the video commands are not offered at all. */
   media: boolean;
 }
-export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, media: false };
+export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, media: false };
 
 export type Availability = { ok: true } | { ok: false; reason: string; hidden?: boolean };
 const OK: Availability = { ok: true };
@@ -113,6 +117,7 @@ const decision = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("skip") }).strict(),
 ]);
 const DECISION_SHAPES = '{ "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
+const actionId = z.string().min(1).max(40).describe(`A night action id from the table's night order (room_view table.nightOrder), e.g. ${TURN_ACTIONS.slice(0, 3).map(a => JSON.stringify(a.id)).join(", ")}.`);
 const ruleValue = z.union([z.boolean(), z.number().int(), z.string()]);
 const stepPlan = z.object({
   branches: z.array(z.object({ roles: z.array(roleId).min(1), decision }).strict()).max(12)
@@ -215,6 +220,38 @@ export const COMMANDS = [
     tooltip: "Turn one of the table's rule variants on or off, or change its value.", keywords: ["rule", "variant", "blood price", "census", "setting", "option"],
     params: z.object({ rule: z.enum(RULE_DEFS.map(r => r.id) as [string, ...string[]]).describe("The rule's id."), value: ruleValue.describe("true/false, a choice's value, or a whole number, as the rule takes.") }).strict(),
     available: (_ctx, args) => (args?.rule !== undefined && args.value !== undefined ? ((p) => (p ? no(p) : OK))(ruleValueProblem(String(args.rule), args.value)) : OK),
+  }),
+  define({
+    id: "setup.setNightOrder", perceivable: true, title: "Set the night order", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Sets the order the night's turns are taken in at this table, shown to every player. Arguments: { \"order\": [<night action id>, ...] }: the ids of the deck's night actions (room_view table.nightOrder lists them with their names, performers and default positions) in the order wanted. Ids that are unknown or not in the deck are ignored; an action the list leaves out keeps its default place, and so does an action added to the deck later. An order that breaks a declared constraint is accepted and answered with its warnings (e.g. a look placed before the disguise meant to fool it); only an order the engine cannot run is refused (a copy placed after another action). Returns the order in force and its warnings.",
+    tooltip: "Choose the order the night's turns are taken in.", keywords: ["night", "order", "turn", "wake", "sequence", "reorder", "schedule"],
+    params: z.object({ order: z.array(actionId).max(64).describe("Night action ids, first turn first.") }).strict(),
+    available: (ctx, args) => {
+      const order = args?.order as ActionId[] | undefined;
+      if (!nightSchedule(ctx.deck).length) return no("No card in the deck acts at night.");
+      const p = order ? nightOrderProblem(ctx.deck, order) : null;
+      return p ? no(p) : OK;
+    },
+  }),
+  define({
+    id: "setup.moveNightAction", perceivable: true, title: "Move a night action", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Moves one night action to a position in this table's night order, keeping the others in sequence. Arguments: { \"action\": <night action id>, \"position\": n } (1 = first turn after dusk). Warnings and refusals as for setup_setNightOrder. Returns the order in force and its warnings.",
+    tooltip: "Move one turn of the night earlier or later.", keywords: ["night", "order", "turn", "earlier", "later", "reorder", "up", "down"],
+    params: z.object({ action: actionId, position: z.number().int().min(1).max(64).describe("Where it goes, counted from 1.") }).strict(),
+    available: (ctx, args) => {
+      const now = nightSchedule(ctx.deck, ctx.nightOrder), a = args?.action as ActionId | undefined, at = args?.position as number | undefined;
+      if (!now.length) return no("No card in the deck acts at night.");
+      if (a !== undefined && !now.includes(a)) return no(`There is no night action "${a}" in this deck: choose one of ${now.join(", ")}.`);
+      if (at !== undefined && at > now.length) return no(`The night has ${now.length} turn${now.length === 1 ? "" : "s"}: choose a position from 1 to ${now.length}.`);
+      const p = a !== undefined && at !== undefined ? nightOrderProblem(ctx.deck, moveInOrder(now, a, at)) : null;
+      return p ? no(p) : OK;
+    },
+  }),
+  define({
+    id: "setup.resetNightOrder", perceivable: true, title: "Reset the night order", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Returns the night to the default order (derived from each action's phase and constraints).",
+    tooltip: "Go back to the default order of the night.", keywords: ["night", "order", "default", "reset", "undo"], params: none,
+    available: ctx => (ctx.nightOrder ? OK : no("The night already runs in the default order.")),
   }),
   define({
     id: "setup.fixDeal", perceivable: false, title: "Fix the next deal (play-test table)", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
@@ -338,7 +375,7 @@ export const COMMANDS = [
     id: "game.start", perceivable: true, title: "Start the game", group: "play", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
     description: "Seats the players in a random circle, deals the deck (one card each, the rest to the centre) and begins the night.",
     tooltip: "Deal the cards and begin the night.", keywords: ["begin", "deal", "go", "play"], params: none, shortcut: "S",
-    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules); return p ? no(p) : OK; },
+    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules) ?? nightOrderProblem(ctx.deck, ctx.nightOrder); return p ? no(p) : OK; },
   }),
   define({
     id: "night.planStep", perceivable: false, title: "Queue a night move", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],

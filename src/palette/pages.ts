@@ -7,6 +7,7 @@ import { availability, COMMAND, GRANTS, TIMERS, type CommandId, type Grant } fro
 import { isAuto, legalTargets, type Decision } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
+import { describeOrder, moveInOrder, nightOrderProblem } from "../../shared/nightOrder";
 import { isCopier } from "../app/teams";
 import { decisionLabel, slotLabel } from "../../shared/text";
 import { savedName, saveName } from "../app/session";
@@ -133,6 +134,29 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
         if (def.kind === "choice") return { kind: "pick", title: def.title, options: def.options.map(o => ({ id: o.value, label: o.value, detail: o.means })), onPick: o => set(o) };
         return { kind: "field", title: def.title, label: `${def.min} to ${def.max}`, initial: String(v.settings.rules[id as RuleId]), validate: x => (/^\d+$/.test(x.trim()) && +x >= def.min && +x <= def.max ? null : `A whole number from ${def.min} to ${def.max}.`), onSubmit: x => set(Number(x)) };
       },
+    };
+  },
+  "setup.moveNightAction": env => {
+    const v = env.view!, d = describeOrder(v.settings.deck, v.settings.nightOrder);
+    return {
+      kind: "pick", title: "Move a night action", empty: "No card in the deck acts at night.",
+      options: d.turns.map(t => ({ id: t.action.id, label: `${t.position}. ${t.action.name}`, detail: `${t.performers.map(roleName).join(", ")} · ${t.action.description}${t.issues.length ? ` · Warning: ${t.issues[0].text}` : ""}` })),
+      onPick: action => ({
+        kind: "pick", title: `Move “${d.turns.find(t => t.action.id === action)!.action.name}” to…`,
+        options: d.turns.map(t => {
+          const problem = nightOrderProblem(v.settings.deck, moveInOrder(d.order, action, t.position));
+          return { id: String(t.position), label: `Turn ${t.position}`, detail: t.action.id === action ? "Where it is now" : `Now: ${t.action.name}`, unavailable: problem ?? undefined };
+        }),
+        onPick: async position => { await env.exec("setup.moveNightAction", { action, position: Number(position) }); },
+      }),
+    };
+  },
+  "setup.setNightOrder": env => {
+    const v = env.view!, d = describeOrder(v.settings.deck, v.settings.nightOrder);
+    return {
+      kind: "field", title: "Set the night order", label: "Action ids, first turn first", initial: d.order.join(" "), placeholder: d.default.join(" "),
+      validate: x => nightOrderProblem(v.settings.deck, x.trim().split(/[\s,]+/).filter(Boolean)),
+      onSubmit: async x => { await env.exec("setup.setNightOrder", { order: x.trim().split(/[\s,]+/).filter(Boolean) }); },
     };
   },
   "setup.fixDeal": env => {

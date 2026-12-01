@@ -4,10 +4,11 @@
  * turn by turn with what each look showed beside what was true.
  */
 import type { LogEntry } from "../../shared/engine";
-import { ROLE, roleName, type RoleId } from "../../shared/roles";
+import { roleName, type RoleId } from "../../shared/roles";
 import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
-import { rolesInTurn, teamShort } from "../app/teams";
+import { rolesInTurn, turnFace } from "../app/teams";
+import { actionName } from "../../shared/nightActions";
 import { Avatar, CommandButton, TeamBadge } from "./bits";
 import { verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
@@ -138,14 +139,14 @@ export function Result() {
         <ol className="log">
           {game.turns.map((t, i) => {
             const entries = final.log.filter(e => e.turn === i);
-            if (!t.role && !entries.length) return null;
-            const kin = t.role ? rolesInTurn(t.role, v.settings.deck) : [];
-            const held = t.role ? kin.some(r => final.dealt.includes(r)) || entries.length > 0 : true;
+            if (!t.action && !entries.length) return null;
+            const kin = t.action ? rolesInTurn(t.action, v.settings.deck) : [];
+            const held = t.action ? kin.some(r => final.dealt.includes(r)) || entries.length > 0 : true;
             return (
               <li key={i} className={entries.length ? "" : "is-empty"}>
-                <div className="log-turn">{t.role ? <img src={`/art/${t.role}.webp`} alt="" /> : null}<b>{t.role ? kin.map(roleName).join(" + ") || roleName(t.role) : "Dusk"}</b>{t.role && <span className="quiet small">{teamShort(ROLE[t.role]?.team)}</span>}</div>
+                <div className="log-turn">{t.action ? <img src={`/art/${turnFace(t.action, v.settings.deck)}.webp`} alt="" /> : null}<b>{t.action ? actionName(t.action) : "Dusk"}</b>{t.action && <span className="quiet small">{kin.map(roleName).join(", ")}</span>}</div>
                 {entries.length ? <LogLines entries={entries} v={v} viewer={viewer} />
-                  : <p className="quiet small">{held ? "Nothing happened." : "Nobody was dealt this card: the turn passed in silence."}</p>}
+                  : <p className="quiet small">{held ? "Nothing happened." : "Nobody was dealt a card that does this: the turn passed in silence."}</p>}
               </li>
             );
           })}
