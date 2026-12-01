@@ -15,11 +15,14 @@
  * RoleArt.tsx are internal to src/cards (boundary.test.ts fails the build otherwise). See docs/design/avatars.md.
  */
 import type { CSSProperties } from "react";
-import { ROLE, TEAM_NAME, type RoleId } from "../../shared/roles";
+import { ROLE, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
 import { CardBackFace, CardFace, thumbSrc } from "./RoleArt";
 import { CONTROL, ICON_ATTR, installRolePreview } from "./rolePreview";
 
 installRolePreview();
+
+/** A team's letter chip. A team is not a role: it previews nothing. */
+export { TeamLetter } from "./RoleArt";
 
 /** An icon that is not inside a control is a tab stop of its own, so the keyboard reaches its preview. */
 const reach = (el: HTMLElement | null) => { if (el && !el.closest(CONTROL)) el.tabIndex = 0; };
@@ -33,15 +36,19 @@ interface Common {
 }
 type Props = Common & { role: RoleId } & (
   /** thumb (the default): the square thumbnail, an <img>; `size` in px (or leave it to the place's CSS). */
-  | { form?: "thumb"; size?: number; loading?: "lazy" | "eager"; width?: undefined }
+  | { form?: "thumb"; size?: number; loading?: "lazy" | "eager"; width?: undefined; team?: undefined }
   /** card: the portrait card, which tiers itself by its width (compact under 150 px); `width` or the place's CSS. */
-  | { form: "card"; width?: number | string; size?: undefined; loading?: undefined });
+  | {
+    form: "card"; width?: number | string; size?: undefined; loading?: undefined;
+    /** The team its holder plays for, when that is not the card's own (a bitten player): the card's letter shows it. The preview stays the card's public definition. */
+    team?: Team;
+  });
 
-export function RoleIcon({ role, form = "thumb", size, width, className = "", style, label, title, loading }: Props) {
+export function RoleIcon({ role, form = "thumb", size, width, className = "", style, label, title, loading, team }: Props) {
   const r = ROLE[role];
-  const name = `${label ?? r?.name ?? role} (${TEAM_NAME[r?.team ?? "loner"]})`;
+  const name = `${label ?? r?.name ?? role} (${TEAM_NAME[team ?? r?.team ?? "loner"]})`;
   const mark = { [ICON_ATTR]: role };
-  if (form === "card") return <CardFace role={role} width={width} className={`role-icon ${className}`} style={style} label={name} title={title} innerRef={reach} {...mark} />;
+  if (form === "card") return <CardFace role={role} width={width} team={team} className={`role-icon ${className}`} style={style} label={name} title={title} innerRef={reach} {...mark} />;
   return <img ref={reach} {...mark} className={`role-icon ${className}`} src={thumbSrc(role)} alt={name} title={title} width={size} height={size} style={style} loading={loading} draggable={false} />;
 }
 

@@ -50,12 +50,14 @@ export function CommandButton({ id, args, children, variant = "plain", icon, sho
  * `role === null` is face down. The face is a RoleIcon (so it previews the role in full); the back is not a role and
  * previews nothing, and neither does a face that has not turned over yet.
  */
-export function Card({ role, size, className = "", label, style, flipDelay = 0, reveal = false, printed = false }: {
+export function Card({ role, size, className = "", label, style, flipDelay = 0, reveal = false, printed = false, team }: {
   role: RoleId | null; size?: number | string; className?: string; label?: string; style?: CSSProperties; flipDelay?: number;
   /** Start face down and turn over once shown, even if the face is already known. */
   reveal?: boolean;
   /** The printed portrait card (title, art, description, team letter) instead of the square thumbnail; `size` is its width. */
   printed?: boolean;
+  /** Printed cards: the team its holder plays for, when not the card's own (shown as the card's team letter). */
+  team?: Team;
 }) {
   const [face, setFace] = useState<RoleId | null>(role);
   const [up, setUp] = useState(!!role && !reveal);
@@ -70,7 +72,7 @@ export function Card({ role, size, className = "", label, style, flipDelay = 0, 
     <span className={`card3d${up ? " is-up" : ""}${printed ? " is-printed" : ""} ${className}`} style={{ ...(s ? (printed ? { width: s } : { width: s, height: s }) : {}), ...style }} {...(role ? {} : { role: "img", "aria-label": label ?? "Face-down card" })}>
       <span className="card3d-inner">
         <span className="card3d-face card3d-back" aria-hidden={!!role}><CardBack form={printed ? "card" : "thumb"} width="100%" /></span>
-        <span className="card3d-face card3d-front" inert={!up}>{face && (printed ? <RoleIcon role={face} form="card" width="100%" label={role ? label : undefined} /> : <RoleIcon role={face} label={role ? label : undefined} />)}</span>
+        <span className="card3d-face card3d-front" inert={!up}>{face && (printed ? <RoleIcon role={face} form="card" width="100%" team={team} label={role ? label : undefined} /> : <RoleIcon role={face} label={role ? label : undefined} />)}</span>
       </span>
     </span>
   );

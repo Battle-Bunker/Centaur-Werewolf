@@ -66,7 +66,7 @@ text. Changing a colour, a description or the layout never means regenerating ar
 | Tier | Shape | Shows | Width | Used in |
 |---|---|---|---|---|
 | **full** | portrait 5:7 | title, art, description, letter | 150 px and up | roles gallery and its detail pane, home page fan (desktop) |
-| **compact** | portrait 5:7 | title, art, letter over the art's corner | 80 to 149 px | your role card in the side panel, home fan on phones |
+| **compact** | portrait 5:7 | title, art, letter over the art's corner | 80 to 149 px | your role card in the side panel, home fan on phones, the result tiles on the table (the final character) |
 | **thumb** | square | gradient, silhouette, letter chip | 28 px and up | deck builder (48), result page and centre cards, table seat cards, lobby fan, night order |
 | **mini** | square | gradient and silhouette only | 16 to 27 px | plan chips (20), journal, chat seals, pins |
 

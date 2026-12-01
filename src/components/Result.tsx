@@ -9,7 +9,8 @@ import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
 import { actionName } from "../../shared/nightActions";
 import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
-import { Avatar, CommandButton, TeamBadge, TurnHead } from "./bits";
+import { endingLine, seatEnding } from "../app/ending";
+import { Avatar, CommandButton, TurnHead } from "./bits";
 import { verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
 import { safeDescribe } from "./PlanBuilder";
@@ -118,7 +119,7 @@ export function Result() {
                 </span>
                 <span className="reveal-why">{o.why[seat]}</span>
                 <span className="reveal-meta">
-                  <TeamBadge team={o.teams[seat]} short />
+                  <span className={`team-badge team-${o.teams[seat]}`} title="What this seat ended as"><span className="team-pip" aria-hidden />{endingLine(seatEnding(final, seat))}</span>
                   <span>{o.tally[seat]} vote{o.tally[seat] === 1 ? "" : "s"} against</span>
                   <span className={random ? "reveal-random" : "quiet"}>{vote === null ? "did not vote" : random ? `did not vote in time: voted at random for ${name(vote)}` : `voted for ${name(vote)}`}</span>
                   {cut.map((c, i) => <span key={i} className="reveal-cut-tag"><IconWifiOff size={12} /> cut off by {name(c.by)}</span>)}
