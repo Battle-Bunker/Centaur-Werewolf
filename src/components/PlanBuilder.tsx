@@ -319,9 +319,8 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
                 {g.map(r => {
                   const on = b.roles.includes(r), elsewhere = !on && taken.has(r);
                   return (
-                    <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${on ? " is-on" : ""}${elsewhere ? " is-elsewhere" : ""}`} aria-pressed={on} onClick={() => toggleRole(i, r)}
-                      title={on ? `Untick to send ${roleName(r)} back to Otherwise.` : elsewhere ? `Move ${roleName(r)} here from the other condition.` : `Add ${roleName(r)} to this condition.`}>
-                      <RoleIcon role={r} />{roleName(r)}{on && <IconCheck size={12} strokeWidth={2.6} />}
+                    <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${on ? " is-on" : ""}${elsewhere ? " is-elsewhere" : ""}`} aria-pressed={on} onClick={() => toggleRole(i, r)}>
+                      <RoleIcon role={r} />{roleName(r)}{on && <IconCheck size={12} strokeWidth={2.6} />}{elsewhere && <span className="sr-only"> (in another condition: moves here)</span>}
                     </button>
                   );
                 })}

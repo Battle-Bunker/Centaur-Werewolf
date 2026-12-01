@@ -82,7 +82,7 @@ export function RoleBook() {
               <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
                 <RoleIcon role={x.id} form="card" width="100%" />
                 {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
-                {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
+                {deck.includes(x.id) && <span className="rolebook-in">×{deck.filter(d => d === x.id).length}<span className="sr-only"> in this room's deck</span></span>}
               </button>
             </li>
           ))}
@@ -92,7 +92,7 @@ export function RoleBook() {
               <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
                 <RoleIcon role={x.id} form="card" width="100%" />
                 {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
-                {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
+                {deck.includes(x.id) && <span className="rolebook-in">×{deck.filter(d => d === x.id).length}<span className="sr-only"> in this room's deck</span></span>}
               </button>
             </li>
           ))}

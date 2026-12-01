@@ -29,10 +29,12 @@ const reach = (el: HTMLElement | null) => { if (el && !el.closest(CONTROL)) el.t
 
 interface Common {
   className?: string; style?: CSSProperties;
-  /** The start of the accessible name, when the place says more than the role's name ("Centre 2: Sage"). The team is always added. */
+  /**
+   * The start of the accessible name, when the place says more than the role's name ("Centre 2: Sage", "Dealt Sage").
+   * The team is always added. There is no native tooltip on a role icon, or on anything around one: its tooltip
+   * is the preview, and what the PLACE means is said in words beside it or here (docs/design/avatars.md, section 9).
+   */
   label?: string;
-  /** A native tooltip for what the PLACE means ("Dealt Sage"); the role itself is explained by the preview. */
-  title?: string;
 }
 type Props = Common & { role: RoleId } & (
   /** thumb (the default): the square thumbnail, an <img>; `size` in px (or leave it to the place's CSS). */
@@ -44,12 +46,12 @@ type Props = Common & { role: RoleId } & (
     team?: Team;
   });
 
-export function RoleIcon({ role, form = "thumb", size, width, className = "", style, label, title, loading, team }: Props) {
+export function RoleIcon({ role, form = "thumb", size, width, className = "", style, label, loading, team }: Props) {
   const r = ROLE[role];
   const name = `${label ?? r?.name ?? role} (${TEAM_NAME[team ?? r?.team ?? "loner"]})`;
   const mark = { [ICON_ATTR]: role };
-  if (form === "card") return <CardFace role={role} width={width} team={team} className={`role-icon ${className}`} style={style} label={name} title={title} innerRef={reach} {...mark} />;
-  return <img ref={reach} {...mark} className={`role-icon ${className}`} src={thumbSrc(role)} alt={name} title={title} width={size} height={size} style={style} loading={loading} draggable={false} />;
+  if (form === "card") return <CardFace role={role} width={width} team={team} className={`role-icon ${className}`} style={style} label={name} innerRef={reach} {...mark} />;
+  return <img ref={reach} {...mark} className={`role-icon ${className}`} src={thumbSrc(role)} alt={name} width={size} height={size} style={style} loading={loading} draggable={false} />;
 }
 
 /** A face-down card: the back, as a thumbnail or a portrait card. Not a role: it has no preview. */

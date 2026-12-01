@@ -68,7 +68,7 @@ export function thumbSrc(role: RoleId | null): string {
 
 /** The team letter as a chip: a light disc, the letter in the team's colour. */
 export function TeamLetter({ team, className = "" }: { team: Team; className?: string }) {
-  return <span className={`team-letter ${className}`} style={{ ["--letter" as string]: TEAM_COLOUR[team], ["--chip" as string]: LETTER_CHIP }} title={TEAM_NAME[team]} aria-label={TEAM_NAME[team]}>{TEAM_LETTER[team]}</span>;
+  return <span className={`team-letter ${className}`} style={{ ["--letter" as string]: TEAM_COLOUR[team], ["--chip" as string]: LETTER_CHIP }} role="img" aria-label={TEAM_NAME[team]}>{TEAM_LETTER[team]}</span>;
 }
 
 /** The printed card for a role. Width comes from the parent (or `width`); the height follows at 5:7. */
@@ -77,7 +77,7 @@ export function CardFace({ role, width, className = "", style, team: playsFor, l
   /** The team its holder plays for, when that is not the card's own (a bitten player): the letter shows this one. */
   team?: Team;
   /** The accessible name, instead of "name: description (team)". */
-  label?: string; innerRef?: Ref<HTMLSpanElement>; title?: string;
+  label?: string; innerRef?: Ref<HTMLSpanElement>;
 } & { [data: `data-${string}`]: string }) {
   const r = ROLE[role];
   const t = cardTones(role), s = SILHOUETTES[role], team = playsFor ?? teamOf(role);

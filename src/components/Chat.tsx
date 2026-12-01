@@ -83,8 +83,8 @@ function Bubble({ m, cont, hide }: { m: Message; cont: boolean; hide: boolean })
           </div>
         )}
         {sealed && (
-          <div className="msg-seal" title={`${m.sealNote ?? ""} It proves the card that player was dealt, not the card they hold now.`}>
-            <RoleIcon role={m.seal!} /><IconSeal size={14} /><span>{m.sealNote}</span>
+          <div className="msg-seal">
+            <RoleIcon role={m.seal!} /><IconSeal size={14} /><span title="It proves the card that player was dealt, not the card they hold now.">{m.sealNote}</span>
           </div>
         )}
         {m.forged && <div className="msg-forged" title="Revealed after the game: this seal was forged.">Forged: the seal was false</div>}

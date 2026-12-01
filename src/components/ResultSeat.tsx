@@ -60,20 +60,20 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   const cardW = !tw ? 54 : printed ? Math.floor(Math.min(room / 1.4, tw * 0.42)) : Math.floor(Math.min(room, tw * 0.4));
   const votedFor = e.vote === null ? null : nameOf(e.vote);
   const cls = ["seat", "rseat", `team-${e.team}`, e.won ? "is-won" : "is-lost", p.me && "is-me", e.dead && "is-dead", bubble && "is-speaking", talking && "is-talking", top && "is-top", !tw && "is-board", tight === 1 && "is-tight", tight === 2 && "is-tighter"].filter(Boolean).join(" ");
-  const label = `${endingSentence(`${p.name}${p.me ? " (you)" : ""}`, e)} ${e.tally} vote${e.tally === 1 ? "" : "s"} against${votedFor ? `; ${e.randomVote ? "did not vote in time, voted at random for" : "voted for"} ${votedFor}` : ""}.`;
+  const label = `${endingSentence(`${p.name}${p.me ? " (you)" : ""}`, e)} ${e.tally} vote${e.tally === 1 ? "" : "s"} against${votedFor ? `; ${e.randomVote ? "did not vote in time, voted at random for" : "voted for"} ${votedFor}` : ""}. ${e.why}`;
   const css = { ...style, ...(tw ? { width: tw, height: th, ["--tw" as string]: `${tw}px` } : {}), ["--cw" as string]: `${cardW}px`, ["--rvd" as string]: flip ? `${wait + 700}ms` : "0ms" } as CSSProperties;
   return (
     <div className={cls} style={css} role="group" aria-label={label} data-result={e.won ? "won" : "lost"} data-team={e.team} data-role={e.role}>
       <span className="rs-banner">
         <span className="rs-face"><Avatar name={p.name} bot={p.bot} image={p.image} size="sm" />{!p.bot && <SeatVideo p={p} />}</span>
         {p.me ? (e.won ? "You won" : "You lost") : e.won ? "Won" : "Lost"}
-        {e.tally > 0 && <span className="rs-tally" title={`${e.tally} vote${e.tally === 1 ? "" : "s"} against`}>{e.tally} vote{e.tally === 1 ? "" : "s"}</span>}
+        {e.tally > 0 && <span className="rs-tally">{e.tally} vote{e.tally === 1 ? "" : "s"}</span>}
       </span>
       <span className="rs-body">
-        <span className="rs-card" title={`${e.why}${e.copier ? ` The ${roleName(e.copier)} card they hold is a copy of the ${roleName(e.role)}.` : ""}`}>
+        <span className="rs-card">
           <Card role={e.role} size={cardW} printed={printed} team={e.teamChanged ? e.team : undefined} reveal={flip} flipDelay={wait} label={`${endingRole(e)}, ${teamLabel(e.team)}`} />
           {!printed && e.teamChanged && <TeamLetter team={e.team} className="rs-letter" />}
-          {origin && <span className="rs-via" title={e.copier === origin ? `Holds the ${roleName(origin)} card, which copied the ${roleName(e.role)}` : `Dealt the ${roleName(origin)}`}><RoleIcon role={origin} /></span>}
+          {origin && <span className="rs-via"><RoleIcon role={origin} label={e.copier === origin ? `Holds the ${roleName(origin)} card, which copied the ${roleName(e.role)}` : `Dealt the ${roleName(origin)}`} /></span>}
         </span>
         <span className="rs-text" ref={text}>
           <span className="rs-who">
@@ -86,10 +86,10 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
           {reason && <span className="rs-reason">{reason}</span>}
           {was && <span className="rs-was">{was}</span>}
           <span className="rs-chips">
-            {e.dead && <Chip kind="dead" title="Eliminated by the vote">Eliminated</Chip>}
+            {e.dead && <Chip kind="dead">Eliminated</Chip>}
             {e.bitten && <Chip kind="bitten" title="Bitten in the night: plays for the Werewolf team whatever card they hold">Bitten</Chip>}
             {e.randomVote && <Chip kind="random" title="Did not vote in time: the game voted at random for them.">Random vote</Chip>}
-            {showVote && votedFor && <Chip kind="vote" title={`${e.randomVote ? "Voted at random for" : "Voted for"} ${votedFor}`}>voted <b>{votedFor}</b></Chip>}
+            {showVote && votedFor && <Chip kind="vote">voted <b>{votedFor}</b></Chip>}
           </span>
         </span>
       </span>
@@ -98,7 +98,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   );
 }
 
-function Chip({ kind, title, children }: { kind: string; title: string; children: ReactNode }) {
+function Chip({ kind, title, children }: { kind: string; /** Only for what the chip's own words do not say. */ title?: string; children: ReactNode }) {
   return <span className={`rs-chip rs-${kind}`} title={title}>{children}</span>;
 }
 
