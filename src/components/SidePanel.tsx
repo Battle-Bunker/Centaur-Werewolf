@@ -30,10 +30,10 @@ export function SidePanel() {
   const v = view!;
   const split = useMedia("(min-width: 1560px) and (min-height: 760px)") && v.phase !== "night";
   const prevPhase = usePrevious(v.phase);
-  // Follow the game: the chat at dawn, your own things at night and at the end.
+  // Follow the game: each phase opens on your own things ("Your day" at dawn, not the table talk).
   useEffect(() => {
     if (!prevPhase || prevPhase === v.phase) return;
-    setTab(v.phase === "day" ? "chat" : "mine");
+    setTab("mine");
   }, [v.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chatVisible = split || tab === "chat";
