@@ -27,6 +27,8 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
   const focusNext = useRef<ActionId | null>(null);
+  /** What a drag in progress needs from the latest render. */
+  const drag = useRef<{ local: ActionId[]; commit(next: ActionId[], moved: ActionId): Promise<void> }>({ local: [], commit: async () => {} });
   const d = useMemo(() => describeOrder(deck, local ?? stored), [deck, stored, local]);
   // Once the server's order is the one shown, the local copy has done its job.
   useEffect(() => { if (local && !dragging && sameOrder(describeOrder(deck, stored).order, local)) setLocal(null); }, [deck, stored, local, dragging]);
@@ -35,7 +37,6 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
     list.current?.querySelector<HTMLElement>(`[data-handle="${focusNext.current}"]`)?.focus();
     focusNext.current = null;
   });
-  if (!d.order.length) return null;
   const blocked = nightOrderProblem(deck, d.order);
 
   const commit = async (next: ActionId[], moved: ActionId) => {
@@ -62,30 +63,42 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
     step(id, to);
   };
   // Dragging: the row follows the pointer by changing place in the list as it crosses the middle of its neighbours.
+  // The pointer is followed on the window, not the handle: a row that changes place is re-inserted in the document,
+  // which would end a pointer capture on its handle.
   const onDown = (e: PointerEvent<HTMLButtonElement>, id: ActionId) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(id);
+    e.preventDefault();
+    e.currentTarget.focus();
     setLocal(d.order);
+    setDragging(id);
   };
-  const onMove = (e: PointerEvent<HTMLButtonElement>, id: ActionId) => {
-    if (dragging !== id || !list.current) return;
-    const rows = [...list.current.querySelectorAll<HTMLElement>("[data-row]")];
-    const others = rows.filter(r => r.dataset.row !== id);
-    let to = others.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
-    if (to < 0) to = others.length;
-    const next = moveInOrder(local ?? d.order, id, to + 1);
-    if (!sameOrder(next, local ?? d.order)) setLocal(next);
-  };
-  const onUp = (id: ActionId) => {
-    if (dragging !== id) return;
-    setDragging(null);
-    focusNext.current = id;
-    if (local) void commit(local, id);
-  };
+  drag.current = { local: local ?? d.order, commit };
+  useEffect(() => {
+    if (!dragging) return;
+    const id = dragging;
+    // The panel the list scrolls in: near its top or bottom edge, the drag scrolls it along.
+    let scroller: HTMLElement | null = list.current;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const move = (e: globalThis.PointerEvent) => {
+      if (!list.current) return;
+      if (scroller) { const box = scroller.getBoundingClientRect(); if (e.clientY < box.top + 48) scroller.scrollBy(0, -14); else if (e.clientY > box.bottom - 48) scroller.scrollBy(0, 14); }
+      const others = [...list.current.querySelectorAll<HTMLElement>("[data-row]")].filter(r => r.dataset.row !== id);
+      let to = others.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+      if (to < 0) to = others.length;
+      const next = moveInOrder(drag.current.local, id, to + 1);
+      if (!sameOrder(next, drag.current.local)) setLocal(next);
+    };
+    const up = () => { setDragging(null); focusNext.current = id; void drag.current.commit(drag.current.local, id); };
+    const cancel = () => { setDragging(null); setLocal(null); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel); };
+  }, [dragging]);
 
+  if (!d.order.length) return null;
   return (
-    <section className={`night-order${host ? " is-host" : ""}`} aria-labelledby="night-order-title">
+    <section className={`night-order${host ? " is-host" : ""}${dragging ? " is-sorting" : ""}`} aria-labelledby="night-order-title">
       <div className="section-head">
         <h2 className="section-title" id="night-order-title">Night order <span className="count">{d.order.length}</span></h2>
         <span className={`quiet small${d.isDefault ? "" : " warn-text"}`}>{d.isDefault ? "The default order" : "Changed from the default"}</span>
@@ -104,7 +117,7 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
               {host && (
                 <button type="button" className="order-handle" data-handle={id} title="Drag to move, or press ↑ ↓ (Home and End jump to the ends)"
                   aria-label={`${t.action.name}: turn ${t.position} of ${d.order.length}. Press up or down arrow to move it.`}
-                  onKeyDown={e => onKey(e, id)} onPointerDown={e => onDown(e, id)} onPointerMove={e => onMove(e, id)} onPointerUp={() => onUp(id)} onPointerCancel={() => { setDragging(null); setLocal(null); }}>
+                  onKeyDown={e => onKey(e, id)} onPointerDown={e => onDown(e, id)}>
                   <Grip />
                 </button>
               )}

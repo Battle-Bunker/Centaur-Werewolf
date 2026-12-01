@@ -9,7 +9,8 @@
 .order-row.is-dragging { background: var(--primary-soft); box-shadow: var(--shadow-2); position: relative; z-index: 1; }
 .order-n { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; padding-top: 6px; }
 
-.order-handle { display: grid; place-items: center; width: 26px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--r2); background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.night-order.is-sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.order-handle { user-select: none; -webkit-user-select: none; display: grid; place-items: center; width: 26px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--r2); background: none; color: var(--muted); cursor: grab; touch-action: none; }
 .order-handle:hover { color: var(--ink); border-color: var(--line-strong); }
 .order-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; color: var(--ink); }
 .is-dragging .order-handle { cursor: grabbing; color: var(--ink); }
