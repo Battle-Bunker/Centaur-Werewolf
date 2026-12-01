@@ -1,5 +1,5 @@
 /**
- * What this browser keeps for itself: the last name used, a few layout numbers, and where the address bar points.
+ * What this browser keeps for itself: a few layout numbers, and where the address bar points.
  * Identity is not kept here: a person signs in with Google (src/app/account.tsx).
  *
  * `cw.token` is the development bypass's identity only (convex/identity.ts): a random id the server accepts on a local
@@ -25,8 +25,6 @@ export const legacyPresets = {
   done: (forget: boolean) => { if (forget) devIdentity.clear(); else if (TOKEN) write("cw.presetsClaimed", TOKEN); },
 };
 
-export const savedName = () => read("cw.name") ?? "";
-export const saveName = (name: string) => write("cw.name", name);
 export const readNumber = (k: string, fallback: number) => { const n = Number(read(k)); return Number.isFinite(n) && n > 0 ? n : fallback; };
 export const saveNumber = (k: string, n: number) => write(k, String(Math.round(n)));
 

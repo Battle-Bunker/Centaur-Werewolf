@@ -291,7 +291,7 @@ Deals draw seating and cards from independent generators (`secureRng`, or two st
 
 Identity is a Google account, signed in through Better Auth ([auth.md](auth.md)). `convex/identity.ts` resolves the
 caller, the dispatcher and the room queries refuse anyone signed out, and a `players` row is bound to its person by
-`players.user`. The name is chosen per room. The `token` argument of `commands:run` and the room queries is the
+`players.user`. Nobody is asked for a name: a seat takes the account's first name, kept distinct at the table, and can be renamed in the lobby. The `token` argument of `commands:run` and the room queries is the
 development bypass's identity, accepted by a local backend only (auth.md, "Development without Google"). Saved presets belong to that person
 through one function (`ownerKey`, see "Presets").
 

@@ -102,10 +102,19 @@ browser ── exchanges the one-time token for the session, then asks /api/auth
   call with no signed-in person before anything else. The per-viewer queries in `convex/rooms.ts` (`view`, `mine`,
   `connectRequest`) refuse too. The sign-in screen in the app is only the way in.
 - **A seat belongs to a person.** A `players` row carries `user` (the Better Auth user id), indexed by user and room:
-  the same person joining again gets the same seat, from any browser, and nobody else can take it. The name is chosen
-  per room (the account's name is only the starting suggestion, and `room.rename` changes it for that room); the
-  account's picture, if any, is copied to the row when they sit down and shown on their seat. Other players are sent
-  a name and a picture: never an email address or a user id.
+  the same person joining again gets the same seat, from any browser, and nobody else can take it. The account's
+  picture, if any, is copied to the row when they sit down and shown on their seat. Other players are sent a name and
+  a picture: never an email address or a user id.
+- **Nobody is asked for a name.** Opening a table, joining by code and opening an invite link seat a signed-in person
+  at once. The `name` argument of `room.create` and `room.join` is optional in the registry (so the app, the palette
+  and scripts agree), and when it is absent the server names the seat (`autoName` in `convex/identity.ts`): the first
+  word of the account's name (the given name), or "Player" if the account has none. Nothing is ever derived from the
+  email address. If someone at the table already shows that name, the family name's initial is added ("Sam K."), and
+  failing that a number ("Sam 2"). The name is decided once, when they sit down, and stored on the seat, so it does not
+  shift when others come and go. Better Auth stores one name per account, so the given name is its first word and the
+  family name its last. The name can still be changed for one table, in the lobby only: the account control at the
+  right of the header → **Change name at this table** (`room.rename`, 1 to 24 characters). Development users are
+  "Dev 1", "Dev 2"; practice bots and assistants keep their naming (an assistant acts under its player's name).
 - **Coming back to where you were.** Signing in returns the browser to the exact address it left, so an invite link
   (`#/CODE`) opened while signed out leads through Google and lands on that table's invite, and an assistant's request
   to connect (`#/connect/…`) lands on its consent screen.
@@ -178,10 +187,10 @@ npx tsx sim/smoke.ts                                # the harness signs its seat
 ```
 
 - **The harness** (`sim/lib.ts` `run`, `view`, `setupTable`; so `sim/smoke.ts`, `sim/arena.ts`, the baselines and
-  the deal checks) gives every seat a random token, which is that seat's development user. It then makes each seat an
+  the deal checks) gives every seat a random token, which is that seat's development user, and still passes each seat's name itself. It then makes each seat an
   MCP key as before, and the players act over MCP with those keys. Nothing in `sim/` changed.
 - **In the browser**, the sign-in screen of such a backend has a second button, **Continue as a development user**. It
-  makes a random id in `localStorage` (`cw.token`); signing out removes it. A script may set `cw.token` itself before
+  makes a random id in `localStorage` (`cw.token`); signing out removes it. Such a user is seated as "Dev 1", "Dev 2", … A script may set `cw.token` itself before
   the page loads to be a chosen user.
 - **`node e2e/auth.cjs`** checks sign-in end to end in a browser: a signed-out visitor is stopped on every page and by
   the server; "Continue with Google" leaves for `accounts.google.com` with the right client id, redirect URI and

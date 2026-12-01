@@ -1,9 +1,8 @@
 /** The front page (create or join a table, or go back to one) and the gate shown to someone who opened an invite. */
 import { useQuery } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { savedName, saveName, TOKEN } from "../app/session";
-import { useAccount } from "../app/account";
+import { TOKEN } from "../app/session";
 import { useApp } from "../app/store";
 import { ROLES } from "../../shared/roles";
 import { CommandButton } from "./bits";
@@ -11,33 +10,20 @@ import { IconArrowRight, IconBook, IconChat, IconMoon, IconSun, IconVote } from 
 import { SHORTCUT } from "../palette/Palette";
 import { CardFace, thumbSrc as art } from "../cards/RoleArt";
 
-function NameInput({ value, onChange, onEnter, autoFocus }: { value: string; onChange(v: string): void; onEnter(): void; autoFocus?: boolean }) {
-  return (
-    <label className="field">
-      <span className="field-label">Your name</span>
-      <input className="input input-lg" value={value} maxLength={24} placeholder="What should the table call you?" autoComplete="nickname" autoFocus={autoFocus}
-        onChange={e => onChange(e.target.value)} onKeyDown={e => { if (e.key === "Enter") onEnter(); }} />
-    </label>
-  );
-}
-
 const FAN = ["sage", "phoenix", "werewolf", "centaur", "spooker"];
 const PHASE_LABEL: Record<string, string> = { lobby: "in the lobby", night: "night", day: "day", vote: "voting", ended: "game over" };
 
 export function Home() {
   const { exec, go } = useApp();
-  const account = useAccount();
-  // The name is this table's to choose; it starts as the last one used here, or the account's.
-  const [name, setName] = useState(() => savedName() || account.name || "");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [playtest, setPlaytest] = useState(false);
   const mine = useQuery(api.rooms.mine, { token: TOKEN });
-  const ready = name.trim().length > 0;
   const run = async (kind: "create" | "join") => {
-    if (!ready || (kind === "join" && code.length !== 4) || busy) return;
-    saveName(name.trim()); setBusy(kind);
-    await (kind === "create" ? exec("room.create", { name: name.trim(), ...(playtest ? { playtest: true } : {}) }) : exec("room.join", { code, name: name.trim() })).catch(() => {});
+    if ((kind === "join" && code.length !== 4) || busy) return;
+    setBusy(kind);
+    // No name is asked for or sent: the server seats you under your account's.
+    await (kind === "create" ? exec("room.create", playtest ? { playtest: true } : {}) : exec("room.join", { code })).catch(() => {});
     setBusy(null);
   };
   return (
@@ -54,9 +40,8 @@ export function Home() {
       </section>
 
       <section className="home-panel" aria-label="Sit down at a table">
-        <NameInput value={name} onChange={setName} onEnter={() => void run(code.length === 4 ? "join" : "create")} autoFocus={!name && innerWidth > 700} />
         <div className="home-actions">
-          <button className="btn btn-primary btn-lg" disabled={!ready || !!busy} onClick={() => void run("create")} title={ready ? "Open a new table and invite others with its code." : "Enter a name first."}>
+          <button className="btn btn-primary btn-lg" disabled={!!busy} onClick={() => void run("create")} title="Open a new table and invite others with its code.">
             {busy === "create" ? "Opening a table…" : "Open a new table"}
           </button>
           <label className="check home-playtest" title="Everyone at the table will see that it is a play-test table. Its host may fix the deal and sees every card.">
@@ -66,11 +51,10 @@ export function Home() {
           <div className="home-join">
             <input className="input input-lg code-input" value={code} maxLength={4} placeholder="CODE" aria-label="Room code, four letters" autoCapitalize="characters" spellCheck={false}
               onChange={e => setCode(e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())} onKeyDown={e => { if (e.key === "Enter") void run("join"); }} />
-            <button className="btn btn-secondary btn-lg" disabled={!ready || code.length !== 4 || !!busy} onClick={() => void run("join")} title={!ready ? "Enter a name first." : code.length !== 4 ? "A room code is four letters." : "Sit down at that table."}>
+            <button className="btn btn-secondary btn-lg" disabled={code.length !== 4 || !!busy} onClick={() => void run("join")} title={code.length !== 4 ? "A room code is four letters." : "Sit down at that table."}>
               {busy === "join" ? "Joining…" : "Join"}
             </button>
           </div>
-          {!ready && <p className="field-hint">Enter a name to open or join a table.</p>}
         </div>
         {!!mine?.length && (
           <div className="home-rejoin">
@@ -104,13 +88,21 @@ export function Home() {
   );
 }
 
-/** Someone who opened an invite link and has no seat yet. */
+/** Rooms this page has had a seat in: someone who was removed from one is not put straight back. */
+const seatedHere = new Set<string>();
+export const noteSeated = (code: string) => { seatedHere.add(code); };
+
+/**
+ * Someone who opened an invite link and has no seat yet. They are signed in, so they are seated at once under their
+ * account's name: nothing is asked. Only someone who had a seat here and lost it (removed by the host) is asked first.
+ */
 export function JoinGate() {
   const { view, exec } = useApp();
-  const account = useAccount();
-  const [name, setName] = useState(() => savedName() || account.name || "");
   const v = view!;
-  const join = () => { if (name.trim()) { saveName(name.trim()); void exec("room.join", { code: v.code, name: name.trim() }).catch(() => {}); } };
+  const [failed, setFailed] = useState<boolean>(() => seatedHere.has(v.code));
+  const tried = useRef(false);
+  const join = () => { setFailed(false); void exec("room.join", { code: v.code }).catch(() => setFailed(true)); };
+  useEffect(() => { if (!tried.current && !seatedHere.has(v.code)) { tried.current = true; join(); } }, [v.code]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="center-note" id="main">
       <div className="center-note-card join-gate">
@@ -118,8 +110,7 @@ export function JoinGate() {
         <div className="eyebrow">You are invited</div>
         <h2>Room <span className="mono">{v.code}</span></h2>
         <p className="quiet">{v.players.length} at the table{v.phase !== "lobby" ? ". A game is under way: you will watch this round and be dealt in next." : ", waiting in the lobby."}</p>
-        <NameInput value={name} onChange={setName} onEnter={join} autoFocus />
-        <button className="btn btn-primary btn-lg" disabled={!name.trim()} onClick={join} title={name.trim() ? "Sit down at this table." : "Enter a name first."}>Take a seat</button>
+        {failed ? <button className="btn btn-primary btn-lg" onClick={join} title="Sit down at this table.">Take a seat</button> : <p className="quiet" role="status">Taking your seat…</p>}
       </div>
     </div>
   );

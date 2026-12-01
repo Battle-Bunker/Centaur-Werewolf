@@ -19,7 +19,7 @@ import { Curtain } from "./Curtain";
 import { ConnectDialog } from "./ConnectDialog";
 import { PresetsDialog } from "./Presets";
 import { ConnectPage } from "./ConnectPage";
-import { Home, JoinGate } from "./Home";
+import { Home, JoinGate, noteSeated } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
 import { RoleBook } from "./RoleBook";
@@ -36,6 +36,7 @@ export function Shell() {
   const dusk = phase === "night" && view?.game?.turn === 0;
   const theme = phase === "night" ? "night" : "day";
   const inRoom = route.kind === "room" && !!view?.me;
+  if (view?.me) noteSeated(view.code);
   useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0b1712" : "#efe6d1"); }, [theme]);
   useEffect(() => { document.title = view ? `${view.code} · ${phase === "lobby" ? "Lobby" : phase === "night" ? "Night" : phase === "day" ? "Day" : phase === "vote" ? "Vote" : "Result"} · Centaur Werewolf` : "Centaur Werewolf"; }, [view?.code, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 

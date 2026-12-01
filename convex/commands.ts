@@ -20,7 +20,7 @@ import { seatName } from "../shared/text";
 import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
-import { SIGNED_OUT, userOf, type User } from "./identity";
+import { autoName, SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey } from "./mcpAuth";
 import { issueToken, syncMedia } from "./media";
 import * as presets from "./presets";
@@ -35,15 +35,16 @@ const fail = (message: string): never => { throw new ConvexError(message); };
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const BOT_NAMES = ["Ash", "Briar", "Cinder", "Dusk", "Ember", "Fern", "Gale", "Hazel", "Ivy", "Juniper", "Kestrel", "Lark"];
 
-async function seat(ctx: MutationCtx, code: string, user: User, name: string) {
+/** Seats a person at a table. With no name given (the app never asks for one) they sit under their account's (convex/identity.ts `autoName`). */
+async function seat(ctx: MutationCtx, code: string, user: User, name: string | undefined) {
   const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique();
   if (!room) return fail(`There is no room ${code}.`);
   const existing = await ctx.db.query("players").withIndex("user", q => q.eq("user", user.id).eq("room", room._id)).unique();
-  if (existing) await ctx.db.patch(existing._id, { name });
+  if (existing) { if (name !== undefined) await ctx.db.patch(existing._id, { name }); }
   else {
-    const count = (await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect()).length;
-    if (count >= 12) fail("That table is full (12 seats).");
-    await ctx.db.insert("players", { room: room._id, user: user.id, name, image: user.image, bot: false });
+    const others = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
+    if (others.length >= 12) fail("That table is full (12 seats).");
+    await ctx.db.insert("players", { room: room._id, user: user.id, name: name ?? autoName(user, others.map(p => p.name)), image: user.image, bot: false });
   }
   return { code };
 }
@@ -73,7 +74,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
     while (await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique());
     const room = await ctx.db.insert("rooms", { code, phase: "lobby", round: 0, playtest: a.playtest ?? false, settings: { ...(defaultSettings() as Doc<"rooms">["settings"]), voteSeconds: VOTE_SECONDS_DEFAULT, rules: {} } });
-    const host = await ctx.db.insert("players", { room, user: user!.id, name: a.name, image: user!.image, bot: false });
+    const host = await ctx.db.insert("players", { room, user: user!.id, name: a.name ?? autoName(user!, []), image: user!.image, bot: false });
     await ctx.db.patch(room, { host });
     return { code };
   },
