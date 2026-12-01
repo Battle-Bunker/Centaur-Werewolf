@@ -1,0 +1,230 @@
+# Sign-in
+
+Nobody creates or joins a table, takes a seat, chats or acts without a signed-in Google account. Sign-in is
+[Better Auth](https://www.better-auth.com) running inside the Convex deployment through Convex's
+[Better Auth component](https://labs.convex.dev/better-auth) (`@convex-dev/better-auth`), with Google as the only
+method: no passwords, no other provider.
+
+Until the owner steps below are done, the site shows "Sign-in is not configured on this server" and nobody can play.
+
+## Owner steps
+
+Do these once. Steps 1 to 4 are in the Google Cloud console; steps 5 and 6 put three values into Convex. Nothing goes
+into the repository, GitHub secrets or the workflow. The order of merging and of these steps does not matter: the
+variables take effect as soon as they are set, without a deploy.
+
+1. **Pick or create a Google Cloud project.** <https://console.cloud.google.com/projectcreate> (any name, for example
+   `Centaur Werewolf`). Make sure it is the project selected in the console's top bar for the next steps.
+
+2. **Branding (the consent screen).** <https://console.cloud.google.com/auth/branding>. If it says the Google Auth
+   Platform is not configured, press **Get started** and fill in:
+   - App name: `Centaur Werewolf`
+   - User support email: your address
+   - Audience: **External**
+   - Contact information: your address
+   
+   Agree and create. Nothing else is needed on this page. If it later asks for an *authorised domain* for the redirect
+   URI in step 4, add the one it proposes (`convex.site`, or the full host
+   `dashing-clam-318.ap-southeast-2.convex.site`).
+
+3. **Audience (who may sign in).** <https://console.cloud.google.com/auth/audience>. A new app is in **Testing**:
+   only the Google accounts listed under **Test users** can sign in (up to 100). Either
+   - press **Add users** and add every player's Google address, your own included; or
+   - press **Publish app** so that any Google account can sign in. The app asks only for the basic scopes (`openid`,
+     `email`, `profile`), which need no Google verification.
+
+4. **Create the OAuth client.** <https://console.cloud.google.com/auth/clients/create> (or
+   <https://console.cloud.google.com/auth/clients> → **Create client**).
+   - Application type: **Web application**
+   - Name: `Centaur Werewolf (dev)`
+   - Authorised JavaScript origins, **Add URI** twice:
+     - `https://dashing-clam-318.ap-southeast-2.convex.site`
+     - `http://localhost:5173`
+   - Authorised redirect URIs, **Add URI** twice:
+     - `https://dashing-clam-318.ap-southeast-2.convex.site/api/auth/callback/google`
+     - `http://127.0.0.1:3211/api/auth/callback/google`
+   
+   Press **Create**. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`) and the **Client secret** (it
+   starts with `GOCSPX-`). The secret is shown only now: copy it before closing the dialog, or download the JSON.
+
+   The first origin and redirect URI are the live dev site. The `localhost` / `127.0.0.1` ones are for local
+   development against a local backend, and can be left out if nobody signs in with Google locally.
+
+5. **Put the three values into the dev deployment's environment variables.**
+   <https://dashboard.convex.dev/t/cyphid/centaur-werewolf/dashing-clam-318/settings/environment-variables> →
+   **Add**, three times, with exactly these names:
+
+   | Name | Value |
+   |---|---|
+   | `GOOGLE_CLIENT_ID` | the Client ID from step 4 |
+   | `GOOGLE_CLIENT_SECRET` | the Client secret from step 4 |
+   | `BETTER_AUTH_SECRET` | a long random string of your own: the output of `openssl rand -base64 32` |
+
+   Press **Save**. Or, from a terminal in this repository, with the dev deploy key (docs/deploy.md):
+
+   ```bash
+   export CONVEX_DEPLOY_KEY='dev:dashing-clam-318|…'
+   npx convex env set GOOGLE_CLIENT_ID '…….apps.googleusercontent.com'
+   npx convex env set GOOGLE_CLIENT_SECRET 'GOCSPX-……'
+   npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+   ```
+
+   Do **not** add `AUTH_DEV_BYPASS` to this deployment (see "Development without Google"). `SITE_URL` is not needed:
+   the app is served by the deployment itself.
+
+6. **Try it.** Open <https://dashing-clam-318.ap-southeast-2.convex.site>, press **Continue with Google**, pick an
+   account, and you should land back on the page you left, signed in. If Google shows
+   `Error 400: redirect_uri_mismatch`, the redirect URI in step 4 is not exactly the one above; `Error 403:
+   access_denied` means the account is not a test user (step 3).
+
+`BETTER_AUTH_SECRET` signs sessions. Changing it later signs everyone out. To rotate the Google secret, add a new one
+on the client's page in the console, set `GOOGLE_CLIENT_SECRET` again, then delete the old one.
+
+## How it works
+
+```
+browser ── Continue with Google ──▶ POST /api/auth/sign-in/social          (Better Auth, on the deployment)
+        ◀── accounts.google.com ───  the person picks an account
+Google  ── GET /api/auth/callback/google?code&state ──▶ Better Auth creates the user and a session,
+        ◀── 302 back to the page the person left, with a one-time token ──
+browser ── exchanges the one-time token for the session, then asks /api/auth/convex/token for a short JWT
+        ── the Convex client sends that JWT; functions read it with ctx.auth.getUserIdentity()
+```
+
+- **`convex/userAuth.ts`** is the Better Auth instance: Google only, stored in the `betterAuth` component
+  (`convex/convex.config.ts`), whose tables are separate from the game's schema. **`convex/auth.config.ts`** tells
+  Convex to accept the JWTs it mints. Its routes are everything under `/api/auth/` and
+  `/.well-known/openid-configuration`, registered in `convex/http.ts` before the web app's catch-all.
+- **`convex/identity.ts`** is the only place the game learns who is calling: `userOf(ctx)` gives the signed-in
+  person's user id, name and picture, or null. The JWT carries no email address (the payload is defined in
+  `convex/userAuth.ts`), so no game function ever holds one.
+- **The gate is on the server.** `convex/commands.ts` `dispatch`, the one path every command takes, refuses an app
+  call with no signed-in person before anything else. The per-viewer queries in `convex/rooms.ts` (`view`, `mine`,
+  `connectRequest`) refuse too. The sign-in screen in the app is only the way in.
+- **A seat belongs to a person.** A `players` row carries `user` (the Better Auth user id), indexed by user and room:
+  the same person joining again gets the same seat, from any browser, and nobody else can take it. The account's
+  picture, if any, is copied to the row when they sit down and shown on their seat. Other players are sent a name and
+  a picture: never an email address or a user id.
+- **Nobody is asked for a name.** Opening a table, joining by code and opening an invite link seat a signed-in person
+  at once. The `name` argument of `room.create` and `room.join` is optional in the registry (so the app, the palette
+  and scripts agree), and when it is absent the server names the seat (`autoName` in `convex/identity.ts`): the first
+  word of the account's name (the given name), or "Player" if the account has none. Nothing is ever derived from the
+  email address. If someone at the table already shows that name, the family name's initial is added ("Sam K."), and
+  failing that a number ("Sam 2"). The name is decided once, when they sit down, and stored on the seat, so it does not
+  shift when others come and go. Better Auth stores one name per account, so the given name is its first word and the
+  family name its last. The name can still be changed for one table, in the lobby only: the account control at the
+  right of the header → **Change name at this table** (`room.rename`, 1 to 24 characters). Development users are
+  "Dev 1", "Dev 2"; practice bots and assistants keep their naming (an assistant acts under its player's name).
+- **Coming back to where you were.** Signing in returns the browser to the exact address it left, so an invite link
+  (`#/CODE`) opened while signed out leads through Google and lands on that table's invite, and an assistant's request
+  to connect (`#/connect/…`) lands on its consent screen.
+- **Signing out** (the account control at the right of the header) ends the session. A JWT already issued stays valid
+  until it expires, at most 15 minutes later; the app drops it at once.
+- **One code path for both layouts.** The app talks to `/api/auth` with Better Auth's cross-domain plugin (the session
+  is kept in the browser's storage and sent in a header, not in a cookie). That works when the app and the backend
+  share an origin (the deployed site) and when they do not (Vite on `localhost:5173`, backend on `127.0.0.1:3211`).
+  Only the web app's own origin is trusted: `SITE_URL` if set, else the deployment's own site URL, else
+  `http://localhost:5173` against a local backend (`appUrl()` in `convex/mcp.ts`).
+
+### The two auth systems
+
+| | People | AI assistants |
+|---|---|---|
+| What | Google sign-in through Better Auth | The app's own OAuth 2.1 server and pasted keys (`cwk_…`) for MCP |
+| Code | `convex/userAuth.ts`, `convex/auth.config.ts`, `convex/identity.ts`, `src/app/account.tsx`, `src/app/userAuthClient.ts` | `convex/mcpAuth.ts`, `convex/mcp.ts`, the `/oauth/*` routes in `convex/http.ts` |
+| Routes | `/api/auth/*`, `/.well-known/openid-configuration` | `/mcp`, `/oauth/*`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` |
+| Proves | which person is at the browser | that an assistant may act as one player in one room |
+
+They meet in one place: an assistant's credential is bound to a player, and only the signed-in person who owns that
+player can make a key (`connect.createKey`) or approve an OAuth request (`connect.approve`), because both go through
+the dispatcher. The Connect page is behind sign-in like every other page. A credential keeps working after its owner
+signs out (it is revoked from the table: Connect assistant → Disconnect), and stops working if its player does not
+belong to a person. An assistant's calls carry no Google session and need none: `runAs` acts as the bound player.
+
+MCP clients find the assistants' server through `/.well-known/oauth-protected-resource` and
+`/.well-known/oauth-authorization-server`, which are unchanged. Better Auth adds `/.well-known/openid-configuration`
+(metadata for the Convex JWTs, not a sign-in service for clients); a client that follows the MCP discovery order never
+reads it.
+
+## Environment variables
+
+All on the Convex deployment (never `VITE_…`, never in the repository or the workflow).
+
+| Name | Where | Meaning |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | cloud, and locally to sign in with Google | The OAuth client's id. |
+| `GOOGLE_CLIENT_SECRET` | same | The OAuth client's secret. |
+| `BETTER_AUTH_SECRET` | same | Signs sessions. Any long random string; a different one per deployment. |
+| `SITE_URL` | optional | Where the web app lives, if not on the deployment itself (docs/deploy.md). It is also the only origin sign-in trusts. |
+| `AUTH_DEV_BYPASS` | **local backends only** | `1` allows development users (below). Never set it on a cloud deployment. |
+| `CONVEX_SITE_URL` | built in | The deployment's own origin: the base of every auth route and the JWT issuer. |
+
+Google sign-in counts as configured when the first three are all set. Until then the app shows the "not configured"
+screen and every command is refused, but nothing crashes and deploys succeed.
+
+Redirect URI: `<CONVEX_SITE_URL>/api/auth/callback/google`, so
+`https://dashing-clam-318.ap-southeast-2.convex.site/api/auth/callback/google` for the dev deployment and
+`http://127.0.0.1:3211/api/auth/callback/google` for a local backend.
+
+## Development without Google
+
+Play-tests, `sim/`, the end-to-end scripts and the local anonymous backend cannot sign in with Google. A backend can
+instead accept **development users**: the `token` argument of `commands:run` and of the room queries (the argument the
+app used before accounts) becomes the caller's identity, user id `dev:<token>`.
+
+It is decided on the server, in `convex/identity.ts`, and needs both:
+
+- `AUTH_DEV_BYPASS` set to exactly `1` on the backend, and
+- the backend's own site URL being a loopback address, which is only true of a local `convex dev` backend.
+
+A browser cannot turn it on, and on a cloud deployment it stays off even if the variable were set by mistake. Where it
+is off, `token` is ignored and only a Google session counts.
+
+```bash
+CONVEX_AGENT_MODE=anonymous npx convex dev          # the local backend, in one terminal
+npx convex env set AUTH_DEV_BYPASS 1                # once per local backend
+npx tsx sim/smoke.ts                                # the harness signs its seats in as development users
+```
+
+- **The harness** (`sim/lib.ts` `run`, `view`, `setupTable`; so `sim/smoke.ts`, `sim/arena.ts`, the baselines and
+  the deal checks) gives every seat a random token, which is that seat's development user, and still passes each seat's name itself. It then makes each seat an
+  MCP key as before, and the players act over MCP with those keys. Nothing in `sim/` changed.
+- **In the browser**, the sign-in screen of such a backend has a second button, **Continue as a development user**. It
+  makes a random id in `localStorage` (`cw.token`); signing out removes it. Such a user is seated as "Dev 1", "Dev 2", … A script may set `cw.token` itself before
+  the page loads to be a chosen user.
+- **`node e2e/auth.cjs`** checks sign-in end to end in a browser: a signed-out visitor is stopped on every page and by
+  the server; "Continue with Google" leaves for `accounts.google.com` with the right client id, redirect URI and
+  state; two development users open, join and play a table; an assistant is connected by key and by OAuth, by a
+  signed-in player only. It needs the bypass and placeholder Google variables on the local backend:
+
+  ```bash
+  npx convex env set GOOGLE_CLIENT_ID placeholder-client-id.apps.googleusercontent.com
+  npx convex env set GOOGLE_CLIENT_SECRET placeholder
+  npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+  npm run dev:frontend &     # Vite on localhost:5173
+  node e2e/auth.cjs
+  ```
+
+  It cannot complete a real Google sign-in. `tests/sign-in.test.ts` (in `npm test`) covers the server's gate and the
+  seat-to-person binding without a browser.
+- **The video check** (`npm run e2e:video`, `e2e/lib.cjs`) seats its browsers the same way, by `cw.token`, so it needs
+  the bypass on the local backend too. The call's token (`media.join`) is a command like any other: no signed-in
+  person, no token.
+- To sign in with Google locally, put the real client id and secret on the local backend instead of the placeholders;
+  the redirect URI `http://127.0.0.1:3211/api/auth/callback/google` is in the owner steps.
+
+## Rooms from before accounts
+
+Players used to be identified by a random token in the browser. Those rows stay valid (`players.token` is still in the
+schema, and `players.user` is optional), so the deploy needs no migration, but nobody can be those players again:
+their rooms are still there and can be opened by their link, yet every seat in them is orphaned, the host's included,
+and their assistant keys no longer work. Start new tables. To clear the old ones away, run this until it answers
+`removed: 0` (it deletes rooms in which no person is bound to a user, with their players, chat and connections):
+
+```bash
+npx convex run identity:removeLegacyRooms
+```
+
+Saved presets are not lost. They were keyed by the same browser token; the first time a browser that still holds it
+signs in, the app hands the token to `presets.claimLegacy`, which moves those presets to the signed-in person, and
+then forgets the token (docs/architecture.md, "Presets").

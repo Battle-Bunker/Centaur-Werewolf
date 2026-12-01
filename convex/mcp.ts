@@ -2,7 +2,7 @@
  * The MCP server: POST /mcp, stateless JSON-RPC over streamable HTTP (JSON responses, no sessions, no SSE).
  *
  * Its tools ARE the command registry (shared/commands.ts `toolDefinitions`): nothing is declared here. A call is
- * authenticated to one player in one room (convex/auth.ts), narrowed by the connection's grant, and then takes the
+ * authenticated to one player in one room (convex/mcpAuth.ts), narrowed by the connection's grant, and then takes the
  * same path as a click in the app: `commands.dispatch`, which checks availability and validates the arguments.
  */
 import { ConvexError } from "convex/values";
@@ -10,7 +10,7 @@ import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { COMMANDS, grantAllows, toolDefinitions, toolName, versionKey, type CommandDef, type Grant } from "../shared/commands";
-import { sha256 } from "./auth";
+import { sha256 } from "./mcpAuth";
 import { UNREACHABLE } from "./presence";
 
 /** How long the server's own room_wait may hold an HTTP action slot (the local backend runs only a few at once). */
@@ -123,9 +123,9 @@ export const post = httpAction(async (ctx, req) => {
   const origin = req.headers.get("Origin");
   if (origin && !allowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403);
   const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1] ?? req.headers.get("x-api-key");
-  const found = bearer ? await ctx.runQuery(internal.auth.resolve, { tokenHash: await sha256(bearer.trim()) }) : null;
+  const found = bearer ? await ctx.runQuery(internal.mcpAuth.resolve, { tokenHash: await sha256(bearer.trim()) }) : null;
   if (!found) return json({ error: "unauthorized", message: "Connect with a key from the app, or sign in through OAuth." }, 401, { "WWW-Authenticate": `Bearer resource_metadata="${site()}/.well-known/oauth-protected-resource/mcp"` });
-  if (found.stale) await ctx.runMutation(internal.auth.touch, { credential: found.credential });
+  if (found.stale) await ctx.runMutation(internal.mcpAuth.touch, { credential: found.credential });
   // The presence gate (convex/presence.ts): a silenced player's calls fail exactly as an unreachable server's would,
   // and do not count as heartbeats. Otherwise every authenticated call is a heartbeat.
   const gate = await ctx.runQuery(internal.presence.gate, { player: found.player, code: found.code, now: Date.now() });

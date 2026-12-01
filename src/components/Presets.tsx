@@ -256,7 +256,7 @@ export function PresetsDialog() {
           <h3>My presets <span className="count">{mine.length} of {presets?.limit ?? PRESET_LIMITS.perOwner}</span></h3>
           {mine.length ? <ul className="preset-list">{mine.map(p => <MineRow key={p.id} p={p} host={canLoad} sharing={share === p.id} onShare={() => setShare(share === p.id ? null : p.id)} onLoad={() => void pick(p.id)} />)}</ul>
             : <p className="quiet">None yet. Set the table up as you like it, then “Save current as…” in the lobby.</p>}
-          <p className="quiet small">Yours alone: kept with this browser, and not shown to anyone else.</p>
+          <p className="quiet small">Yours alone: kept with your account, at every table you sit at, and not shown to anyone else.</p>
         </section>
         {shared && share && <ShareBox id={share} name={shared.name} />}
         <section>

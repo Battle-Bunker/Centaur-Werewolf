@@ -1,5 +1,8 @@
 /**
- * Credentials: how an assistant proves it may act as one player in one room.
+ * Assistants' credentials: how an AI assistant proves it may act as one player in one room over MCP. This is the
+ * app's own OAuth 2.1 server and key store. People do not sign in here: they sign in with Google through Better Auth
+ * (convex/userAuth.ts, convex/identity.ts), and only a signed-in person can make or approve one of these credentials
+ * (both go through the dispatcher, convex/commands.ts). A credential works only while its player belongs to a person.
  *
  * Two ways to get one, both ending in a `credentials` row (the approach Code-Gods uses):
  *  - a pasted key: the player makes one in the app (`connect.createKey`) and gives it to their MCP client as a
@@ -38,14 +41,14 @@ export async function createKey(ctx: MutationCtx, player: Doc<"players">, permis
   return { key, id };
 }
 
-/** The live credential for a bearer token's hash, with what it is bound to. Null: unknown, expired, revoked, or its player has left. */
+/** The live credential for a bearer token's hash, with what it is bound to. Null: unknown, expired, revoked, its player has left, or its player belongs to no signed-in person. */
 export const resolve = internalQuery({
   args: { tokenHash: v.string() },
   handler: async (ctx, { tokenHash }) => {
     const cred = await ctx.db.query("credentials").withIndex("token", q => q.eq("tokenHash", tokenHash)).unique();
     if (!cred || cred.revokedAt || cred.expiresAt < Date.now()) return null;
     const player = await ctx.db.get(cred.player), room = await ctx.db.get(cred.room);
-    if (!player || !room) return null;
+    if (!player?.user || !room) return null;
     return { credential: cred._id, player: player._id, name: player.name, code: room.code, permission: cred.permission as Grant, stale: (cred.lastUsedAt ?? 0) < Date.now() - 60_000 };
   },
 });

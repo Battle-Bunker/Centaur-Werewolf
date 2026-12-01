@@ -155,3 +155,17 @@
   .home-panel { padding: 20px 18px; }
   .dock-note { display: none; }
 }
+
+/* ── signing in, and the account control in the header ── */
+.sign-in .btn-lg { justify-content: center; }
+.sign-in-unset { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--amber-soft); color: var(--amber-text); border-radius: var(--r2); }
+.sign-in-unset p { display: flex; gap: 8px; align-items: flex-start; }
+.sign-in-unset .small { display: block; }
+.sign-in-dev { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.sign-in-foot { display: flex; justify-content: center; }
+.account { position: relative; flex: none; }
+.account-button { display: grid; place-items: center; padding: 2px; border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
+.account-button:hover, .account-button[aria-expanded="true"] { border-color: var(--primary); }
+.account-menu { position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); z-index: 40; }
+.account-who { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.account-note { text-align: center; }

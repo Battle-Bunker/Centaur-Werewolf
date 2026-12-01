@@ -9,7 +9,7 @@ import { ConvexError } from "convex/values";
 import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { GRANTS, type Grant } from "../../shared/commands";
-import { randomSecret, savedName, saveName, TOKEN } from "../app/session";
+import { randomSecret, TOKEN } from "../app/session";
 import { useApp } from "../app/store";
 import { GRANT_DETAIL, GRANT_ICON } from "./ConnectDialog";
 import { IconArrowRight, IconCheck, IconLink, IconPlug, IconWarn, IconX } from "./icons";
@@ -19,7 +19,7 @@ const PHASE: Record<string, string> = { lobby: "lobby", night: "night", day: "da
 
 export function ConnectPage({ request }: { request: string }) {
   const { exec, go } = useApp();
-  const req = useQuery(api.rooms.connectRequest, { request });
+  const req = useQuery(api.rooms.connectRequest, { request, token: TOKEN });
   const rooms = useQuery(api.rooms.mine, { token: TOKEN });
   const [code, setCode] = useState<string | null>(null);
   const [permission, setPermission] = useState<Grant | null>(null);
@@ -123,24 +123,22 @@ function Frame({ children }: { children: React.ReactNode }) {
 /** This browser sits at no table: make or join one here, then carry on with the request. */
 function NoTable() {
   const { exec } = useApp();
-  const [name, setName] = useState(savedName);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const run = async (join: boolean) => {
-    if (!name.trim() || busy || (join && code.length !== 4)) return;
-    saveName(name.trim()); setBusy(true);
-    await (join ? exec("room.join", { code, name: name.trim() }, { stay: true }) : exec("room.create", { name: name.trim() }, { stay: true })).catch(() => {});
+    if (busy || (join && code.length !== 4)) return;
+    setBusy(true);
+    await (join ? exec("room.join", { code }, { stay: true }) : exec("room.create", {}, { stay: true })).catch(() => {});
     setBusy(false);
   };
   return (
     <div className="consent-empty">
-      <p><IconLink size={16} /> <b>You are not at a table in this browser yet.</b> An assistant can only be connected to a seat. Open a table or join one here, then approve.</p>
-      <label className="field"><span className="field-label">Your name</span><input className="input" value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>
+      <p><IconLink size={16} /> <b>You are not at a table yet.</b> An assistant can only be connected to a seat. Open a table or join one here, then approve.</p>
       <div className="row">
-        <button type="button" className="btn btn-primary" disabled={!name.trim() || busy} onClick={() => void run(false)}>Open a new table</button>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(false)}>Open a new table</button>
         <span className="quiet">or</span>
         <input className="input code-input" value={code} maxLength={4} placeholder="CODE" aria-label="Room code" onChange={e => setCode(e.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())} />
-        <button type="button" className="btn btn-plain" disabled={!name.trim() || code.length !== 4 || busy} onClick={() => void run(true)}>Join</button>
+        <button type="button" className="btn btn-plain" disabled={code.length !== 4 || busy} onClick={() => void run(true)}>Join</button>
       </div>
     </div>
   );

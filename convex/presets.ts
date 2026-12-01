@@ -4,7 +4,7 @@
  * the `list` query. Nothing else reads or writes the `presets` table.
  */
 import { ConvexError, v, type GenericValidator } from "convex/values";
-import { query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { deckProblem } from "../shared/engine";
 import { loadConfig, loadNotice } from "../shared/presetLoad";
@@ -14,6 +14,7 @@ import {
 } from "../shared/presets";
 import type { RoleId } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
+import { SIGNED_OUT, userOf } from "./identity";
 import schema from "./schema";
 import { contextOf, loadScope, type Scope } from "./scope";
 
@@ -21,13 +22,16 @@ const fail = (message: string): never => { throw new ConvexError(message); };
 
 /**
  * WHO OWNS A PRESET. The one place that decides it: every read and write of the `presets` table goes through this key.
- * Today a person is a browser (the secret token it keeps); a bot has none and owns nothing. An assistant acts as the
- * player it was connected for, so it sees that player's presets.
+ * A person is the signed-in account their seat belongs to (`players.user`, convex/identity.ts), so their presets follow
+ * them to every table and every browser; a bot has none and owns nothing. An assistant acts as the player it was
+ * connected for, so it sees that player's presets.
  *
- * When sign-in lands (players get a `user`), this becomes `me?.user ?? null`, and presets saved before it are claimed
- * once per browser: see "Presets" in docs/architecture.md.
+ * Presets saved before sign-in were keyed by the browser's secret token (`browser:<token>`): `claimLegacy` below moves
+ * them to the person, once per browser.
  */
-export const ownerKey = (me: Doc<"players"> | null): string | null => (me?.token ? `browser:${me.token}` : null);
+export const ownerKey = (me: Doc<"players"> | null): string | null => me?.user ?? null;
+/** How a preset saved before sign-in was keyed: by the secret token its browser held. */
+export const legacyOwnerKey = (token: string) => `browser:${token}`;
 
 /** May this owner read, change or delete this preset? Only its owner may; a missing preset and another person's answer alike. */
 export const ownedBy = (preset: { owner: string } | null | undefined, owner: string | null): boolean => !!preset && owner !== null && preset.owner === owner;
@@ -89,12 +93,37 @@ export async function listFor(ctx: QueryCtx, s: Scope) {
     limit: PRESET_LIMITS.perOwner,
   };
 }
-/** The app's list of presets: the caller's own and the built-in ones. */
+/** The app's list of presets: the signed-in caller's own and the built-in ones. The caller is found as `rooms.view` finds them. */
 export const list = query({
-  args: { code: v.string(), token: v.string() },
+  args: { code: v.string(), token: v.optional(v.string()) },
   handler: async (ctx, { code, token }) => {
-    const scope = await loadScope(ctx, { token }, code);
+    const user = await userOf(ctx, token);
+    if (!user) throw new ConvexError(SIGNED_OUT);
+    const scope = await loadScope(ctx, { user: user.id }, code);
     return scope?.me ? listFor(ctx, scope) : null;
+  },
+});
+
+/**
+ * The one-off move of presets saved before sign-in. A browser that still holds its old secret token sends it once it
+ * is signed in; the token is something only that browser had, so holding it proves the presets were made there. Every
+ * `browser:<legacy>` row becomes the signed-in person's (a name they already use gets a number), and the app then
+ * forgets the token. Calling it again, or with a token that owns nothing, changes nothing.
+ */
+export const claimLegacy = mutation({
+  args: { legacy: v.string(), token: v.optional(v.string()) },
+  handler: async (ctx, { legacy, token }) => {
+    const user = await userOf(ctx, token);
+    if (!user) throw new ConvexError(SIGNED_OUT);
+    if (legacy.length < 16) return { claimed: 0 };
+    const old = await library(ctx, legacyOwnerKey(legacy));
+    const names = (await library(ctx, user.id)).map(r => r.name);
+    for (const r of old) {
+      const name = freeName(r.name, names);
+      names.push(name);
+      await ctx.db.patch(r._id, { owner: user.id, name });
+    }
+    return { claimed: old.length };
   },
 });
 

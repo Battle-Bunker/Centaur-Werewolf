@@ -1,7 +1,7 @@
 /**
  * The frame every screen sits in. Its regions are fixed now so later features slot in without a redesign:
  *
- *   header   brand · room · phase · connect · command palette trigger
+ *   header   brand · room · phase · connect · command palette trigger · account
  *   table    the circle of seats (most of the screen; each seat's tile is where a video stream will go)
  *   side     this player's own panel: setup, role and plan, journal, chat, results
  *   dock     the assistant panel along the bottom, height adjustable, collapsed by default
@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { COMMAND } from "../../shared/commands";
+import { useAccount } from "../app/account";
 import { useApp } from "../app/store";
 import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
@@ -18,21 +19,24 @@ import { ConnectDialog } from "./ConnectDialog";
 import { PresetsDialog } from "./Presets";
 import { AdvancedDialog } from "./NightOrder";
 import { ConnectPage } from "./ConnectPage";
-import { Home, JoinGate } from "./Home";
+import { Home, JoinGate, noteSeated } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
 import { RoleBook } from "./RoleBook";
 import { SidePanel } from "./SidePanel";
+import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
 import { TurnTrack } from "./TurnTrack";
 import { thumbSrc as art } from "../cards/RoleArt";
 
 export function Shell() {
   const { route, code, view, ui, toasts, go, link, dialog } = useApp();
+  const account = useAccount();
   const phase = view?.phase;
   const dusk = phase === "night";
   const theme = phase === "night" ? "night" : "day";
   const inRoom = route.kind === "room" && !!view?.me;
+  if (view?.me) noteSeated(view.code);
   useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0b1712" : "#efe6d1"); }, [theme]);
   useEffect(() => { document.title = view ? `${view.code} · ${phase === "lobby" ? "Lobby" : phase === "night" ? "Night" : phase === "day" ? "Day" : phase === "vote" ? "Vote" : "Result"} · Centaur Werewolf` : "Centaur Werewolf"; }, [view?.code, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -42,7 +46,9 @@ export function Shell() {
       <Header />
       {link === "reconnecting" && code && <div className="offline" role="status"><span className="offline-spin" aria-hidden /><IconWarn size={16} /> Reconnecting to the table… Nothing you do is sent until the connection is back.</div>}
 
-      {route.kind === "connect" ? <ConnectPage request={route.request} />
+      {account.state === "loading" ? <Loading words="Checking who you are…" />
+        : account.state === "out" ? <SignIn route={route} />
+        : route.kind === "connect" ? <ConnectPage request={route.request} />
         : !code ? <Home />
         : view === undefined ? <Loading />
         : view === null ? (
@@ -79,11 +85,11 @@ export function Shell() {
   );
 }
 
-function Loading() {
+function Loading({ words = "Finding the table…" }: { words?: string }) {
   return (
     <div className="center-note" aria-busy="true">
       <div className="loading-deck" aria-hidden><span /><span /><span /></div>
-      <p className="quiet">Finding the table…</p>
+      <p className="quiet">{words}</p>
     </div>
   );
 }
@@ -116,6 +122,7 @@ function Header() {
       )}
       <PaletteTrigger />
       {inRoom && <CommandButton id="ui.toggleSidebar" variant="quiet" aria-pressed={ui.sidebar} aria-label={ui.sidebar ? "Hide the side panel" : "Show the side panel"} icon={<IconPanel />} className="top-panel"><span className="sr-only">Panel</span></CommandButton>}
+      <AccountMenu />
     </header>
   );
 }

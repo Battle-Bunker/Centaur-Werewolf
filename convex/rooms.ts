@@ -4,10 +4,14 @@
  * notices: bitten, Imago), the proclamations once they are published, the egg after dawn, and your own queued day swap;
  * everything else (other roles, the centre, glamours, forgeries, the full log, who voted for whom) arrives only once
  * the game has ended. At a play-test table the host also sees the deal.
+ *
+ * Every query here is for a signed-in person (convex/identity.ts) and refuses anyone else. A viewer's seat is found by
+ * their user id. What leaves about other players is their chosen name and picture: never an email or a user id.
  */
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
-import { sha256 } from "./auth";
+import { SIGNED_OUT, userOf } from "./identity";
+import { sha256 } from "./mcpAuth";
 import { nightLength, type Game } from "./game";
 import { orderOf, publicMarks, visibleShown, type LogEntry } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
@@ -35,9 +39,11 @@ import { loadedFrom } from "./presets";
 export const sealNote = (seal: string) => `Sealed: the ${seal === "signet" ? "Signet" : seal === "notary" ? "Notary" : seal}. The seal names a role, not a player, and a forger's seal looks exactly the same.`;
 
 export const view = query({
-  args: { code: v.string(), token: v.string() },
+  args: { code: v.string(), token: v.optional(v.string()) },
   handler: async (ctx, { code, token }) => {
-    const scope = await loadScope(ctx, { token }, code);
+    const user = await userOf(ctx, token);
+    if (!user) throw new ConvexError(SIGNED_OUT);
+    const scope = await loadScope(ctx, { user: user.id }, code);
     if (!scope) return null;
     const { room, players, me, seat } = scope;
     const game = room.game as Game | undefined;
@@ -49,7 +55,7 @@ export const view = query({
     // the timing of a burst of activity (an assistant planning in its turn).
     const person = (id: string, i: number) => {
       const p = players.find(x => x._id === id);
-      return { id, seat: i, name: p?.name ?? "(left)", bot: p?.bot ?? false, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
+      return { id, seat: i, name: p?.name ?? "(left)", image: p?.image ?? null, bot: p?.bot ?? false, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
     };
     const ended = room.phase === "ended";
     const rows = await ctx.db.query("messages").withIndex("room", q => q.eq("room", room._id)).order("desc").take(200);
@@ -155,11 +161,13 @@ export const view = query({
   },
 });
 
-/** The rooms this browser has a seat in, for the Connect page's room picker. */
+/** The rooms the signed-in person has a seat in, for the front page and the Connect page's room picker. */
 export const mine = query({
-  args: { token: v.string() },
+  args: { token: v.optional(v.string()) },
   handler: async (ctx, { token }) => {
-    const seats = await ctx.db.query("players").withIndex("token", q => q.eq("token", token)).collect();
+    const user = await userOf(ctx, token);
+    if (!user) throw new ConvexError(SIGNED_OUT);
+    const seats = await ctx.db.query("players").withIndex("user", q => q.eq("user", user.id)).collect();
     const out = [];
     for (const p of seats) {
       const room = await ctx.db.get(p.room);
@@ -169,10 +177,11 @@ export const mine = query({
   },
 });
 
-/** What the Connect page shows about a pending OAuth request: who is asking, and for what. */
+/** What the Connect page shows about a pending OAuth request: who is asking, and for what. Only to a signed-in person. */
 export const connectRequest = query({
-  args: { request: v.string() },
-  handler: async (ctx, { request }) => {
+  args: { request: v.string(), token: v.optional(v.string()) },
+  handler: async (ctx, { request, token }) => {
+    if (!(await userOf(ctx, token))) throw new ConvexError(SIGNED_OUT);
     const keyHash = await sha256(request);
     const r = await ctx.db.query("oauthRequests").withIndex("key", q => q.eq("keyHash", keyHash)).unique();
     if (!r || r.expiresAt < Date.now()) return null;

@@ -32,7 +32,7 @@ export function Setup() {
       <ul className="people">
         {v.players.map(p => (
           <li key={p.id}>
-            <span className="people-avatar"><Avatar name={p.name} bot={p.bot} size="sm" /></span>
+            <span className="people-avatar"><Avatar name={p.name} bot={p.bot} size="sm" image={p.image} /></span>
             <span className="people-name">{p.name}{p.me && <span className="seat-you">you</span>}</span>
             {p.host && <span className="tag"><IconCrown size={12} /> host</span>}
             {p.bot && <span className="tag"><IconBot size={12} /> bot</span>}

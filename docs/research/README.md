@@ -14,6 +14,7 @@ prediction vs result and the general lesson in the log. Random-play or random-vo
 # local backend (once per container; delete .convex/local/default/convex_local_backend.sqlite3 first if the schema changed)
 CONVEX_AGENT_MODE=anonymous nohup npx convex dev > <scratchpad>/convex.log 2>&1 &
 until grep -q "Convex functions ready" <scratchpad>/convex.log; do sleep 2; done
+npx convex env set AUTH_DEV_BYPASS 1   # once: the harness's seats are development users (docs/auth.md)
 npx tsx sim/smoke.ts            # must print "all checks passed"
 ```
 Never merge or edit shared/ or convex/ while games are running: the dev server hot-reloads and a schema/code change

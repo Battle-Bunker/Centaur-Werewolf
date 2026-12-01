@@ -111,6 +111,8 @@ export interface CommandDef<P extends z.ZodObject = z.ZodObject> {
 const define = <P extends z.ZodObject>(c: CommandDef<P>): CommandDef<P> => c;
 const none = z.object({}).strict();
 const name = z.string().trim().min(1).max(24).describe("A display name, 1 to 24 characters.");
+/** Sitting down takes no name: the server uses the caller's account name. One may be given (scripts and play-tests do). */
+const seatedAs = name.optional().describe("Optional. A display name, 1 to 24 characters. Left out, the caller is seated under their account's first name, made distinct from the others at the table.");
 const roleId = z.enum(ROLES.map(r => r.id) as [string, ...string[]]).describe("A role id, e.g. \"werewolf\".");
 const slot = z.object({ k: z.enum(["p", "c"]).describe("p: a player's seat. c: a centre card."), i: z.number().int().min(0).max(63).describe("The seat number (from 0), or the centre card's index (from 0).") }).strict();
 const seatNo = (what: string) => z.number().int().min(0).max(63).describe(`${what}: a seat number from the room view's players list (seats count from 0).`);
@@ -145,17 +147,17 @@ export const COMMANDS = [
     id: "room.create", perceivable: false, title: "Create a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"],
     description: "Creates a new room with the caller as host and returns its four-letter code. Others join with the code. `playtest: true` makes a play-test table (shown to everyone as such): its host can fix the deal and sees every card.",
     tooltip: "Open a new table and invite others with its code.", keywords: ["new", "host", "table", "game"],
-    params: z.object({ name, playtest: z.boolean().optional().describe("A play-test table: everyone sees the badge; the host may fix the deal and sees all cards. Default false.") }).strict(),
+    params: z.object({ name: seatedAs, playtest: z.boolean().optional().describe("A play-test table: everyone sees the badge; the host may fix the deal and sees all cards. Default false.") }).strict(),
   }),
   define({
     id: "room.join", perceivable: true, title: "Join a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"],
-    description: "Joins the room with this code under a display name. Joining a game in progress seats the caller as a spectator until the next round.",
+    description: "Joins the room with this code, under the caller's account name unless `name` is given. Joining a game in progress seats the caller as a spectator until the next round.",
     tooltip: "Sit down at a table using its code.", keywords: ["enter", "code", "sit"],
-    params: z.object({ code: z.string().trim().length(4).describe("The room's four-letter code."), name }).strict(),
+    params: z.object({ code: z.string().trim().length(4).describe("The room's four-letter code."), name: seatedAs }).strict(),
   }),
   define({
     id: "room.rename", perceivable: true, title: "Change your name", group: "room", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby"],
-    description: "Changes the caller's display name in the room.", tooltip: "Change the name others see.", keywords: ["nickname", "rename"],
+    description: "Changes the caller's display name in this room only (lobby only). Nobody has to: a player is seated under their account's name.", tooltip: "Change the name others see at this table.", keywords: ["nickname", "rename"],
     params: z.object({ name }).strict(),
   }),
   define({

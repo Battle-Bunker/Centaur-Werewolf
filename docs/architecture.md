@@ -138,12 +138,13 @@ night-action order is an ordinary room setting and is carried like the rest). `s
 - **Storage and ownership.** The `presets` table: `owner`, `name`, `version`, `config`, `updatedAt`. A person keeps
   at most 30, with names unique without regard to case. `ownerKey(me)` in `convex/presets.ts` is the one function
   that decides who owns a preset; every read and write of the table goes through it, and a preset that is missing
-  and one that is someone else's get the same answer. Today the owner is the browser (`browser:<token>`). **When
-  sign-in lands** (players carry a `user`), change that one line to `me?.user ?? null`, change `presets.list` to
-  find the caller as `rooms.view` then does, and move existing presets across: the app, once signed in, sends the
-  old `cw.token` it still holds in localStorage to a one-off mutation that re-keys every `presets` row from
-  `browser:<token>` to the user's id (the token is a secret only that browser has, so it proves ownership), then
-  forgets the token. Until a browser has done that, its old presets are simply not listed; nothing is lost.
+  and one that is someone else's get the same answer. The owner is the signed-in person (`players.user`,
+  [auth.md](auth.md)), so presets follow them to every table and browser, and every `preset.*` command needs
+  sign-in like any other. Presets saved before sign-in were keyed by the browser (`browser:<token>`): the app, once
+  signed in, sends the old `cw.token` it still holds in localStorage to `presets.claimLegacy`, which re-keys every
+  such row to the user's id (the token is a secret only that browser had, so it proves ownership; a name the person
+  already uses gets a number), and then forgets the token. Until a browser has done that, its old presets are simply
+  not listed; nothing is lost.
 - **Built-in presets** (`BUILT_IN`, read-only): the research decks of `RESEARCH_DECKS` with their recommended rules
   (the usual rules; "Blood Price counts the condemned" at 6 and 8 players): Little Pyre (5), Pyre Six (6), Shadow
   Court (7), Pyre Eight (8), and `builtin:recommended`, which follows the table (the deck for its size, trimmed or
@@ -415,8 +416,11 @@ the app view (`game.playtestDeal`, host only; never in the MCP view). Other play
 Deals draw seating and cards from independent generators (`secureRng`, or two streams of the seed);
 `sim/deal-uniformity.ts` checks uniformity through the real server.
 
-Identity is a random token kept in the browser's localStorage. There are no accounts yet. Saved presets belong to
-that identity through one function (`ownerKey`, see "Presets").
+Identity is a Google account, signed in through Better Auth ([auth.md](auth.md)). `convex/identity.ts` resolves the
+caller, the dispatcher and the room queries refuse anyone signed out, and a `players` row is bound to its person by
+`players.user`. Nobody is asked for a name: a seat takes the account's first name, kept distinct at the table, and can be renamed in the lobby. The `token` argument of `commands:run` and the room queries is the
+development bypass's identity, accepted by a local backend only (auth.md, "Development without Google"). Saved presets belong to that person
+through one function (`ownerKey`, see "Presets").
 
 ## Commands
 
@@ -434,7 +438,7 @@ group, a zod parameter schema, the phases it applies in, who may call it, whethe
   mutation)        explains)          available)
 ```
 
-- **Server.** `commands:run({ id, token, code, args })` validates `args` with the registry's schema, builds the
+- **Server.** `commands:run({ id, code, args })` refuses a caller who is not signed in, validates `args` with the registry's schema, builds the
   `CommandContext` from the room, checks `availability`, then calls the handler. Nothing else mutates the game except
   the two timers.
 - **Palette.** Lists the registry, hides what can never apply to this viewer, dims what cannot run now and says why.
@@ -445,7 +449,7 @@ group, a zod parameter schema, the phases it applies in, who may call it, whethe
 ### MCP
 
 `convex/mcp.ts` serves the registry as MCP tools over streamable HTTP (`POST /mcp`), authenticated by key or OAuth
-(`convex/auth.ts`) and narrowed by grant (read / act / host). The tool list is static per grant; a tool that cannot
+(`convex/mcpAuth.ts`; a person must be signed in to make or approve one) and narrowed by grant (read / act / host). The tool list is static per grant; a tool that cannot
 run now answers with the reason. Every write goes through `dispatch`. Reads: `room_view { compact?, chatSince? }`
 (`convex/agent.ts`: every top-level key always present, seats paired with names, caveats for the deck, the planning countdown and your own night timeline, per-seat `why` after the game), `room_wait { version, until: any|phase|chat|turn, seconds }` (versions
 are named parts that do not tick on the clock; `versionKey` in `shared/commands.ts`), `rules_read`
