@@ -1,14 +1,14 @@
-/** The scheduled ends of night turns, the discussion and the vote. Each checks it is still the timer for the current moment (round and phase). */
+/** The scheduled ends of the night's planning, the discussion and the vote. Each checks it is still the timer for the current moment (round and phase). */
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
-import { endTurn, endVote, revealOpening, startVote, type Game } from "./game";
+import { endNight, endVote, revealOpening, startVote, type Game } from "./game";
 
-export const turnEnds = internalMutation({
-  args: { room: v.id("rooms"), round: v.number(), turn: v.number() },
+export const nightEnds = internalMutation({
+  args: { room: v.id("rooms"), round: v.number() },
   handler: async (ctx, a) => {
     const room = await ctx.db.get(a.room);
-    if (!room || room.phase !== "night" || room.round !== a.round || (room.game as Game).turn !== a.turn) return;
-    await endTurn(ctx, room);
+    if (!room || room.phase !== "night" || room.round !== a.round) return;
+    await endNight(ctx, room);
   },
 });
 

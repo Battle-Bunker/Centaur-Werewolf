@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { availability, COMMAND, HOME_CONTEXT, type CommandContext } from "./commands";
-import { actorsOf, advance, dawn, dealFixed, freshProgress, nightTurns, orderOf, runTurn, seededRng, shuffle, type LogEntry, type NightSeat, type Plan, type StepPlan } from "./engine";
+import { actorsOf, advance, dawn, dealFixed, freshProgress, heldRoles, nightTurns, orderOf, resolveNight, runTurn, seededRng, shuffle, validDecision, type LogEntry, type NightSeat, type Plan, type StepPlan } from "./engine";
 import { scenarioFingerprint } from "./fingerprint";
-import { actionTraits, NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, TURN_ACTIONS } from "./nightActions";
-import { charactersOf, defaultOrder, describeOrder, isDefaultOrder, moveInOrder, nightOrderProblem, nightSchedule, ORDER_RULES, orderIssues, performersOf, ridersIn, stepTurns, turnKey, turnsOf } from "./nightOrder";
+import { actionTraits, isCopy, isMutating, NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES } from "./nightActions";
+import { canUnpack, copiesOf, defaultOrder, describeOrder, entryAction, isDefaultOrder, moveInOrder, nightOrderProblem, nightSchedule, ORDER_RULES, orderIssues, ownActions, performersOf, stepTurns, turnsOf, unpackInOrder } from "./nightOrder";
 import { ROLE, ROLES, type RoleDef, type Slot } from "./roles";
-import type { Rules } from "./settings";
+import { DEFAULT_RULES, RULE_DEF } from "./settings";
+import { nightTimeline } from "./timeline";
 
 const P = (i: number): Slot => ({ k: "p", i });
+const C = (i: number): Slot => ({ k: "c", i });
 const always = (...targets: Slot[]): StepPlan => ({ branches: [], otherwise: { kind: "pick", targets } });
-const fnv = (t: string) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
 const ALL = ROLES.map(r => r.id);
+const streams = (seed: number) => (label: string) => { let h = seed; for (const c of label) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return seededRng(h); };
+/** A whole night resolved at once from these plans (per-actor streams), then dawn. */
+function night(cards: string[], players: number, plans: Record<number, Plan> = {}, opts: { order?: string[]; rules?: object; seed?: number; adopt?: Record<number, Record<string, Plan>>; bind?: number } = {}) {
+  const s = dealFixed(cards, players, opts.rules ?? {}, opts.order, opts.bind === undefined ? undefined : seededRng(opts.bind));
+  const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: plans[i] ?? {}, progress: freshProgress(), adoptPlans: opts.adopt?.[i] ?? {} }));
+  const log = resolveNight(s, seats, streams(opts.seed ?? 1));
+  log.push(...dawn(s, cards, orderOf(s).length + 1, seededRng(77)));
+  return { s, seats, log };
+}
 
 /**
  * The night as it was before night actions existed, recorded from that code: each night role's wake number and the ids
- * of its steps. The numbers are gone from the role data; they live on here only to prove the derived order equals them.
+ * of its steps. The numbers are gone from the role data; they live on here only to prove the derived order keeps them.
  */
 const LEGACY: Record<string, [number, ...string[]]> = {
   werewolf: [10, "pack", "scent"], stalkinghorse: [11, "pack", "scent"], glamour: [12, "pack", "glamour"], moonthief: [13, "pack"], tracker: [15, "pack", "track"], whisperer: [20, "whisper"],
@@ -25,8 +35,6 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
   greyherder: [80, "pack", "tally"], drover: [55, "stampede"],
 };
-/** The turns a deck had under the wake numbers: one per distinct number, in ascending order, named by today's action. */
-const legacyOrder = (deck: string[]) => [...new Set(deck.filter(r => LEGACY[r]).sort((a, b) => LEGACY[a][0] - LEGACY[b][0]).map(r => turnKey(r)!))];
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
 
 describe("night actions are entities of their own", () => {
@@ -36,46 +44,58 @@ describe("night actions are entities of their own", () => {
       expect(a.name.length, a.id).toBeGreaterThan(2);
       expect(a.description, a.id).toMatch(/\.$/);
       expect(NIGHT_PHASES.some(p => p.id === a.phase), a.id).toBe(true);
+      expect(a.steps.length, a.id).toBeGreaterThan(0);
       for (const l of [...(a.after ?? []), ...(a.before ?? [])]) { expect(NIGHT_ACTION[l.action], `${a.id} → ${l.action}`).toBeDefined(); expect(l.why.length).toBeGreaterThan(20); }
-      if (typeof a.rides === "string") expect(NIGHT_ACTION[a.rides]?.rides, a.id).toBeUndefined();
+      // The public texts never say who performs an action at a table.
+      expect(`${a.name} ${a.description}`).not.toMatch(/seat \d|\byou\b/i);
+      expect(performersOf(a.id).length, a.id).toBeGreaterThan(0);
     }
-    // The public texts never name who performs an action at a table: they name no seat and no player.
-    for (const a of NIGHT_ACTIONS) expect(`${a.name} ${a.description}`).not.toMatch(/seat \d|\byou\b/i);
   });
-  it("characters reference actions: none, one or several, and several characters may share one", () => {
+  it("most characters have one action; a second only for a group action they take part in, never two of their own", () => {
+    for (const r of ROLES) {
+      for (const a of r.night ?? []) expect(NIGHT_ACTION[a], `${r.id} → ${a}`).toBeDefined();
+      expect(ownActions(r.id).length, r.id).toBeLessThanOrEqual(1);
+      expect((r.night ?? []).filter(a => NIGHT_ACTION[a].group).length, r.id).toBeLessThanOrEqual(1);
+    }
     expect(ROLE.chiron.night).toBeUndefined();
     expect(ROLE.sage.night).toEqual(["read"]);
-    expect(ROLE.biter.night).toEqual(["pack", "bite"]);
-    expect(charactersOf("read")).toEqual(["sage", "moonsage", "hollowsage"]);
-    expect(charactersOf("pack")).toEqual(ROLES.filter(r => r.tags.includes("pack")).map(r => r.id));
-    for (const r of ROLES) for (const a of r.night ?? []) expect(NIGHT_ACTION[a], `${r.id} → ${a}`).toBeDefined();
-    // Every action is performed by some character, and every character with a night ends up in a turn.
-    for (const a of NIGHT_ACTIONS) expect(charactersOf(a.id).length, a.id).toBeGreaterThan(0);
-    for (const r of ROLES) if (r.night) { expect(turnsOf(r.id).length, r.id).toBeGreaterThan(0); expect(stepTurns(r.id)).toHaveLength(r.steps!.length); }
+    expect(ROLE.biter.night).toEqual(["pack", "bite"]); // the pack's awakening, then one own action holding all its own steps
+    expect(ROLE.moonthief.night).toEqual(["pack"]);
+    expect(ROLE.rustler.night).toEqual(["rustle"]); // peek, then decide: one indivisible action
+    expect(NIGHT_ACTION.rustle.steps.map(s => s.id)).toEqual(["peek", "trade"]);
+    expect(ROLES.filter(r => (r.night?.length ?? 0) > 1).map(r => r.id).sort()).toEqual(["biter", "eavesdropper", "embercarrier", "glamour", "greyherder", "lure", "mirage", "stalkinghorse", "tracker", "werewolf"]);
+  });
+  it("a group action is one action for a collection of characters: the pack, the brood", () => {
+    expect(NIGHT_ACTIONS.filter(a => a.group).map(a => a.id)).toEqual(["brood", "pack"]);
+    expect(performersOf("pack")).toEqual(ROLES.filter(r => r.tags.includes("pack")).map(r => r.id));
+    expect(performersOf("brood")).toEqual(ROLES.filter(r => r.tags.includes("kindler")).map(r => r.id));
+    expect(performersOf("read")).toEqual(["sage", "moonsage", "hollowsage"]); // a twin references its original's action
+    for (const r of ROLES.filter(x => x.twinOf)) expect(ownActions(r.id), r.id).toEqual(ownActions(r.twinOf!));
+    expect(performersOf("read", ["moonsage", "centaur"])).toEqual(["moonsage"]);
   });
   it("a character's script is derived from its actions, and is step for step what it was", () => {
     for (const r of ROLES) {
       expect(r.steps?.map(s => s.id) ?? null, r.id).toEqual(LEGACY[r.id] ? LEGACY[r.id].slice(1) : null);
-      if (r.night) expect(r.steps).toEqual(r.night.flatMap(a => NIGHT_ACTION[a].steps));
+      if (r.night) { expect(r.steps).toEqual(r.night.flatMap(a => NIGHT_ACTION[a].steps)); expect(stepTurns(r.id)).toHaveLength(r.steps!.length); }
     }
+    expect(stepTurns("biter")).toEqual(["pack", "bite", "bite"]);
     expect(Object.keys(LEGACY).sort()).toEqual(ROLES.filter(r => r.night).map(r => r.id).sort());
   });
-  it("twins reference their original's actions, so they share its turn; a rider is performed inside another turn", () => {
-    for (const r of ROLES.filter(x => x.twinOf)) expect(turnsOf(r.id), r.id).toEqual(turnsOf(r.twinOf!));
-    expect(ROLE.moonsage.night).toBe(ROLE.sage.night);
-    // The pack meets as each pack card wakes for its own turn; the Phoenix's kin and the Lure's dress ride in the brood's.
-    expect(stepTurns("glamour")).toEqual(["glamour", "glamour"]);
-    expect(stepTurns("greyherder")).toEqual(["count", "count"]);
-    expect(stepTurns("moonthief")).toEqual(["moonrise"]);
-    expect(turnsOf("phoenix")).toEqual(["brood"]);
-    expect(stepTurns("lure")).toEqual(["brood", "brood"]);
-    expect(performersOf("brood")).toEqual(["phoenix", "kindler", "lure", "falsewitness", "embercarrier", "heavyhand", "heir"]);
-    expect(ridersIn("brood", ["lure", "phoenix", "sage"]).map(a => a.id)).toEqual(["kin", "lure"]);
-    expect(performersOf("read", ["moonsage", "centaur"])).toEqual(["moonsage"]);
+  it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
+    const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
+    expect(mutating).toEqual(["glean", "echo", "lure", "carry", "glamour", "wisp", "veil", "fog", "mirage", "egg", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "stampede", "bond", "lateswap", "bite"]);
+    for (const a of NIGHT_ACTIONS) {
+      const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
+      expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "rotate", "distort", "bite", "mark", "adopt", "announce", "forge"].includes(k)));
+      expect(isCopy(a), a.id).toBe(kinds.includes("adopt"));
+      // No copy mechanism outside the copy phase, and nothing else inside it: structurally, for any action ever added.
+      expect(a.phase === "copy", a.id).toBe(isCopy(a));
+    }
+    for (const r of ROLES) for (const [i, a] of (r.night ?? []).entries()) if (isCopy(NIGHT_ACTION[a])) expect(i, r.id).toBe(0);
   });
   it("says what a script asks of its performer", () => {
     expect(actionTraits(NIGHT_ACTION.pack)).toEqual({ automatic: true, optional: false, conditional: false });
-    expect(actionTraits(NIGHT_ACTION.wolves)).toEqual({ automatic: false, optional: true, conditional: true });
+    expect(actionTraits(NIGHT_ACTION.scent)).toEqual({ automatic: false, optional: true, conditional: true });
     expect(actionTraits(NIGHT_ACTION.rustle)).toEqual({ automatic: false, optional: false, conditional: false });
     expect(actionTraits(NIGHT_ACTION.kin).conditional).toBe(true);
   });
@@ -85,19 +105,25 @@ describe("the default night order is derived", () => {
   it("pins the default order of the full roster", () => {
     expect(defaultOrder(ALL)).toEqual([
       "glean", "echo",
-      "brood", "wolves", "stalk", "glamour", "moonrise", "wisp", "track", "veil", "fog", "mirage", "whisper",
+      "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper",
       "egg", "read", "attest", "glance", "proclaim", "forge",
       "poach", "rustle", "steal", "lift", "drift", "shoe", "stampede",
       "count", "bond",
       "lateswap",
       "watch", "listen", "bite",
     ]);
-    expect(defaultOrder(ALL)).toEqual(TURN_ACTIONS.map(a => a.id)); // the tie-break: phase, then declaration
+    expect(defaultOrder(ALL)).toEqual(NIGHT_ACTIONS.map(a => a.id)); // the tie-break: phase, then declaration
     expect(nightTurns(ALL)).toEqual(defaultOrder(ALL));
   });
-  it("is exactly the order the wake numbers gave, for the full roster and for any deck", () => {
-    expect(defaultOrder(ALL)).toEqual(legacyOrder(ALL));
-    for (let seed = 1; seed <= 400; seed++) { const deck = randomDeck(seed); expect(defaultOrder(deck), deck.join()).toEqual(legacyOrder(deck)); }
+  it("keeps every character's own action where its wake number put it, for the roster and for any deck", () => {
+    // The wake number of an action: that of the characters whose own action it is (the pack's: its first member's).
+    const wake = (a: string, deck: string[]) => Math.min(...deck.filter(r => LEGACY[r] && (NIGHT_ACTION[a].group ? ROLE[r].night!.includes(a) : ownActions(r).includes(a))).map(r => LEGACY[r][0]));
+    for (const deck of [ALL, ...Array.from({ length: 400 }, (_, i) => randomDeck(i + 1))]) {
+      const order = defaultOrder(deck), own = order.filter(a => !NIGHT_ACTION[a].group);
+      expect(own.map(a => wake(a, deck)), deck.join()).toEqual(own.map(a => wake(a, deck)).sort((x, y) => x - y));
+      // A group wakes before any of its members acts on its own.
+      for (const g of order.filter(a => NIGHT_ACTION[a].group)) for (const r of deck) if (ROLE[r].night?.includes(g)) for (const a of ownActions(r)) expect(order.indexOf(g)).toBeLessThan(order.indexOf(a));
+    }
   });
   it("breaks no declared constraint, for any deck", () => {
     expect(orderIssues(ALL, defaultOrder(ALL))).toEqual([]);
@@ -106,7 +132,6 @@ describe("the default night order is derived", () => {
   it("follows the phases in order, and a declared constraint beats the tie-break", () => {
     const ranks = defaultOrder(ALL).map(id => NIGHT_PHASES.findIndex(p => p.id === NIGHT_ACTION[id].phase));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    // An action declared out of place still lands where its constraints put it: say the count must precede the reading.
     const deck = ["sage", "centaur", "herder"], count = NIGHT_ACTION.count;
     expect(defaultOrder(deck)).toEqual(["read", "glance", "count"]);
     count.before = [{ action: "read", level: "warn", why: "A test constraint: the count comes before the reading." }];
@@ -114,105 +139,69 @@ describe("the default night order is derived", () => {
       expect(defaultOrder(deck)).toEqual(["glance", "count", "read"]); // "glance" is free and earliest; "read" waits for "count"
       expect(orderIssues(deck, defaultOrder(deck))).toEqual([]);
       expect(orderIssues(deck, ["read", "glance", "count"]).map(i => [i.rule, i.at, i.others])).toEqual([["count-before-read", "count", ["read"]]]);
-      // Constraints that contradict each other (the count before the reading, the reading before the count) cannot both
-      // hold: the tie-break then decides, so the order is still deterministic.
+      // Constraints that contradict each other cannot both hold: the tie-break then decides, deterministically.
       NIGHT_ACTION.read.before = [{ action: "count", level: "warn", why: "A test constraint that contradicts the other." }];
       expect(defaultOrder(deck)).toEqual(["glance", "read", "count"]);
     } finally { delete count.before; delete NIGHT_ACTION.read.before; }
     expect(defaultOrder(deck)).toEqual(["read", "glance", "count"]);
   });
-  it("gives one turn per action in the deck, dealt or not, and none to riders", () => {
-    expect(nightTurns(["moonthief", "sage", "chiron"])).toEqual(["moonrise", "read"]);
-    expect(nightTurns(["phoenix", "centaur"])).toEqual(["brood", "glance"]); // the brood's turn exists for a lone Phoenix
+  it("gives one entry per action in the deck, dealt or not; duplicates and twins are one stack", () => {
+    expect(nightTurns(["moonthief", "sage", "chiron"])).toEqual(["pack", "read"]);
+    expect(nightTurns(["phoenix", "centaur"])).toEqual(["kin", "glance"]);
     expect(nightTurns(["chiron", "signet"])).toEqual([]);
-    for (const a of NIGHT_ACTIONS.filter(x => x.rides !== undefined)) expect(defaultOrder(ALL)).not.toContain(a.id);
+    expect(nightTurns(["sage", "sage", "moonsage", "werewolf", "werewolf", "biter"])).toEqual(["pack", "scent", "read", "bite"]);
+    expect(copiesOf("read", ["sage", "sage", "moonsage"])).toBe(3);
+    expect(copiesOf("pack", ["werewolf", "werewolf", "biter"])).toBe(3);
   });
 });
 
-describe("seeded nights are unchanged under the default order", () => {
-  const RULESETS: Partial<Rules>[] = [{}, { census: "three" }, { nightNoise: 35 }, { phoenixKnowsKindlers: true, mandatorySteps: true }, { census: "allButOne", eavesdropGhost: false, nightNoise: 10, packCovers: true }];
-  /** A whole seeded night (queued run, then forced, a stream per moment as on the server), as it was recorded before this change. */
-  function golden(seed: number): string {
-    const r = seededRng(seed);
-    const players = 3 + Math.floor(r() * 8), center = 3 + Math.floor(r() * 4);
-    const cards = seed % 7 === 0 ? shuffle(ALL, r) : shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, players + center);
-    const s = dealFixed(cards, seed % 7 === 0 ? 12 : players, RULESETS[seed % RULESETS.length]);
-    const log: LogEntry[] = [];
-    const seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress() }));
-    const turns = nightTurns(cards);
-    turns.forEach((action, turn) => { log.push(...runTurn(s, action, seats, turn + 1, seededRng(seed * 1000 + turn * 2), log)); log.push(...runTurn(s, action, seats, turn + 1, seededRng(seed * 1000 + turn * 2 + 1), log, { force: true })); });
-    log.push(...dawn(s, cards, turns.length + 1, seededRng(seed + 77)));
-    return fnv(JSON.stringify({ turns: turns.length, log, shown: s.shown, marks: s.marks, cards: s.cards, center: s.center, tokens: s.tokens, veils: s.veils, bitten: s.bitten, adopted: s.adopted, ph: s.phoenixInst }));
-  }
-  it("60 seeded nights (every card, five rule sets, forced moves, noise, ghosts) hash to what they did before night actions", () => {
-    expect(Array.from({ length: 60 }, (_, i) => golden(i + 1))).toEqual(["697e5bfe", "66f098eb", "80148828", "50fad03d", "1b5fcccf", "2c0d6ecc", "19e213d0", "be25d3f0", "b21e9346", "3501c565", "da6b548c", "6bbd8c64", "e250e8e5", "750de080", "b900c832", "46817727", "1c788216", "5d980d4a", "d6750c4a", "43b60e5f", "94b2d8e3", "5a83157f", "8bf748d3", "7e15deb4", "4970abd0", "26826fb6", "517bec13", "8a5ab582", "bf00c265", "0e9b9ef8", "cf16751f", "f7426d2a", "a533ca9a", "9b670ac1", "7702a964", "ea4f2123", "eb71c64a", "bb0da437", "4b2fd6ed", "c746fb2c", "a154e7e7", "edf1e29b", "e8ac69dc", "c81ba259", "d7320285", "03d1ec9b", "f1f6d1ed", "003b098e", "eb72b60e", "84052ef4", "e5a5e350", "1443fe47", "be015a7d", "6e869253", "6692fdf9", "6bd8976a", "0ba956fe", "d8357870", "06372147", "fb0cfe51"]);
-  });
-
-  /** A scenario as the server fingerprints it (convex/game.ts): deal, night seed, rules, order, the night. */
-  function scenario(seed: number, order?: string[]) {
-    const r = seededRng(seed * 31);
-    const cards = shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 11);
-    const s = dealFixed(cards, 7, RULESETS[seed % 4], order);
-    const log: LogEntry[] = [];
-    const seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress() }));
-    const turns = orderOf(s);
-    turns.forEach((action, i) => { const turn = i + 1; log.push(...runTurn(s, action, seats, turn, seededRng(seed * 1000 + turn * 2), log)); log.push(...runTurn(s, action, seats, turn, seededRng(seed * 1000 + turn * 2 + 1), log, { force: true })); });
-    log.push(...dawn(s, cards, turns.length + 1, seededRng(seed + 77)));
-    return { cards, s, log, fingerprint: scenarioFingerprint(s, log, turns.length + 1, seed * 7) };
-  }
-  it("scenario fingerprints recorded before night actions are unchanged", () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8].map(seed => scenario(seed).fingerprint)).toEqual(["4284bda756748438", "1fd91c8652fbe9f5", "a8865e36ad14989f", "888d22ebb991c312", "6e1260aaadd8af41", "3d469005dc401a90", "206d03eca18e52bf", "71ec4c34ca21ec41"]);
-  });
-  it("the order in force is part of the fingerprint: a custom order changes it, the default order spelled out does not", () => {
-    for (const seed of [1, 2, 3]) {
-      const base = scenario(seed), order = defaultOrder(base.cards);
-      expect(scenario(seed, order).fingerprint).toBe(base.fingerprint);
-      const swapped = [...order.slice(0, -2), order[order.length - 1], order[order.length - 2]];
-      const other = scenario(seed, swapped);
-      expect(orderOf(other.s)).toEqual(swapped);
-      expect(other.fingerprint).not.toBe(base.fingerprint);
-      expect(scenario(seed, swapped).fingerprint).toBe(other.fingerprint); // and a custom order replays exactly
-    }
-  });
-});
-
-describe("a table's own order", () => {
-  const deck = ["werewolf", "glamour", "sage", "centaur", "rustler", "spooker", "herder", "sentry", "chiron"];
-  const base = ["wolves", "glamour", "read", "glance", "rustle", "stampede", "count", "watch"];
-  it("is the default without one, and is a list of the deck's action ids with one", () => {
+describe("stacks and the table's own order", () => {
+  const deck = ["werewolf", "glamour", "sage", "sage", "centaur", "rustler", "rustler", "spooker", "herder", "sentry", "chiron"];
+  const base = ["pack", "scent", "glamour", "read", "glance", "rustle", "stampede", "count", "watch"];
+  it("is the default without one; duplicates are stacked by default", () => {
     expect(nightSchedule(deck)).toEqual(base);
     expect(nightSchedule(deck, [])).toEqual(base);
-    expect(nightSchedule(deck, null)).toEqual(base);
-    const mine = ["wolves", "glamour", "glance", "read", "stampede", "rustle", "count", "watch"];
+    const mine = ["pack", "scent", "glamour", "glance", "read", "stampede", "rustle", "count", "watch"];
     expect(nightSchedule(deck, mine)).toEqual(mine);
     expect(isDefaultOrder(deck, mine)).toBe(false);
     expect(isDefaultOrder(deck, base)).toBe(true);
+    expect(describeOrder(deck).turns.filter(t => t.count > 1).map(t => [t.entry, t.count, t.group, t.mutating, t.stackable])).toEqual([["pack", 2, true, false, false], ["scent", 1 + 0, false, false, false]].slice(0, 1).concat([["read", 2, false, false, true], ["rustle", 2, false, true, true]]));
   });
-  it("ignores unknown ids, riders, repeats and actions not in the deck", () => {
-    expect(nightSchedule(deck, ["nonsense", "pack", "bite", "watch", "watch", ...base.filter(x => x !== "watch")])).toEqual(["watch", ...base.filter(x => x !== "watch")]);
+  it("a stack unpacks into one entry per copy, which can be placed apart, and re-stacks; a group never unpacks", () => {
+    expect(canUnpack("rustle", deck)).toBe(true);
+    expect(canUnpack("pack", deck)).toBe(false); // a group action is one thing
+    expect(canUnpack("glance", deck)).toBe(false); // a single card
+    const unpacked = unpackInOrder(deck, base, "rustle", true);
+    expect(unpacked).toEqual(["pack", "scent", "glamour", "read", "glance", "rustle#1", "rustle#2", "stampede", "count", "watch"]);
+    const apart = moveInOrder(unpacked, "rustle#2", 10);
+    expect(nightSchedule(deck, apart)).toEqual(["pack", "scent", "glamour", "read", "glance", "rustle#1", "stampede", "count", "watch", "rustle#2"]);
+    expect(unpackInOrder(deck, apart, "rustle", false)).toEqual(base);
+    expect(unpackInOrder(deck, base, "pack", true)).toEqual(base);
+    // Listing one copy unpacks the stack; a copy the list leaves out follows the last listed one; a copy too many is dropped.
+    expect(nightSchedule(deck, ["rustle#2", ...base.filter(x => x !== "rustle")])).toEqual(["rustle#2", "rustle#1", ...base.filter(x => x !== "rustle")]);
+    expect(nightSchedule(deck, ["rustle#3", "rustle#1", ...base.filter(x => x !== "rustle")])).toEqual(["rustle#1", "rustle#2", ...base.filter(x => x !== "rustle")]);
+    // With one Rustler left in the deck there is no stack: the copies fold back into the action.
+    expect(nightSchedule(deck.filter((r, i) => !(r === "rustler" && i === 5)), apart).filter(e => entryAction(e) === "rustle")).toEqual(["rustle"]);
+    expect(nightSchedule(deck, ["pack#1", "pack#2", ...base.filter(x => x !== "pack")]).filter(e => entryAction(e) === "pack")).toEqual(["pack"]);
   });
-  it("puts an action the list leaves out in its default place: just before the first listed action that follows it by default", () => {
-    // The host listed four turns; the rest keep their default places among them.
-    expect(nightSchedule(deck, ["watch", "read", "glance", "wolves"])).toEqual(["glamour", "rustle", "stampede", "count", "watch", "read", "glance", "wolves"]);
-    expect(nightSchedule(deck, ["read", "glamour"])).toEqual(["wolves", "read", "glamour", "glance", "rustle", "stampede", "count", "watch"]);
-    // A card added to the deck later slots in by the default rules, around the host's own order.
-    const mine = ["wolves", "glamour", "glance", "read", "stampede", "rustle", "count", "watch"];
-    expect(nightSchedule([...deck, "gleaner"], mine)).toEqual(["glean", ...mine]);
-    expect(nightSchedule([...deck, "wisp"], mine)).toEqual(["wolves", "glamour", "wisp", "glance", "read", "stampede", "rustle", "count", "watch"]);
+  it("ignores unknown entries and actions not in the deck; a missing action takes its default place", () => {
+    expect(nightSchedule(deck, ["nonsense", "bite", "watch", "watch", ...base.filter(x => x !== "watch")])).toEqual(["watch", ...base.filter(x => x !== "watch")]);
+    expect(nightSchedule(deck, ["read", "glamour"])).toEqual(["pack", "scent", "read", "glamour", "glance", "rustle", "stampede", "count", "watch"]);
+    const mine = ["pack", "scent", "glamour", "glance", "read", "stampede", "rustle", "count", "watch"];
+    expect(nightSchedule([...deck, "gleaner"], mine)).toEqual(["glean", ...mine]); // a card added later slots in by the default rules
     expect(nightSchedule([...deck, "biter"], mine)).toEqual([...mine, "bite"]);
-    expect(nightSchedule([...deck, "drifter"], mine)).toEqual(["wolves", "glamour", "glance", "read", "drift", "stampede", "rustle", "count", "watch"]);
-    // A card taken out of the deck simply drops out.
     expect(nightSchedule(deck.filter(r => r !== "spooker"), mine)).toEqual(mine.filter(x => x !== "stampede"));
   });
-  it("moves one action to a position", () => {
-    expect(moveInOrder(base, "watch", 1)).toEqual(["watch", ...base.slice(0, -1)]);
-    expect(moveInOrder(base, "wolves", 99)).toEqual([...base.slice(1), "wolves"]);
-    expect(moveInOrder(base, "read", 3)).toEqual(base);
+  it("notes that unpacking a read-only stack lets its holders tell their copies apart", () => {
+    const order = unpackInOrder(deck, base, "read", true);
+    expect(orderIssues(deck, order)).toEqual([expect.objectContaining({ rule: "unpacked-read-only", level: "note", at: "read#1" })]);
+    expect(orderIssues(deck, unpackInOrder(deck, base, "rustle", true))).toEqual([]); // a mutating stack has an order anyway
+    expect(nightOrderProblem(deck, order)).toBeNull();
   });
 });
 
 describe("validate, do not forbid", () => {
-  const deck = ["werewolf", "glamour", "sage", "centaur", "herald", "forger", "rustler", "spooker", "herder", "latecomer", "sentry", "eavesdropper", "biter", "gleaner"];
+  const deck = ["werewolf", "glamour", "sage", "centaur", "herald", "forger", "rustler", "spooker", "herder", "latecomer", "sentry", "eavesdropper", "biter", "gleaner", "echo"];
   const base = defaultOrder(deck);
   const issue = (order: string[], rule: string) => orderIssues(deck, order).find(i => i.rule === rule);
   it("warns, naming the consequence, when a look is placed before the disguise meant to fool it", () => {
@@ -221,8 +210,7 @@ describe("validate, do not forbid", () => {
     expect(i).toMatchObject({ level: "warn", at: "glamour", others: ["read"] });
     expect(i.text).toBe("\"Read a card\" would look before \"Cast a glamour\" casts its disguise, so \"Cast a glamour\" could never fool that look.");
     expect(nightOrderProblem(deck, order)).toBeNull(); // a warning never refuses the order
-    // The Werewolf team's own looks see the truth, so a wolf's look before a disguise is no issue.
-    expect(orderIssues(["werewolf", "glamour", "biter", "sage"], ["wolves", "bite", "glamour", "read"]).filter(x => x.rule === "disguise-before-looks")).toEqual([]);
+    expect(orderIssues(["werewolf", "glamour", "biter", "sage"], ["pack", "scent", "bite", "glamour", "read"]).filter(x => x.rule === "disguise-before-looks")).toEqual([]); // wolf looks see the truth
   });
   it("warns about every other broken constraint with its own consequence", () => {
     expect(issue(moveInOrder(base, "read", base.length), "looks-before-moves")!.text).toMatch(/"Read a card" would come after "Peek and trade", "Stampede" and "Arrive late": it would see cards that have already been moved/);
@@ -232,135 +220,277 @@ describe("validate, do not forbid", () => {
     expect(issue(moveInOrder(base, "listen", base.indexOf("read") + 1), "night-before-listen")!.text).toMatch(/"Overhear a role" copies only what has already happened: placed before "Read a card"/);
     expect(issue(moveInOrder(base, "bite", base.indexOf("rustle") + 1), "moves-before-bite")!.text).toMatch(/binds to a seat/);
     expect(issue(moveInOrder(base, "forge", base.indexOf("proclaim") + 1), "forge-after-proclaim")!.text).toMatch(/forger sees the proclamations made so far/);
-    expect(orderIssues(["gleaner", "echo", "sage"], ["echo", "glean", "read"])[0]).toMatchObject({ rule: "echo-after-glean", level: "warn" });
+    expect(issue(moveInOrder(base, "pack", base.indexOf("glamour") + 1), "group-first")!.text).toMatch(/"The lone wolf's scent" and "Cast a glamour" would come before "The pack wakes": its performers would act before they know who is with them/);
     for (const r of ORDER_RULES) expect(r.says, r.id).toMatch(/\.$/);
   });
-  it("blocks only what the engine cannot run: a copy scheduled after an action the copier might have copied", () => {
-    const order = moveInOrder(base, "glean", 3);
-    const i = orderIssues(deck, order)[0];
-    expect(i).toMatchObject({ rule: "copy-first", level: "block", at: "glean", others: ["wolves", "glamour"] });
-    expect(nightOrderProblem(deck, order)).toMatch(/cannot be played: "Glean a role" would come after "The Werewolves wake" and "Cast a glamour"\. A copier performs its copied role's action in that action's own turn/);
-    expect(orderIssues(deck, order).filter(x => x.level === "block")).toHaveLength(1);
-    // Everything else, however odd, is playable: the night backwards except for the copy.
-    const backwards = ["glean", ...base.filter(x => x !== "glean").reverse()];
+  it("the copy phase comes first and holds only copies; inside it the copies can be reordered", () => {
+    expect(base.slice(0, 2)).toEqual(["glean", "echo"]);
+    const swapped = ["echo", "glean", ...base.slice(2)];
+    expect(nightOrderProblem(deck, swapped)).toBeNull();
+    expect(orderIssues(deck, swapped).map(i => [i.rule, i.level])).toEqual([["echo-after-glean", "warn"]]);
+    const out = moveInOrder(base, "glean", 4);
+    expect(orderIssues(deck, out)[0]).toMatchObject({ rule: "copy-first", level: "block", at: "glean", others: ["pack", "scent"] });
+    expect(nightOrderProblem(deck, out)).toMatch(/cannot be played: "Glean a role" would come after "The pack wakes" and "The lone wolf's scent"\. Copies are made in the copy phase/);
+    const into = moveInOrder(base, "read", 1); // something else moved into the copy phase: the same refusal
+    expect(nightOrderProblem(deck, into)).toMatch(/cannot be played/);
+    const backwards = ["glean", "echo", ...base.slice(2).reverse()]; // everything else, however odd, is playable
     expect(nightOrderProblem(deck, backwards)).toBeNull();
     expect(orderIssues(deck, backwards).length).toBeGreaterThan(5);
-    expect(nightOrderProblem(deck, null)).toBeNull();
-  });
-  it("describes the order in force for a list: performers from the deck only, riders, positions, issues on their rows", () => {
-    const small = ["moonsage", "lure", "phoenix", "glamour", "centaur"];
-    const d = describeOrder(small, ["glance", "brood", "glamour", "read"]);
-    expect(d.isDefault).toBe(false);
-    expect(d.default).toEqual(["brood", "glamour", "read", "glance"]);
-    expect(d.turns.map(t => [t.position, t.action.id, t.performers, t.riders.map(r => r.id), t.defaultPosition])).toEqual([
-      [1, "glance", ["centaur"], [], 4], [2, "brood", ["phoenix", "lure"], ["kin", "lure"], 1], [3, "glamour", ["glamour"], ["pack"], 2], [4, "read", ["moonsage"], [], 3],
-    ]);
-    expect(d.turns[1].issues.map(i => i.rule)).toEqual(["disguise-before-looks"]); // the Lure dresses a card inside the brood's turn
-    expect(describeOrder(small).isDefault).toBe(true);
-    expect(describeOrder(small).issues).toEqual([]);
   });
 });
 
-describe("the engine runs the order in force", () => {
-  it("records the order at the deal, and the schedule decides what a look sees", () => {
-    // Seat 0 Sage reads seat 1; seat 2 Spooker rotates seats 1, 3 and a centre card. By default the Sage reads the dealt card.
+describe("the night resolves at once from everyone's rules", () => {
+  it("the pack wakes once, together, and each pack card's own action sits at its own place", () => {
+    const { s, log } = night(["werewolf", "biter", "sage", "glamour", "centaur", "sentry", "herder"], 4, { 1: { sniff: always(P(2)), bite: { branches: [], otherwise: { kind: "do" } } }, 3: { glamour: { branches: [], otherwise: { kind: "pick", targets: [P(3)], role: "centaur" } } } });
+    expect(orderOf(s)).toEqual(["pack", "scent", "glamour", "read", "glance", "count", "watch", "bite"]);
+    const pack = log.filter(e => e.step === "pack" && e.ev.kind === "seats");
+    expect(pack.map(e => [e.turn, e.seat, e.ev.kind === "seats" && e.ev.seats])).toEqual([[1, 0, [1, 3]], [1, 1, [0, 3]], [1, 3, [0, 1]]]);
+    expect(log.filter(e => e.seat === 1).map(e => [e.turn, e.step])).toEqual([[1, "pack"], [1, "pack"], [8, "sniff"], [8, "bite"]]);
+    expect(s.bitten).toEqual([{ seat: 2, by: 1 }]);
+  });
+  it("is a pure function of the deal, the order, the plans and the seed", () => {
+    const cards = shuffle(ALL, seededRng(11)).slice(0, 12);
+    const a = night(cards, 8, {}, { seed: 5, bind: 9 }), b = night(cards, 8, {}, { seed: 5, bind: 9 });
+    expect(JSON.stringify(b.log)).toBe(JSON.stringify(a.log));
+    expect(JSON.stringify(night(cards, 8, {}, { seed: 6, bind: 9 }).log)).not.toBe(JSON.stringify(a.log));
+    expect(a.log.every(e => e.via === "forced" || e.via === "auto")).toBe(true); // nobody wrote a rule: every decision was random
+  });
+  it("a step left without a rule is a uniformly random legal decision, marked forced; a rule is followed", () => {
+    const { log } = night(["sage", "rustler", "werewolf", "centaur", "herder", "sentry"], 3, { 0: { read: always(P(2)) } });
+    expect(log.find(e => e.seat === 0 && e.ev.kind === "look")).toMatchObject({ via: "queued", ev: { slots: [P(2)], roles: ["werewolf"] } });
+    expect(log.filter(e => e.seat === 1).every(e => e.via === "forced")).toBe(true);
+  });
+  it("a target rule draws among the legal targets as the action resolves, avoiding the pack it has just met", () => {
+    const rule: StepPlan = { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: ["known"] } } };
+    expect(validDecision(NIGHT_ACTION.bite.steps[0], 0, { players: 5, center: 3 }, rule.otherwise!)).toBeNull();
+    expect(validDecision(NIGHT_ACTION.bite.steps[0], 0, { players: 5, center: 3 }, { kind: "pick", targets: [P(1)], random: { avoid: [] } })).toMatch(/leave "targets" empty/);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { log } = night(["biter", "werewolf", "werewolf", "sage", "werewolf", "centaur", "herder", "sentry"], 5, { 0: { sniff: rule } }, { seed });
+      expect(log.find(e => e.seat === 0 && e.step === "sniff")).toMatchObject({ via: "queued", ev: { slots: [P(3)] } }); // the only player outside the pack
+    }
+    // With nobody left to choose, the avoided targets are used rather than nothing.
+    const all = night(["biter", "werewolf", "werewolf", "centaur", "herder", "sentry"], 3, { 0: { sniff: rule } });
+    expect(all.log.find(e => e.seat === 0 && e.step === "sniff")).toMatchObject({ ev: { kind: "look" } });
+    // "seen": a second look elsewhere. (A test rule on the Cuckoo's egg: not on the player it looked at.)
+    for (let seed = 1; seed <= 20; seed++) {
+      const { s } = night(["cuckoo", "sage", "centaur", "werewolf", "herder", "sentry"], 3, { 0: { peek: always(P(1)), egg: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: ["seen"] } } } } }, { seed });
+      expect(s.marks["0"]).toBe(2);
+    }
+  });
+  it("the order in force decides what a look sees, and is recorded in the game", () => {
     const cards = ["sage", "centaur", "spooker", "werewolf", "herder", "chiron", "signet"];
-    const plans: Record<number, Plan> = { 0: { read: always(P(1)) }, 2: { stampede: always(P(1), P(3), { k: "c", i: 0 }) } };
-    const run = (order?: string[]) => {
-      const s = dealFixed(cards, 4, {}, order);
-      const log: LogEntry[] = [], seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: plans[i] ?? {}, progress: freshProgress() }));
-      orderOf(s).forEach((a, i) => log.push(...runTurn(s, a, seats, i + 1, seededRng(5 + i), log, { force: true })));
-      return { s, log, saw: log.find(e => e.seat === 0 && e.ev.kind === "look")!.ev };
-    };
-    const byDefault = run();
-    expect(orderOf(byDefault.s)).toEqual(["wolves", "read", "glance", "stampede", "count"]);
-    expect(byDefault.saw).toMatchObject({ roles: ["centaur"] });
-    const mine = ["wolves", "stampede", "read", "glance", "count"];
-    expect(orderIssues(cards, mine).map(i => i.rule)).toEqual(["looks-before-moves", "looks-before-moves"]);
-    const custom = run(mine);
+    const plans = { 0: { read: always(P(1)) }, 2: { stampede: always(P(1), P(3), C(0)) } };
+    expect(night(cards, 4, plans).log.find(e => e.seat === 0 && e.ev.kind === "look")!.ev).toMatchObject({ roles: ["centaur"] });
+    const mine = ["pack", "scent", "stampede", "read", "glance", "count"];
+    const custom = night(cards, 4, plans, { order: mine });
     expect(orderOf(custom.s)).toEqual(mine);
-    expect(custom.saw).toMatchObject({ roles: ["herder"] }); // the stampede has already carried centre card 1 to seat 1
-    expect(custom.log.filter(e => e.seat >= 0).map(e => [e.turn, e.role])).toEqual(expect.arrayContaining([[2, "spooker"], [3, "sage"]]));
-    expect(JSON.stringify(run(mine).log)).toBe(JSON.stringify(custom.log)); // seeded: a custom order replays exactly
+    expect(custom.log.find(e => e.seat === 0 && e.ev.kind === "look")!.ev).toMatchObject({ roles: ["herder"] }); // the stampede came first
+    expect(JSON.stringify(night(cards, 4, plans, { order: mine }).log)).toBe(JSON.stringify(custom.log));
   });
-  it("a copier performs its copied action in that action's turn, wherever the host put it", () => {
-    const cards = ["gleaner", "werewolf", "centaur", "sentry", "sage", "herder"];
-    const order = ["glean", "wolves", "watch", "glance", "read", "count"];
-    const s = dealFixed(cards, 3, {}, order);
-    const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: (i === 0 ? { glean: always({ k: "c", i: 0 }) } : {}) as Plan, progress: freshProgress(), adoptPlans: {} }));
-    const log: LogEntry[] = [];
-    orderOf(s).forEach((a, i) => log.push(...runTurn(s, a, seats, i + 1, seededRng(9 + i), log, { force: true })));
-    expect(s.adopted).toEqual({ 0: "sentry" });
-    expect(actorsOf(s, "watch")).toEqual([{ seat: 0, as: "sentry" }]);
-    expect(log.find(e => e.seat === 0 && e.ev.kind === "moved")).toMatchObject({ turn: 3, role: "sentry" });
+  it("the order in force is part of the scenario fingerprint; the default spelled out is not", () => {
+    const cards = ["sage", "centaur", "spooker", "werewolf", "herder", "chiron", "signet"];
+    const fp = (order?: string[]) => { const n = night(cards, 4, {}, { order, seed: 3 }); return scenarioFingerprint(n.s, n.log, orderOf(n.s).length + 1, 42); };
+    expect(fp(defaultOrder(cards))).toBe(fp());
+    expect(fp(["pack", "scent", "stampede", "read", "glance", "count"])).not.toBe(fp());
+    expect(fp(["pack", "scent", "stampede", "read", "glance", "count"])).toBe(fp(["pack", "scent", "stampede", "read", "glance", "count"]));
   });
-  it("a character may perform several actions in several turns, each in its own; one scheduled out of sequence waits for the one before it", () => {
-    // A test character with two turn actions (no card has two today): it reads a card, then checks the watch.
+});
+
+describe("stacks at run time", () => {
+  it("a mutating stack acts one after another in the order fixed at the deal, by its own draw", () => {
+    // Three Rustlers each peek and trade with the seat to their left: the result depends on who goes first.
+    const cards = ["rustler", "rustler", "rustler", "werewolf", "sage", "centaur", "herder"];
+    const plans = Object.fromEntries([0, 1, 2].map(i => [i, { peek: always(P((i + 1) % 4)), trade: { branches: [], otherwise: { kind: "do" as const } } }]));
+    const orders = new Set<string>(), results = new Set<string>();
+    for (let bind = 1; bind <= 30; bind++) {
+      const { s, log } = night(cards, 4, plans, { bind });
+      const acted = log.filter(e => e.step === "peek").map(e => e.seat);
+      expect(acted).toEqual(s.bind!.rustle.filter(i => i < 4)); // the order is the deal's binding, not the seating
+      expect(log.filter(e => e.step === "peek").map(e => e.hidden?.instance)).toEqual([{ n: 1, of: 3 }, { n: 2, of: 3 }, { n: 3, of: 3 }]);
+      orders.add(acted.join()); results.add(s.cards.join());
+      expect(JSON.stringify(night(cards, 4, plans, { bind }).log)).toBe(JSON.stringify(log)); // deterministic under the seed
+    }
+    expect(orders.size).toBe(6);
+    expect(results.size).toBeGreaterThan(1);
+  });
+  it("a read-only stack has no order: what each holder is told does not depend on it, and nothing records one", () => {
+    const cards = ["sage", "moonsage", "sage", "werewolf", "centaur", "herder", "sentry"];
+    const told = (bind: number) => { const { log } = night(cards, 4, {}, { bind, seed: 8, rules: { nightNoise: 40 } }); return [0, 1, 2].map(seat => JSON.stringify(log.filter(e => e.seat === seat).map(e => [e.turn, e.step, e.ev, e.hidden ?? null]))); };
+    const first = told(1);
+    for (let bind = 2; bind <= 12; bind++) expect(told(bind)).toEqual(first); // forced moves and noise draws included
+    expect(night(cards, 4, {}, { bind: 3 }).log.some(e => e.hidden?.instance)).toBe(false);
+  });
+  it("an unpacked copy acts at its own entry; a card in the centre keeps its entry and acts for nobody", () => {
+    const cards = ["rustler", "sage", "werewolf", "rustler", "centaur", "herder"];
+    const order = ["pack", "scent", "rustle#2", "read", "glance", "rustle#1", "count"];
+    const { s, log } = night(cards, 3, { 0: { peek: always(P(1)), trade: { branches: [], otherwise: { kind: "skip" } } } }, { order, bind: 4 });
+    expect(orderOf(s)).toEqual(order);
+    const k = s.bind!.rustle.indexOf(0) + 1; // which copy seat 0's card is: fixed at the deal
+    expect(log.filter(e => e.seat === 0).map(e => e.turn)).toEqual(k === 1 ? [6, 6] : [3, 3]);
+    expect(actorsOf(s, k === 1 ? "rustle#2" : "rustle#1")).toEqual([]); // the other copy lies in the centre
+  });
+});
+
+describe("the copy phase", () => {
+  const live = (cards: string[], players: number, seat: number, step: string, target: Slot, order?: string[]) => {
+    const s = dealFixed(cards, players, {}, order);
+    const seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress(), adoptPlans: {} }));
+    seats[seat].plan[step] = always(target);
+    // What the server does when a copier sets the rule of its copy step during planning: the copy is made at once.
+    const log = advance(s, seat, seats[seat].plan, seats[seat].progress, 1, seededRng(1), { live: step, action: step === "glean" ? "glean" : "echo", at: 0 });
+    return { s, seats, log };
+  };
+  it("a copy is made during planning, against the table as dealt; the copied action then runs right after the original's entry", () => {
+    const cards = ["echo", "sage", "werewolf", "rustler", "centaur", "herder", "sentry"];
+    const { s, seats, log } = live(cards, 4, 0, "echo", P(1));
+    expect(log.map(e => [e.via, e.ev.kind])).toEqual([["live", "look"], ["live", "adopt"]]);
+    expect(s.adopted).toEqual({ 0: "sage" });
+    expect(seats[0].progress.done).toBe(true);
+    seats[0].adoptPlans = { sage: { read: always(P(2)) } };
+    const rest = resolveNight(s, seats, streams(2), log);
+    expect(rest.filter(e => e.seat === 0).map(e => [e.turn, e.role, e.step, e.via])).toEqual([[4, "sage", "read", "queued"]]); // not copied again; reads in the Sage's entry
+    expect(orderOf(s)[3]).toBe("read");
+    expect(actorsOf(s, "read")).toEqual([{ seat: 1, n: 1, of: 2 }, { seat: 0, as: "sage", n: 2, of: 2 }]);
+  });
+  it("a copier that became a pack card joins the pack's one awakening, and acts on its own right after the original", () => {
+    const cards = ["gleaner", "werewolf", "sage", "glamour", "centaur", "herder"];
+    const { s, seats, log } = live(cards, 3, 0, "glean", C(0));
+    expect(s.adopted).toEqual({ 0: "glamour" });
+    seats[0].adoptPlans = { glamour: { glamour: { branches: [], otherwise: { kind: "pick", targets: [P(0)], role: "sage" } } } };
+    const rest = resolveNight(s, seats, streams(2), log);
+    expect(rest.filter(e => e.seat === 0).map(e => [e.turn, e.step])).toEqual([[2, "pack"], [2, "pack"], [4, "glamour"]]);
+    expect(orderOf(s)).toEqual(["glean", "pack", "scent", "glamour", "read", "glance", "count"]);
+    // The pack as dealt does not learn of the copier (it reads the deal); the copier does see the pack.
+    expect(rest.find(e => e.seat === 1 && e.ev.kind === "seats")!.ev).toMatchObject({ seats: [] });
+  });
+  it("several copiers of one card act in the order of their copy entries, after the originals", () => {
+    const cards = ["gleaner", "echo", "rustler", "werewolf", "rustler", "centaur", "herder"];
+    for (const order of [undefined, ["echo", "glean"]]) {
+      const s = dealFixed(cards, 4, {}, order);
+      const seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress(), adoptPlans: {} }));
+      seats[0].plan.glean = always(C(0)); seats[1].plan.echo = always(P(2));
+      resolveNight(s, seats, streams(1));
+      expect(s.adopted).toEqual({ 0: "rustler", 1: "rustler" });
+      const acts = actorsOf(s, "rustle");
+      expect(acts.map(a => [a.seat, a.as ?? null, a.of])).toEqual([[2, null, 4], ...(order ? [[1, "rustler", 4], [0, "rustler", 4]] : [[0, "rustler", 4], [1, "rustler", 4]])]);
+      expect(acts.map(a => a.n).sort()).toEqual([s.bind!.rustle.indexOf(2) + 1, 3, 4].sort());
+    }
+  });
+  it("copies read the table as dealt, so their results do not depend on the order within the phase", () => {
+    const cards = ["gleaner", "echo", "sage", "werewolf", "centaur", "herder"];
+    const plans = { 0: { glean: always(C(1)) }, 1: { echo: always(P(2)) } };
+    const a = night(cards, 3, plans), b = night(cards, 3, plans, { order: ["echo", "glean"] });
+    expect(a.s.adopted).toEqual({ 0: "centaur", 1: "sage" });
+    expect(b.s.adopted).toEqual(a.s.adopted);
+  });
+  it("a copier that copies a copier's card gets no action, only that card's team; two that copy each other likewise", () => {
+    const { s, log } = night(["echo", "gleaner", "werewolf", "sage", "herder", "sentry"], 3, { 0: { echo: always(P(1)) }, 1: { glean: always(C(0)) } });
+    expect(s.adopted).toEqual({ 0: "gleaner", 1: "sage" }); // no chain: the Echo does not follow what the Gleaner became
+    expect(log.filter(e => e.seat === 0).map(e => e.ev.kind)).toEqual(["look", "adopt"]);
+    expect(ROLE[heldRoles(s)[0]].team).toBe("centaur");
+    const both = night(["echo", "echo", "werewolf", "sage", "herder", "sentry"], 3, { 0: { echo: always(P(1)) }, 1: { echo: always(P(0)) } });
+    expect(both.s.adopted).toEqual({ 0: "echo", 1: "echo" });
+    expect(both.log.filter(e => e.seat < 2).map(e => e.ev.kind)).toEqual(["look", "adopt", "look", "adopt"]);
+  });
+  it("a copier that has not chosen when planning ends copies a random card, and its action runs on random decisions", () => {
+    const { s, log } = night(["gleaner", "werewolf", "centaur", "sage", "rustler", "herder"], 3, {}, { seed: 4 });
+    expect(Object.keys(s.adopted)).toEqual(["0"]);
+    expect(log.filter(e => e.seat === 0).every(e => e.via === "forced" || e.via === "auto")).toBe(true);
+    expect(log.filter(e => e.seat === 0).length).toBeGreaterThan(2);
+  });
+});
+
+describe("the personal timeline and instance concealment", () => {
+  const cards = ["rustler", "rustler", "sage", "sage", "werewolf", "centaur", "herder", "sentry"];
+  const plans = { 0: { peek: always(P(2)), trade: { branches: [], otherwise: { kind: "skip" as const } } }, 1: { peek: always(P(3)), trade: { branches: [], otherwise: { kind: "skip" as const } } }, 2: { read: always(P(4)) }, 3: { read: always(P(4)) } };
+  const strip = ({ hidden: _h, ...e }: LogEntry): LogEntry => e;
+  const timeline = (n: ReturnType<typeof night>, seat: number, reveal: boolean) => nightTimeline(orderOf(n.s), cards, n.log.filter(e => e.seat === seat), reveal, strip);
+  it("places a player's events at the public entries where they happened, and shows nobody else's", () => {
+    const n = night(cards, 5, plans, { bind: 2 });
+    const t = timeline(n, 2, false);
+    expect(t.map(r => [r.position, r.entry, r.count, r.events.length])).toEqual([[1, "pack", 1, 0], [2, "scent", 1, 0], [3, "read", 2, 1], [4, "glance", 1, 0], [5, "rustle", 2, 0], [6, "count", 1, 0], [7, "watch", 1, 0]]);
+    expect(t[2].events[0]).toMatchObject({ seat: 2, ev: { kind: "look", roles: ["werewolf"] } });
+  });
+  it("with the rule off nothing carries a place within a stack; with it on, only a mutating stack does", () => {
+    expect(DEFAULT_RULES.revealInstance).toBe(false);
+    expect(RULE_DEF.revealInstance.kind).toBe("boolean");
+    const n = night(cards, 5, plans, { bind: 2 });
+    for (const seat of [0, 1, 2, 3]) {
+      const off = timeline(n, seat, false);
+      expect(JSON.stringify(off)).not.toMatch(/instance|"n":|"of":/);
+      expect(off.flatMap(r => r.events).every(e => !("hidden" in e))).toBe(true);
+    }
+    const on0 = timeline(n, 0, true), on1 = timeline(n, 1, true);
+    expect([on0[4].instance, on1[4].instance].sort((a, b) => a!.n - b!.n)).toEqual([{ n: 1, of: 2 }, { n: 2, of: 2 }]);
+    expect(timeline(n, 2, true).some(r => r.instance)).toBe(false); // the Sages: a read-only stack never shows one
+    expect(timeline(n, 3, true).some(r => r.instance)).toBe(false);
+  });
+  it("two holders of a read-only stack see the same timeline, up to their own picks and results", () => {
+    const n = night(cards, 5, plans, { bind: 5 });
+    const shape = (seat: number) => timeline(n, seat, true).map(r => ({ ...r, events: r.events.map(e => ({ turn: e.turn, role: e.role, step: e.step, via: e.via, kind: e.ev.kind })) }));
+    expect(shape(2)).toEqual(shape(3));
+  });
+  it("when the host has unpacked a stack, each holder sees which of the separate entries was theirs, rule on or off", () => {
+    const order = ["pack", "scent", "read", "glance", "rustle#1", "count", "rustle#2", "watch"];
+    const n = night(cards, 5, plans, { order, bind: 2 });
+    const at = (seat: number) => timeline(n, seat, false).filter(r => r.events.length).map(r => r.entry);
+    expect([at(0)[0], at(1)[0]].sort()).toEqual(["rustle#1", "rustle#2"]);
+    expect(timeline(n, 0, true).some(r => r.instance)).toBe(false); // nothing left to expand: each entry is one copy
+  });
+});
+
+describe("the night order through the command registry", () => {
+  const deck = ["werewolf", "glamour", "sage", "sage", "centaur", "gleaner", "chiron"];
+  const ctx = (over: Partial<CommandContext> = {}): CommandContext => ({ ...HOME_CONTEXT, phase: "lobby", member: true, host: true, players: 4, center: 3, deck, ...over });
+  const mine = ["glean", "pack", "scent", "read", "glamour", "glance"];
+  it("the host sets, moves, unpacks and resets the order in the lobby; nobody else, and not during a game", () => {
+    for (const id of ["setup.setNightOrder", "setup.moveNightAction", "setup.unpackNightAction", "setup.resetNightOrder"]) {
+      expect(COMMAND[id]).toMatchObject({ caller: "host", contexts: ["lobby"], runs: "server", perceivable: true });
+      expect(availability(COMMAND[id], ctx({ host: false, nightOrder: mine }))).toMatchObject({ ok: false, reason: "Only the host can do this." });
+      expect(availability(COMMAND[id], ctx({ phase: "night", nightOrder: mine })).ok).toBe(false);
+    }
+    expect(availability(COMMAND["setup.setNightOrder"], ctx(), { order: mine })).toEqual({ ok: true }); // a warning does not refuse
+    expect(availability(COMMAND["setup.setNightOrder"], ctx(), { order: ["nonsense"] })).toEqual({ ok: true });
+    expect(availability(COMMAND["setup.setNightOrder"], ctx({ deck: ["chiron", "signet"] }), { order: [] })).toMatchObject({ ok: false, reason: "No card in the deck acts at night." });
+    expect(availability(COMMAND["setup.unpackNightAction"], ctx(), { action: "read", unpack: true })).toEqual({ ok: true });
+    expect(availability(COMMAND["setup.unpackNightAction"], ctx(), { action: "pack", unpack: true })).toMatchObject({ ok: false, reason: expect.stringMatching(/not a group action/) });
+    expect(availability(COMMAND["setup.unpackNightAction"], ctx(), { action: "glance", unpack: true })).toMatchObject({ ok: false });
+    expect(availability(COMMAND["setup.moveNightAction"], ctx({ nightOrder: ["glean", "pack", "scent", "glamour", "read#1", "read#2", "glance"] }), { action: "read#2", position: 7 })).toEqual({ ok: true });
+  });
+  it("refuses only an order the engine cannot run, saying why", () => {
+    const refused = availability(COMMAND["setup.setNightOrder"], ctx(), { order: ["pack", "glean", "scent", "glamour", "read", "glance"] });
+    expect(!refused.ok && refused.reason).toMatch(/cannot be played: "Glean a role" would come after "The pack wakes"/);
+    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "glean", position: 2 })).toMatchObject({ ok: false });
+    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "read", position: 2 })).toEqual({ ok: true });
+    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "bite", position: 1 })).toMatchObject({ ok: false, reason: expect.stringMatching(/no entry "bite"/) });
+  });
+  it("reset is offered only when the order was changed; the game cannot start in an order that cannot be played", () => {
+    expect(availability(COMMAND["setup.resetNightOrder"], ctx())).toMatchObject({ ok: false, reason: "The night already runs in the default order." });
+    expect(availability(COMMAND["setup.resetNightOrder"], ctx({ nightOrder: mine }))).toEqual({ ok: true });
+    expect(availability(COMMAND["game.start"], ctx({ nightOrder: mine }))).toEqual({ ok: true });
+    expect(availability(COMMAND["game.start"], ctx({ nightOrder: ["read", "glean", "pack", "scent", "glamour", "glance"] }))).toMatchObject({ ok: false, reason: expect.stringMatching(/night order cannot be played/) });
+  });
+  it("the night is planned with rules: plan, clear and ready commands, valid at night only, none of them perceivable", () => {
+    for (const id of ["night.planStep", "night.clearStep", "night.ready"]) expect(COMMAND[id]).toMatchObject({ caller: "seated", contexts: ["night"], perceivable: false });
+    const at = (over: Partial<CommandContext>) => ({ ...HOME_CONTEXT, phase: "night" as const, member: true, seated: true, players: 4, center: 3, deck, ...over });
+    expect(availability(COMMAND["night.ready"], at({}), { ready: true })).toEqual({ ok: true });
+    // A copier writes rules "as" the card it copied only once it has copied.
+    expect(availability(COMMAND["night.planStep"], at({ openSteps: ["glean"] }), { step: "read", as: "sage", plan: {} })).toMatchObject({ ok: false, reason: expect.stringMatching(/Make your copy first/) });
+    expect(availability(COMMAND["night.planStep"], at({ adoptOpen: ["sage"] }), { step: "read", as: "sage", plan: {} })).toEqual({ ok: true });
+    expect(COMMAND["setup.setTimer"].params.safeParse({ timer: "turn", seconds: 5 }).success).toBe(false); // there are no turns
+  });
+  it("a character may still perform several actions at separate places: a later one placed first waits for the earlier", () => {
     const twice: RoleDef = { id: "testtwice", name: "Test Twice", team: "centaur", tags: [], max: 12, card: "", library: "extended", blurb: "", rules: "", night: ["read", "watch"] };
     twice.steps = twice.night!.flatMap(a => NIGHT_ACTION[a].steps);
     ROLES.push(twice); ROLE.testtwice = twice;
     try {
       expect(turnsOf("testtwice")).toEqual(["read", "watch"]);
-      expect(stepTurns("testtwice")).toEqual(["read", "watch"]);
-      const cards = ["testtwice", "werewolf", "spooker", "centaur", "chiron", "signet"];
-      const go = (order?: string[]) => {
-        const s = dealFixed(cards, 3, {}, order);
-        const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: (i === 0 ? { read: always(P(1)) } : i === 2 ? { stampede: always(P(0), P(1), { k: "c", i: 0 }) } : {}) as Plan, progress: freshProgress() }));
-        const log: LogEntry[] = [];
-        orderOf(s).forEach((a, i) => log.push(...runTurn(s, a, seats, i + 1, seededRng(3 + i), log, { force: true })));
-        return { s, seats, mine: log.filter(e => e.seat === 0).map(e => [e.turn, e.step, e.ev.kind]) };
-      };
-      const d = go();
-      expect(orderOf(d.s)).toEqual(["wolves", "read", "glance", "stampede", "watch"]);
-      expect(d.mine).toEqual([[2, "read", "look"], [5, "watch", "moved"]]);
-      expect(d.seats[0].progress.done).toBe(true);
-      // The watch scheduled before the reading: the character lists the reading first, so the watch waits for it.
-      const late = go(["wolves", "watch", "glance", "stampede", "read"]);
-      expect(late.mine).toEqual([[5, "read", "look"], [5, "watch", "moved"]]);
-      // And a step is never run early: taking only the reading's turn leaves the watch for later.
-      const s = dealFixed(cards, 3), progress = freshProgress();
-      const first = advance(s, 0, { read: always(P(1)) }, progress, 2, seededRng(1), { action: "read", force: true });
-      expect(first.map(e => e.step)).toEqual(["read"]);
-      expect(progress).toMatchObject({ step: 1, done: false });
-      expect(advance(s, 0, {}, progress, 5, seededRng(1), { action: "watch", force: true }).map(e => e.step)).toEqual(["watch"]);
-      expect(progress.done).toBe(true);
+      const cards = ["testtwice", "werewolf", "spooker", "centaur", "chiron", "signet"], plans = { 0: { read: always(P(1)) } };
+      expect(night(cards, 3, plans).log.filter(e => e.seat === 0).map(e => [e.turn, e.step])).toEqual([[3, "read"], [6, "watch"]]);
+      expect(night(cards, 3, plans, { order: ["pack", "scent", "watch", "glance", "stampede", "read"] }).log.filter(e => e.seat === 0).map(e => [e.turn, e.step])).toEqual([[6, "read"], [6, "watch"]]);
+      const s = dealFixed(cards, 3), seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress() }));
+      expect(runTurn(s, "read", seats, 3, seededRng(1), [], { force: true }).filter(e => e.seat === 0).map(e => e.step)).toEqual(["read"]);
+      expect(seats[0].progress).toMatchObject({ step: 1, done: false });
     } finally { ROLES.pop(); delete ROLE.testtwice; }
-  });
-  it("a game dealt before the order was recorded runs in the default order", () => {
-    const s = dealFixed(["sage", "werewolf", "centaur", "herder", "chiron", "signet"], 3);
-    delete s.order;
-    expect(orderOf(s)).toEqual(["wolves", "read", "glance", "count"]);
-  });
-});
-
-describe("the night order through the command registry", () => {
-  const deck = ["werewolf", "glamour", "sage", "centaur", "gleaner", "chiron"];
-  const ctx = (over: Partial<CommandContext> = {}): CommandContext => ({ ...HOME_CONTEXT, phase: "lobby", member: true, host: true, players: 3, center: 3, deck, ...over });
-  it("the host sets, moves and resets the order in the lobby; nobody else, and not during a game", () => {
-    for (const id of ["setup.setNightOrder", "setup.moveNightAction", "setup.resetNightOrder"]) {
-      expect(COMMAND[id]).toMatchObject({ caller: "host", contexts: ["lobby"], runs: "server", perceivable: true });
-      expect(availability(COMMAND[id], ctx({ host: false, nightOrder: ["glean", "read", "wolves", "glamour", "glance"] }))).toMatchObject({ ok: false, reason: "Only the host can do this." });
-      expect(availability(COMMAND[id], ctx({ phase: "night", nightOrder: ["glean", "read", "wolves", "glamour", "glance"] })).ok).toBe(false);
-    }
-    expect(availability(COMMAND["setup.setNightOrder"], ctx(), { order: ["glean", "read", "wolves", "glamour", "glance"] })).toEqual({ ok: true }); // a warning does not refuse
-    expect(availability(COMMAND["setup.setNightOrder"], ctx(), { order: ["nonsense"] })).toEqual({ ok: true }); // unknown ids fall back to the default
-    expect(availability(COMMAND["setup.setNightOrder"], ctx({ deck: ["chiron", "signet"] }), { order: [] })).toMatchObject({ ok: false, reason: "No card in the deck acts at night." });
-  });
-  it("refuses only an order the engine cannot run, saying why", () => {
-    const refused = availability(COMMAND["setup.setNightOrder"], ctx(), { order: ["wolves", "glean", "glamour", "read", "glance"] });
-    expect(refused).toMatchObject({ ok: false });
-    expect(!refused.ok && refused.reason).toMatch(/cannot be played: "Glean a role" would come after "The Werewolves wake"/);
-    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "glean", position: 2 })).toMatchObject({ ok: false });
-    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "read", position: 2 })).toEqual({ ok: true });
-    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "bite", position: 1 })).toMatchObject({ ok: false, reason: expect.stringMatching(/no night action "bite" in this deck/) });
-    expect(availability(COMMAND["setup.moveNightAction"], ctx(), { action: "read", position: 9 })).toMatchObject({ ok: false, reason: expect.stringMatching(/position from 1 to 5/) });
-  });
-  it("reset is offered only when the order was changed; the game cannot start in an order that cannot be played", () => {
-    expect(availability(COMMAND["setup.resetNightOrder"], ctx())).toMatchObject({ ok: false, reason: "The night already runs in the default order." });
-    expect(availability(COMMAND["setup.resetNightOrder"], ctx({ nightOrder: ["glean", "read", "wolves", "glamour", "glance"] }))).toEqual({ ok: true });
-    expect(availability(COMMAND["game.start"], ctx({ nightOrder: ["glean", "read", "wolves", "glamour", "glance"] }))).toEqual({ ok: true });
-    // The host ordered a deck with no copier, then added one: it slots in first by the default rules, so the game starts.
-    expect(availability(COMMAND["game.start"], ctx({ nightOrder: ["read", "wolves", "glamour", "glance"] }))).toEqual({ ok: true });
-    expect(availability(COMMAND["game.start"], ctx({ nightOrder: ["read", "glean", "wolves", "glamour", "glance"] }))).toMatchObject({ ok: false, reason: expect.stringMatching(/night order cannot be played/) });
   });
 });

@@ -44,7 +44,7 @@ function refusal(id: CommandId, args: Record<string, unknown>, ctx: CommandConte
 }
 
 type Field = (value: unknown, out: Config, ctx: CommandContext, dropped: string[]) => void;
-const timer = (name: "dusk" | "turn" | "day" | "vote"): Field => (value, out, ctx, dropped) => {
+const timer = (name: "dusk" | "day" | "vote"): Field => (value, out, ctx, dropped) => {
   const why = refusal("setup.setTimer", { timer: name, seconds: value }, ctx);
   if (why) dropped.push(`the ${name} timer of ${quoted(value)} seconds (${why.replace(/\.$/, "")})`);
   else out[`${name}Seconds`] = value;
@@ -69,7 +69,16 @@ const FIELDS: Record<string, Field> = {
     if (refusal("setup.setCenter", { count: value }, ctx)) dropped.push(`${quoted(value)} centre cards (not a number of centre cards this game allows)`);
     else out.centerCount = value;
   },
-  duskSeconds: timer("dusk"), turnSeconds: timer("turn"), daySeconds: timer("day"), voteSeconds: timer("vote"),
+  duskSeconds: timer("dusk"), daySeconds: timer("day"), voteSeconds: timer("vote"),
+  // A preset from before the night resolved at once holds the length of a night turn: there is none now. Left out, silently.
+  turnSeconds: () => {},
+  // The night order: checked as `setup.setNightOrder` would check it, against the deck this preset loads.
+  nightOrder: (value, out, ctx, dropped) => {
+    const deck = Array.isArray(out.deck) ? (out.deck as string[]) : ctx.deck;
+    const why = refusal("setup.setNightOrder", { order: value }, { ...ctx, deck });
+    if (why) dropped.push(`the night order (${why.replace(/\.$/, "")})`);
+    else out.nightOrder = value;
+  },
   rules: (value, out, ctx, dropped) => {
     if (!isPlain(value)) { dropped.push("the rules (not a set of rule settings)"); return; }
     const rules = { ...(isPlain(out.rules) ? out.rules : {}) };

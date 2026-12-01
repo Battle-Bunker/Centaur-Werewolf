@@ -271,11 +271,10 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     /** Every step that can be decided now: your own, and a copier's plans per role it might become. */
     const entries: { role: RoleDef; step: StepDef; as?: RoleId }[] = (ROLE[mine.dealt].steps ?? []).filter(s => ctx.openSteps.includes(s.id)).map(step => ({ role: ROLE[mine.dealt], step }));
     if (isCopier(mine.dealt)) {
-      const roles = ctx.adoptOpen === "any" ? [...new Set(v.settings.deck)].filter(r => ROLE[r]?.steps && !isCopier(r)) : ctx.adoptOpen;
-      for (const r of roles) for (const step of ROLE[r]?.steps ?? []) if (!isAuto(step) && (ctx.adoptOpen === "any" || (mine.adoptProgress?.step ?? 0) <= (ROLE[r].steps ?? []).indexOf(step))) entries.push({ role: ROLE[r], step, as: r });
+      for (const r of ctx.adoptOpen) for (const step of ROLE[r]?.steps ?? []) if (!isAuto(step) && (mine.adoptProgress?.step ?? 0) <= (ROLE[r].steps ?? []).indexOf(step)) entries.push({ role: ROLE[r], step, as: r });
     }
     const send = async (e: (typeof entries)[number], d: Decision) => { await env.exec("night.planStep", { step: e.step.id, plan: { branches: [], otherwise: d }, ...(e.as ? { as: e.as } : {}) }); };
-    const title = (e: (typeof entries)[number]) => (e.as ? `If I become the ${roleName(e.as)}: ${e.step.title}` : e.step.title);
+    const title = (e: (typeof entries)[number]) => (e.as ? `As the ${roleName(e.as)}: ${e.step.title}` : e.step.title);
     /** Name a role, for a step that names one. */
     const naming = (e: (typeof entries)[number], targets: Slot[] | null): Page => ({
       kind: "pick", title: `${title(e)}: name a role`,

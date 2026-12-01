@@ -1,14 +1,18 @@
 /**
- * The night order, in the lobby: the night actions of the current deck in the order their turns will be taken, each
- * with its name, the cards of the deck that perform it (never who will hold them) and what happens. The host reorders
- * by dragging a row's handle, with the arrow keys on the handle, or with the up and down buttons; everyone else reads
- * it. Warnings appear on the row they concern while it is dragged and after; an order the engine cannot run is not
- * accepted. Every change is a registry command (setup.setNightOrder, setup.moveNightAction, setup.resetNightOrder).
+ * Advanced configuration: a panel the host opens on purpose (never part of the basic setup), today holding the night
+ * order. The night order lists the entries of the night for the current deck, first to resolve first: each night
+ * action with the cards of the deck that perform it (never who will hold them) and what happens. Several cards that
+ * perform the same action form a STACK: one entry that moves as a unit, which the host may unpack into one entry per
+ * copy and re-stack. A group action (the pack, the brood) is one thing and is never unpacked. The host reorders by
+ * dragging a row's handle, with the arrow keys on the handle, or with the earlier and later buttons; everyone else
+ * reads it. Warnings appear on the row they concern while it is dragged and after; an order the engine cannot run is
+ * not accepted. Every change is a registry command (setup.setNightOrder, setup.unpackNightAction, setup.resetNightOrder).
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { NIGHT_PHASES, type ActionId } from "../../shared/nightActions";
 import { describeOrder, moveInOrder, nightOrderProblem, sameOrder } from "../../shared/nightOrder";
 import { ROLE } from "../../shared/roles";
+import { Modal } from "./RoleBook";
 import { useApp, type View } from "../app/store";
 import { art, CommandButton } from "./bits";
 import { IconUndo, IconWarn } from "./icons";
@@ -44,10 +48,10 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
     const problem = nightOrderProblem(deck, next);
     if (problem) { setLocal(null); toast(problem, "error"); setSaid(`Not moved. ${problem}`); return; }
     setLocal(next);
-    const name = d.turns.find(t => t.action.id === moved)?.action.name ?? moved;
+    const name = d.turns.find(t => t.entry === moved)?.action.name ?? moved;
     try {
       await exec("setup.setNightOrder", { order: next });
-      setSaid(`${name} is now turn ${next.indexOf(moved) + 1} of ${next.length}.`);
+      setSaid(`${name} is now entry ${next.indexOf(moved) + 1} of ${next.length}.`);
     } catch { setLocal(null); }
   };
   const step = (id: ActionId, to: number) => {
@@ -104,19 +108,21 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
         <span className={`quiet small${d.isDefault ? "" : " warn-text"}`}>{d.isDefault ? "The default order" : "Changed from the default"}</span>
       </div>
       <p className="quiet small">
-        The night's turns, first to last, for this deck. Everyone sees the order; nobody sees who performs what.
-        {host ? " Drag a turn by its handle, or focus the handle and press ↑ or ↓." : " Only the host can change it."}
+        The night's actions for this deck, in the order they resolve when planning ends. Everyone sees the order; nobody sees who performs what.
+        {host ? " Drag an entry by its handle, or focus the handle and press ↑ or ↓." : " Only the host can change it."}
       </p>
+      {d.turns.some(t => t.copyPhase) && <p className="quiet small">The copy phase always comes first. A copier that became a card acts right after that card's entry (with the group, for a group action); several copiers of one card act in the order of their copy entries.</p>}
       {blocked && <p className="foot-problem" role="alert">{blocked}</p>}
       <ol className="order-list" ref={list}>
         {d.turns.map(t => {
-          const id = t.action.id, moved = !d.isDefault && t.position !== t.defaultPosition;
+          const id = t.entry, moved = !d.isDefault && t.position !== t.defaultPosition && t.copy === null;
+          const kind = t.copyPhase ? "Copy phase" : t.group ? "Group: all together" : t.copy !== null ? "One copy of a stack" : t.count > 1 ? (t.mutating ? "Stack: one after another" : "Stack: no order among them") : null;
           return (
             <li key={id} data-row={id} className={`order-row${dragging === id ? " is-dragging" : ""}${t.issues.length ? " has-issue" : ""}${moved ? " is-moved" : ""}`}>
               <span className="order-n" aria-hidden>{t.position}</span>
               {host && (
                 <button type="button" className="order-handle" data-handle={id} title="Drag to move, or press ↑ ↓ (Home and End jump to the ends)"
-                  aria-label={`${t.action.name}: turn ${t.position} of ${d.order.length}. Press up or down arrow to move it.`}
+                  aria-label={`${t.action.name}${t.copy !== null ? `, copy ${t.copy}` : ""}: entry ${t.position} of ${d.order.length}. Press up or down arrow to move it.`}
                   onKeyDown={e => onKey(e, id)} onPointerDown={e => onDown(e, id)}>
                   <Grip />
                 </button>
@@ -126,11 +132,15 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
                 {t.performers.length > 3 && <i>+{t.performers.length - 3}</i>}
               </span>
               <div className="order-text">
-                <b>{t.action.name}</b>
-                <span className="order-who">{t.performers.map(r => ROLE[r].name).join(", ")} <i className="order-phase">· {phaseName(t.action.phase)}{moved ? ` · by default turn ${t.defaultPosition}` : ""}</i></span>
+                <b>{t.action.name}{t.count > 1 && <span className="order-count" title={t.group ? `${t.count} cards of the deck perform it together` : `A stack: ${t.count} cards of the deck perform it`}>×{t.count}</span>}</b>
+                {kind && <span className="mini-tag order-kind">{kind}</span>}
+                <span className="order-who">{t.performers.map(r => ROLE[r].name).join(", ")} <i className="order-phase">· {phaseName(t.action.phase)}{moved ? ` · by default entry ${t.defaultPosition}` : ""}</i></span>
                 <span className="quiet order-does">{t.action.description}</span>
-                {t.riders.length > 0 && <span className="quiet order-does">Inside this turn: {t.riders.map(r => r.name).join(", ")}.</span>}
-                {t.issues.map(i => <span key={i.rule} className={`order-issue is-${i.level}`} role="note"><IconWarn size={13} /> {i.text}</span>)}
+                {host && t.stackable && (t.copy === null || d.turns.find(x => x.action.id === t.action.id) === t) && (
+                  <span><button type="button" className="btn btn-quiet order-unpack" data-unpack={t.action.id} onClick={() => void exec("setup.unpackNightAction", { action: t.action.id, unpack: t.copy === null }).catch(() => null)}
+                    title={t.copy === null ? "Give each copy an entry of its own, to place them at different points of the night." : "Gather the copies back into one stack, here."}>{t.copy === null ? `Unpack into ${t.count} entries` : "Re-stack"}</button></span>
+                )}
+                {t.issues.map(i => <span key={i.rule} className={`order-issue is-${i.level}`} role="note">{i.level !== "note" && <IconWarn size={13} />} {i.text}</span>)}
               </div>
               {host && (
                 <span className="order-nudge">
@@ -144,6 +154,39 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
       </ol>
       {host && <div className="row"><CommandButton id="setup.resetNightOrder" variant="plain" icon={<IconUndo size={16} />}>Reset to the default order</CommandButton></div>}
       <span className="sr-only" role="status" aria-live="polite">{said}</span>
+    </section>
+  );
+}
+
+/**
+ * The Advanced configuration panel: opened on purpose from the setup (or the palette), closed by default. A general
+ * container: today it holds the night order; other advanced options can move here later.
+ */
+export function AdvancedDialog() {
+  const { view, ctx, setDialog } = useApp();
+  if (!view) return null;
+  return (
+    <Modal onClose={() => setDialog(null)} className="advanced" labelledBy="advanced-title">
+      <header className="modal-head">
+        <div className="eyebrow">{ctx.host && view.phase === "lobby" ? "For the host" : "Read only"}</div>
+        <h2 id="advanced-title">Advanced configuration</h2>
+        <button type="button" className="btn btn-quiet" data-autofocus onClick={() => setDialog(null)}>Close</button>
+      </header>
+      <div className="advanced-body">
+        <NightOrder v={view} host={ctx.host && view.phase === "lobby"} />
+      </div>
+    </Modal>
+  );
+}
+
+/** The basic setup's only trace of all this: a way in, and one line when the night does not run in the default order. */
+export function AdvancedEntry({ v }: { v: View }) {
+  const { setDialog } = useApp();
+  const custom = !describeOrder(v.settings.deck, v.settings.nightOrder).isDefault;
+  return (
+    <section className="advanced-entry">
+      <button type="button" className="btn btn-quiet" data-open-advanced onClick={() => setDialog({ kind: "advanced" })} title="Options most tables never need: the order the night's actions resolve in.">Advanced configuration…</button>
+      {custom && <span className="warn-text small" role="status">Custom night order · Advanced</span>}
     </section>
   );
 }

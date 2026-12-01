@@ -8,7 +8,6 @@ import { noiseWarning } from "../../shared/settings";
 import { actionName } from "../../shared/nightActions";
 import { viaLabel } from "../../shared/text";
 import { looseFacts, notices, shownSentence } from "../app/knowledge";
-import { myNight } from "../app/night";
 import { useApp, usePrevious, type View } from "../app/store";
 import { deckWarnings, proclamationForgers } from "../app/teams";
 import { Avatar, CommandButton, RoleCard, ordinal } from "./bits";
@@ -80,15 +79,39 @@ function Journal({ entries, v, seat }: { entries: LogEntry[]; v: View; seat: num
   return <ol className="journal">{entries.map((e, i) => <li key={i} className={`journal-${e.ev.kind}`}><img src={art(e.role)} alt="" /><span>{safeDescribe(e, v, seat)}{viaLabel(e) && <span className="via"> · {viaLabel(e)}</span>}</span></li>)}</ol>;
 }
 
+/**
+ * The player's night, after it resolved: the public sequence of the night's entries, with their own events placed
+ * where they happened. An entry of a stack shows no place within it, unless the table reveals it (rule revealInstance).
+ */
+function Timeline({ v }: { v: View }) {
+  const mine = v.game!.mine!, rows = mine.timeline ?? [];
+  const [all, setAll] = useState(false);
+  const acted = rows.filter(r => r.events.length);
+  const shown = all ? rows : acted;
+  return (
+    <div className="timeline">
+      {!acted.length && <p className="quiet">{ROLE[mine.dealt].steps ? "Nothing happened for you tonight." : "You slept through the night: you know only your own card."}</p>}
+      <ol className="timeline-list">
+        {shown.map(r => (
+          <li key={r.entry} className={`timeline-row${r.events.length ? " is-mine" : ""}`}>
+            <div className="timeline-head"><span className="timeline-n">{r.position}</span><b>{r.name}</b>{r.count > 1 && <span className="mini-tag">{r.group ? "together" : `×${r.count}`}</span>}{r.instance && <span className="mini-tag" title="The table reveals the order within a stack that changes the game.">you acted {ordinal(r.instance.n)} of {r.instance.of}</span>}</div>
+            {r.events.length > 0 && <Journal entries={r.events} v={v} seat={mine.seat} />}
+          </li>
+        ))}
+      </ol>
+      {rows.length > acted.length && <button type="button" className="btn btn-quiet" onClick={() => setAll(x => !x)}>{all ? "Show only my events" : `Show the whole night (${rows.length} entries)`}</button>}
+    </div>
+  );
+}
+
 function Night({ v }: { v: View }) {
   const game = v.game!, mine = game.mine!;
   const role = ROLE[mine.dealt];
-  const n = myNight(v)!;
   return (
     <div className="panel">
       <section className="panel-hero">
-        <RoleCard role={mine.dealt} caption="You were dealt" reveal={game.turn === 0 && Date.now() - game.turns[0].startsAt < 4000}>
-          <p className="role-when">{role.steps && n.ownTurn > 0 ? <>You wake <b>{ordinal(n.ownTurn)}</b> of {game.turns.length - 1} turns{game.turns[n.ownTurn]?.action ? <>, in the turn “{actionName(game.turns[n.ownTurn].action!)}”</> : null}.</> : "You sleep through the night."}</p>
+        <RoleCard role={mine.dealt} caption="You were dealt" reveal={Date.now() - game.planStartsAt < 4000}>
+          <p className="role-when">{role.night?.length ? <>Tonight: {role.night.map(a => actionName(a)).join(", then ")}.</> : "You sleep through the night."}</p>
         </RoleCard>
       </section>
       <Notices v={v} />
@@ -162,7 +185,8 @@ function Day({ v }: { v: View }) {
       <Powers v={v} />
       <section>
         <h2 className="section-title">What you know</h2>
-        {mine.journal.length ? <Journal entries={mine.journal} v={v} seat={mine.seat} /> : <p className="quiet">{ROLE[mine.dealt].steps ? "Nothing happened on your turn." : "You slept through the night: you know only your own card."}</p>}
+        <Timeline v={v} />
+        {(dawn => (dawn.length ? <Journal entries={dawn} v={v} seat={mine.seat} /> : null))(mine.journal.filter(e => e.step === "dawn" || e.step === "day"))}
         {facts.map((f, i) => <p key={i} className="fact">{f}</p>)}
         {game.shown.length > 0 && (
           <div className="shown-list">

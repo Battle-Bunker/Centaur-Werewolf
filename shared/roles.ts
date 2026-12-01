@@ -189,14 +189,14 @@ const PACK_RULE = "You wake knowing which other players were dealt cards of the 
 export const ROLES: RoleDef[] = [
   // ── Werewolf team: the pack ──
   {
-    id: "werewolf", name: "Werewolf", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "wolves"],
+    id: "werewolf", name: "Werewolf", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "scent"],
     card: "Meets the pack. Alone, scents a team.",
     library: "primary",
     blurb: "Knows the pack and the centre's roles. Alone, scents one player's team.",
     rules: `${PACK_RULE} If no other pack card was dealt, you may also scent one player and learn which team their card is on. Your team wins by the table's win rule: no Werewolf eliminated, or (with Blood Price) no more Werewolves than Centaurs eliminated.`,
   },
   {
-    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", "stalk"], decoy: true,
+    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", "scent"], decoy: true,
     card: "Knows the pack. Voted out, wolves win.",
     library: "extended",
     blurb: "Wakes with the pack and knows what it knows, but is not a Werewolf. Eliminated, its team wins.",
@@ -210,7 +210,7 @@ export const ROLES: RoleDef[] = [
     rules: `You are a Werewolf. ${PACK_RULE} Then choose any one card (a player's, your own, or a centre card) and any role in the deck: until dawn, every look at that card shows the role you chose and its team, wherever the card moves. This fools reads, centre glances, proclamations and creatures' looks; the Werewolf team's own looks and the Herder's count see the truth.`,
   },
   {
-    id: "moonthief", name: "Moon-Thief", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "moonrise"], dayPower: "swap",
+    id: "moonthief", name: "Moon-Thief", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack"], dayPower: "swap",
     card: "May swap two players' cards by day",
     library: "extended",
     blurb: "A Werewolf who, under the table's day-swap rule, may secretly queue a swap of two other players' cards, made as the votes lock.",

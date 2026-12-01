@@ -4,8 +4,8 @@
  */
 import { actsOnCard, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
-import type { ActionId } from "./nightActions";
-import { nightSchedule, stepTurns, turnKey, turnsOf } from "./nightOrder";
+import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
+import { entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
 
 export { turnKey, turnsOf };
 
@@ -35,7 +35,14 @@ export function seededRng(seed: number): Rng {
  * What an actor does at one step: pick targets (with a role, at a step that names one), name a role (at a step that
  * only names one), go ahead with a yes/no step, or decline an optional step.
  */
-export type Decision = { kind: "pick"; targets: Slot[]; role?: RoleId } | { kind: "name"; role: RoleId } | { kind: "do" } | { kind: "skip" };
+export type Decision = { kind: "pick"; targets: Slot[]; role?: RoleId; random?: RandomPick } | { kind: "name"; role: RoleId } | { kind: "do" } | { kind: "skip" };
+/**
+ * A target RULE, for a night planned in advance: instead of fixed targets (`targets` is then empty), the step's targets
+ * are drawn at random among its legal ones when the action resolves, leaving out, where possible, what `avoid` names.
+ * known: the seats the actor has been told of tonight (the pack it met, its fellow Kindlers, a Werewolf whispered).
+ * seen: the cards the actor has already looked at tonight. If too few targets are left, the avoided ones are used.
+ */
+export interface RandomPick { avoid: ("known" | "seen")[] }
 
 /**
  * A queued decision for one step. `branches` are tried in order against what the actor saw at the step this one
@@ -121,8 +128,14 @@ export interface GameState {
   /** The night is over. */
   dawn: boolean;
   rules: Rules;
-  /** The night order in force: the turns (action ids) in the order they are taken. Absent in games dealt before the order was a setting: then the default. */
-  order?: ActionId[];
+  /** The night order in force: its entries (shared/nightOrder.ts) in the order they resolve. Absent in games dealt before the order was a setting: then the default. */
+  order?: Entry[];
+  /**
+   * For each action of the deck, the card instances that perform it (seats and centre cards alike), in an order fixed
+   * at the deal by its own random draw. It is the order the copies of a mutating stack act in, and it says which card
+   * is "copy k" of a stack the host unpacked. Never shown to a player as a number.
+   */
+  bind?: Record<ActionId, number[]>;
 }
 
 /** One actor's place in their night script. */
@@ -135,7 +148,9 @@ export interface Progress {
 }
 export const shapeOf = (state: GameState): Shape => ({ players: state.dealt.length, center: state.center.length, deck: [...state.dealt, ...state.dealtCenter], mandatory: state.rules.mandatorySteps });
 /** The night order in force in a game (the default for the deal when the game records none). */
-export const orderOf = (state: GameState): ActionId[] => state.order ?? nightSchedule([...state.dealt, ...state.dealtCenter]);
+export const orderOf = (state: GameState): Entry[] => state.order ?? nightSchedule([...state.dealt, ...state.dealtCenter]);
+/** The card instances that perform an action, in the order fixed at the deal (deal order where the game records none). */
+export const bindOf = (state: GameState, action: ActionId): number[] => state.bind?.[action] ?? state.instRole.flatMap((r, i) => (turnsOf(r).includes(action) ? [i] : []));
 /** What a card instance IS for every rule (team, Werewolf, win, powers): its copy if it is a copier that copied. */
 export const effRole = (state: GameState, inst: number): RoleId => state.adopted[String(inst)] ?? state.instRole[inst];
 /** The role a seat acts and speaks as: the effective role of the card it was DEALT (instance = seat). */
@@ -203,6 +218,8 @@ export interface LogEntry {
     noise?: (RoleId | null)[];
     /** For an overheard or ghost result: the truth behind each copied line that held a noisy look (null for the others). */
     copied?: ({ truth: RoleId[]; noise: (RoleId | null)[] } | null)[];
+    /** Where this actor stood among the card instances of a mutating stack (from 1). A player sees their own only under the rule revealInstance. */
+    instance?: { n: number; of: number };
   };
 }
 
@@ -213,27 +230,28 @@ export function shuffle<T>(xs: readonly T[], rng: Rng): T[] {
 }
 
 /** A state with the cards already in place: the first `players` cards to the seats in order, the rest to the centre. */
-export function dealFixed(cards: RoleId[], players: number, rules: Partial<Rules> = {}, order?: readonly ActionId[] | null): GameState {
+export function dealFixed(cards: RoleId[], players: number, rules: Partial<Rules> = {}, order?: readonly Entry[] | null, bindRng?: Rng): GameState {
   if (cards.length < players + CENTER_MIN) throw new Error("The deck is too small for this table.");
   const dealt = cards.slice(0, players), center = cards.slice(players);
   return {
     dealt, cards: [...dealt], center: [...center], dealtCenter: [...center],
     inst: dealt.map((_, i) => i), cinst: center.map((_, i) => players + i), instRole: [...cards],
     moved: [], shown: [], marks: {}, tokens: {}, veils: {}, bitten: [], adopted: {}, phoenixInst: [], dawn: false, rules: { ...DEFAULT_RULES, ...rules }, order: nightSchedule(cards, order),
+    // Which card is which copy of a stack: its own draw (`bindRng`), so it follows neither the seating nor the deal.
+    bind: Object.fromEntries(turnsInDeck(cards).map(a => { const inst = cards.flatMap((r, i) => (turnsOf(r).includes(a) ? [i] : [])); return [a, bindRng ? shuffle(inst, bindRng) : inst]; })),
   };
 }
 
-export function deal(deck: RoleId[], players: number, rng: Rng, rules: Partial<Rules> = {}, order?: readonly ActionId[] | null): GameState {
-  return dealFixed(shuffle(deck, rng), players, rules, order);
+export function deal(deck: RoleId[], players: number, rng: Rng, rules: Partial<Rules> = {}, order?: readonly Entry[] | null): GameState {
+  return dealFixed(shuffle(deck, rng), players, rules, order, rng);
 }
 
 /**
- * The night's turns, in the order in force: one per night action any character of the deck performs in a turn of its
- * own, whether that card is dealt or lies in the centre. `custom` is the table's own order (shared/nightOrder.ts
- * `nightSchedule`); without it, the default order derived from the actions' phases and constraints. Characters that
- * share an action share its turn (a shadow twin and its original; every Kindler kind in the brood's turn).
+ * The night's entries, in the order in force: one per night action any card of the deck performs, whether that card is
+ * dealt or lies in the centre (or one per copy, for a stack the host unpacked). `custom` is the table's own order
+ * (shared/nightOrder.ts `nightSchedule`); without it, the default derived from the actions' phases and constraints.
  */
-export function nightTurns(deck: RoleId[], custom?: readonly ActionId[] | null): ActionId[] {
+export function nightTurns(deck: RoleId[], custom?: readonly Entry[] | null): Entry[] {
   return nightSchedule(deck.filter(r => ROLE[r]), custom);
 }
 
@@ -280,6 +298,8 @@ export function validDecision(step: StepDef, seat: number, shape: Shape, d: Deci
   if (d.kind === "name") return step.pick ? "Choose a target (and a role)." : roleProblem(step, shape, d.role, actor);
   if (!step.pick) return step.names ? "This step takes a role only: use { \"kind\": \"name\", \"role\": <id> }." : "This step takes no target.";
   const count = pickCount(step, shape);
+  // A target rule: the targets are drawn when the action resolves, so none are given now.
+  if (d.random) return d.targets.length ? "With \"random\", leave \"targets\" empty: they are drawn when your action resolves." : roleProblem(step, shape, d.role, actor);
   if (d.targets.length !== count) return `Choose ${count} target${count === 1 ? "" : "s"}.`;
   const legal = legalTargets(step, seat, shape);
   for (const [n, t] of d.targets.entries()) {
@@ -484,7 +504,9 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     }
     case "count": return { ev: told({ kind: "count", label: e.label, n: state.cinst.filter(i => ROLE[effRole(state, i)].tags.includes(e.tag)).length }) };
     case "adopt": {
-      const role = effRole(state, instAt(state, picks[0]));
+      // Copies are made in the copy phase, against the table as dealt: the card's own identity, never what another
+      // copier is becoming. A copier that copies a copier card is a copy of that card: its team, and no night action.
+      const role = state.instRole[instAt(state, picks[0])];
       state.adopted[String(seat)] = role; // the actor's dealt card is instance `seat`
       return { ev: told({ kind: "adopt", role }) };
     }
@@ -587,18 +609,18 @@ function ghostLooks(role: RoleId, state: GameState, seat: number, turn: number, 
  * `live` names a step whose plan was just set during the actor's own turn, for the log. `history` is the night's log so
  * far (the Eavesdropper copies from it).
  *
- * `action` names the turn being taken: only the steps performed in that turn run (a character with actions in several
- * turns stops at the first step that belongs to a later one), together with any earlier steps whose turn has already
- * passed (a table's own order may schedule a character's later action first: it then waits for the earlier one).
- * Without `action`, the whole script runs.
+ * `action` names the action being resolved: only its steps run (a character with several actions stops at the first
+ * step that belongs to another), together with any earlier steps whose action already has no entry left to come (a
+ * table's own order may place a character's later action first: it then waits for the earlier one). `at` is the index
+ * of the entry being resolved, for that test. Without `action`, the whole script runs.
  */
-export function advance(state: GameState, seat: number, plan: Plan, progress: Progress, turn: number, rng: Rng, opts: { force?: boolean; live?: string; history?: LogEntry[]; role?: RoleId; action?: ActionId } = {}): LogEntry[] {
+export function advance(state: GameState, seat: number, plan: Plan, progress: Progress, turn: number, rng: Rng, opts: { force?: boolean; live?: string; history?: LogEntry[]; role?: RoleId; action?: ActionId; at?: number; extra?: Partial<LogEntry["hidden"]> } = {}): LogEntry[] {
   const role = ROLE[opts.role ?? state.dealt[seat]];
   const steps = role.steps ?? [];
   const shape = shapeOf(state);
   const log: LogEntry[] = [];
   const where = opts.action ? stepTurns(role.id) : [];
-  const due = (t: ActionId) => { if (t === opts.action) return true; const order = orderOf(state), at = order.indexOf(t); return at >= 0 && at < order.indexOf(opts.action!); };
+  const due = (t: ActionId) => { if (t === opts.action) return true; if (opts.at === undefined) return false; const last = orderOf(state).map(entryAction).lastIndexOf(t); return last >= 0 && last < opts.at; };
   while (!progress.done) {
     const step = steps[progress.step];
     if (!step) { progress.done = true; break; }
@@ -628,10 +650,10 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
     const extra = cond ? { cond } : {};
     if (decision.kind === "skip") log.push(entry({ kind: "skip" }, via, extra));
     else {
-      const picks = decision.kind === "pick" ? decision.targets : [];
+      const history = [...(opts.history ?? []), ...log];
+      const picks = decision.kind !== "pick" ? [] : decision.random ? drawTargets(step, seat, shape, decision.random, history, rng) : decision.targets;
       const named = decision.kind === "pick" || decision.kind === "name" ? decision.role : undefined;
       progress.picks[step.id] = picks;
-      const history = [...(opts.history ?? []), ...log];
       for (const e of step.effects) {
         const r = applyEffect(e, { state, seat, picks, named, progress, stepId: step.id, turn, rng, history, script: steps });
         if (r) log.push(entry(r.ev, via, { ...extra, ...(r.hidden ? { hidden: r.hidden } : {}) }));
@@ -639,35 +661,86 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
     }
     progress.step++;
   }
+  // What only the result may show about where in a stack this actor stood.
+  if (opts.extra) for (const e of log) e.hidden = { ...e.hidden, ...opts.extra };
   return log;
 }
 
+/** The targets of a target rule, drawn as the action resolves: uniformly among the step's legal targets, without what the rule avoids where enough are left. */
+function drawTargets(step: StepDef, seat: number, shape: Shape, rule: RandomPick, history: LogEntry[], rng: Rng): Slot[] {
+  const mine = history.filter(e => e.seat === seat);
+  const avoided: Slot[] = [
+    ...(rule.avoid.includes("known") ? mine.flatMap(e => (e.ev.kind === "seats" ? e.ev.seats.map(i => ({ k: "p" as const, i })) : [])) : []),
+    ...(rule.avoid.includes("seen") ? mine.flatMap(e => (e.ev.kind === "look" ? e.ev.slots : [])) : []),
+  ];
+  const legal = legalTargets(step, seat, shape), count = pickCount(step, shape);
+  const free = legal.filter(t => !avoided.some(a => sameSlot(a, t))), rest = legal.filter(t => avoided.some(a => sameSlot(a, t)));
+  return [...shuffle(free, rng), ...shuffle(rest, rng)].slice(0, count);
+}
 /** A seat's night: its own plan and progress, and for a copier, a plan per role it may become and the adopted script's progress. */
 export interface NightSeat { plan: Plan; progress: Progress; adoptPlans?: Record<RoleId, Plan>; adoptProgress?: Progress }
 const copies = (role: RoleId) => !!ROLE[role]?.steps?.some(s => s.effects.some(e => e.kind === "adopt"));
 
-/** Who acts in a turn (a night action's): seats whose dealt card performs something in it, and copiers whose adopted role does. */
-export function actorsOf(state: GameState, action: ActionId): { seat: number; as?: RoleId }[] {
-  const out: { seat: number; as?: RoleId }[] = [];
-  state.dealt.forEach((r, seat) => {
-    if (turnsOf(r).includes(action)) out.push({ seat });
-    const a = state.adopted[String(seat)];
-    if (a && turnsOf(a).includes(action) && !copies(a) && ROLE[a]?.steps) out.push({ seat, as: a });
-  });
+/** One actor of an entry: a seat acting as its dealt card, or (`as`) as the card it copied; `n` of `of` is its place among the entry's card instances. */
+export interface Actor { seat: number; as?: RoleId; n: number; of: number }
+
+/**
+ * Who acts in an entry of the night order, in the order they act.
+ *  - The cards that perform the action, in the order fixed at the deal (`bind`); a card in the centre acts for nobody.
+ *    An unpacked copy's entry holds that one card.
+ *  - Copiers that became a character performing it: with the group, for a group action; otherwise right after the
+ *    original (after the last entry of the action), in the order of their copy actions in the copy phase.
+ * For a read-only action the order means nothing and cannot be observed (each actor draws from its own stream).
+ */
+export function actorsOf(state: GameState, entry: Entry): Actor[] {
+  const order = orderOf(state), action = entryAction(entry), copy = entryCopy(entry), act = NIGHT_ACTION[action];
+  if (!act) return [];
+  const players = state.dealt.length, bind = bindOf(state, action);
+  const last = order.map(entryAction).lastIndexOf(action) === order.indexOf(entry);
+  // Copiers, by the place of their copy action in the copy phase, then by its own deal order.
+  const copierKey = (seat: number): number => {
+    const ca = turnsOf(state.dealt[seat])[0], b = bindOf(state, ca).indexOf(seat);
+    const at = order.findIndex(e => entryAction(e) === ca && (entryCopy(e) === null || entryCopy(e) === b + 1));
+    return at * 1000 + b;
+  };
+  const copiers = !(act.group || last) ? [] : state.dealt.flatMap((_, seat) => { const a = state.adopted[String(seat)]; return a && !copies(a) && turnsOf(a).includes(action) ? [{ seat, as: a }] : []; }).sort((x, y) => copierKey(x.seat) - copierKey(y.seat));
+  const total = bind.length + state.dealt.filter((_, seat) => { const a = state.adopted[String(seat)]; return !!a && !copies(a) && turnsOf(a).includes(action); }).length;
+  const out: Actor[] = [];
+  bind.forEach((inst, k) => { if ((copy === null || copy === k + 1) && inst < players) out.push({ seat: inst, n: k + 1, of: total }); });
+  copiers.forEach((c, j) => out.push({ ...c, n: bind.length + j + 1, of: total }));
   return out;
 }
 
+/** Whether an actor's place within an entry is something to record: a mutating stack (never a group, never the copy phase) of more than one. */
+const hasInstances = (action: ActionId, of: number) => of > 1 && isMutating(NIGHT_ACTION[action]) && !NIGHT_ACTION[action].group && !isCopy(NIGHT_ACTION[action]);
+
 /**
- * Runs everyone who acts in a turn as far as their plans go (with `force`, to the end with random moves). A copier's
- * adopted script runs with the plan it queued for that role, if any (`adoptPlans[role]`), else live or forced.
+ * Runs everyone who acts in an entry as far as their plans go (with `force`, to the end with random moves). A copier's
+ * adopted script runs with the plan it wrote for that role (`adoptPlans[role]`). `streams`, when given, hands each actor
+ * a random stream of its own (by label), so nothing an actor is told depends on the order within the entry.
  */
-export function runTurn(state: GameState, action: ActionId, seats: NightSeat[], turn: number, rng: Rng, history: LogEntry[], opts: { force?: boolean } = {}): LogEntry[] {
+export function runTurn(state: GameState, entry: Entry, seats: NightSeat[], turn: number, rng: Rng, history: LogEntry[], opts: { force?: boolean; streams?: (label: string) => Rng } = {}): LogEntry[] {
   const log: LogEntry[] = [];
-  for (const a of actorsOf(state, action)) {
+  const action = entryAction(entry), at = orderOf(state).indexOf(entry);
+  for (const a of actorsOf(state, entry)) {
     const s = seats[a.seat];
-    if (a.as) log.push(...advance(state, a.seat, s.adoptPlans?.[a.as] ?? {}, (s.adoptProgress ??= freshProgress()), turn, rng, { ...opts, action, history: [...history, ...log], role: a.as }));
-    else log.push(...advance(state, a.seat, s.plan, s.progress, turn, rng, { ...opts, action, history: [...history, ...log] }));
+    const own = opts.streams ? opts.streams(`${entry}:${a.seat}${a.as ? `:${a.as}` : ""}`) : rng;
+    const common = { force: opts.force, action, at, history: [...history, ...log], ...(hasInstances(action, a.of) ? { extra: { instance: { n: a.n, of: a.of } } } : {}) };
+    if (a.as) log.push(...advance(state, a.seat, s.adoptPlans?.[a.as] ?? {}, (s.adoptProgress ??= freshProgress()), turn, own, { ...common, role: a.as }));
+    else log.push(...advance(state, a.seat, s.plan, s.progress, turn, own, common));
   }
+  return log;
+}
+
+/**
+ * The whole night, resolved at once from everyone's plans: every entry of the order in force, in order, each actor
+ * following its plan and getting a uniformly random legal decision wherever it left none (`via: "forced"`). A pure
+ * function of the deal, the order, the plans and the streams: `streams(label)` gives the random stream of one actor in
+ * one entry. Entry i is logged as turn i + 1. Copies already made during planning are simply not made again.
+ */
+export function resolveNight(state: GameState, seats: NightSeat[], streams: (label: string) => Rng, history: LogEntry[] = []): LogEntry[] {
+  const log: LogEntry[] = [];
+  orderOf(state).forEach((entry, i) => log.push(...runTurn(state, entry, seats, i + 1, streams(entry), [...history, ...log], { force: true, streams })));
   return log;
 }
 

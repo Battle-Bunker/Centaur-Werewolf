@@ -10,13 +10,13 @@
  */
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { COMMAND } from "../../shared/commands";
-import { actionName } from "../../shared/nightActions";
 import { useApp } from "../app/store";
 import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
 import { Curtain } from "./Curtain";
 import { ConnectDialog } from "./ConnectDialog";
 import { PresetsDialog } from "./Presets";
+import { AdvancedDialog } from "./NightOrder";
 import { ConnectPage } from "./ConnectPage";
 import { Home, JoinGate } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
@@ -30,7 +30,7 @@ import { thumbSrc as art } from "../cards/RoleArt";
 export function Shell() {
   const { route, code, view, ui, toasts, go, link, dialog } = useApp();
   const phase = view?.phase;
-  const dusk = phase === "night" && view?.game?.turn === 0;
+  const dusk = phase === "night";
   const theme = phase === "night" ? "night" : "day";
   const inRoom = route.kind === "room" && !!view?.me;
   useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0b1712" : "#efe6d1"); }, [theme]);
@@ -73,6 +73,7 @@ export function Shell() {
       {dialog?.kind === "roles" && <RoleBook />}
       {dialog?.kind === "connect" && <ConnectDialog />}
       {dialog?.kind === "presets" && <PresetsDialog />}
+      {dialog?.kind === "advanced" && <AdvancedDialog />}
       <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast${t.tone ? ` toast-${t.tone}` : ""}`}>{t.text}</div>)}</div>
     </div>
   );
@@ -89,11 +90,9 @@ function Loading() {
 
 function Header() {
   const { view, ui, go, setDialog, route, exec } = useApp();
-  const game = view?.game;
-  const turn = game && view?.phase === "night" ? game.turns[game.turn] : null;
   const phaseWords = !view ? null
     : view.phase === "lobby" ? "Lobby"
-    : view.phase === "night" ? (game?.turn === 0 ? "Dusk" : turn?.action ? `Night · ${actionName(turn.action)}` : "Night")
+    : view.phase === "night" ? "Night · planning"
     : view.phase === "day" ? "Day · discussion" : view.phase === "vote" ? "The vote" : "Result";
   const inRoom = route.kind === "room" && !!view?.me;
   return (

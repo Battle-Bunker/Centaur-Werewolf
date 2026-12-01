@@ -2,26 +2,25 @@
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { dawn, daySwap, heldRoles, isPhoenix, resolveVote, runTurn, secureRng, seededRng, shapeOf, turnKey, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
+import { dawn, daySwap, heldRoles, isPhoenix, orderOf, resolveNight, resolveVote, secureRng, seededRng, shapeOf, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
 import type { RoleId } from "../shared/roles";
-import type { ActionId } from "../shared/nightActions";
 import { fnv, scenarioFingerprint } from "../shared/fingerprint";
 export { fnv };
 import type { SeatEffect } from "./presence";
 import { syncMedia } from "./media";
 
-/** One turn of the night's timetable: the night action taken in it (null: dusk). */
-export interface Turn { action: ActionId | null; startsAt: number; endsAt: number }
-/** The action of a turn, also for a game dealt before turns were night actions (its turns named the role that woke). */
-export const turnAction = (t: (Turn & { role?: RoleId | null }) | undefined): ActionId | null => (!t ? null : t.action !== undefined ? t.action : t.role ? turnKey(t.role) ?? null : null);
 export interface Game {
   /** Seat → player, clockwise. */
   seats: Id<"players">[];
   state: GameState;
-  /** The whole night's timetable, fixed at the deal from the night order in force. Turn 0 is dusk (`action: null`). */
-  turns: Turn[];
-  /** The turn in progress; `turns.length` once the night is over. */
-  turn: number;
+  /**
+   * The night is one planning phase for everyone, then resolves at once (shared/engine.ts `resolveNight`): when
+   * planning began and when it ends. The order the night resolves in is `state.order`.
+   */
+  planStartsAt: number;
+  planEndsAt: number;
+  /** Seats that have said they are done planning. Never shown to other players. */
+  planReady: boolean[];
   plans: Plan[];
   progress: Progress[];
   /** Copiers: a plan per role they may become, and the adopted script's progress. */
@@ -64,7 +63,9 @@ export const VOTE_SECONDS_DEFAULT = 20;
 export const rngFor = (game: Game, label: string): Rng => (game.nightSeed === undefined ? secureRng : seededRng(parseInt(fnv(`${game.nightSeed}:${label}`), 16)));
 
 /** The canonical fingerprint of a scenario: the deal, the night seed, the rules, the night order in force and every night event (shared/fingerprint.ts). */
-export const fingerprint = (game: Game): string => scenarioFingerprint(game.state, game.log, game.turns.length, game.nightSeed);
+export const fingerprint = (game: Game): string => scenarioFingerprint(game.state, game.log, nightLength(game) + 1, game.nightSeed);
+/** How many entries the night has. Its entry i is logged as turn i + 1, dawn as the turn after the last, the day's events one later. */
+export const nightLength = (game: Game) => orderOf(game.state).length;
 
 /** The game's night seats as the engine's runTurn wants them (shared objects, so progress is kept). */
 export function nightSeats(game: Game): NightSeat[] {
@@ -72,40 +73,26 @@ export function nightSeats(game: Game): NightSeat[] {
   game.adoptProgress ??= game.seats.map(() => null);
   return game.seats.map((_, i) => ({ plan: game.plans[i], progress: game.progress[i], adoptPlans: game.adoptPlans![i], adoptProgress: game.adoptProgress![i] ?? undefined }));
 }
-/** Runs a turn's actors and writes back any adopted-script progress the engine created. */
-export function playTurn(game: Game, opts: { force?: boolean } = {}) {
-  const action = turnAction(game.turns[game.turn]);
-  if (!action) return;
-  const seats = nightSeats(game);
-  game.log.push(...runTurn(game.state, action, seats, game.turn, rngFor(game, `t${game.turn}:${opts.force ? "end" : "begin"}`), game.log, opts));
-  seats.forEach((s, i) => { game.adoptProgress![i] = s.adoptProgress ?? null; });
-}
-
-/** The actors of the turn that just began run whatever they have queued. */
-export function beginTurn(game: Game) { playTurn(game); }
-
-/** The turn's time is up: anything its actors left undecided is decided at random. Then the next turn, or dawn and the day. */
-export async function endTurn(ctx: MutationCtx, room: Doc<"rooms">) {
+/**
+ * Planning is over (its timer, or everyone ready): the whole night resolves at once from everyone's rules, then dawn
+ * and the day. Each actor in each entry draws from its own stream, so a replay with the same seed and rules is exact.
+ */
+export async function endNight(ctx: MutationCtx, room: Doc<"rooms">) {
   const game = room.game as Game;
-  playTurn(game, { force: true });
-  game.turn++;
-  if (game.turn < game.turns.length) {
-    beginTurn(game);
-    await ctx.scheduler.runAt(game.turns[game.turn].endsAt, internal.timers.turnEnds, { room: room._id, round: room.round, turn: game.turn });
-    await ctx.db.patch(room._id, { game });
-  } else {
-    game.log.push(...dawn(game.state, shapeOf(game.state).deck!, game.turns.length, rngFor(game, "dawn")));
-    const rules = game.state.rules;
-    const openFor = rules.openingStatements ? rules.openingSeconds * 1000 : 0;
-    if (openFor) {
-      game.opening = { until: Date.now() + openFor, done: false, statements: game.seats.map(() => null) };
-      await ctx.scheduler.runAt(game.opening.until, internal.timers.openingEnds, { room: room._id, round: room.round });
-    }
-    game.dayEndsAt = Date.now() + openFor + room.settings.daySeconds * 1000;
-    await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
-    await ctx.db.patch(room._id, { phase: "day", game });
-    await syncMedia(ctx, room);
+  const seats = nightSeats(game);
+  game.log.push(...resolveNight(game.state, seats, label => rngFor(game, `night:${label}`), game.log));
+  seats.forEach((s, i) => { game.adoptProgress![i] = s.adoptProgress ?? null; });
+  game.log.push(...dawn(game.state, shapeOf(game.state).deck!, nightLength(game) + 1, rngFor(game, "dawn")));
+  const rules = game.state.rules;
+  const openFor = rules.openingStatements ? rules.openingSeconds * 1000 : 0;
+  if (openFor) {
+    game.opening = { until: Date.now() + openFor, done: false, statements: game.seats.map(() => null) };
+    await ctx.scheduler.runAt(game.opening.until, internal.timers.openingEnds, { room: room._id, round: room.round });
   }
+  game.dayEndsAt = Date.now() + openFor + room.settings.daySeconds * 1000;
+  await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
+  await ctx.db.patch(room._id, { phase: "day", game });
+  await syncMedia(ctx, room);
 }
 
 /** Is the opening-statement window open (statements held, free chat closed)? */
@@ -143,7 +130,7 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
     game.votes[seat] = others[Math.floor(voteRng() * others.length)];
     game.forcedVotes.push(seat);
   });
-  const s = game.state, after = game.turns.length + 1;
+  const s = game.state, after = nightLength(game) + 2;
   if (game.daySwap) game.log.push({ turn: after, seat: game.daySwap.by, role: s.dealt[game.daySwap.by], step: "day", via: "live", ev: daySwap(s, game.daySwap.a, game.daySwap.b) });
   for (const e of game.seatEffects ?? []) game.log.push({ turn: after, seat: e.by, role: s.dealt[e.by], step: "day", via: "live", ev: { kind: "cut", seat: e.seat, from: e.from, until: e.until } });
   game.fingerprint = fingerprint(game);

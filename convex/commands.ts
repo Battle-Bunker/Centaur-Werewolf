@@ -10,13 +10,14 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, type CommandId } from "../shared/commands";
-import { advance, dealFixed, freshProgress, secureRng, seededRng, shapeOf, shuffle, turnsOf, validPlan, type StepPlan } from "../shared/engine";
-import { defaultOrder, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder } from "../shared/nightOrder";
+import { advance, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, validPlan, type StepPlan } from "../shared/engine";
+import { isCopy, NIGHT_ACTION } from "../shared/nightActions";
+import { defaultOrder, entryAction, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder, stepTurns, unpackInOrder } from "../shared/nightOrder";
 import { defaultSettings } from "../shared/presets";
 import { aRole, ROLE } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
-import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, turnAction, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
+import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
 import { answerRequest, createKey } from "./auth";
@@ -120,7 +121,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   "preset.delete": (ctx, s, a) => presets.remove(ctx, s!, a),
   "preset.import": (ctx, s, a) => presets.importText(ctx, s!, a),
   "setup.setTimer": async (ctx, s, a) => {
-    const key = ({ dusk: "duskSeconds", turn: "turnSeconds", day: "daySeconds", vote: "voteSeconds" } as const)[a.timer as "dusk" | "turn" | "day" | "vote"];
+    const key = ({ dusk: "duskSeconds", day: "daySeconds", vote: "voteSeconds" } as const)[a.timer as "dusk" | "day" | "vote"];
     await ctx.db.patch(s!.room._id, { settings: { ...s!.room.settings, [key]: a.seconds } });
   },
   "setup.setCenter": async (ctx, s, a) => {
@@ -132,6 +133,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   },
   "setup.setNightOrder": (ctx, s, a) => saveNightOrder(ctx, s!, a.order),
   "setup.moveNightAction": (ctx, s, a) => saveNightOrder(ctx, s!, moveInOrder(nightSchedule(s!.room.settings.deck, s!.room.settings.nightOrder), a.action, a.position)),
+  "setup.unpackNightAction": (ctx, s, a) => saveNightOrder(ctx, s!, unpackInOrder(s!.room.settings.deck, nightSchedule(s!.room.settings.deck, s!.room.settings.nightOrder), a.action, a.unpack)),
   "setup.resetNightOrder": async (ctx, s) => {
     const { nightOrder: _gone, ...settings } = s!.room.settings;
     await ctx.db.patch(s!.room._id, { settings });
@@ -198,7 +200,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   },
   "game.start": async (ctx, s) => {
     const { room, players } = s!;
-    const { deck, duskSeconds, turnSeconds } = room.settings;
+    const { deck, duskSeconds } = room.settings;
     const rules = rulesOf(room.settings.rules);
     // Seating and the shuffle draw from separate generators: the platform's cryptographic one, or two streams of the
     // play-test seed, so neither can echo the other (see sim/deal-uniformity.ts).
@@ -211,12 +213,11 @@ const HANDLERS: Record<ServerId, Handler> = {
     const seats = fixed?.seats ?? shuffle(players, seatRng).map(p => p._id);
     // The night order in force is fixed at the deal: the table's own order where it has one, else the default.
     const order = nightSchedule(deck, room.settings.nightOrder);
-    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order);
-    let t = Date.now();
-    const turns: Turn[] = [{ action: null, startsAt: t, endsAt: (t += duskSeconds * 1000) }];
-    for (const action of order) turns.push({ action, startsAt: t, endsAt: (t += turnSeconds * 1000) });
+    // Which card is which copy of a stack is a draw of its own: it follows neither the seating nor the shuffle.
+    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order, seededRng(dealSeed ^ 0x3c6ef372));
+    const now = Date.now();
     const game: Game = {
-      seats, state, turns, turn: 0, log: [],
+      seats, state, planStartsAt: now, planEndsAt: now + duskSeconds * 1000, planReady: seats.map(() => false), log: [],
       plans: seats.map(() => ({})), adoptPlans: seats.map(() => ({})), adoptProgress: seats.map(() => null),
       progress: state.dealt.map(r => ({ ...freshProgress(), done: !ROLE[r].steps })),
       votes: seats.map(() => null), forcedVotes: [], chatUsed: seats.map(() => false), powerUsed: seats.map(() => false), ready: seats.map(() => false), seatEffects: [],
@@ -224,7 +225,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     };
     const round = room.round + 1;
     await ctx.db.patch(room._id, { phase: "night", round, game });
-    await ctx.scheduler.runAt(turns[0].endsAt, internal.timers.turnEnds, { room: room._id, round, turn: 0 });
+    await ctx.scheduler.runAt(game.planEndsAt, internal.timers.nightEnds, { room: room._id, round });
     await syncMedia(ctx, room);
   },
   "night.planStep": async (ctx, s, a) => {
@@ -233,18 +234,16 @@ const HANDLERS: Record<ServerId, Handler> = {
     const role = ROLE[a.as ?? game.state.dealt[seat]];
     const err = validPlan(role, a.step, seat, shapeOf(game.state), a.plan as StepPlan);
     if (err) return fail(err);
-    const action = turnAction(game.turns[game.turn]);
-    if (a.as) {
-      const seats = nightSeats(game);
-      (game.adoptPlans![seat][a.as] ??= {})[a.step] = a.plan;
-      // Planned during the copy's own turn: it runs at once, as a live decision.
-      if (game.state.adopted[String(seat)] === a.as && action && turnsOf(a.as).includes(action)) {
-        game.log.push(...advance(game.state, seat, game.adoptPlans![seat][a.as], (seats[seat].adoptProgress ??= freshProgress()), game.turn, rngFor(game, `live${game.turn}:${seat}:${a.as}:${a.step}`), { live: a.step, history: game.log, role: a.as, action }));
-        game.adoptProgress![seat] = seats[seat].adoptProgress ?? null;
-      }
-    } else {
+    if (a.as) (game.adoptPlans![seat][a.as] ??= {})[a.step] = a.plan;
+    else {
       game.plans[seat][a.step] = a.plan;
-      if (action && turnsOf(role.id).includes(action)) game.log.push(...advance(game.state, seat, game.plans[seat], game.progress[seat], game.turn, rngFor(game, `live${game.turn}:${seat}:${a.step}`), { live: a.step, history: game.log, action }));
+      // The copy phase coincides with planning: a copier's own copy is made the moment its rule is set, against the
+      // table as dealt, so that the player can then write the rules of the card they copied. Everything else waits.
+      const action = stepTurns(role.id)[(role.steps ?? []).findIndex(st => st.id === a.step)];
+      if (action && isCopy(NIGHT_ACTION[action])) {
+        const order = orderOf(game.state), at = order.findIndex(e => entryAction(e) === action);
+        game.log.push(...advance(game.state, seat, game.plans[seat], game.progress[seat], at + 1, rngFor(game, `night:copy:${seat}`), { live: a.step, history: game.log, action, at }));
+      }
     }
     await ctx.db.patch(room._id, { game });
   },
@@ -253,6 +252,13 @@ const HANDLERS: Record<ServerId, Handler> = {
     if (a.as) delete game.adoptPlans?.[s!.seat]?.[a.as]?.[a.step];
     else delete game.plans[s!.seat][a.step];
     await ctx.db.patch(s!.room._id, { game });
+  },
+  "night.ready": async (ctx, s, a) => {
+    const { room, players, seat } = s!;
+    const game = room.game as Game;
+    (game.planReady ??= game.seats.map(() => false))[seat] = a.ready;
+    if (seatedHumans(game, players).every(i => game.planReady[i])) await endNight(ctx, { ...room, game });
+    else await ctx.db.patch(room._id, { game });
   },
   "day.vote": async (ctx, s, a) => {
     const { room, players, seat } = s!;

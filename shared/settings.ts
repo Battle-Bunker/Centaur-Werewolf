@@ -51,6 +51,12 @@ export interface Rules {
   pyreFallback: "kindler" | "none";
   /** Night noise, a percentage 0-100: the chance that a look at a card at night reports a random card of the deck instead (shared/engine.ts `inform`). */
   nightNoise: number;
+  /**
+   * After the night, a player who performed a MUTATING action that several cards share (two Rustlers) is shown where in
+   * that stack they acted. Off: they see only that their event happened with that entry, so nobody can say which copy
+   * they were. Read-only stacks have no order to reveal, whatever this says.
+   */
+  revealInstance: boolean;
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -76,6 +82,7 @@ export const DEFAULT_RULES: Rules = {
   burningDeniesWolves: true,
   pyreFallback: "kindler",
   nightNoise: 0,
+  revealInstance: false,
 };
 
 /** The rules as they were before the defector mechanics: for control arms. */
@@ -201,6 +208,11 @@ export const RULE_DEFS: RuleDef[] = [
     means: n => (n === 0
       ? "No noise: a night look reports the card as that viewer sees it (distortion cards aside)."
       : `Night noise is ${n}%: about ${n}% of night looks at a card show a random card from the deck instead of the card looked at. The random card may happen to match, so slightly fewer than ${n}% of looks are actually wrong. Every look is drawn separately, for every player on every team, and nobody is told when it happens. Only card looks are affected, with one exception: a copier (Gleaner, Echo) always sees the card it copies. The card itself is unchanged; the results show which looks were noisy.`),
+  },
+  {
+    id: "revealInstance", kind: "boolean", title: "Reveal the order within a stack", tooltip: "Whether a player learns where in a stack of the same swapping or changing action they acted.",
+    on: "When several cards share an action that changes the game (two Rustlers, two Glamours), each of their players is shown, after the night, where in that stack they acted (first, second…).",
+    off: "When several cards share an action that changes the game, their players are shown only that they acted with that entry of the night, not in which place: nobody can say which copy they were.",
   },
 ];
 /** The warning every reader of night information needs while noise is on (null with no noise). */

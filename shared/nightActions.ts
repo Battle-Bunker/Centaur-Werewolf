@@ -13,12 +13,18 @@
  * The default order is derived from these (shared/nightOrder.ts): a stable topological sort, ties broken by phase and
  * then by the order of declaration in NIGHT_ACTIONS below. A table may replace it with its own order (a room setting).
  *
- * Most actions have a TURN of their own in that order. An action with `rides` has none:
- *  - `rides: true`: it is performed in the performer's own turn, next to its other actions, in the order the character
- *    lists them (the pack meets as each pack card wakes; a Lure dresses a card inside the brood's turn);
- *  - `rides: <action id>`: it is performed in that action's turn (the Phoenix's `kin`, in the brood's turn).
- * Riders are how several characters act together in ONE public turn while doing different things, so the timetable
- * never tells them apart.
+ * Every action has ONE entry in the night order. Granularity: an action is everything a character does at one point
+ * of the night, however many steps that takes (peek, then decide; swap, then look); it is never split. A character has
+ * a second action only where part of its night is a different thing in time: a GROUP action it takes part in, plus
+ * its own. Two shapes of sharing:
+ *  - a GROUP action (`group: true`): one entry performed together by every character that references it, whatever
+ *    their role (the pack's awakening; the brood's gathering). It is one thing, not a stack, and cannot be unpacked;
+ *  - a STACK: the copies of an ordinary action held by several cards of the deck (two Sages; a Sage and its twin).
+ *    By default they are one entry that moves as a unit; the host may unpack it into one entry per copy.
+ *
+ * Whether an action is READ-ONLY (it only reveals information) or MUTATING (it changes what later actions or the
+ * result depend on) is derived from its effects (`isMutating`). The copies of a read-only stack have no order; the
+ * copies of a mutating stack act in an order fixed at the deal.
  *
  * This file imports only types: shared/roles.ts builds each character's script from it.
  */
@@ -59,18 +65,18 @@ export interface NightAction {
   after?: OrderLink[];
   /** This action is meant to come before these. */
   before?: OrderLink[];
-  /** It has no turn of its own (see the head of this file). */
-  rides?: true | ActionId;
+  /** One entry performed together by all the characters that reference it; never a stack (see the head of this file). */
+  group?: true;
 }
 
 const look = (targets: Ref[] | "picks", reveal: "role" | "team" = "role"): Effect => ({ kind: "look", targets, reveal });
-/** The lone wolf's step, taken by the two pack cards with nothing else to do at night. */
+/** The lone wolf's step. */
 const scent: StepDef = { id: "scent", title: "Alone: scent a player", onlyIfAlone: "pack", optional: true, skipLabel: "Don't scent", pick: { pools: ["others"], count: 1 }, effects: [look("picks", "team")] };
 
 /**
- * Every night action. Turn actions are declared in their default order within each phase: the declaration order is the
- * documented tie-break of the derived default (shared/nightOrder.ts), so moving a line here moves it in the night only
- * within its phase, and never against a declared constraint.
+ * Every night action, declared in its default order within each phase: the declaration order is the documented
+ * tie-break of the derived default (shared/nightOrder.ts), so moving a line here moves it in the night only within its
+ * phase, and never against a declared constraint.
  */
 export const NIGHT_ACTIONS: NightAction[] = [
   // ── copy: before everything, so the copy can be performed in its own turn ──
@@ -88,29 +94,40 @@ export const NIGHT_ACTIONS: NightAction[] = [
 
   // ── opening: teams gather, and disguises and distortions are cast before any look ──
   {
-    id: "brood", name: "The brood gathers", phase: "opening",
-    description: "The Pyre's cards wake together. Kindlers learn where the Phoenix was dealt and who their fellows are; whatever else a Kindler kind does happens inside this same turn, so the timetable never tells the kinds apart.",
+    id: "brood", name: "The brood gathers", phase: "opening", group: true,
+    description: "The Pyre's Kindlers wake together: each learns where the Phoenix was dealt and who the other Kindlers are.",
     steps: [{ id: "gather", title: "The brood gathers", effects: [{ kind: "learnSeats", tag: "phoenix", label: "The Phoenix (as dealt)" }, { kind: "learnSeats", tag: "kindler", label: "Fellow Kindlers" }] }],
   },
   {
-    id: "wolves", name: "The Werewolves wake", phase: "opening",
-    description: "The Werewolves meet the pack. A Werewolf with no pack beside it may scent one player's team.",
-    steps: [scent],
+    id: "kin", name: "Know your kin", phase: "opening",
+    description: "Only under the \"Phoenix knows its kin\" rule: the Phoenix learns the Kindlers' seats.",
+    steps: [{ id: "kin", title: "Know your kin", ifRule: "phoenixKnowsKindlers", effects: [{ kind: "learnSeats", tag: "kindler", label: "Your Kindlers" }] }],
   },
   {
-    id: "stalk", name: "The Stalking Horse wakes", phase: "opening",
-    description: "The Stalking Horse meets the pack. With no pack beside it, it may scent one player's team.",
+    id: "lure", name: "Dress a card for the pyre", phase: "opening",
+    description: "Makes one card show a chosen role to every look until dawn.",
+    steps: [{ id: "lure", title: "Dress a card for the pyre", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
+  },
+  {
+    id: "carry", name: "Carry the ember", phase: "opening",
+    description: "Must blindly swap two other players' cards.",
+    steps: [{ id: "carry", title: "Carry the ember", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+  },
+  {
+    /** R2: the pack wakes once, together: every pack card sees the other pack seats and the census of the centre. */
+    id: "pack", name: "The pack wakes", phase: "opening", group: true,
+    description: "Every card of the pack (the Werewolves and the cards that wake with them) learns which other players were dealt pack cards and, under the Den Census rule, which roles lie in the centre.",
+    steps: [{ id: "pack", title: "Meet the pack", effects: [{ kind: "learnSeats", tag: "pack", label: "The pack" }, { kind: "census" }] }],
+  },
+  {
+    id: "scent", name: "The lone wolf's scent", phase: "opening",
+    description: "A pack card with no other pack card at the table may learn which team one player's card is on.",
     steps: [scent],
   },
   {
     id: "glamour", name: "Cast a glamour", phase: "opening",
     description: "Disguises one card as a chosen role: every look at it shows that role until dawn, wherever the card moves.",
     steps: [{ id: "glamour", title: "Cast a glamour", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
-  },
-  {
-    id: "moonrise", name: "The Moon-Thief wakes", phase: "opening",
-    description: "The Moon-Thief meets the pack. It does nothing else at night.",
-    steps: [],
   },
   {
     id: "wisp", name: "Lead a look astray", phase: "opening",
@@ -264,34 +281,22 @@ export const NIGHT_ACTIONS: NightAction[] = [
     ],
   },
 
-  // ── riders: no turn of their own ──
-  {
-    /** R2: every pack card begins its own turn seeing the other pack seats and the census of the centre. */
-    id: "pack", name: "Meet the pack", phase: "opening", rides: true,
-    description: "Learns which other players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre. Each pack card does this as it wakes for its own turn.",
-    steps: [{ id: "pack", title: "Meet the pack", effects: [{ kind: "learnSeats", tag: "pack", label: "The pack" }, { kind: "census" }] }],
-  },
-  {
-    id: "kin", name: "Know your kin", phase: "opening", rides: "brood",
-    description: "Only under the \"Phoenix knows its kin\" rule: the Phoenix learns the Kindlers' seats, inside the brood's turn.",
-    steps: [{ id: "kin", title: "Know your kin", ifRule: "phoenixKnowsKindlers", effects: [{ kind: "learnSeats", tag: "kindler", label: "Your Kindlers" }] }],
-  },
-  {
-    id: "lure", name: "Dress a card for the pyre", phase: "opening", rides: true,
-    description: "Makes one card show a chosen role to every look until dawn, inside the brood's turn.",
-    steps: [{ id: "lure", title: "Dress a card for the pyre", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
-  },
-  {
-    id: "carry", name: "Carry the ember", phase: "opening", rides: true,
-    description: "Must blindly swap two other players' cards, inside the brood's turn.",
-    steps: [{ id: "carry", title: "Carry the ember", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
-  },
 ];
 
 export const NIGHT_ACTION: Record<ActionId, NightAction> = Object.fromEntries(NIGHT_ACTIONS.map(a => [a.id, a]));
 export const actionName = (id: ActionId) => NIGHT_ACTION[id]?.name ?? id;
-/** The actions with a turn of their own, in declaration order. */
-export const TURN_ACTIONS = NIGHT_ACTIONS.filter(a => a.rides === undefined);
+/** Every action, in declaration order: each has one entry in the night order. */
+export const TURN_ACTIONS = NIGHT_ACTIONS;
+
+/** The effects that change what later actions or the result depend on, or that others come to see. */
+const MUTATING: Effect["kind"][] = ["swap", "rotate", "distort", "bite", "mark", "adopt", "announce", "forge"];
+/**
+ * Whether an action changes the game (a swap, a disguise, a bite, a mark, a copy, a proclamation) or only reveals
+ * information to its performer (looks, counts, recognition). Derived from its effects, never hand-labelled.
+ */
+export const isMutating = (a: NightAction): boolean => a.steps.some(s => s.effects.some(e => MUTATING.includes(e.kind)));
+/** A copy action: one whose script makes its performer a copy of a card. All of them belong to the copy phase. */
+export const isCopy = (a: NightAction): boolean => a.steps.some(s => s.effects.some(e => e.kind === "adopt"));
 
 /** What a script asks of its performer. automatic: nothing to decide. optional: every decision may be declined. conditional: some step happens only under a table rule or when the performer is alone. */
 export function actionTraits(a: NightAction): { automatic: boolean; optional: boolean; conditional: boolean } {
