@@ -40,6 +40,8 @@ that contains `.github/workflows/deploy-develop.yml` runs the deploy; **Actions*
 `.github/workflows/deploy-develop.yml`, on a push to `develop` or a manual run:
 
 1. `npm ci`, `npm run typecheck`, `npm test`. A failure stops the deploy.
+   Before them it writes the commit's SHA into `shared/buildId.ts` (in the repository it says `"dev"`), so the
+   backend and the web app built in this run carry the same build id.
 2. Refuses to continue unless `CONVEX_DEPLOY_KEY` is a development key (`dev:…`).
 3. `npx convex deploy --yes` pushes `convex/` (functions, schema, HTTP routes) to the deployment the key belongs
    to. `convex deploy` goes to production only when it has a production key or a logged-in user; with a dev key it
@@ -54,6 +56,17 @@ keep their paths and the app, the MCP server, the assistants' OAuth server and G
 sits at the root of that origin, so its absolute paths (`/art/…`) need no base path, and rooms are `#/CODE` links,
 which need no server routing. The alternatives were GitHub Pages (needs a paid plan for a private repository, and a
 `/Centaur-Werewolf/` base path), Cloudflare Pages, Netlify or Vercel: each a second account and a second secret.
+
+### Tabs that were open during a deploy
+
+A tab that loaded before a deploy runs the old bundle against the new backend. Every tab subscribes to the backend's
+build id (`convex/build.ts`) and, when it differs from its own, reloads itself (`src/app/build.tsx`; the rule is
+`shared/staleClient.ts`). The backend goes live a minute or so before the web app does, so the tab first looks at the
+page being served and reloads only once it names a new script. As a backstop it reloads at most 3 times, 8 seconds
+apart, then shows "The game was updated. Reload to continue." with a Reload button. A crash while rendering shows a
+message with a Reload button, never a blank page. `index.html` is served `max-age=0, must-revalidate` with an ETag
+and the hashed scripts as immutable, so a reload always gets the current bundle. The id `"dev"` (local development,
+the scripted checks) never triggers any of this.
 
 ## Environment variables
 

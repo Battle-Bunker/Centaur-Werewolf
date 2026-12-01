@@ -10,6 +10,7 @@ import "@fontsource/alegreya-sans/400-italic.css";
 import "@fontsource-variable/jetbrains-mono";
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { AccountProvider } from "./app/account";
+import { BuildWatch, ErrorBoundary } from "./app/build";
 import { MediaProvider } from "./app/media";
 import { AppProvider } from "./app/store";
 import { authClient } from "./app/userAuthClient";
@@ -31,14 +32,23 @@ const makeClient = () => new ConvexReactClient(import.meta.env.VITE_CONVEX_URL a
  * The connection, replaceable: when something the app has reported as "not sent" might still be waiting in the
  * client's queue (a lost network keeps it there and would deliver it on reconnecting), the client is replaced, so
  * nothing typed while unreachable is ever delivered later.
+ *
+ * `BuildWatch` reloads a tab that is running an older build than the server, and the error boundaries turn a crash
+ * while rendering into a message with a Reload button (src/app/build.tsx). The watch sits outside the inner boundary
+ * so it keeps working when the app below it has crashed.
  */
 function Root() {
   const [convex, setConvex] = useState(makeClient);
   const reset = useCallback(() => setConvex(old => { void old.close(); return makeClient(); }), []);
   return (
-    <ConvexBetterAuthProvider client={convex} authClient={authClient}>
-      <AccountProvider><AppProvider resetConnection={reset}><MediaProvider><Shell /></MediaProvider></AppProvider></AccountProvider>
-    </ConvexBetterAuthProvider>
+    <ErrorBoundary>
+      <ConvexBetterAuthProvider client={convex} authClient={authClient}>
+        <BuildWatch />
+        <ErrorBoundary>
+          <AccountProvider><AppProvider resetConnection={reset}><MediaProvider><Shell /></MediaProvider></AppProvider></AccountProvider>
+        </ErrorBoundary>
+      </ConvexBetterAuthProvider>
+    </ErrorBoundary>
   );
 }
 

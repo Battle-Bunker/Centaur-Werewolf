@@ -9,6 +9,7 @@
  */
 
 import type * as agent from "../agent.js";
+import type * as build from "../build.js";
 import type * as commands from "../commands.js";
 import type * as game from "../game.js";
 import type * as http from "../http.js";
@@ -31,6 +32,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agent: typeof agent;
+  build: typeof build;
   commands: typeof commands;
   game: typeof game;
   http: typeof http;
