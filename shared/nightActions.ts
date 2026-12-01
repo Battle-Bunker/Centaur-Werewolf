@@ -34,7 +34,7 @@ export type ActionId = string;
 
 /** The stretches of the night, in order. An action's phase is the first reason it sits where it does. */
 export const NIGHT_PHASES = [
-  { id: "copy", name: "Copies", why: "Copiers take their role before anything else, so that they can perform it in that role's own turn." },
+  { id: "copy", name: "Copies", why: "Copiers take their role before anything else, live, while everyone plans: the copied card's action then runs right after that card's entry." },
   { id: "opening", name: "Gathering and disguises", why: "Teams recognise each other and every disguise or distortion is cast, so that every later look can meet it." },
   { id: "look", name: "Looks", why: "Cards are read where they were dealt, before anything is stolen or swapped." },
   { id: "move", name: "Steals and swaps", why: "Cards change hands after the looks, so a look reports the deal and a thief can still surprise it." },
@@ -79,7 +79,7 @@ const scent: StepDef = { id: "scent", title: "Alone: scent a player", onlyIfAlon
  * phase, and never against a declared constraint.
  */
 export const NIGHT_ACTIONS: NightAction[] = [
-  // ── copy: before everything, so the copy can be performed in its own turn ──
+  // ── copy: before everything; made live during planning ──
   {
     id: "glean", name: "Glean a role", phase: "copy",
     description: "Looks at one centre card and becomes a copy of it for the rest of the game.",
@@ -88,7 +88,6 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "echo", name: "Echo a role", phase: "copy",
     description: "Looks at another player's card and becomes a copy of it for the rest of the game.",
-    after: [{ action: "glean", level: "warn", why: "An Echo that copies a Gleaner's card takes what the Gleaner has become. Before the Gleaner has copied there is nothing to take, so that Echo would be left with no night action." }],
     steps: [{ id: "echo", title: "Take a role from a player", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "adopt" }] }],
   },
 

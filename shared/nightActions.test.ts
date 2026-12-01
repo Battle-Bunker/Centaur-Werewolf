@@ -227,7 +227,7 @@ describe("validate, do not forbid", () => {
     expect(base.slice(0, 2)).toEqual(["glean", "echo"]);
     const swapped = ["echo", "glean", ...base.slice(2)];
     expect(nightOrderProblem(deck, swapped)).toBeNull();
-    expect(orderIssues(deck, swapped).map(i => [i.rule, i.level])).toEqual([["echo-after-glean", "warn"]]);
+    expect(orderIssues(deck, swapped)).toEqual([]); // every copy reads the table as dealt, and copiers do not chain: the order within the phase changes nothing but copiers' placement
     const out = moveInOrder(base, "glean", 4);
     expect(orderIssues(deck, out)[0]).toMatchObject({ rule: "copy-first", level: "block", at: "glean", others: ["pack", "scent"] });
     expect(nightOrderProblem(deck, out)).toMatch(/cannot be played: "Glean a role" would come after "The pack wakes" and "The lone wolf's scent"\. Copies are made in the copy phase/);

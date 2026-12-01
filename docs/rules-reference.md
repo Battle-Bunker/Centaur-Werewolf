@@ -166,7 +166,7 @@ different thing in time: a **group action** it takes part in, plus its own.
 stable topological sort of the deck's actions over all of them. Ties go to the earlier phase, then to the action
 declared first. The phases, in order:
 
-1. **Copies** (`copy`): Copiers take their role before anything else, so that they can perform it in that role's own turn.
+1. **Copies** (`copy`): Copiers take their role before anything else, live, while everyone plans: the copied card's action then runs right after that card's entry.
 2. **Gathering and disguises** (`opening`): Teams recognise each other and every disguise or distortion is cast, so that every later look can meet it.
 3. **Looks** (`look`): Cards are read where they were dealt, before anything is stolen or swapped.
 4. **Steals and swaps** (`move`): Cards change hands after the looks, so a look reports the deal and a thief can still surprise it.
@@ -186,7 +186,6 @@ cannot be run and is not accepted):
 - The watch comes after every move it could notice. (warning)
 - An overheard copy comes after everything it could copy. (warning)
 - The bite comes after the cards have stopped moving. (warning)
-- "Echo a role" comes after "Glean a role". An Echo that copies a Gleaner's card takes what the Gleaner has become. Before the Gleaner has copied there is nothing to take, so that Echo would be left with no night action. (warning)
 - "Forge a proclamation" comes after "Proclaim". The forger sees the proclamations made so far before forging its own. Placed before "Proclaim", it would see none, and could not shape its forgery around the real one. (warning)
 
 **The copy phase.** Every copy action (any action with the copy effect) belongs to the copy phase, which opens the
