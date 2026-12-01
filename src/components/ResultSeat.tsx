@@ -13,7 +13,7 @@ import { roleName } from "../../shared/roles";
 import { endingReason, endingRole, endingSentence, endingWas, seatEnding, teamLabel } from "../app/ending";
 import { useMedia } from "../app/media";
 import type { View } from "../app/store";
-import { TeamLetter, thumbSrc as art } from "../cards/RoleArt";
+import { RoleIcon, TeamLetter } from "../cards/RoleIcon";
 import { Avatar, Card } from "./bits";
 import { IconBot, IconCrown } from "./icons";
 import { SeatVideo } from "./SeatVideo";
@@ -73,7 +73,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
         <span className="rs-card" title={`${e.why}${e.copier ? ` The ${roleName(e.copier)} card they hold is a copy of the ${roleName(e.role)}.` : ""}`}>
           <Card role={e.role} size={cardW} printed={printed} team={e.teamChanged ? e.team : undefined} reveal={flip} flipDelay={wait} label={`${endingRole(e)}, ${teamLabel(e.team)}`} />
           {!printed && e.teamChanged && <TeamLetter team={e.team} className="rs-letter" />}
-          {origin && <span className="rs-via" title={e.copier === origin ? `Holds the ${roleName(origin)} card, which copied the ${roleName(e.role)}` : `Dealt the ${roleName(origin)}`}><img src={art(origin)} alt="" /></span>}
+          {origin && <span className="rs-via" title={e.copier === origin ? `Holds the ${roleName(origin)} card, which copied the ${roleName(e.role)}` : `Dealt the ${roleName(origin)}`}><RoleIcon role={origin} /></span>}
         </span>
         <span className="rs-text" ref={text}>
           <span className="rs-who">
@@ -117,7 +117,7 @@ export function ResultBoard({ v, final, verdict, bubbles, lead }: { v: View; fin
       </div>
       <div className="rb-centre">
         <span className="eyebrow">Left in the centre</span>
-        <div>{final.center.map((r, i) => <span key={i} className="rb-centre-card"><img src={art(r)} alt="" /><span>{roleName(r)}</span></span>)}</div>
+        <div>{final.center.map((r, i) => <span key={i} className="rb-centre-card"><RoleIcon role={r} /><span>{roleName(r)}</span></span>)}</div>
       </div>
     </div>
   );

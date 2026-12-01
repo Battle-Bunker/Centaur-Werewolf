@@ -1,25 +1,15 @@
 /** The role reference: every role with its art, team, rule and when it wakes, filterable by team or by this deck. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
-import { actionName } from "../../shared/nightActions";
 import { describeOrder } from "../../shared/nightOrder";
-import { ROLE, ROLES, roleName, type RoleId, type Team } from "../../shared/roles";
-import { actsAtNight, rolesInTurn, ROSTER_TURNS, teamShort, TEAMS } from "../app/teams";
+import { ROLE, ROLES, type RoleId, type Team } from "../../shared/roles";
+import { teamShort, TEAMS } from "../app/teams";
 
-const CHAT_WORDS: Record<string, string> = {
-  signed: "Once, posts a message the game seals as sent by the player dealt this card.",
-  report: "Once, posts a sealed report the game writes from its night look.",
-  forge: "Once, posts a message under another role's seal, identical to a real one until the game ends.",
-  unsigned: "Once, posts a message with no name on it.",
-};
-const DAY_WORDS: Record<string, string> = {
-  cut: "Once, cuts a player off for a while, exactly as if their connection dropped. Only the results reveal it.",
-  swap: "Under the day-swap rule: queues a secret swap of two other players' cards, made as the vote ends.",
-};
 import { useApp } from "../app/store";
-import { ordinal, TeamBadge } from "./bits";
-import { IconMoon, IconX } from "./icons";
-import { CardFace } from "../cards/RoleArt";
+import { ordinal } from "./bits";
+import { IconX } from "./icons";
+import { RoleDetail } from "../cards/RoleDetail";
+import { RoleIcon } from "../cards/RoleIcon";
 import { offered, useFullLibrary } from "../app/library";
 
 type Filter = "all" | Team | "deck";
@@ -64,12 +54,10 @@ export function RoleBook() {
   const hidden = filter === "deck" ? 0 : byFilter.filter(r => !offered(r, deck, false) && r.id !== sel).length;
   const r = ROLE[sel];
   const turn = r ? turnKey(r.id) : undefined;
-  const wakeAt = turn ? ROSTER_TURNS.indexOf(turn) : -1;
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: full ? `All ${ROLES.length}` : `All ${ROLES.filter(r => offered(r, deck, false)).length}` }, ...TEAMS.map(t => ({ id: t as Filter, label: teamShort(t) })),
     ...(deck.length ? [{ id: "deck" as Filter, label: "In this deck" }] : []),
   ];
-  const kin = turn ? rolesInTurn(turn).filter(x => x !== r.id) : [];
   // The order in force at this table (the game's, or the lobby's setting), stated beside the default.
   const here = view ? describeOrder(deck, view.game?.order ?? view.settings.nightOrder) : null;
   const hereAt = here && turn ? here.order.indexOf(turn) : -1;
@@ -91,8 +79,8 @@ export function RoleBook() {
         <ul className="rolebook-grid" aria-label="Roles">
           {main.map(x => (
             <li key={x.id}>
-              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} title={x.library === "extended" ? `${x.name} (extended library)` : x.name} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
-                <CardFace role={x.id} width="100%" />
+              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
+                <RoleIcon role={x.id} form="card" width="100%" />
                 {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
                 {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
               </button>
@@ -101,8 +89,8 @@ export function RoleBook() {
           {extra.length > 0 && <li className="rolebook-ext-head" aria-hidden>Extended library <span>· every card here is playable; the primary set is the lean, tested core</span></li>}
           {extra.map(x => (
             <li key={x.id}>
-              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} title={x.library === "extended" ? `${x.name} (extended library)` : x.name} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
-                <CardFace role={x.id} width="100%" />
+              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
+                <RoleIcon role={x.id} form="card" width="100%" />
                 {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
                 {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
               </button>
@@ -110,25 +98,7 @@ export function RoleBook() {
           ))}
         </ul>
         <article key={sel} className="rolebook-detail" aria-live="polite">
-          <CardFace role={sel} className="rolebook-face" />
-          <div>
-            <h3>{r.name}</h3>
-            <TeamBadge team={r.team} />
-            <p className="rolebook-rule">{r.rules}</p>
-            <dl>
-              <dt>At night</dt>
-              <dd>{wakeAt >= 0 ? <><IconMoon size={14} /> By default, {ordinal(wakeAt + 1)} of the roster's {ROSTER_TURNS.length} night turns: “{actionName(turn!)}”{r.twinOf ? `, the ${roleName(r.twinOf)}'s turn (a shadow twin)` : ""}{kin.length ? `. Also in this turn: ${kin.map(roleName).join(", ")}` : ""}.{hereAt >= 0 && <> At this table: <b>{ordinal(hereAt + 1)}</b> of {here!.order.length} turns{here!.isDefault ? "" : " (the host changed the night order)"}.</>}</> : "Sleeps through the night."}</dd>
-              {r.steps && actsAtNight(r) && <><dt>Steps</dt><dd>{r.steps.map(s => `${s.title}${s.optional ? " (may decline)" : ""}`).join(" → ")}</dd></>}
-              {r.looksAs && <><dt>When looked at</dt><dd>Shows as a {roleName(r.looksAs)} (except to the Werewolf team).</dd></>}
-              {r.vote && <><dt>At the vote</dt><dd>{r.vote.weight ? `Whoever holds it votes ${r.vote.weight === 2 ? "twice" : `${r.vote.weight} times`}.` : r.vote.takesTargetDown ? "If eliminated, takes their vote target down too." : "Protects whoever they vote for."}</dd></>}
-              {r.chat && <><dt>In the day</dt><dd>{CHAT_WORDS[r.chat] ?? r.chat}</dd></>}
-              {r.dayPower && <><dt>In the day</dt><dd>{DAY_WORDS[r.dayPower] ?? r.dayPower}</dd></>}
-              {r.decoy && <><dt>If eliminated</dt><dd>Its team wins the main result outright.</dd></>}
-              {r.heir && <><dt>At dawn</dt><dd>Becomes a Phoenix if no player holds one.</dd></>}
-              {r.win && <><dt>Wins</dt><dd>{r.win === "markEliminated" ? "If the seat it marked is eliminated and its holder is not." : "Exactly when the seat it bonded to wins."}</dd></>}
-              {r.max < 12 && <><dt>Copies</dt><dd>Up to {r.max} in a deck.</dd></>}
-            </dl>
-          </div>
+          <RoleDetail role={sel} atNight={hereAt >= 0 && <>At this table: <b>{ordinal(hereAt + 1)}</b> of {here!.order.length} turns{here!.isDefault ? "" : " (the host changed the night order)"}.</>} />
         </article>
       </div>
     </Modal>

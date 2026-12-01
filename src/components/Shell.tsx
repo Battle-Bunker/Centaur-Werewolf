@@ -28,7 +28,7 @@ import { SidePanel } from "./SidePanel";
 import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
 import { TurnTrack } from "./TurnTrack";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { CardBack } from "../cards/RoleIcon";
 
 export function Shell() {
   const { route, code, view, ui, toasts, go, link, dialog } = useApp();
@@ -107,7 +107,7 @@ function Header() {
   return (
     <header className="top">
       <button type="button" className="brand" onClick={() => go(null)} title="Front page (you keep your seat)">
-        <img src={art(null)} alt="" width={30} height={30} />
+        <CardBack size={30} />
         <span className="brand-name">Centaur <i>Werewolf</i></span>
       </button>
       {view && (

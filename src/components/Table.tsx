@@ -22,7 +22,7 @@ import { myNight } from "../app/night";
 import { RESULT_ASPECT, ResultBoard, ResultSeat } from "./ResultSeat";
 import { Presence, usePresence } from "./Setup";
 import { Pin } from "./Pin";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { RoleIcon } from "../cards/RoleIcon";
 import { SeatVideo } from "./SeatVideo";
 import { useMedia } from "../app/media";
 
@@ -158,7 +158,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         {offline && <span className="seat-offline" title="No word from this player for a while: their connection may have dropped."><IconWifiOff size={16} /><span>Offline</span></span>}
         {voted && <span className="seat-voted" title="Has voted (not for whom)"><IconCheck size={12} strokeWidth={2.6} /> voted</span>}
         {ready && <span className="seat-voted seat-ready" title="Ready to vote"><IconHand size={12} strokeWidth={2.2} /> ready</span>}
-        {dealtHere && <span className="seat-dealt" title={`Play-test: dealt ${roleName(dealtHere)}`}><img src={art(dealtHere)} alt="" />{roleName(dealtHere)}</span>}
+        {dealtHere && <span className="seat-dealt" title={`Play-test: dealt ${roleName(dealtHere)}`}><RoleIcon role={dealtHere} />{roleName(dealtHere)}</span>}
         {myVote && <span className="seat-myvote">Your vote</span>}
         {chosen && <span className="pick-badge">{ordered ? order + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
         {bubble && <span key={bubble.id} className={`caption${marks.length ? " is-up" : ""}`} role="presentation">{bubble.text.length > 120 ? `${bubble.text.slice(0, 118)}…` : bubble.text}</span>}

@@ -14,7 +14,7 @@ import { isCopier, teamShort } from "../app/teams";
 import { Card, CommandButton, CountdownRing } from "./bits";
 import { IconCheck, IconEye, IconHand, IconMoon, IconSun, IconVote } from "./icons";
 import { Pin } from "./Pin";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { CardBack, RoleIcon } from "../cards/RoleIcon";
 
 interface Props { w: number; h: number; pick: Picker | null; legal(s: Slot): boolean; order(s: Slot): number; markers: Record<string, Marker[]>; fresh: boolean; lead: number }
 
@@ -68,7 +68,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
             <>
               <span className={`centre-card-face${fresh ? " is-dealt" : ""}`} style={{ ["--deal" as string]: `${i * 70}ms` }}>
                 <Card role={role} size={cardSize} label={role ? `Centre ${i + 1}: ${ROLE[role].name}` : `Centre card ${i + 1}, face down`} flipDelay={final ? lead + 200 + i * 180 : 0} />
-                {!final && shown.length > 0 && <span className="shown-ghost" title={shownTitle(shown[shown.length - 1])}><img src={art(shown[shown.length - 1].role)} alt="" /></span>}
+                {!final && shown.length > 0 && <span className="shown-ghost" title={shownTitle(shown[shown.length - 1])}><RoleIcon role={shown[shown.length - 1].role} /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
               </span>
               {!compact && cardSize >= 50 && (!final && shown.length
@@ -205,8 +205,8 @@ function LobbyCentre({ w, h }: { w: number; h: number }) {
   return (
     <div className={`lobby-centre${small ? " is-compact" : ""}`}>
       <div className="lobby-fan" style={{ ["--csz" as string]: `${c}px`, ["--n" as string]: fan.length, ["--spread" as string]: spread }} aria-label={`The deck: ${v.settings.deck.map(roleName).join(", ")}`}>
-        {fan.map((r, i) => <img key={`${r}${i}`} src={art(r)} alt="" style={{ ["--i" as string]: i - (fan.length - 1) / 2 }} />)}
-        {!fan.length && <img src={art(null)} alt="" style={{ ["--i" as string]: 0 }} />}
+        {fan.map((r, i) => <RoleIcon key={`${r}${i}`} role={r} style={{ ["--i" as string]: i - (fan.length - 1) / 2 }} />)}
+        {!fan.length && <CardBack style={{ ["--i" as string]: 0 }} />}
       </div>
       <div className="lobby-status">
         <span className="eyebrow">Deck {v.settings.deck.length} of {need}</span>

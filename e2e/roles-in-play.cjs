@@ -85,15 +85,15 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
 
   // A card, by pointer and by keyboard.
   await wide.locator('.inplay-team.team-centaur .inplay-token').nth(1).hover();
-  await wide.waitForSelector('.role-pop');
-  check('hovering an icon shows the full card and the whole rule', (await wide.locator('.role-pop .rcard').count()) === 1 && /Rustler/.test(await wide.locator('.role-pop-name').innerText()) && (await wide.locator('.role-pop-text p').innerText()).length > 60);
-  check('the card stays on the screen', await wide.evaluate(() => { const b = document.querySelector('.role-pop').getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
+  await wide.waitForSelector('.role-preview');
+  check('hovering an icon shows the full card and the whole rule', (await wide.locator('.role-preview .rcard').count()) === 1 && /Rustler/.test(await wide.locator('.role-preview h3').innerText()) && (await wide.locator('.role-preview .role-detail-rule').innerText()).length > 60);
+  check('the card stays on the screen', await wide.evaluate(() => { const b = document.querySelector('.role-preview').getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
   await shot(wide, '03-night-1440-card');
   await wide.mouse.move(700, 300);
-  await wide.waitForSelector('.role-pop', { state: 'detached' });
+  await wide.waitForSelector('.role-preview', { state: 'detached' });
   await wide.locator('.inplay-summary').focus();
   await wide.keyboard.press('Tab');
-  check('Tab reaches the icons, and focus shows the card', await wide.evaluate(() => document.activeElement?.classList.contains('inplay-token')) && await wide.locator('.role-pop').count() === 1);
+  check('Tab reaches the icons, and focus shows the card', await wide.evaluate(() => !!document.activeElement?.closest('.inplay-token')) && await wide.locator('.role-preview').count() === 1);
   await wide.keyboard.press('Escape');
   await wide.evaluate(() => document.activeElement?.blur());
 
@@ -129,9 +129,12 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   check('phone: a tap anywhere on the line opens the full list as a sheet from the bottom', await phone.evaluate(() => { const b = document.querySelector('.inplay-sheet').getBoundingClientRect(); return Math.abs(b.bottom - innerHeight) < 2 && b.width >= innerWidth - 1; }));
   await shot(phone, '07-night-390-sheet');
   await phone.locator('.inplay-sheet .deck-role', { hasText: 'Glamour' }).locator('.role-token').tap();
-  await phone.waitForSelector('.role-pop');
-  check('phone: a tap on a picture shows the full card inside the screen', await phone.evaluate(() => { const b = document.querySelector('.role-pop').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }));
+  await phone.waitForSelector('.role-preview');
+  check('phone: a tap on a picture shows the full card inside the screen', await phone.evaluate(() => { const b = document.querySelector('.role-preview').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }));
   await shot(phone, '08-night-390-card');
+  // On a phone the card is pinned (a small dialog over the list): close it by its own button.
+  await phone.locator('.role-preview-close').tap();
+  await phone.waitForSelector('.role-preview', { state: 'detached' });
   await phone.locator('.inplay-sheet .modal-close').tap();
   await phone.waitForSelector('.inplay-sheet', { state: 'detached' });
 
@@ -149,7 +152,7 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   await wide.locator('.inplay-summary').click();
   await wide.waitForSelector('.inplay-sheet .deck-role');
   await wide.locator('.inplay-sheet .deck-role', { hasText: 'Phoenix' }).locator('.role-token').first().hover();
-  await wide.waitForSelector('.role-pop');
+  await wide.waitForSelector('.role-preview');
   await shot(wide, '11-day-1440-full-list-card');
   await wide.keyboard.press('Escape');
   await wide.mouse.move(700, 300);

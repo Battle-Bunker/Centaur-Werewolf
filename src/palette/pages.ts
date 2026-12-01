@@ -16,6 +16,8 @@ import { fullLibrary, hiddenCount, offered } from "../app/library";
 
 export interface PickOption {
   id: string; label: string; detail?: string; unavailable?: string;
+  /** The role this option stands for: its row shows the role's icon (and so its full-card preview). */
+  role?: RoleId;
   /** Ask for a second Enter first, saying this. */
   confirm?: string;
 }
@@ -56,7 +58,7 @@ const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv, all =
       ...roles.map(r => {
         const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
         const count = deck.filter(x => x === r.id).length;
-        return { id: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
+        return { id: r.id, role: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
       }),
       ...(more ? [{ id: MORE, label: `Show full library (${more} more)`, detail: "Every other card: playable, outside the lean primary set" }] : []),
     ],
@@ -149,13 +151,13 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
   "chat.sendSigned": env => message("chat.sendSigned", env, "The game will mark it as sent by the player dealt Signet."),
   "chat.forgeSeal": env => ({
     kind: "pick", title: "Which seal to forge",
-    options: (["signet", "notary"] as const).map(r => ({ id: r, label: `The ${roleName(r)}'s seal`, detail: r === "signet" ? "A free-text message" : "A report: at night, a player's card was a role", unavailable: env.view?.settings.deck.includes(r) ? undefined : `There is no ${roleName(r)} in this deck: its seal would give you away.` })),
+    options: (["signet", "notary"] as const).map(r => ({ id: r, role: r, label: `The ${roleName(r)}'s seal`, detail: r === "signet" ? "A free-text message" : "A report: at night, a player's card was a role", unavailable: env.view?.settings.deck.includes(r) ? undefined : `There is no ${roleName(r)} in this deck: its seal would give you away.` })),
     onPick: as => as === "signet"
       ? { kind: "field", title: "Forge the Signet's seal", label: "Message", placeholder: "Up to 600 characters", validate: t => (!t.trim() ? "Write something first." : null),
           onSubmit: t => ({ kind: "pick", title: "Post it?", options: [{ id: "post", label: `Post: “${t.trim().slice(0, 60)}”`, detail: "Identical to a real seal until the game ends.", confirm: "Press ↵ again to post it. You can only do this once." }], onPick: async () => { await env.exec("chat.forgeSeal", { as, text: t.trim() }); } }) }
       : { kind: "pick", title: "The first player the report names", options: seatOptions(env.view), onPick: seat => ({
           kind: "pick", title: "The second player", options: seatOptions(env.view).filter(o => o.id !== seat), onPick: seat2 => ({
-            kind: "pick", title: "The role it says at least one of them had", options: [...new Set(env.view?.settings.deck ?? [])].map(r => ({ id: r, label: roleName(r), confirm: "Press ↵ again to post the forged report. You can only do this once." })),
+            kind: "pick", title: "The role it says at least one of them had", options: [...new Set(env.view?.settings.deck ?? [])].map(r => ({ id: r, role: r, label: roleName(r), confirm: "Press ↵ again to post the forged report. You can only do this once." })),
             onPick: async card => { await env.exec("chat.forgeSeal", { as, seat: Number(seat), seat2: Number(seat2), card }); },
           }),
         }) },
@@ -219,7 +221,7 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     const mine = env.view?.game?.mine;
     const look = mine?.journal.find(e => e.ev.kind === "look" && e.ev.roles && e.ev.slots.length === 2);
     const roles = look?.ev.kind === "look" ? [...new Set(look.ev.roles ?? [])] : [];
-    return { kind: "pick", title: "Which role the report names", empty: "You have no night look at two players to report.", options: roles.map(r => ({ id: r, label: roleName(r), detail: "One of the two roles you saw", confirm: "Press ↵ again to post the sealed report. You can only do this once." })), onPick: async card => { await env.exec("chat.sendReport", { card }); } };
+    return { kind: "pick", title: "Which role the report names", empty: "You have no night look at two players to report.", options: roles.map(r => ({ id: r, role: r, label: roleName(r), detail: "One of the two roles you saw", confirm: "Press ↵ again to post the sealed report. You can only do this once." })), onPick: async card => { await env.exec("chat.sendReport", { card }); } };
   },
   "day.ready": env => {
     const ready = !!env.view?.context.ready;
@@ -266,7 +268,7 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     /** Name a role, for a step that names one. */
     const naming = (e: (typeof entries)[number], targets: Slot[] | null): Page => ({
       kind: "pick", title: `${title(e)}: name a role`,
-      options: legalRoles(e.step, shape.deck ?? [], e.role.id).map(r => ({ id: r, label: roleName(r), detail: ROLE[r].blurb })),
+      options: legalRoles(e.step, shape.deck ?? [], e.role.id).map(r => ({ id: r, role: r, label: roleName(r), detail: ROLE[r].blurb })),
       onPick: async r => { await send(e, targets ? { kind: "pick", targets, role: r } : { kind: "name", role: r }); },
     });
     /** Targets one page at a time, in order, for a step that takes several. */

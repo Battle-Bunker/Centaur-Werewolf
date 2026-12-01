@@ -21,7 +21,7 @@ import { CommandButton } from "./bits";
 import { DeckByTeam } from "./DeckByTeam";
 import { IconBook } from "./icons";
 import { Modal } from "./RoleBook";
-import { RoleToken } from "./RoleToken";
+import { RoleIcon } from "../cards/RoleIcon";
 
 const KEY = "cw.inplay";
 const readOpen = () => { try { return localStorage.getItem(KEY) !== "closed"; } catch { return true; } };
@@ -79,7 +79,7 @@ export function RolesInPlay() {
               <ul className="inplay-roles">
                 {t.entries.map(e => (
                   <li key={e.role}>
-                    <RoleToken role={e.role} count={e.count > 1 ? e.count : undefined} className="inplay-token" />
+                    <span className="role-token inplay-token"><RoleIcon role={e.role} loading="lazy" />{e.count > 1 && <span className="deck-role-count" aria-hidden>{e.count}</span>}</span>
                     <span className="inplay-name">{ROLE[e.role].name}</span>
                     {e.count > 1 && <span className="inplay-x" aria-hidden>×{e.count}</span>}
                   </li>

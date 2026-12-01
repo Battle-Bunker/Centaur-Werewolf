@@ -14,7 +14,7 @@ import { Avatar, CommandButton, TurnHead } from "./bits";
 import { verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
 import { safeDescribe } from "./PlanBuilder";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { RoleIcon } from "../cards/RoleIcon";
 
 type Final = NonNullable<NonNullable<View["game"]>["final"]>;
 
@@ -108,9 +108,9 @@ export function Result() {
                   <span className="top-space" />{w ? <span className="tag tag-win">won</span> : <span className="tag tag-lost">lost</span>}{dead && <span className="tag tag-dead">eliminated</span>}
                 </span>
                 <span className="reveal-cards">
-                  <img src={art(dealt)} alt="" title={`Dealt ${roleName(dealt)}`} />
-                  {became && <><IconArrowRight size={13} /><img src={art(became)} alt="" title={`Became ${roleName(became)}`} className="is-copy" /></>}
-                  {heldRole !== dealt && <><IconArrowRight size={13} /><img src={art(heldRole)} alt="" title={`Ended holding ${roleName(heldRole)}`} /></>}
+                  <RoleIcon role={dealt} title={`Dealt ${roleName(dealt)}`} />
+                  {became && <><IconArrowRight size={13} /><RoleIcon role={became} title={`Became ${roleName(became)}`} className="is-copy" /></>}
+                  {heldRole !== dealt && <><IconArrowRight size={13} /><RoleIcon role={heldRole} title={`Ended holding ${roleName(heldRole)}`} /></>}
                   <span className="reveal-names">
                     Dealt <b>{roleName(dealt)}</b>{became ? <>, became <b>{roleName(became)}</b></> : null}
                     {heldRole === dealt && !became ? ", kept it" : <>, ended holding <b>{roleName(heldRole)}</b>{plays !== heldRole ? <> (a copy of {roleName(plays)})</> : null}</>}
@@ -130,7 +130,7 @@ export function Result() {
         </ol>
         <div className="reveal-centre">
           <span className="eyebrow">In the centre at the end</span>
-          <div>{final.center.map((r, i) => <span key={i} className="reveal-centre-card"><img src={art(r)} alt="" /><span>{roleName(r)}</span>{final.dealtCenter[i] !== r && <i className="quiet">dealt {roleName(final.dealtCenter[i])}</i>}</span>)}</div>
+          <div>{final.center.map((r, i) => <span key={i} className="reveal-centre-card"><RoleIcon role={r} /><span>{roleName(r)}</span>{final.dealtCenter[i] !== r && <i className="quiet">dealt {roleName(final.dealtCenter[i])}</i>}</span>)}</div>
         </div>
         <p className="quiet small">Deal seed {final.dealSeed ?? "?"}{final.nightSeed !== null ? ` · night seed ${final.nightSeed}` : ""}{final.fingerprint ? ` · scenario ${final.fingerprint}` : ""}</p>
       </section>
@@ -179,8 +179,8 @@ function LogLines({ entries, v, viewer }: { entries: LogEntry[]; v: View; viewer
               <span className="seen-true">
                 {shown.map((r, i) => (
                   <span key={i} className={`seen-pair${r !== truth[i] ? " is-false" : ""}${noise?.[i] != null ? " is-noise" : ""}`}>
-                    <span className="seen-side"><img src={art(r)} alt="" /><span><i>{noise?.[i] != null ? "told (noise)" : "seen"}</i> {roleName(r)}</span></span>
-                    <span className="seen-side is-true"><img src={art(truth[i])} alt="" /><span><i>true</i> {roleName(truth[i])}</span></span>
+                    <span className="seen-side"><RoleIcon role={r} /><span><i>{noise?.[i] != null ? "told (noise)" : "seen"}</i> {roleName(r)}</span></span>
+                    <span className="seen-side is-true"><RoleIcon role={truth[i]} /><span><i>true</i> {roleName(truth[i])}</span></span>
                   </span>
                 ))}
               </span>

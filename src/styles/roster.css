@@ -20,12 +20,12 @@
 .inplay-track.is-tight .inplay-roles { gap: 9px; }
 .inplay-toggle { flex: none; }
 
-.role-token { position: relative; padding: 0; border: 0; background: none; border-radius: var(--r2); }
+/* A role icon (RoleIcon) with a count on its corner: a button where a click has a job, a plain box where it has none. */
+.role-token { position: relative; display: inline-block; padding: 0; border: 0; background: none; border-radius: var(--r2); }
 .inplay-token { width: 30px; height: 30px; cursor: help; flex: none; }
 .inplay-token img { display: block; width: 30px; height: 30px; border-radius: var(--r2); box-shadow: 0 0 0 1.5px var(--team), var(--shadow-1); transition: transform var(--t) var(--ease-out); }
-.inplay-token:hover img, .inplay-token.is-open img { transform: scale(1.12) rotate(-2deg); }
+.inplay-token:hover img, .inplay-token img[aria-describedby] { transform: scale(1.12) rotate(-2deg); }
 .inplay-token .deck-role-count { min-width: 16px; height: 16px; right: -6px; top: -6px; font-size: 10px; box-shadow: 0 0 0 1.5px var(--paper-2); }
-.deck-role-art.is-open img, .deck-role.is-in .deck-role-art.is-open img { transform: scale(1.06) rotate(-2deg); }
 
 /* Toasts rise clear of the rail. */
 .app:has(.inplay) .toasts { bottom: 112px; }
@@ -46,17 +46,7 @@
 .inplay.is-narrow .inplay-team-head b { font-size: 14px; }
 .inplay.is-narrow::after { content: "›"; flex: none; color: var(--muted); font-size: 18px; line-height: 1; padding-bottom: 2px; }
 
-/* ── the full card beside an icon ── */
-.role-pop { position: fixed; z-index: 950; width: min(430px, calc(100vw - 16px)); display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px; background: var(--paper-2); color: var(--ink); border: 1px solid var(--line-strong); border-top: 3px solid var(--team); box-shadow: var(--shadow-3); pointer-events: none; text-align: left; white-space: normal; animation: fade-in .14s both; }
-.role-pop-card { width: 150px; }
-.role-pop-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.role-pop-name { font: 600 20px/1.15 var(--display); }
-.role-pop-text p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.42; color: var(--ink-2); }
-@media (max-width: 480px) {
-  .role-pop { grid-template-columns: 112px minmax(0, 1fr); gap: 11px; padding: 10px; }
-  .role-pop-card { width: 112px; }
-  .role-pop-text p { font-size: 13px; }
-}
+/* The full card beside an icon is RoleIcon's preview (src/cards/rolePreview.tsx, cards.css). */
 
 /* ── the full list ── */
 .modal.inplay-sheet { width: min(540px, 100%); }
@@ -71,4 +61,4 @@
   .inplay-sheet-body { padding: 12px 16px 18px; }
 }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .modal.inplay-sheet, .role-pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .modal.inplay-sheet { animation: none; } }

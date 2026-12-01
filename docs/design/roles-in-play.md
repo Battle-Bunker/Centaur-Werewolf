@@ -51,5 +51,6 @@ characters with no night action and gives no count per card.
 - **Left out on purpose**: private tick-off notes. They would add a control to every row and break the match with
   the lobby list; the "when it acts" line of the shared row already marks the night's actors.
 
-`RoleToken.tsx` is a stand-in for the shared `RoleIcon` (branch `feat/role-icon`, not available when this was built):
-every role icon in the deck lists goes through it, so adopting `RoleIcon` is a change to that one file.
+Every role icon in the deck lists is a `RoleIcon` ([avatars.md](avatars.md), section 9), so the full card beside an
+icon is the app's one role preview: hover or focus on a wide screen, a tap on a phone. Where a click on the icon has a
+job (the lobby opens the role reference) the icon sits in a button and still previews on hover, focus and long press.

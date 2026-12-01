@@ -2,12 +2,12 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import type { CommandId } from "../../shared/commands";
 import { ROLE, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
-import { clock } from "../../shared/text";
+import { clock, ordinal } from "../../shared/text";
 import { useApp, useCommand, useNow } from "../app/store";
 import { rolesInTurn, teamShort } from "../app/teams";
 import type { ActionId } from "../../shared/nightActions";
 import { PAGES } from "../palette/pages";
-import { CardBackFace, CardFace, thumbSrc } from "../cards/RoleArt";
+import { CardBack, RoleIcon } from "../cards/RoleIcon";
 
 /**
  * A button for one registry command. It is enabled exactly when the registry says the command can run, shows the
@@ -45,12 +45,10 @@ export function CommandButton({ id, args, children, variant = "plain", icon, sho
   return <div className="btn-with-reason">{button}<span className="btn-reason">{can.reason}</span></div>;
 }
 
-/** A role's square thumbnail (or the card back for null), as an image URL. */
-export const art = thumbSrc;
-
 /**
  * A card that can be face down or face up, and turns over (a 3D flip) when its face changes from hidden to shown.
- * `role === null` is face down.
+ * `role === null` is face down. The face is a RoleIcon (so it previews the role in full); the back is not a role and
+ * previews nothing, and neither does a face that has not turned over yet.
  */
 export function Card({ role, size, className = "", label, style, flipDelay = 0, reveal = false, printed = false, team }: {
   role: RoleId | null; size?: number | string; className?: string; label?: string; style?: CSSProperties; flipDelay?: number;
@@ -71,10 +69,10 @@ export function Card({ role, size, className = "", label, style, flipDelay = 0, 
   }, [role, flipDelay]);
   const s = size === undefined ? undefined : typeof size === "number" ? `${size}px` : size;
   return (
-    <span className={`card3d${up ? " is-up" : ""}${printed ? " is-printed" : ""} ${className}`} style={{ ...(s ? (printed ? { width: s } : { width: s, height: s }) : {}), ...style }} role="img" aria-label={label ?? (role ? ROLE[role].name : "Face-down card")}>
+    <span className={`card3d${up ? " is-up" : ""}${printed ? " is-printed" : ""} ${className}`} style={{ ...(s ? (printed ? { width: s } : { width: s, height: s }) : {}), ...style }} {...(role ? {} : { role: "img", "aria-label": label ?? "Face-down card" })}>
       <span className="card3d-inner">
-        <span className="card3d-face card3d-back">{printed ? <CardBackFace width="100%" /> : <img src={art(null)} alt="" draggable={false} />}</span>
-        <span className="card3d-face card3d-front">{face && (printed ? <CardFace role={face} width="100%" team={team} /> : <img src={art(face)} alt="" draggable={false} />)}</span>
+        <span className="card3d-face card3d-back" aria-hidden={!!role}><CardBack form={printed ? "card" : "thumb"} width="100%" /></span>
+        <span className="card3d-face card3d-front" inert={!up}>{face && (printed ? <RoleIcon role={face} form="card" width="100%" team={team} label={role ? label : undefined} /> : <RoleIcon role={face} label={role ? label : undefined} />)}</span>
       </span>
     </span>
   );
@@ -134,7 +132,7 @@ export function CountdownRing({ from, until, size = 64, children, label }: { fro
   );
 }
 
-export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+export { ordinal };
 
 /** How many performing characters a night entry's heading names before it folds the rest into "+N". */
 const TURN_ROLES_SHOWN = 3;
@@ -152,13 +150,13 @@ export function TurnHead({ action, deck, children }: { action: ActionId; deck: R
   const all = `Performed by: ${roles.map(r => ROLE[r].name).join(", ")}`;
   return (
     <div className="log-turn">
-      {roles.length > 0 && <img className="log-face" src={thumbSrc(roles[0])} alt="" title={all} loading="lazy" />}
+      {roles.length > 0 && <RoleIcon role={roles[0]} className="log-face" loading="lazy" />}
       <span className="log-turn-text">
         {children}
         {roles.length === 1 && <span className="log-who quiet small">{ROLE[roles[0]].name}</span>}
         {roles.length > 1 && (
           <span className="log-who is-many quiet small" title={all}>
-            {shown.map(r => <span key={r} className="log-role"><img src={thumbSrc(r)} alt="" loading="lazy" />{ROLE[r].name}</span>)}
+            {shown.map(r => <span key={r} className="log-role"><RoleIcon role={r} loading="lazy" />{ROLE[r].name}</span>)}
             {more > 0 && <button type="button" className="log-more" aria-expanded={open} aria-label={open ? "Show fewer characters" : `Show all ${roles.length} characters. ${all}`} onClick={() => setOpen(x => !x)}>{open ? "fewer" : `+${more}`}</button>}
           </span>
         )}

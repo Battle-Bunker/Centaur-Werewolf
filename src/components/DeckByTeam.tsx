@@ -16,7 +16,7 @@ import { ROLE, TEAM_NAME, type RoleDef, type RoleId, type Team } from "../../sha
 import { rosterOf } from "../../shared/roster";
 import { actsAtNight, sharesTurn, TEAM_NOTE } from "../app/teams";
 import { IconMoon, IconSun } from "./icons";
-import { RoleToken } from "./RoleToken";
+import { RoleIcon } from "../cards/RoleIcon";
 
 /** When a card acts, as the deck lists say it: at night (and in whose turn), in the day, or neither (no entry). */
 export function actsWhen(r: RoleDef): string[] {
@@ -37,7 +37,7 @@ export function DeckTeamSection({ team, inDeck, open, children }: { team: Team; 
 
 export function DeckRoleRow({ r, count, onOpen, trailing }: {
   r: RoleDef; count: number;
-  /** What a click on the icon does instead of showing the card beside it (the lobby opens the role reference). */
+  /** What a click on the icon does (the lobby opens the role reference). The icon is a RoleIcon either way: hovering, focusing or long-pressing it shows the card in full. */
   onOpen?(): void;
   /** The right edge; "×n" when left out. */
   trailing?: ReactNode;
@@ -45,7 +45,9 @@ export function DeckRoleRow({ r, count, onOpen, trailing }: {
   const tags = actsWhen(r);
   return (
     <li className={`deck-role${count ? " is-in" : ""}${r.library === "extended" ? " is-extended" : ""}`}>
-      <RoleToken role={r.id} count={count} className="deck-role-art" onOpen={onOpen} title={onOpen ? `${r.name}: ${r.blurb} (open the role reference)` : undefined} />
+      {onOpen
+        ? <button type="button" className="role-token deck-role-art" onClick={onOpen} aria-label={`${r.name}: open the role reference`}><RoleIcon role={r.id} loading="lazy" />{count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}</button>
+        : <span className="role-token deck-role-art"><RoleIcon role={r.id} loading="lazy" />{count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}</span>}
       <div className="deck-role-text">
         <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}{r.library === "extended" && <span className="lib-tag" title="In the extended library: playable, but outside the lean primary set">extended</span>}</b>
         <span className="quiet">{r.blurb}</span>

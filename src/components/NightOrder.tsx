@@ -14,7 +14,8 @@ import { describeOrder, moveInOrder, nightOrderProblem, sameOrder } from "../../
 import { ROLE } from "../../shared/roles";
 import { Modal } from "./RoleBook";
 import { useApp, type View } from "../app/store";
-import { art, CommandButton } from "./bits";
+import { CommandButton } from "./bits";
+import { RoleIcon } from "../cards/RoleIcon";
 import { IconUndo, IconWarn } from "./icons";
 import "../styles/nightorder.css";
 
@@ -127,8 +128,8 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
                   <Grip />
                 </button>
               )}
-              <span className="order-arts" title={`Performed by: ${t.performers.map(r => ROLE[r].name).join(", ")}`}>
-                {t.performers.slice(0, 3).map(r => <img key={r} src={art(r)} alt="" loading="lazy" />)}
+              <span className="order-arts">
+                {t.performers.slice(0, 3).map(r => <RoleIcon key={r} role={r} loading="lazy" />)}
                 {t.performers.length > 3 && <i>+{t.performers.length - 3}</i>}
               </span>
               <div className="order-text">
