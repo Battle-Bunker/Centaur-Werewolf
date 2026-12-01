@@ -17,7 +17,7 @@ import { PlanBuilder, safeDescribe } from "./PlanBuilder";
 import { Result } from "./Result";
 import { Setup } from "./Setup";
 import type { LogEntry } from "../../shared/engine";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { RoleIcon } from "../cards/RoleIcon";
 
 function useMedia(q: string) {
   const [on, setOn] = useState(() => matchMedia(q).matches);
@@ -77,7 +77,7 @@ function Mine({ v }: { v: View }) {
 }
 
 function Journal({ entries, v, seat }: { entries: LogEntry[]; v: View; seat: number }) {
-  return <ol className="journal">{entries.map((e, i) => <li key={i} className={`journal-${e.ev.kind}`}><img src={art(e.role)} alt="" /><span>{safeDescribe(e, v, seat)}{viaLabel(e) && <span className="via"> · {viaLabel(e)}</span>}</span></li>)}</ol>;
+  return <ol className="journal">{entries.map((e, i) => <li key={i} className={`journal-${e.ev.kind}`}><RoleIcon role={e.role} /><span>{safeDescribe(e, v, seat)}{viaLabel(e) && <span className="via"> · {viaLabel(e)}</span>}</span></li>)}</ol>;
 }
 
 /**
@@ -138,7 +138,7 @@ function Notices({ v }: { v: View }) {
     <section className="notices" aria-live="polite">
       {list.map(n => (
         <div key={n.tone} className={`notice notice-${n.tone}`}>
-          {n.role ? <img src={art(n.role)} alt="" /> : <span className="notice-glyph"><IconFlame size={20} /></span>}
+          {n.role ? <RoleIcon role={n.role} /> : <span className="notice-glyph"><IconFlame size={20} /></span>}
           <div><b>{n.title}</b><p>{n.text}</p></div>
         </div>
       ))}
@@ -197,11 +197,11 @@ function Day({ v }: { v: View }) {
         {game.shown.length > 0 && (
           <div className="shown-list">
             <span className="eyebrow">Proclaimed to everyone{game.shown.some(s => s.atDawn) ? " at dawn" : ""}</span>
-            {game.shown.map((s, i) => <p key={i}><img src={art(s.role)} alt="" /><span>{shownSentence(s, v, mine.seat)}</span></p>)}
+            {game.shown.map((s, i) => <p key={i}><RoleIcon role={s.role} /><span>{shownSentence(s, v, mine.seat)}</span></p>)}
             {proclamationForgers(v.settings.deck).length > 0 && <p className="quiet small">A Forger is in this deck: any of these may be forged, and looks exactly like a real one.</p>}
           </div>
         )}
-        {marks.length > 0 && marks.map((m, i) => <p key={i} className="fact fact-mark"><img src={art(m.role)} alt="" />{m.label} lies on <b>{v.players[m.seat]?.name ?? `seat ${m.seat}`}</b>. Everyone sees it; nobody knows who laid it.</p>)}
+        {marks.length > 0 && marks.map((m, i) => <p key={i} className="fact fact-mark"><RoleIcon role={m.role} />{m.label} lies on <b>{v.players[m.seat]?.name ?? `seat ${m.seat}`}</b>. Everyone sees it; nobody knows who laid it.</p>)}
       </section>
       {warnings.length > 0 && (
         <section className="warnings">

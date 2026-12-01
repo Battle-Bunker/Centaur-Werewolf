@@ -15,7 +15,7 @@ import { turnKey } from "../../shared/nightOrder";
 import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
 import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconSun } from "./icons";
-import { thumbSrc as art } from "../cards/RoleArt";
+import { RoleIcon } from "../cards/RoleIcon";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
 import { PresetsControl } from "./Presets";
 
@@ -178,8 +178,8 @@ function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean
   ].filter(Boolean) as string[];
   return (
     <li className={`deck-role${count ? " is-in" : ""}${r.library === "extended" ? " is-extended" : ""}`}>
-      <button type="button" className="deck-role-art" onClick={() => setDialog({ kind: "roles", role: r.id })} title={`${r.name}: ${r.blurb} (open the role reference)`}>
-        <img src={art(r.id)} alt="" loading="lazy" />
+      <button type="button" className="deck-role-art" onClick={() => setDialog({ kind: "roles", role: r.id })} aria-label={`${r.name}: open the role reference`}>
+        <RoleIcon role={r.id} loading="lazy" />
         {count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}
       </button>
       <div className="deck-role-text">

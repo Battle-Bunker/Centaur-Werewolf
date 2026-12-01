@@ -9,9 +9,13 @@
  * - `thumbSrc(role)`: a square thumbnail as an image URL (the gradient, silhouette, and the team letter when drawn at 28 px or
  *   more), so it drops into any <img>. `thumbSrc(null)` is the card back.
  *
+ * These are DRAWING PRIMITIVES, internal to src/cards. Feature code never imports this file: a role in icon form is
+ * `RoleIcon` (RoleIcon.tsx), which always carries the full-card preview; a role in full is `RoleDetail`. The boundary
+ * is enforced by boundary.test.ts.
+ *
  * Sizes and rules: docs/design/avatars.md.
  */
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 import { ROLE, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
 import { CARD_BACK, LETTER_CHIP, RADIAL_REACH, TEAM_COLOUR, TEAM_LETTER, cardTones, type RoleArt } from "./palette";
 
@@ -68,12 +72,16 @@ export function TeamLetter({ team, className = "" }: { team: Team; className?: s
 }
 
 /** The printed card for a role. Width comes from the parent (or `width`); the height follows at 5:7. */
-export function CardFace({ role, width, className = "", style }: { role: RoleId; width?: number | string; className?: string; style?: CSSProperties }) {
+export function CardFace({ role, width, className = "", style, label, innerRef, ...rest }: {
+  role: RoleId; width?: number | string; className?: string; style?: CSSProperties;
+  /** The accessible name, instead of "name: description (team)". */
+  label?: string; innerRef?: Ref<HTMLSpanElement>; title?: string;
+} & { [data: `data-${string}`]: string }) {
   const r = ROLE[role];
   const t = cardTones(role), s = SILHOUETTES[role], team = teamOf(role);
   const vars = { "--bg": t.mid, "--art": t.css, "--art-oklab": t.cssOklab, "--ink": t.ink, "--title": t.title, "--band": t.band, "--chars": Math.max(8, r?.name.length ?? 8), ...(width !== undefined ? { width } : {}), ...style } as CSSProperties;
   return (
-    <span className={`rcard ${className}`} style={vars} role="img" aria-label={`${r?.name ?? role}: ${r?.card ?? ""} (${TEAM_NAME[team]})`}>
+    <span ref={innerRef} className={`rcard ${className}`} style={vars} role="img" aria-label={label ?? `${r?.name ?? role}: ${r?.card ?? ""} (${TEAM_NAME[team]})`} {...rest}>
       <span className="rcard-in">
         <span className="rcard-title" aria-hidden>{r?.name ?? role}</span>
         <span className="rcard-art" aria-hidden>

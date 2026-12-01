@@ -10,6 +10,7 @@ import { availability, COMMANDS, type Availability, type CommandDef, type Comman
 import { useApp, type FreshKey } from "../app/store";
 import { IconMenu, IconSearch } from "../components/icons";
 import { PAGES, type Page, type PickOption } from "./pages";
+import { RoleIcon } from "../cards/RoleIcon";
 
 const SECTIONS: { group: Group | "suggested"; title: string }[] = [
   { group: "suggested", title: "Suggested" }, { group: "play", title: "Play" }, { group: "talk", title: "Talk" }, { group: "setup", title: "Setup" },
@@ -180,6 +181,7 @@ export function Palette() {
               <div key={r.id}>
                 {head && <div className="pal-section">{head}</div>}
                 <div role="option" aria-selected={i === selected} aria-disabled={!r.can.ok} className="pal-row" onMouseMove={() => setSelected(i)} onClick={() => activate(r)}>
+                  {r.option?.role && <RoleIcon role={r.option.role} className="pal-row-role" size={22} />}
                   <span className="pal-row-label">{r.label}</span>
                   {page?.kind === "pick" && r.detail && <span className="pal-row-detail">{r.detail}</span>}
                   {!r.can.ok && <span className="pal-row-why">{r.can.reason}</span>}

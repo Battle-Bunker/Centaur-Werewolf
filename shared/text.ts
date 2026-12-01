@@ -127,3 +127,6 @@ export function clock(ms: number): string {
   const s = seconds(ms);
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}s`;
 }
+
+/** "1st", "2nd", "3rd", "11th". */
+export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;

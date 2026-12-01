@@ -42,6 +42,53 @@
 .rcard-back .rcard-in::before { content: ""; position: absolute; inset: 6cqw; border: max(1px, 1.6cqw) solid var(--line); border-radius: 2.5cqw; opacity: .55; }
 .rcard-back svg { position: absolute; left: 28%; top: 50%; width: 44%; transform: translateY(-50%); opacity: .9; }
 
+/* Role icons (src/cards/RoleIcon.tsx): every role shown small. Each opens the full card on hover, focus, long press
+   or (outside a control) a click; see rolePreview.tsx. The cursor says so where the icon is not part of a control. */
+[data-role-icon] { cursor: help; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+:where(button, a, summary, label, [role="button"], [role="option"], [role="tab"], [role="radio"]) [data-role-icon] { cursor: inherit; }
+img[data-role-icon]:focus-visible { outline-offset: 1px; }
+
+/* A role in full (src/cards/RoleDetail.tsx): the printed card and everything the card does. */
+.role-detail { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.role-detail-face { width: min(100%, 240px); }
+.role-detail-face .rcard-in { box-shadow: var(--shadow-2); }
+.role-detail-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.role-detail h3 { font-size: 28px; }
+.role-detail-rule { font-size: 15.5px; line-height: 1.5; }
+.role-detail dl { margin: 4px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
+.role-detail dt { font: 700 11px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.role-detail dd { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.role-detail-action { display: flex; flex-direction: column; gap: 1px; }
+.role-detail-action i { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.role-detail-when { font-size: 13px; color: var(--muted); }
+.role-detail-when:empty { display: none; }
+
+/* The preview a role icon opens: one for the whole app, in its own layer at the end of <body>, above everything
+   (dialogs 500, the palette 600, the curtain 800, toasts 900, the update bar 1000, the skip link 2000). It is placed
+   by rolePreview.tsx (left and top). On hover and focus it never takes the pointer; pinned, it is a small dialog
+   that scrolls inside. */
+.role-preview-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 3000; }
+.role-preview {
+  position: fixed; left: 8px; top: 8px; box-sizing: border-box; width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden;
+  padding: 16px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r3);
+  box-shadow: var(--shadow-2), var(--shadow-3); pointer-events: none; animation: role-preview-in .16s var(--ease-out) both;
+}
+:root[data-theme="night"] .role-preview { box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 18px 50px -10px rgb(0 0 0 / .8); }
+.role-preview.is-pinned { pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; outline: none; }
+.role-preview-close { position: sticky; float: right; top: 0; margin: -8px -8px 0 6px; z-index: 1; background: var(--card); }
+.role-preview .role-detail { flex-direction: row; align-items: flex-start; gap: 16px; }
+.role-preview .role-detail-face { width: 190px; }
+.role-preview .role-detail-text { flex: 1; gap: 6px; }
+.role-preview .role-detail h3 { font-size: 23px; }
+.role-preview .role-detail-rule { font-size: 14.5px; line-height: 1.45; }
+.role-preview .role-detail dl { font-size: 13.5px; gap: 5px 10px; }
+@keyframes role-preview-in { from { opacity: 0; transform: translateY(4px) scale(.985); } }
+@media (max-width: 540px) {
+  .role-preview { padding: 14px; }
+  .role-preview .role-detail { flex-direction: column; align-items: stretch; gap: 12px; }
+  .role-preview .role-detail-face { width: 150px; align-self: center; }
+}
+
 /* The development contact sheet (/#card-sheet). */
 .card-sheet { padding: 24px; display: flex; flex-direction: column; gap: 24px; height: auto; }
 .card-sheet h2 { font-size: 18px; margin-bottom: 10px; }
