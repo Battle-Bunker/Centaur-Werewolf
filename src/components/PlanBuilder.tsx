@@ -24,7 +24,7 @@ import { describe, randomLabel, slotLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
 import { actsAtNight, isCopier, TEAMS } from "../app/teams";
-import { Avatar, Card } from "./bits";
+import { Avatar, Card, CommandButton } from "./bits";
 import { IconCheck, IconClock, IconMirror, IconPlus, IconX } from "./icons";
 import { thumbSrc as art } from "../cards/RoleArt";
 
@@ -69,6 +69,7 @@ export function PlanBuilder() {
     <div className="plan-status is-sleep">
       <b>You sleep through the night.</b>
       <span>Nothing to decide: say you are ready. {role.vote ? "Your card matters at the vote." : role.chat || role.dayPower ? "Your card's power is for the day." : ""}</span>
+      <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"} className="plan-ready">{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>
     </div>
   );
   const secs = Math.max(0, Math.ceil((game.planEndsAt - now) / 1000));
@@ -85,6 +86,7 @@ export function PlanBuilder() {
       </div>
       <Steps v={v} role={role} plan={mine.plan} progress={mine.progress} open={ownOpen} outcomes={outcomes} shape={shape} publish={ownPublishes} journal={mine.journal.filter(e => e.role === role.id)} />
       {copier && <CopyPlans v={v} outcomes={outcomes} shape={shape} publish={!ownPublishes} />}
+      <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"} className="plan-ready">{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>
     </div>
   );
 }

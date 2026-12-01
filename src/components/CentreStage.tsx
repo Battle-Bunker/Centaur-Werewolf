@@ -88,10 +88,10 @@ function NightNow({ size, compact }: { size: number; compact: boolean }) {
   const left = Math.max(0, Math.ceil((game.planEndsAt - now) / 1000));
   const copyFirst = !!mine && isCopier(mine.dealt) && !n?.became;
   const sub = !mine ? "You are watching this round."
-    : mine.planReady ? "You are ready. The night plays as soon as everyone is, or when the time is up."
-    : copyFirst ? "Choose the card to copy first: it happens at once. Then write the rules of the card you copied."
-    : n?.open ? "Write the rules for your night action. Nothing is decided live: the whole night plays at once when planning ends."
-    : "You have nothing to decide tonight. Say you are ready.";
+    : mine.planReady ? "Ready. The night plays when everyone is."
+    : copyFirst ? "Copy a card first, then write its rules."
+    : n?.open ? "Write your rules. It all plays at once."
+    : "Nothing to decide tonight.";
   return (
     <div className={`now now-night${n?.open && !mine?.planReady ? " is-mine" : ""}${compact ? " is-compact" : ""}`}>
       <CountdownRing from={game.planStartsAt} until={game.planEndsAt} size={ring} label="Planning time left">
@@ -101,7 +101,7 @@ function NightNow({ size, compact }: { size: number; compact: boolean }) {
         <span className="eyebrow">Night · planning · <span className="mono">{left}s</span></span>
         <h3>Plan your night</h3>
         {!compact && <p>{sub}</p>}
-        {mine && <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"}>{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>}
+        {mine && !compact && <CommandButton id="night.ready" args={{ ready: !mine.planReady }} variant={mine.planReady ? "quiet" : "primary"}>{mine.planReady ? "Not ready after all" : "I am ready"}</CommandButton>}
       </div>
     </div>
   );

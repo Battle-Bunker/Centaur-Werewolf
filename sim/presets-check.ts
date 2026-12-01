@@ -51,7 +51,7 @@ const deck = ["werewolf", "sage", "werewolf", "rustler", "phoenix", "lure", "cen
 for (const role of v.settings.deck) await run("setup.removeRole", ada, code, { role });
 for (const role of deck) await run("setup.addRole", ada, code, { role });
 await run("setup.setCenter", ada, code, { count: 4 });
-for (const [timer, seconds] of [["dusk", 1], ["turn", 7], ["day", 600], ["vote", 45]] as const) await run("setup.setTimer", ada, code, { timer, seconds });
+for (const [timer, seconds] of [["dusk", 1], ["day", 600], ["vote", 45]] as const) await run("setup.setTimer", ada, code, { timer, seconds });
 for (const [rule, value] of [["nightNoise", 25], ["bloodPrice", false], ["census", "three"], ["openingStatements", true], ["openingSeconds", 90], ["eliminationVotes", 3], ["cutSeconds", 30]] as const) await run("setup.setRule", ada, code, { rule, value });
 await run("setup.fixDeal", ada, code, { seed: 11, nightSeed: 12 });
 const before = (await view(code, ada))!.settings;
@@ -70,8 +70,8 @@ check("the owner's presets follow them to another room", (await list(code2, ada)
 const loaded = (await run("preset.load", ada, code2, { preset: saved.id })) as { dropped: string[]; notice: string };
 const s2 = (await view(code2, ada))!.settings;
 const same = (k: string) => JSON.stringify((s2 as R)[k]) === JSON.stringify((before as R)[k]);
-check("loading it restores the deck in order, the centre, the vote and day timers and every rule", ["deck", "centerCount", "turnSeconds", "daySeconds", "voteSeconds", "rules"].every(same), s2);
-check("a one-second dusk is a play-test table's: left out at an ordinary one, with a notice", s2.duskSeconds === 20 && loaded.dropped.length === 1 && /dusk timer/.test(loaded.notice), loaded);
+check("loading it restores the deck in order, the centre, the vote and day timers and every rule", ["deck", "centerCount", "daySeconds", "voteSeconds", "rules"].every(same), s2);
+check("a one-second dusk is a play-test table's: left out at an ordinary one, with a notice", s2.duskSeconds === 60 && loaded.dropped.length === 1 && /dusk timer/.test(loaded.notice), loaded);
 check("the fixed deal stayed behind", (await view(code2, ada))!.fixedDeal === false && (await view(code, ada))!.fixedDeal === true);
 
 console.log("\nownership");
@@ -113,7 +113,7 @@ const tolerant = (await run("preset.load", ada, code, { text: odd })) as { dropp
 v = (await view(code, ada))!;
 check("text loads directly, skipping what does not exist and saying what", tolerant.loaded === "From long ago" && JSON.stringify(v.settings.deck) === JSON.stringify(["werewolf", "sage", "centaur"]) && v.settings.rules.nightNoise === 10 && v.settings.daySeconds === 300 && tolerant.dropped.length === 5 && v.preset?.source === "import", tolerant);
 check("…and the table's own fixed deal is untouched", v.fixedDeal === true && v.settings.fixedDeal?.seed === 11);
-check("an old preset's missing settings took defaults", v.settings.centerCount === 3 && v.settings.turnSeconds === 12 && v.settings.rules.bloodPrice === true);
+check("an old preset's missing settings took defaults", v.settings.centerCount === 3 && v.settings.duskSeconds === 60 && v.settings.rules.bloodPrice === true);
 const many = await (async () => { for (let i = 0; i < 40; i++) { const r = await refused(run("preset.save", cy, code, { name: `P${i}` })); if (r) return { i, r }; } return null; })();
 check("one person keeps at most 30", many?.i === 30 && /most one person can keep/.test(many.r), many);
 
