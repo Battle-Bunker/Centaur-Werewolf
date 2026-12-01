@@ -180,11 +180,14 @@ cast before the vote ends becomes a random one, readiness cannot change.
 **Contract for the client.** The client must render the unreachable error and a lost connection identically (keep the
 last data, show "reconnecting", keep retrying), and must not queue messages typed while unreachable.
 
-**Contract for video and audio (planned).** Media tokens and subscriptions are issued and revoked only through
-`gateOf`: no token is issued to a closed seat, and a seat that closes has its publish and subscribe grants revoked at
-once. For others, a closed seat's streams freeze and drop exactly as on network loss (no "muted" or "removed" signal);
-for the closed player, everyone else's streams freeze and drop the same way. Liveness of media follows `liveness`
-only. Any new real-time signal (typing, reactions, cursors) is a registry command declared `perceivable: true` or a
+**Video and audio** (LiveKit; [design/video.md](design/video.md)) keep this contract. `convex/media.ts` `accessOf` is
+`gateOf` over the phase rule (`shared/media.ts` `mediaPolicy`: closed at night, microphones closed in the vote unless
+chat is open). Tokens are minted only by the `media.join` command, through the dispatcher, for the caller's own seat,
+and never for a closed seat. `reconcile` (an action run after every phase change and cut, and every second while a
+cut lasts) removes a closed seat from the LiveKit room and sets everyone else's permissions. For others, a closed
+seat's picture holds its last frame and then dims under "Offline" exactly as on network loss (the client shows no
+"left" or "removed" signal); for the closed player, everyone else's pictures hold the same way. Liveness of media
+follows `liveness` only. Any new real-time signal (typing, reactions, cursors) is a registry command declared `perceivable: true` or a
 stream gated the same way; nothing may read `seatEffects` directly.
 
 ## Night timing and plans
@@ -274,9 +277,11 @@ are named parts that do not tick on the clock or others' turns; `versionKey` in 
 
 - **Assistant.** `AssistantDock` in `Shell.tsx` is the panel: toggled by `ui.toggleAssistant` (`A`), resized by
   dragging its top edge, height remembered per browser. It is a placeholder until the assistant exists.
-- **Video.** Each seat's `.seat-media` is a 4:3 box sized from the table's dimensions and the player count. A video
-  element replaces the avatar inside it; the card thumbnail, notes and name bar are overlays and stay. Hovering a seat
-  enlarges it; an active-speaker class can reuse that rule. Hiding the side panel gives the table the full width.
+- **Video.** Each seat's `.seat-media` is a 4:3 box sized from the table's dimensions and the player count.
+  `SeatVideo` puts the player's camera inside it over the avatar; the card thumbnail, notes and name bar are overlays
+  and stay. Hovering a seat, or its player speaking (`is-talking`), enlarges it. The call's controls (`MediaBar`: join,
+  microphone, camera, devices, leave) sit over the table's top-left corner, in a row of their own on a phone. Bots and
+  players who have not joined the call keep their avatars. Hiding the side panel gives the table the full width.
 
 ### The app's side of the gate (src/app/store.tsx)
 
@@ -295,7 +300,10 @@ The app treats every failure as one thing: *no answer by the deadline*.
   the screen. The only remaining difference is outside the page's reach: during a real drop the browser itself logs
   WebSocket failures in its developer tools.
 - **Presence on seats.** Each seat tile shows the server's liveness recomputed against the clock: a lost connection
-  dims the tile like a frozen video and says "Offline", the same for every cause; it will carry over to video tiles.
+  dims the tile, frozen picture included, and says "Offline", the same for every cause. The clock runs at most one
+  heartbeat past the last view received, so this page's own silence never makes the other seats look gone.
+- **The call** (src/app/mediaSession.ts) follows the same rule: its own disconnection changes nothing on screen but
+  that pictures stop; it rejoins silently once the heartbeat is answered, asking the dispatcher for a fresh token.
 
 ## The app
 

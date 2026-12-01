@@ -43,3 +43,9 @@ export const IconScissors = (p: P) => <Icon {...p}><circle cx="6" cy="7" r="2.5"
 export const IconSwap = (p: P) => <Icon {...p}><path d="M4 8h13l-3-3M20 16H7l3 3" /></Icon>;
 export const IconWifiOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.4A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.3-2.8M10.5 6.1A15 15 0 0 1 22 9.5M12 20h.01" /></Icon>;
 export const IconMirror = (p: P) => <Icon {...p}><ellipse cx="12" cy="9" rx="5.5" ry="6.5" /><path d="M12 15.5V21M9 21h6M9.5 6.5c.8-1 2-1.5 3-1.5" /></Icon>;
+export const IconMic = (p: P) => <Icon {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></Icon>;
+export const IconMicOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M9 9v2a3 3 0 0 0 4.6 2.5M15 10.5V6a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.5 6.5 0 0 1-.4 2.2M12 17.5V21" /></Icon>;
+export const IconCamera = (p: P) => <Icon {...p}><rect x="2.5" y="6" width="13" height="12" rx="2" /><path d="m15.5 10.5 6-3v9l-6-3" /></Icon>;
+export const IconCameraOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M6 6H4.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-.5M10.5 6h3a2 2 0 0 1 2 2v2.5l6-3v9l-3.2-1.6" /></Icon>;
+export const IconGear = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></Icon>;
+export const IconHangUp = (p: P) => <Icon {...p}><path d="M3.5 14.5c-.6-1.2-.4-2.4.5-3.1 4.6-3.2 11.4-3.2 16 0 .9.7 1.1 1.9.5 3.100l-.7 1.300c-.3.6-1 .800-1.6.600l-2.6-1c-.500-.2-.8-.7-.8-1.200v-1.500a9 9 0 0 0-5.6 0v1.500c0 .5-.3 1-.8 1.200l-2.6 1c-.6.2-1.3 0-1.6-.6l-.7-1.300Z" /></Icon>;
