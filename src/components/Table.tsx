@@ -4,6 +4,9 @@
  * tile that holds the player's live camera (`SeatVideo`) over their avatar; hovering a seat, or its player speaking,
  * enlarges it. The call's controls (`MediaBar`) sit over the table's corner (in a row of their own on a phone).
  *
+ * At the end of the game the seats become result tiles (`ResultSeat`): the final character and team, WON or LOST. A
+ * table too narrow for a ring of them (a phone) shows the same tiles as a grid (`ResultBoard`).
+ *
  * Seats and centre cards become buttons when something is being chosen (a night target, a vote): the side panel or
  * the day phase publishes a `picker`, and the table only shows it.
  */
@@ -13,10 +16,10 @@ import { markersFor, type Marker } from "../app/knowledge";
 import { layoutTable, type TableLayout } from "../app/layout";
 import { useApp, type Picker, type View } from "../app/store";
 import { Avatar, Card } from "./bits";
-import { CentreStage } from "./CentreStage";
+import { CentreStage, Verdict } from "./CentreStage";
 import { IconBot, IconCheck, IconCrown, IconHand, IconWifiOff } from "./icons";
 import { myNight } from "../app/night";
-import { heldInstances } from "./Result";
+import { RESULT_ASPECT, ResultBoard, ResultSeat } from "./ResultSeat";
 import { Presence, usePresence } from "./Setup";
 import { Pin } from "./Pin";
 import { thumbSrc as art } from "../cards/RoleArt";
@@ -38,7 +41,13 @@ export function Table() {
   const game = v.game, mine = game?.mine ?? null, final = game?.final ?? null;
   const n = v.players.length;
   const viewer = mine?.seat ?? Math.max(0, v.players.findIndex(p => p.me));
-  const L = useMemo(() => (size.w ? layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH: size.w < 560 ? 22 : 28 }) : null), [size.w, size.h, n, viewer]);
+  const ended = !!final;
+  // The end: a result tile is one box (no name beneath, no card on its corner), and the verdict needs a roomier middle.
+  const L = useMemo(() => (!size.w ? null : ended
+    ? layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH: 0, aspect: RESULT_ASPECT, over: 0.05, maxTw: 300, minCentre: [Math.min(370, size.w * 0.36), Math.min(280, size.h * 0.36)] })
+    : layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH: size.w < 560 ? 22 : 28 })), [size.w, size.h, n, viewer, ended]);
+  // Below this width a result tile cannot hold a card beside the words: the seats are laid out as a grid instead.
+  const board = ended && !!L && L.tw < RING_MIN_TILE;
 
   const markers = useMemo(() => markersFor(v, mine?.journal ?? [], mine?.seat ?? -1), [v, mine?.journal, mine?.seat]);
 
@@ -80,8 +89,9 @@ export function Table() {
   }, [L, final, v.phase, mine]);
 
   return (
-    <div className={`table${awake ? " is-awake" : ""}${pick ? (pick.done ? " is-settled" : " is-picking") : ""}`} ref={box} aria-label="The table" style={{ ["--lead" as string]: `${lead}ms` }}>
-      {L && (
+    <div className={`table${awake ? " is-awake" : ""}${pick ? (pick.done ? " is-settled" : " is-picking") : ""}${ended ? " is-ended" : ""}${board ? " is-board" : ""}`} ref={box} aria-label="The table" style={{ ["--lead" as string]: `${lead}ms` }}>
+      {L && board && final && <ResultBoard v={v} final={final} verdict={<Verdict />} bubbles={bubbles} lead={lead} />}
+      {L && !board && (
         <>
           <div className="felt" style={{ left: L.cx, top: L.cy, width: Math.max(160, (size.w - L.tw * 0.9)), height: Math.max(120, (size.h - L.th * 0.9)) }} aria-hidden />
           <div className="centre" style={{ left: L.cx - L.cw / 2, top: L.cy - L.ch / 2, width: L.cw, height: L.ch }}>
@@ -91,9 +101,11 @@ export function Table() {
           {v.players.map((p, idx) => {
             const s: Slot = { k: "p", i: p.seat };
             const pos = L.seats[p.seat] ?? L.seats[idx];
+            const dealIndex = ((p.seat - viewer) % n + n) % n;
+            if (final) return <ResultSeat key={p.id} v={v} final={final} p={p} tw={L.tw} style={{ left: pos.x, top: pos.y }} top={pos.y < L.cy - 4} bubble={bubbles[p.seat]} flip={lead > 0} wait={lead + 400 + dealIndex * 260} />;
             return (
               <Seat key={p.id} v={v} p={p} pos={pos} L={L} legal={legal(s)} order={order(s)} onPick={() => pick?.onPick(s)} marks={markers[slotKey(s)] ?? []}
-                bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={((p.seat - viewer) % n + n) % n} ordered={!!pick?.ordered} />
+                bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={dealIndex} ordered={!!pick?.ordered} />
             );
           })}
         </>
@@ -103,41 +115,38 @@ export function Table() {
 }
 
 type Player = View["players"][number];
+/** The narrowest result tile the ring shows; narrower, the result is a grid of tiles. */
+const RING_MIN_TILE = 184;
 
 function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh, lead, dealIndex, ordered }: {
   v: View; p: Player; pos: { x: number; y: number }; L: TableLayout; legal: boolean; order: number; onPick(): void; marks: Marker[];
   bubble?: { id: string; text: string }; awake: boolean; fresh: boolean; lead: number; dealIndex: number; ordered: boolean;
 }) {
-  const game = v.game, mine = game?.mine ?? null, final = game?.final ?? null;
-  const role: RoleId | null = final ? final.cards[p.seat] : game && mine?.seat === p.seat ? mine.dealt : null;
-  const randomVote = !!final?.forcedVotes.includes(p.seat);
-  const plays = final ? (final.adopted[String(heldInstances(final)[p.seat])] ?? null) : null;
-  const dead = !!final?.outcome.deaths.includes(p.seat), won = !!final?.outcome.winners.includes(p.seat);
+  const game = v.game, mine = game?.mine ?? null;
+  const role: RoleId | null = game && mine?.seat === p.seat ? mine.dealt : null;
   const voted = v.phase === "vote" && !!game?.voted[p.seat];
   const ready = v.phase === "day" && !!game?.ready?.[p.seat];
   const myVote = v.phase === "vote" && mine?.vote === p.seat;
   const presence = usePresence(p);
   // Speaking in the call: what the call last said. Not on a seat that shows as offline.
   const talking = useMedia().state.speaking.has(p.id) && !!v.media.policy.subscribe && presence !== "offline";
-  const offline = presence === "offline" && !final;
+  const offline = presence === "offline";
   // A play-test table's host sees the deal.
-  const dealtHere = game?.playtestDeal && !final && !(mine?.seat === p.seat) ? game.playtestDeal.dealt[p.seat] : null;
+  const dealtHere = game?.playtestDeal && !(mine?.seat === p.seat) ? game.playtestDeal.dealt[p.seat] : null;
   const chosen = order >= 0;
-  const cls = ["seat", p.me && "is-me", legal && "is-legal", chosen && "is-chosen", dead && "is-dead", won && "is-winner", bubble && "is-speaking", talking && "is-talking", awake && "is-awake", offline && "is-offline", ready && "is-ready", pos.y < L.cy - 4 && "is-top", L.tw < 120 && "is-small"].filter(Boolean).join(" ");
-  const cardSize = Math.round(L.tw * (final ? 0.36 : 0.3));
+  const cls = ["seat", p.me && "is-me", legal && "is-legal", chosen && "is-chosen", bubble && "is-speaking", talking && "is-talking", awake && "is-awake", offline && "is-offline", ready && "is-ready", pos.y < L.cy - 4 && "is-top", L.tw < 120 && "is-small"].filter(Boolean).join(" ");
+  const cardSize = Math.round(L.tw * 0.3);
   const style = { left: pos.x, top: pos.y, width: L.tw, ["--tw" as string]: `${L.tw}px`, ["--th" as string]: `${L.th}px`, ["--csz" as string]: `${cardSize}px`, ["--name-h" as string]: `${L.nameH}px`,
     ["--from-x" as string]: `${L.cx - pos.x}px`, ["--from-y" as string]: `${L.cy - pos.y}px`, ["--deal" as string]: `${dealIndex * 110}ms` } as CSSProperties;
-  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${offline ? ", offline" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${randomVote ? ", did not vote in time (voted at random)" : ""}${myVote ? ", your vote" : ""}${dead ? ", eliminated" : ""}${won ? ", won" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
-  const finalTitle = final ? `${p.name} ended holding ${roleName(final.cards[p.seat])}${final.dealt[p.seat] !== final.cards[p.seat] ? ` (dealt ${roleName(final.dealt[p.seat])})` : ""}.` : undefined;
+  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${offline ? ", offline" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
   const body = (
     <>
       <span className="seat-media">
         <Avatar name={p.name} bot={p.bot} image={p.image} />
         {!p.bot && <SeatVideo p={p} />}
         {game && (
-          <span className={`seat-card${fresh ? " is-dealt" : ""}`} title={finalTitle ?? (role ? `You were dealt the ${ROLE[role].name}. Your card may have been moved since.` : "A face-down card")}>
-            <Card role={role} size={cardSize} reveal={fresh} flipDelay={final ? lead + 400 + dealIndex * 260 : fresh ? lead + 900 + dealIndex * 110 : 0} />
-            {final && final.dealt[p.seat] !== final.cards[p.seat] && <span className="seat-card-was" title={`Dealt ${roleName(final.dealt[p.seat])}`}><img src={art(final.dealt[p.seat])} alt="" /></span>}
+          <span className={`seat-card${fresh ? " is-dealt" : ""}`} title={role ? `You were dealt the ${ROLE[role].name}. Your card may have been moved since.` : "A face-down card"}>
+            <Card role={role} size={cardSize} reveal={fresh} flipDelay={fresh ? lead + 900 + dealIndex * 110 : 0} />
           </span>
         )}
         {!!marks.length && (
@@ -149,22 +158,17 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         {offline && <span className="seat-offline" title="No word from this player for a while: their connection may have dropped."><IconWifiOff size={16} /><span>Offline</span></span>}
         {voted && <span className="seat-voted" title="Has voted (not for whom)"><IconCheck size={12} strokeWidth={2.6} /> voted</span>}
         {ready && <span className="seat-voted seat-ready" title="Ready to vote"><IconHand size={12} strokeWidth={2.2} /> ready</span>}
-        {randomVote && <span className="seat-random" title="Did not vote in time: the game voted at random for them.">{L.tw < 120 ? "random" : "random vote"}</span>}
         {dealtHere && <span className="seat-dealt" title={`Play-test: dealt ${roleName(dealtHere)}`}><img src={art(dealtHere)} alt="" />{roleName(dealtHere)}</span>}
         {myVote && <span className="seat-myvote">Your vote</span>}
         {chosen && <span className="pick-badge">{ordered ? order + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
-        {dead && <span className="seat-stamp">Eliminated</span>}
         {bubble && <span key={bubble.id} className={`caption${marks.length ? " is-up" : ""}`} role="presentation">{bubble.text.length > 120 ? `${bubble.text.slice(0, 118)}…` : bubble.text}</span>}
-        {final && final.outcome.tally[p.seat] > 0 && <span className="seat-tally" title={`${final.outcome.tally[p.seat]} vote${final.outcome.tally[p.seat] === 1 ? "" : "s"}`}>{final.outcome.tally[p.seat]}</span>}
       </span>
       <span className="seat-bar">
         {p.host && <IconCrown size={13} className="seat-host" aria-label="host" />}
         <span className="seat-name" title={p.name}>{p.name}</span>
         {p.me && <span className="seat-you">you</span>}
-        {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && !final && <Presence p={p} compact />}
-        {won && <span className="seat-won">won</span>}
+        {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && <Presence p={p} compact />}
       </span>
-      {final && <span className="seat-final">{roleName(final.cards[p.seat])}{plays && plays !== final.cards[p.seat] && <i> (copy of {roleName(plays)})</i>}{final.dealt[p.seat] !== final.cards[p.seat] && <i> · was {roleName(final.dealt[p.seat])}</i>}</span>}
     </>
   );
   return legal
@@ -197,14 +201,15 @@ function useBubbles(v: View) {
  * tile are spread along its edge.
  */
 function VoteArrows({ L, arrows, reveal }: { L: TableLayout; arrows: { from: number; to: number; mine: boolean; forced: boolean }[]; reveal: boolean }) {
-  // A seat's box is centred on its position: the tile, then the name, then (at the end) the line naming the card.
-  const under = L.nameH + (reveal ? 16 : 0), gap = 5, head = Math.max(11, Math.min(16, 8 + L.tw * 0.03));
+  // A seat's box is centred on its position: the tile, then the name. At the end the result tile is the whole box.
+  const under = L.nameH, gap = 5, head = Math.max(11, Math.min(16, 8 + L.tw * 0.03));
   const mid = (i: number) => ({ x: L.seats[i].x, y: L.seats[i].y - under / 2 });
   // Where a ray from a tile's middle leaves what the seat covers: the tile, the card on its corner, the text beneath.
+  // (A result tile has no card on its corner.)
   const edge = (i: number, t: number) => {
     const P = mid(i), dx = Math.cos(t), dy = Math.sin(t);
     const r = (card: number) => Math.min((L.tw / 2 + gap + (dx > 0 ? card : 0)) / Math.abs(dx || 1e-6), (L.th / 2 + gap + (dy > 0 ? under : card)) / Math.abs(dy || 1e-6));
-    const d = r(dx > 0 && P.y + dy * r(0) < P.y + L.th * 0.1 ? L.tw * 0.08 : 0);
+    const d = r(!reveal && dx > 0 && P.y + dy * r(0) < P.y + L.th * 0.1 ? L.tw * 0.08 : 0);
     return { x: P.x + dx * d, y: P.y + dy * d, dx, dy };
   };
   const bends = arrows.map(a => {

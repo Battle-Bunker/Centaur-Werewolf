@@ -98,7 +98,6 @@ details.deck-group[open] > summary::after { transform: rotate(90deg); }
 .seat-bar .presence { margin-left: auto; }
 .seat-ready { background: var(--amber); color: #1d1405; }
 .seat.is-ready .seat-media { box-shadow: var(--shadow-2), 0 0 0 2px color-mix(in srgb, var(--amber) 80%, transparent); }
-.seat-random { position: absolute; right: 6px; bottom: 6px; z-index: 3; font: 700 10px var(--font); letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border-radius: 9px; background: var(--card); color: var(--danger); border: 1px dashed var(--danger); animation: pop .4s var(--spring) both; animation-delay: calc(var(--lead, 0ms) + 1.8s); }
 .seat-dealt { position: absolute; left: 6px; top: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; border: 1px dashed var(--amber); border-radius: 11px; background: color-mix(in srgb, var(--card) 88%, transparent); font: 700 10.5px var(--font); color: var(--amber-text); max-width: calc(100% - 12px); overflow: hidden; white-space: nowrap; }
 .seat-dealt img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
 .seat.is-ready .seat-dealt, .seat .seat-voted ~ .seat-dealt { top: 30px; }
@@ -109,7 +108,7 @@ details.deck-group[open] > summary::after { transform: rotate(90deg); }
 .now-vote .ring-fill { stroke: var(--secondary); }
 .now-vote.is-urgent .ring-fill { stroke: var(--danger); }
 .now-vote.is-urgent .mono { color: var(--danger); font-weight: 700; }
-.now-verdict.verdict-pyre h3, .verdict-pyre h2 { color: var(--ember-text); }
+.verdict-pyre h2 { color: var(--ember-text); }
 
 /* ── side panel: notices, ready, powers, warnings ── */
 .notices { gap: 8px !important; }
@@ -194,7 +193,6 @@ details.deck-group[open] > summary::after { transform: rotate(90deg); }
 .seen-side i { font-style: normal; font: 700 9.5px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 3px; }
 .seen-pair.is-false .seen-side:first-child { background: var(--danger-soft); text-decoration: line-through; text-decoration-color: var(--danger); }
 .seen-side.is-true { background: var(--primary-soft); border-left: 1px solid var(--line-strong); }
-.seat.is-small .seat-random { font-size: 8.5px; padding: 1px 4px; right: 3px; bottom: 3px; letter-spacing: .04em; }
 .role-rules summary { list-style: none; cursor: pointer; }
 .role-rules summary::-webkit-details-marker { display: none; }
 .role-rules-more { font-size: 12.5px; font-weight: 700; color: var(--secondary); text-decoration: underline dotted; }

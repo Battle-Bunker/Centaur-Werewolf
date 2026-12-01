@@ -8,17 +8,24 @@ export interface TableLayout { tw: number; th: number; nameH: number; seats: Sea
 
 const spow = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
-export function layoutTable(W: number, H: number, n: number, viewer: number, opts: { nameH?: number; minCentre?: [number, number] } = {}): TableLayout {
-  const nameH = opts.nameH ?? 26, pad = 8, gap = 10;
+export function layoutTable(W: number, H: number, n: number, viewer: number, opts: {
+  nameH?: number; minCentre?: [number, number];
+  /** A tile's height over its width (4:3 unless given). */
+  aspect?: number;
+  /** How far a tile reaches past its box, as a share of its width: the card on its corner, and growing when hovered. */
+  over?: number;
+  maxTw?: number;
+} = {}): TableLayout {
+  const nameH = opts.nameH ?? 26, pad = 8, gap = 10, aspect = opts.aspect ?? 0.75;
   const [minCW, minCH] = opts.minCentre ?? [Math.min(300, W * 0.42), Math.min(230, H * 0.36)];
   const p = n <= 3 ? 4 : n === 4 ? 2 : 2.7;
   const cx = W / 2, cy = H / 2;
-  const maxTw = Math.max(64, Math.min(280, W * (n <= 3 ? 0.38 : n <= 5 ? 0.3 : 0.25), (H * 0.32) / 0.75));
+  const maxTw = Math.max(64, Math.min(opts.maxTw ?? 280, W * (n <= 3 ? 0.38 : n <= 5 ? 0.3 : 0.25), (H * 0.32) / aspect));
   let fallback: TableLayout | null = null;
   for (let tw = maxTw; tw >= 56; tw -= 4) {
-    const th = tw * 0.75, bw = tw, bh = th + nameH;
+    const th = tw * aspect, bw = tw, bh = th + nameH;
     // Room for the card on each tile's corner and for a tile growing when hovered or speaking.
-    const over = tw * 0.12;
+    const over = tw * (opts.over ?? 0.12);
     const rx = W / 2 - bw / 2 - pad - over, ry = H / 2 - bh / 2 - pad - over;
     if (rx < 30 || ry < 30) continue;
     const seats: SeatBox[] = [];
