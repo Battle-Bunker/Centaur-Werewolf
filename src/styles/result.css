@@ -16,6 +16,12 @@
 .now-verdict .verdict-you.is-won { background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 82%, #fff), var(--amber)); color: #1d1405; box-shadow: var(--shadow-1), 0 0 0 2px color-mix(in srgb, var(--amber) 35%, transparent), 0 0 22px -2px var(--amber); }
 .now-verdict .verdict-you.is-lost { background: color-mix(in srgb, var(--ink) 72%, var(--card)); color: var(--card); }
 
+/* At the end the whole middle (verdict and centre cards) sits on one frosted backing: the vote arrows pass beneath
+   it, faint, and never show sharp between the cards, through their captions or through the headline. */
+.table.is-ended .stage-col { position: relative; height: auto; max-height: 100%; padding: 6px 12px 10px; }
+.table.is-ended .stage-col::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 26px; --veil: color-mix(in srgb, var(--felt-1) 82%, transparent); background: var(--veil); box-shadow: 0 0 14px 12px var(--veil); }
+.table.is-ended .stage-col .now-verdict { background: none; box-shadow: none; }
+
 /* ── a seat's result ── */
 .rseat { --pad: calc(var(--tw, 186px) * .036); --gold: var(--amber); display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; border: 3px solid var(--team); border-radius: 10px; background: color-mix(in srgb, var(--team) 14%, var(--card)); box-shadow: var(--shadow-2); color: var(--ink); text-align: left; }
 /* Until its card has turned over, a tile gives nothing away: no team colour, no gold. */
@@ -60,6 +66,9 @@
 .rs-role { font: 600 italic calc(var(--tw, 186px) * .06 + 3.5px) / 1.12 var(--display); color: var(--ink); overflow-wrap: anywhere; }
 .rs-team { display: flex; align-items: baseline; gap: 4px; font: 700 calc(var(--tw, 186px) * .044 + 4px) / 1.15 var(--font); color: var(--team-text); }
 .rs-team .team-pip { width: .6em; height: .6em; }
+/* Why the seat is on that side when its card does not say: who it bonded to, whom it egged. */
+.rs-reason { font: 700 calc(var(--tw, 186px) * .04 + 4.5px) / 1.15 var(--font); color: var(--team-text); overflow-wrap: anywhere; }
+.rseat.is-tighter .rs-reason { font-size: calc(var(--tw, 186px) * .036 + 4px); }
 .rs-was { font: 400 calc(var(--tw, 186px) * .04 + 4.5px) / 1.15 var(--font); color: var(--muted); }
 
 .rs-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; padding-top: 3px; }

@@ -119,7 +119,7 @@ export function Result() {
                 </span>
                 <span className="reveal-why">{o.why[seat]}</span>
                 <span className="reveal-meta">
-                  <span className={`team-badge team-${o.teams[seat]}`} title="What this seat ended as"><span className="team-pip" aria-hidden />{endingLine(seatEnding(final, seat))}</span>
+                  {(e => <span className={`team-badge team-${e.team}`} title="What this seat ended as, and the side whose result decided theirs"><span className="team-pip" aria-hidden />{endingLine(e, s => v.players.find(q => q.seat === s)?.name ?? `seat ${s}`)}</span>)(seatEnding(final, seat))}
                   <span>{o.tally[seat]} vote{o.tally[seat] === 1 ? "" : "s"} against</span>
                   <span className={random ? "reveal-random" : "quiet"}>{vote === null ? "did not vote" : random ? `did not vote in time: voted at random for ${name(vote)}` : `voted for ${name(vote)}`}</span>
                   {cut.map((c, i) => <span key={i} className="reveal-cut-tag"><IconWifiOff size={12} /> cut off by {name(c.by)}</span>)}
