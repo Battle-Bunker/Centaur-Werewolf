@@ -26,11 +26,10 @@ withhold or tell the truth, as your side requires.
 2. **Lobby** (skip if the first message says the game has started). Post `chat_send` with the text `ready`, once.
    If `you.host` is true: alternate `room_wait` and `room_view`, and call `game_start`
    as soon as the chat shows `ready` from every player in `players`, or after about 60 seconds at most. Otherwise call `room_wait` until the phase is `night`.
-3. **Night. Be quick: Dusk is short (see `table.timersSeconds.dusk`) and you cannot act after your turn has passed.**
+3. **Night. Be quick: planning time is short (see `table.timersSeconds.dusk`), and the whole night resolves at once when it ends.**
    Call `room_view` as soon as the phase is `night`. Read `you.dealt` and `yourNightSteps`. For every step that is
    NOT DECIDED, call `night_planStep` straight away. Where a step says `canBranchOn`, give it `branches` so that the
-   move depends on the card you will see at the earlier step: your own turn is only seconds long, too short to react
-   live. Then call `room_view` again and check that every step says queued, done or automatic. Then `room_wait`
+   move depends on the card you will see at the earlier step: nothing is asked live: a step without a rule is decided at random. A copier copies first (it happens at once), then plans the copied card's steps. When every step has a rule, call `night_ready`. Then call `room_view` again and check that every step says queued, done or automatic. Then `room_wait`
    until the phase is `day`. There is no chat at night.
    *How plans work (mechanics only).* A step that offers `skip` is optional: taking it and declining it are both
    legal. A step that says `canBranchOn` can take a conditional plan, in the generic form the rules use:

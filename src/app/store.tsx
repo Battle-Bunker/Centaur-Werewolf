@@ -37,7 +37,7 @@ export interface PaletteInit { page?: string }
 export type Tab = "mine" | "chat";
 /** A key just made, shown once. */
 export interface FreshKey { key: string; permission: Grant; label: string }
-export type Dialog = { kind: "roles"; role?: RoleId } | { kind: "connect"; fresh?: FreshKey } | { kind: "presets" } | null;
+export type Dialog = { kind: "roles"; role?: RoleId } | { kind: "connect"; fresh?: FreshKey } | { kind: "presets" } | { kind: "advanced" } | null;
 export interface ExecOptions {
   /** Run against this room instead of the one in view (the Connect page answers for a room chosen there). */
   code?: string;
@@ -190,6 +190,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (id === "ui.toggleAssistant") setUiState(u => ({ ...u, assistant: !u.assistant }));
       if (id === "ui.toggleSidebar") setUiState(u => ({ ...u, sidebar: !u.sidebar }));
       if (id === "ui.showRoles") { closePalette(); setDialog({ kind: "roles" }); }
+      if (id === "ui.showAdvanced") { closePalette(); setDialog({ kind: "advanced" }); }
       if (id === "ui.goHome") go(null);
       if (id === "ui.toggleMic") mediaBus.current?.toggleMic();
       if (id === "ui.toggleCamera") mediaBus.current?.toggleCam();

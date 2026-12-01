@@ -61,7 +61,7 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   for (const r of v0.settings.deck) await run('setup.removeRole', A, code, { role: r });
   for (const r of deck) await run('setup.addRole', A, code, { role: r });
   await run('setup.setTimer', A, code, { timer: 'dusk', seconds: 4 });
-  await run('setup.setTimer', A, code, { timer: 'turn', seconds: 2 });
+  await run('setup.setTimer', A, code, { timer: 'dusk', seconds: 2 });
   await run('setup.setRule', A, code, { rule: 'cutSeconds', value: CUT });
   await run('setup.fixDeal', A, code, { seats: v0.players.map(p => p.id), cards: deck });
 

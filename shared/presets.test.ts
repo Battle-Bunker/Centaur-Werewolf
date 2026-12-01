@@ -11,7 +11,7 @@ import { DEFAULT_RULES, rulesOf } from "./settings";
 
 /** A room's settings as the database holds them: rules partial, a play-test scenario beside them. */
 const ROOM = {
-  deck: ["werewolf", "sage", "werewolf", "centaur", "rustler", "sentry", "phoenix", "lure"], centerCount: 4, duskSeconds: 15, turnSeconds: 9, daySeconds: 240, voteSeconds: 30,
+  deck: ["werewolf", "sage", "werewolf", "centaur", "rustler", "sentry", "phoenix", "lure"], centerCount: 4, duskSeconds: 15, daySeconds: 240, voteSeconds: 30,
   rules: { nightNoise: 15, bloodPrice: false, openingStatements: true, eliminationVotes: 3 },
   fixedDeal: { seed: 7, nightSeed: 9, cards: ["werewolf"] },
 };
@@ -24,7 +24,7 @@ describe("a preset is the whole configuration", () => {
   it("captures every setting, in order, with what was implicit made explicit, and no play-test scenario", () => {
     const c = snapshotConfig(ROOM);
     expect(c.deck).toEqual(ROOM.deck); // the roster and its order
-    expect(c).toMatchObject({ centerCount: 4, duskSeconds: 15, turnSeconds: 9, daySeconds: 240, voteSeconds: 30 });
+    expect(c).toMatchObject({ centerCount: 4, duskSeconds: 15, daySeconds: 240, voteSeconds: 30 });
     expect(c.rules).toEqual(rulesOf(ROOM.rules)); // every rule, not only the changed ones
     expect((c.rules as Record<string, unknown>).nightNoise).toBe(15);
     expect("fixedDeal" in c).toBe(false);
@@ -55,7 +55,7 @@ describe("a preset is the whole configuration", () => {
 });
 
 describe("round trip", () => {
-  const preset: Preset = { v: PRESET_VERSION, name: "Friday night", config: snapshotConfig({ ...ROOM, [NIGHT_ORDER_KEY]: ["sage", ["werewolf", "werewolf"]], futureFlag: "é ✓" }) };
+  const preset: Preset = { v: PRESET_VERSION, name: "Friday night", config: snapshotConfig({ ...ROOM, [NIGHT_ORDER_KEY]: ["brood", "lure", "pack", "scent", "glance", "read", "rustle", "watch"], futureFlag: "é ✓" }) };
   for (const [form, text] of [["code", presetCode(preset)], ["JSON", presetJson(preset)]] as const) {
     it(`through its ${form} and back, an unknown future setting included`, () => {
       const back = parsePreset(text);
@@ -63,7 +63,7 @@ describe("round trip", () => {
       if (!back.ok) return;
       expect(back.preset.name).toBe("Friday night");
       expect(sameConfig(back.preset.config, preset.config)).toBe(true);
-      expect(back.preset.config[NIGHT_ORDER_KEY]).toEqual(["sage", ["werewolf", "werewolf"]]);
+      expect(back.preset.config[NIGHT_ORDER_KEY]).toEqual(["brood", "lure", "pack", "scent", "glance", "read", "rustle", "watch"]);
       expect(back.preset.config.futureFlag).toBe("é ✓");
     });
   }
@@ -106,7 +106,8 @@ describe("versions", () => {
   it("an old preset without a setting takes today's default for it", () => {
     const { config, dropped } = load({ deck: ["werewolf", "centaur"], rules: { bloodPrice: false } });
     expect(dropped).toEqual([]);
-    expect(config).toMatchObject({ centerCount: 3, duskSeconds: 20, turnSeconds: 12, daySeconds: 300, voteSeconds: 20 });
+    expect(config).toMatchObject({ centerCount: 3, duskSeconds: 60, daySeconds: 300, voteSeconds: 20 });
+    expect("turnSeconds" in config).toBe(false); // the night has no turns any more
     expect(config.rules).toEqual({ ...DEFAULT_RULES, bloodPrice: false });
   });
 });
@@ -129,20 +130,31 @@ describe("tolerant load", () => {
     const max = ROLE.phoenix.max;
     const { config, dropped } = load({ deck: Array(max + 2).fill("phoenix"), centerCount: 9, duskSeconds: 2, turnSeconds: "fast", daySeconds: 999999, rules: { nightNoise: 250, eliminationVotes: 2.5, bloodPrice: "yes" } });
     expect((config.deck as string[]).length).toBe(max); // setup.addRole's cap
-    expect(config).toMatchObject({ centerCount: 3, duskSeconds: 20, turnSeconds: 12, daySeconds: 300 }); // refused: defaults stand
+    expect(config).toMatchObject({ centerCount: 3, duskSeconds: 60, daySeconds: 300 }); // refused: defaults stand
     expect(config.rules).toEqual(DEFAULT_RULES);
-    expect(dropped).toHaveLength(8);
-    expect(dropped.join("\n")).toMatch(/dusk timer of 2 seconds \(Between 5 and 120 seconds\)/);
+    expect(dropped).toHaveLength(7); // the length of a night turn, from an older preset, is left out without a word
+    expect(dropped.join("\n")).toMatch(/dusk timer of 2 seconds \(Between 10 and 600 seconds\)/);
   });
-  it("lets a play-test table keep its one-second turns, as setup.setTimer does", () => {
-    expect(load({ duskSeconds: 1, turnSeconds: 1 }, { ctx: { ...host, playtest: true } })).toMatchObject({ config: { duskSeconds: 1, turnSeconds: 1 }, dropped: [] });
+  it("lets a play-test table keep its one-second planning, as setup.setTimer does; an old preset's turn timer is dropped", () => {
+    const fast = load({ duskSeconds: 1, turnSeconds: 1 }, { ctx: { ...host, playtest: true } });
+    expect(fast).toMatchObject({ config: { duskSeconds: 1 }, dropped: [] });
+    expect("turnSeconds" in fast.config).toBe(false);
     expect(load({ duskSeconds: 1 }).dropped).toHaveLength(1);
   });
   it("skips a setting the room cannot hold, and a value of the wrong shape for one it can", () => {
-    const known = accepts({ [NIGHT_ORDER_KEY]: v => Array.isArray(v) });
-    expect(load({ [NIGHT_ORDER_KEY]: ["sage"] }, { accepts: known })).toMatchObject({ config: { [NIGHT_ORDER_KEY]: ["sage"] }, dropped: [] });
-    expect(load({ [NIGHT_ORDER_KEY]: "sage first" }, { accepts: known }).dropped).toHaveLength(1);
-    expect(load({ [NIGHT_ORDER_KEY]: ["sage"] }).dropped.join()).toMatch(/setting "nightOrder"/);
+    const known = accepts({ futureList: v => Array.isArray(v) });
+    expect(load({ futureList: ["sage"] }, { accepts: known })).toMatchObject({ config: { futureList: ["sage"] }, dropped: [] });
+    expect(load({ futureList: "sage first" }, { accepts: known }).dropped).toHaveLength(1);
+    expect(load({ futureList: ["sage"] }).dropped.join()).toMatch(/setting "futureList"/);
+  });
+  it("checks a night order as setup.setNightOrder would: entries kept, a wrong shape or an unplayable order left out", () => {
+    const deck = ["werewolf", "sage", "sage", "gleaner", "centaur", "sentry"];
+    expect(load({ deck, [NIGHT_ORDER_KEY]: ["glean", "pack", "scent", "glance", "read#2", "watch", "read#1"] })).toMatchObject({ config: { [NIGHT_ORDER_KEY]: ["glean", "pack", "scent", "glance", "read#2", "watch", "read#1"] }, dropped: [] });
+    expect(load({ deck, [NIGHT_ORDER_KEY]: "sage first" }).dropped.join()).toMatch(/the night order/);
+    expect(load({ deck, [NIGHT_ORDER_KEY]: ["sage", ["werewolf", "werewolf"]] }).dropped.join()).toMatch(/the night order/);
+    const late = load({ deck, [NIGHT_ORDER_KEY]: ["pack", "glean", "scent", "read", "glance", "watch"] });
+    expect(late.dropped.join()).toMatch(/the night order \(The night order cannot be played/);
+    expect(NIGHT_ORDER_KEY in late.config).toBe(false);
   });
   it("never loads a play-test scenario, even if one is smuggled in", () => {
     const { config, dropped } = load({ fixedDeal: { seed: 1, cards: ["werewolf"] } }, { accepts: () => true });
@@ -231,7 +243,7 @@ describe("built-in presets", () => {
     const room = snapshotConfig(ROOM);
     const { config, dropped } = load(builtIn("builtin:shadow-court", 7, 3)!.config, { base: room });
     expect(dropped).toEqual([]);
-    expect(config).toMatchObject({ deck: RESEARCH_DECKS[7], centerCount: 3, duskSeconds: 15, turnSeconds: 9, daySeconds: 240, voteSeconds: 30 });
+    expect(config).toMatchObject({ deck: RESEARCH_DECKS[7], centerCount: 3, duskSeconds: 15, daySeconds: 240, voteSeconds: 30 });
     expect(config.rules).toEqual(DEFAULT_RULES);
   });
   it("the recommended one follows the table: the research deck at its size, the old recommended deck elsewhere", () => {

@@ -38,11 +38,12 @@ describe("deal", () => {
     }
   });
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
-    expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["werewolf", "sage", "centaur", "farrier", "sentry"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["gleaner", "echo", "kindler", "werewolf", "stalkinghorse", "glamour", "moonthief", "wisp", "tracker", "mistweaver", "fogbank", "mirage", "whisperer", "cuckoo", "sage", "notary", "centaur", "herald", "forger", "poacher", "rustler", "cutpurse", "pickpocket", "drifter", "farrier", "spooker", "herder", "oxpecker", "latecomer", "sentry", "eavesdropper", "biter"]);
+    // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
+    expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "stampede", "count", "bond", "lateswap", "watch", "listen", "bite"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
-    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["sage", "centaur"]);
-    expect(nightTurns(["moonsage", "centaur"])).toEqual(["sage", "centaur"]);
+    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
+    expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
   });
   it("retires Sagittarius, the Augur, the Hybrid and the Wildwood creatures; the Pyre is a team, Cuckoo and Oxpecker are loners", () => {
     for (const id of ["sagittarius", "augur", "hybrid", "sporeling", "moth", "elderbark"]) expect(ROLE[id]).toBeUndefined();
@@ -50,7 +51,7 @@ describe("deal", () => {
     expect(ROLES.filter(r => r.team === "loner").map(r => r.id)).toEqual(["cuckoo", "oxpecker"]);
     expect(ROLES.every(r => r.max >= 12)).toBe(true); // any number of copies of any card
     // Every Kindler kind (and the Phoenix) acts in one shared turn, so the timetable never tells them apart.
-    expect(nightTurns(["phoenix", "lure", "heir", "centaur"])).toEqual(["kindler", "centaur"]);
+    expect(nightTurns(["phoenix", "lure", "heir", "centaur"])).toEqual(["brood", "kin", "lure", "glance"]);
   });
   it("recommends a valid deck for 3 to 12 players and 3 to 6 centre cards", () => {
     for (let n = 3; n <= 12; n++) for (let c = CENTER_MIN; c <= CENTER_MAX; c++) expect(deckProblem(recommendedDeck(n, c), n, c), `${n}p ${c}c`).toBeNull();
@@ -444,7 +445,7 @@ describe("creatures at night", () => {
     expect(log.map(e => e.ev.kind)).toEqual(["seats", "seats", "swap"]);
     expect(s.cards).toEqual(["embercarrier", "sage", "werewolf", "phoenix"]);
     expect(ROLE.embercarrier.steps![1].optional).toBeUndefined();
-    expect(turnKey("embercarrier")).toBe("kindler");
+    expect(turnKey("embercarrier")).toBe(turnKey("kindler"));
   });
   it("lays the Cuckoo's egg (public at dawn) and the Oxpecker's bond (private); an unheld Cuckoo's egg is laid at random", () => {
     const s = state(["cuckoo", "oxpecker", "sage", "werewolf"], ["herald", "centaur", "sentry"]);
@@ -501,7 +502,7 @@ describe("duplicates and card instances", () => {
 describe("shadow twins", () => {
   it("acts in its original's turn with the original's steps, truthfully", () => {
     const s = state(["moonsage", "sage", "werewolf", "centaur"], ["herald", "centaur", "rustler"]);
-    expect(turnKey("moonsage")).toBe("sage");
+    expect(turnKey("moonsage")).toBe(turnKey("sage"));
     expect(act(s, 0, { read: always(P(2)) })[0].ev).toEqual({ kind: "look", slots: [P(2)], roles: ["werewolf"] });
   });
   it("passes for its original under a look if it is that kind of twin, and counts as a Werewolf only if tagged", () => {
@@ -640,9 +641,18 @@ describe("copiers (adopt)", () => {
     expect(o).toMatchObject({ deaths: [0], burned: true, teams: ["pyre", "pyre", "centaur"] });
     expect(o.winners).toEqual([0, 1]);
   });
-  it("copying a copier takes what it became (or a spent copier); copying a twin takes the twin", () => {
-    const a = go(["gleaner", "echo", "werewolf"], ["herald", "sage", "sentry"], { 0: { glean: always(C(1)) }, 1: { echo: always(P(0)) } }).s;
-    expect(a.adopted).toEqual({ 0: "sage", 1: "sage" });
+  it("copying a copier gives no action, only that card's team (no chain); copying a twin takes the twin", () => {
+    const a = go(["gleaner", "echo", "werewolf"], ["herald", "sage", "sentry"], { 0: { glean: always(C(1)) }, 1: { echo: always(P(0)) } });
+    expect(a.s.adopted).toEqual({ 0: "sage", 1: "gleaner" });
+    expect(a.log.filter(e => e.seat === 1).map(e => e.ev.kind)).toEqual(["look", "adopt"]); // nothing further: it does not follow the Gleaner
+    expect(ROLE[heldRoles(a.s)[1]].team).toBe("centaur");
+    // Two copiers that copy each other: both become non-acting members of the other card's team, whatever the order.
+    for (const order of [["echo"], ["echo#2", "echo#1"]]) {
+      const s = dealFixed(["echo", "echo", "werewolf", "herald", "sage", "sentry"], 3, {}, order);
+      const log = night(s, { 0: { echo: always(P(1)) }, 1: { echo: always(P(0)) } });
+      expect(s.adopted).toEqual({ 0: "echo", 1: "echo" });
+      expect(log.filter(e => e.seat < 2).map(e => e.ev.kind)).toEqual(["look", "adopt", "look", "adopt"]);
+    }
     const b = go(["echo", "moonsage", "centaur"], ["herald", "werewolf", "sentry"], { 0: { echo: always(P(1)) } }).s;
     expect(b.adopted["0"]).toBe("moonsage");
     expect(heldRoles(b)[0]).toBe("moonsage");
@@ -923,9 +933,9 @@ describe("night noise (rule nightNoise)", () => {
     const r = counted();
     expect(inform(s, r, { kind: "card", truth: "werewolf", shown: "werewolf" })).toEqual({ kind: "card", truth: "werewolf", shown: "werewolf" });
     expect(r.n).toBe(0);
-    // The hash of this exact night as the engine produced it before night noise was added.
-    expect(fnv(seededNight({}).text)).toBe("2882c45e");
-    expect(fnv(seededNight({ nightNoise: 0 }).text)).toBe("2882c45e");
+    // The hash of this exact night with no noise rule at all (re-recorded when the pack became one group action).
+    expect(fnv(seededNight({}).text)).toBe("e08c387c");
+    expect(fnv(seededNight({ nightNoise: 0 }).text)).toBe("e08c387c");
     // A game stored before the rule existed has no value at all.
     const old = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"]);
     delete (old.rules as Partial<Rules>).nightNoise;

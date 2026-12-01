@@ -12,9 +12,10 @@ import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { SIGNED_OUT, userOf } from "./identity";
 import { sha256 } from "./mcpAuth";
-import type { Game } from "./game";
-import { publicMarks, visibleShown, type LogEntry } from "../shared/engine";
+import { nightLength, type Game } from "./game";
+import { orderOf, publicMarks, visibleShown, type LogEntry } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
+import { nightTimeline } from "../shared/timeline";
 
 /** A log entry as a player may see it during the game: without what only the post-game log shows. */
 export const redact = ({ hidden: _hidden, ...e }: LogEntry): LogEntry => e;
@@ -93,8 +94,13 @@ export const view = query({
       media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
       watchers: game ? players.filter(p => !game.seats.includes(p._id)).map(p => p.name) : [],
       game: game ? {
-        turns: game.turns,
-        turn: game.turn,
+        /** The night: one planning phase for everyone (these are its start and end), then it resolves at once. */
+        planStartsAt: game.planStartsAt,
+        planEndsAt: game.planEndsAt,
+        /** The night order in force in this game (its entries). Public: the order of actions, never who performs them. */
+        order: orderOf(game.state),
+        /** How many entries the night has: a log entry of turn i is entry i; dawn is the turn after, the day's events one later. */
+        nightLength: nightLength(game),
         dayEndsAt: game.dayEndsAt ?? null,
         voteEndsAt: game.voteEndsAt ?? null,
         /** Public: who is ready to end the discussion. */
@@ -112,6 +118,10 @@ export const view = query({
           plan: game.plans[seat],
           progress: game.progress[seat],
           journal: game.log.filter(e => e.seat === seat).map(e => (ended ? e : redact(e))),
+          /** The viewer alone sees whether they said they are done planning. */
+          planReady: !!game.planReady?.[seat],
+          /** After the night: the public sequence of its entries with the viewer's own events placed in it (shared/timeline.ts). */
+          timeline: game.state.dawn ? nightTimeline(orderOf(game.state), [...game.state.dealt, ...game.state.dealtCenter], game.log.filter(e => e.seat === seat), game.state.rules.revealInstance, ended ? e => e : redact) : null,
           vote: game.votes[seat],
           /** Told at dawn. */
           status: { bitten: game.state.dawn && game.state.bitten.some(b => b.seat === seat), heir: game.log.some(e => e.seat === seat && e.ev.kind === "heir"), became: game.state.adopted[String(seat)] ?? null },

@@ -14,6 +14,8 @@ import { deckProblem } from "./engine";
 import { CENTER_DEFAULT, CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleId } from "./roles";
 import { PRESET_LIMITS } from "./presets";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
+import { TURN_ACTIONS, type ActionId } from "./nightActions";
+import { canUnpack, entryAction, moveInOrder, nightOrderProblem, nightSchedule, unpackInOrder } from "./nightOrder";
 
 export type Phase = "home" | "lobby" | "night" | "day" | "vote" | "ended";
 export type Caller = "anyone" | "member" | "seated" | "host";
@@ -40,8 +42,8 @@ export interface CommandContext {
   deck: RoleId[];
   /** Night: the ids of the viewer's own steps that still take a decision. */
   openSteps: string[];
-  /** Night, copiers: the roles the viewer may still plan for ("any" before copying; the copy's role while its script is open). */
-  adoptOpen: RoleId[] | "any";
+  /** Night, copiers: the role the viewer copied and may write rules for (empty before the copy, and for a copy with no night action). */
+  adoptOpen: RoleId[];
   voted: boolean;
   /** The unused once-per-game chat power of the card the viewer was dealt, if any. */
   chatPower: "signed" | "unsigned" | "report" | "forge" | null;
@@ -55,10 +57,12 @@ export interface CommandContext {
   playtest: boolean;
   /** The table's rule settings. */
   rules: Rules;
+  /** The table's own night order (action ids), or null when the night runs in the default order. */
+  nightOrder: ActionId[] | null;
   /** Video and audio are set up on this server (LiveKit). Without it the video commands are not offered at all. */
   media: boolean;
 }
-export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, media: false };
+export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, media: false };
 
 export type Availability = { ok: true } | { ok: false; reason: string; hidden?: boolean };
 const OK: Availability = { ok: true };
@@ -110,12 +114,14 @@ const roleId = z.enum(ROLES.map(r => r.id) as [string, ...string[]]).describe("A
 const slot = z.object({ k: z.enum(["p", "c"]).describe("p: a player's seat. c: a centre card."), i: z.number().int().min(0).max(63).describe("The seat number (from 0), or the centre card's index (from 0).") }).strict();
 const seatNo = (what: string) => z.number().int().min(0).max(63).describe(`${what}: a seat number from the room view's players list (seats count from 0).`);
 const decision = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("pick"), targets: z.array(slot).min(1).max(4).describe("Exactly targetsNeeded slots, copied from legalTargets."), role: roleId.optional().describe("Only at a step that also names a role (legalRoles): the role to name.") }).strict(),
+  z.object({ kind: z.literal("pick"), targets: z.array(slot).max(4).describe("Exactly targetsNeeded slots, copied from legalTargets. Empty with \"random\"."), random: z.object({ avoid: z.array(z.enum(["known", "seen"])).max(2).describe("What to leave out where possible. known: the seats you are told of tonight (your pack, your fellow Kindlers). seen: cards you have already looked at tonight.") }).strict().optional().describe("A target rule: draw the targets at random among the legal ones when your action resolves."), role: roleId.optional().describe("Only at a step that also names a role (legalRoles): the role to name.") }).strict(),
   z.object({ kind: z.literal("name"), role: roleId.describe("A role from legalRoles.") }).strict(),
   z.object({ kind: z.literal("do") }).strict(),
   z.object({ kind: z.literal("skip") }).strict(),
 ]);
-const DECISION_SHAPES = '{ "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
+const DECISION_SHAPES = '{ "kind": "pick", "targets": [], "random": { "avoid": ["known"] } } (a target RULE: any legal target at random, leaving out the seats you learn of tonight, e.g. your pack; "avoid" may also hold "seen", or be empty), { "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
+const actionId = z.string().min(1).max(40).describe(`A night action id from the table's night order (room_view table.nightOrder), e.g. ${TURN_ACTIONS.slice(0, 3).map(a => JSON.stringify(a.id)).join(", ")}.`);
+const orderEntry = z.string().min(1).max(48).describe("An entry of the night order: a night action id (\"read\"), or \"<action>#<k>\" for copy k of a stack that is unpacked (\"read#2\").");
 const ruleValue = z.union([z.boolean(), z.number().int(), z.string()]);
 const presetRef = z.string().trim().min(1).max(80).describe("A preset's id from preset_list: one of the caller's own, or a built-in (\"builtin:…\").");
 const presetName = z.string().trim().min(1).max(PRESET_LIMITS.name).describe(`A name for the preset, up to ${PRESET_LIMITS.name} characters.`);
@@ -127,8 +133,7 @@ const stepPlan = z.object({
 }).strict();
 
 export const TIMERS = {
-  dusk: { label: "Dusk (read your card, queue your move)", min: 5, max: 120 },
-  turn: { label: "Each night turn", min: 5, max: 120 },
+  dusk: { label: "Night planning (read your card, write your night rules)", min: 10, max: 600 },
   day: { label: "Day discussion", min: 30, max: 1800 },
   vote: { label: "Vote", min: 5, max: 120 },
 } as const;
@@ -193,13 +198,13 @@ export const COMMANDS = [
   }),
   define({
     id: "setup.setTimer", perceivable: true, title: "Set a timer", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
-    description: "Sets how long dusk, each night turn, the day discussion or the vote phase lasts, in seconds. Arguments: { \"timer\": \"dusk\" | \"turn\" | \"day\" | \"vote\", \"seconds\": n } (dusk and turn 5-120, day 30-1800, vote 5-120; the vote defaults to 20). Every night turn lasts exactly the turn time, whoever is awake.",
-    tooltip: "Change how long dusk, a night turn or the day lasts.", keywords: ["duration", "time", "seconds", "night", "day", "speed"],
-    params: z.object({ timer: z.enum(["dusk", "turn", "day", "vote"]), seconds: z.number().int().min(1).max(1800) }).strict(),
+    description: "Sets how long the night's planning, the day discussion or the vote phase lasts, in seconds. Arguments: { \"timer\": \"dusk\" | \"day\" | \"vote\", \"seconds\": n } (dusk, the night's planning time: 10-600, default 60; day 30-1800; vote 5-120, default 20). The night is one planning phase of this length for everyone (it ends early when every player is ready) and then resolves at once: its length does not depend on the number of roles.",
+    tooltip: "Change how long the night's planning, the day or the vote lasts.", keywords: ["duration", "time", "seconds", "night", "planning", "day", "speed"],
+    params: z.object({ timer: z.enum(["dusk", "day", "vote"]), seconds: z.number().int().min(1).max(1800) }).strict(),
     available: (ctx, args) => {
       const t = args?.timer as keyof typeof TIMERS | undefined, s = args?.seconds as number | undefined;
       // A play-test table may run a fully pre-queued night fast: dusk and turns down to 1 second.
-      const min = t && ctx.playtest && (t === "dusk" || t === "turn") ? 1 : t ? TIMERS[t].min : 5;
+      const min = t && ctx.playtest && t === "dusk" ? 1 : t ? TIMERS[t].min : 5;
       if (t && s !== undefined && (s < min || s > TIMERS[t].max)) return no(`Between ${min} and ${TIMERS[t].max} seconds.`);
       return OK;
     },
@@ -216,6 +221,52 @@ export const COMMANDS = [
     tooltip: "Turn one of the table's rule variants on or off, or change its value.", keywords: ["rule", "variant", "blood price", "census", "setting", "option"],
     params: z.object({ rule: z.enum(RULE_DEFS.map(r => r.id) as [string, ...string[]]).describe("The rule's id."), value: ruleValue.describe("true/false, a choice's value, or a whole number, as the rule takes.") }).strict(),
     available: (_ctx, args) => (args?.rule !== undefined && args.value !== undefined ? ((p) => (p ? no(p) : OK))(ruleValueProblem(String(args.rule), args.value)) : OK),
+  }),
+  define({
+    id: "setup.setNightOrder", perceivable: true, title: "Set the night order", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Sets the order the night's actions resolve in at this table, shown to every player. Arguments: { \"order\": [<entry>, ...] }, first to resolve first. An entry is a night action id (room_view table.nightOrder lists them with their names, performers and default positions): the whole action, i.e. the stack of every copy of it in the deck. To unpack a stack, list its copies separately as \"<action>#1\", \"<action>#2\", … at the places wanted. Entries that are unknown or not in the deck are ignored; an action the list leaves out keeps its default place, and so does one added to the deck later. An order that breaks a declared constraint is accepted and answered with its warnings (e.g. a look placed before the disguise meant to fool it); only an order the engine cannot run is refused (the copy phase must come first and hold only copies). Returns the order in force and its warnings.",
+    tooltip: "Choose the order the night's actions resolve in.", keywords: ["night", "order", "action", "wake", "sequence", "reorder", "schedule", "advanced"],
+    params: z.object({ order: z.array(orderEntry).max(96).describe("Entries, first to resolve first.") }).strict(),
+    available: (ctx, args) => {
+      const order = args?.order as string[] | undefined;
+      if (!nightSchedule(ctx.deck).length) return no("No card in the deck acts at night.");
+      const p = order ? nightOrderProblem(ctx.deck, order) : null;
+      return p ? no(p) : OK;
+    },
+  }),
+  define({
+    id: "setup.moveNightAction", perceivable: true, title: "Move a night action", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Moves one entry of this table's night order to a position, keeping the others in sequence. Arguments: { \"action\": <entry: an action id, or \"<action>#<k>\" for an unpacked copy>, \"position\": n } (1 = first). Warnings and refusals as for setup_setNightOrder. Returns the order in force and its warnings.",
+    tooltip: "Move one night action earlier or later.", keywords: ["night", "order", "action", "earlier", "later", "reorder", "up", "down", "advanced"],
+    params: z.object({ action: orderEntry, position: z.number().int().min(1).max(96).describe("Where it goes, counted from 1.") }).strict(),
+    available: (ctx, args) => {
+      const now = nightSchedule(ctx.deck, ctx.nightOrder), a = args?.action as string | undefined, at = args?.position as number | undefined;
+      if (!now.length) return no("No card in the deck acts at night.");
+      if (a !== undefined && !now.includes(a)) return no(`There is no entry "${a}" in this table's night order: choose one of ${now.join(", ")}.`);
+      if (at !== undefined && at > now.length) return no(`The night has ${now.length} entr${now.length === 1 ? "y" : "ies"}: choose a position from 1 to ${now.length}.`);
+      const p = a !== undefined && at !== undefined ? nightOrderProblem(ctx.deck, moveInOrder(now, a, at)) : null;
+      return p ? no(p) : OK;
+    },
+  }),
+  define({
+    id: "setup.unpackNightAction", perceivable: true, title: "Unpack or re-stack a night action", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "When several cards of the deck perform the same night action, their copies are one stack that moves as a unit. Arguments: { \"action\": <action id>, \"unpack\": true } gives each copy an entry of its own (\"<action>#1\", …), which can then be moved separately; { \"unpack\": false } gathers them back into one stack. Which card is which copy is fixed at the deal and never shown as a number. A group action (the pack, the brood) is one thing and cannot be unpacked. Returns the order in force and its warnings.",
+    tooltip: "Split a stack of the same night action into separate entries, or gather it back.", keywords: ["night", "order", "stack", "unpack", "split", "copies", "duplicate", "advanced"],
+    params: z.object({ action: actionId, unpack: z.boolean().describe("true: one entry per copy. false: one stack.") }).strict(),
+    available: (ctx, args) => {
+      const now = nightSchedule(ctx.deck, ctx.nightOrder), a = args?.action as ActionId | undefined;
+      if (a === undefined) return now.length ? OK : no("No card in the deck acts at night.");
+      if (!now.some(e => entryAction(e) === a)) return no(`There is no night action "${a}" in this deck.`);
+      if (!canUnpack(a, ctx.deck)) return no("Only an action that several cards of the deck perform, and that is not a group action, forms a stack.");
+      const p = nightOrderProblem(ctx.deck, unpackInOrder(ctx.deck, now, a, !!args?.unpack));
+      return p ? no(p) : OK;
+    },
+  }),
+  define({
+    id: "setup.resetNightOrder", perceivable: true, title: "Reset the night order", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Returns the night to the default order (derived from each action's phase and constraints), with every stack stacked.",
+    tooltip: "Go back to the default order of the night.", keywords: ["night", "order", "default", "reset", "undo", "advanced"], params: none,
+    available: ctx => (ctx.nightOrder ? OK : no("The night already runs in the default order.")),
   }),
   define({
     id: "setup.fixDeal", perceivable: false, title: "Fix the next deal (play-test table)", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
@@ -391,33 +442,36 @@ export const COMMANDS = [
     id: "game.start", perceivable: true, title: "Start the game", group: "play", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
     description: "Seats the players in a random circle, deals the deck (one card each, the rest to the centre) and begins the night.",
     tooltip: "Deal the cards and begin the night.", keywords: ["begin", "deal", "go", "play"], params: none, shortcut: "S",
-    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules); return p ? no(p) : OK; },
+    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules) ?? nightOrderProblem(ctx.deck, ctx.nightOrder); return p ? no(p) : OK; },
   }),
   define({
-    id: "night.planStep", perceivable: false, title: "Queue a night move", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
-    description: `Sets the caller's decision for one step of their night action, before or during their turn. Arguments: { "step": <step id from yourNightSteps>, "plan": { "branches": [], "otherwise": <decision> } } for an unconditional decision, or with branches [{ "roles": [<role ids>], "decision": <decision> }] tried in order against the card you see at the earlier step (only where the step says canBranchOn). A decision is one of ${DECISION_SHAPES}. It runs by itself when the turn comes; during the caller's own turn it runs at once. Steps left undecided when the turn ends get a random legal move.`,
-    tooltip: "Decide a step of your night action now; it plays by itself when your turn comes.", keywords: ["plan", "decide", "move", "action", "target", "swap", "look"],
+    id: "night.planStep", perceivable: false, title: "Write a night rule", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
+    description: `Sets the caller's rule for one step of a night action, during the night's planning. Nothing is decided live: when planning ends, the whole night resolves at once from everyone's rules. Arguments: { "step": <step id from yourNightSteps>, "plan": { "branches": [], "otherwise": <decision> } } for an unconditional decision, or with branches [{ "roles": [<role ids>], "decision": <decision> }] tried in order against the card you will see at the earlier step (only where the step says canBranchOn). A decision is one of ${DECISION_SHAPES}. You can change a rule until planning ends. A step left with no rule gets a uniformly random legal decision. COPIERS (Gleaner, Echo): the copy is the one thing that happens during planning: setting the rule for your copy step makes the copy at once (it cannot be changed), you are told the card you copied, and you then write the rules for that card's action with "as": <its role id>.`,
+    tooltip: "Decide a step of your night action; the whole night plays by itself when planning ends.", keywords: ["plan", "decide", "rule", "move", "action", "target", "swap", "look", "copy"],
     params: z.object({
-      step: z.string().describe("The step id, from your role's steps (or, with \"as\", from that role's steps)."),
+      step: z.string().describe("The step id, from yourNightSteps (with \"as\", from the steps of the role you copied)."),
       plan: stepPlan,
-      as: roleId.optional().describe("Copiers only (Gleaner, Echo): the plan for when you have become this role. Queue one per role you might become; the one for the role you become runs in that role's turn."),
+      as: roleId.optional().describe("Copiers only, after copying: the role you became. The rule is for that role's step."),
     }).strict(),
     available: (ctx, args) => {
-      if (args?.as !== undefined) {
-        if (ctx.adoptOpen === "any") return OK;
-        return ctx.adoptOpen.includes(String(args.as)) ? OK : no(ctx.adoptOpen.length ? `You became a ${ROLE[ctx.adoptOpen[0]]?.name ?? ctx.adoptOpen[0]}: plan for that role.` : "Only a copier (Gleaner, Echo) can plan for a role it may become, until its copy has acted.");
-      }
-      if (!ctx.openSteps.length) return no(ctx.adoptOpen === "any" || ctx.adoptOpen.length ? "Your own steps are done: plan your copied role's steps with \"as\"." : "You have nothing left to decide tonight.");
+      if (args?.as !== undefined) return ctx.adoptOpen.includes(String(args.as)) ? OK : no(ctx.adoptOpen.length ? `You became a ${ROLE[ctx.adoptOpen[0]]?.name ?? ctx.adoptOpen[0]}: write rules for that role.` : ctx.openSteps.length ? "Make your copy first (the rule for your own copy step); then write the rules of the card you copied." : "You have no copied role to write rules for.");
+      if (!ctx.openSteps.length) return no(ctx.adoptOpen.length ? "Your copy is made: write the rules of the card you copied with \"as\"." : "You have nothing to decide tonight.");
       if (args?.step && !ctx.openSteps.includes(String(args.step))) return no("That step is already done.");
       return OK;
     },
   }),
   define({
-    id: "night.clearStep", perceivable: false, title: "Clear a queued move", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
-    description: "Removes the caller's queued decision for a step that has not happened yet. Arguments: { \"step\": <step id> }.",
-    tooltip: "Undo a queued decision that has not played yet.", keywords: ["undo", "unqueue", "reset", "plan"],
-    params: z.object({ step: z.string().describe("The step id, from yourNightSteps."), as: roleId.optional().describe("Copiers: clear the plan for this possible role.") }).strict(),
-    available: (ctx, args) => (args?.as !== undefined ? (ctx.adoptOpen === "any" || ctx.adoptOpen.includes(String(args.as)) ? OK : no("You cannot change that plan now.")) : args?.step && !ctx.openSteps.includes(String(args.step)) ? no("That step is already done.") : ctx.openSteps.length ? OK : no("You have nothing queued.")),
+    id: "night.clearStep", perceivable: false, title: "Clear a night rule", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
+    description: "Removes the caller's rule for a step, during planning: the step goes back to a random legal decision. Arguments: { \"step\": <step id> } (with \"as\" for a copied role's step).",
+    tooltip: "Remove a rule you wrote: that step is left to chance again.", keywords: ["undo", "unqueue", "reset", "plan", "rule"],
+    params: z.object({ step: z.string().describe("The step id, from yourNightSteps."), as: roleId.optional().describe("Copiers: clear the rule for the role you copied.") }).strict(),
+    available: (ctx, args) => (args?.as !== undefined ? (ctx.adoptOpen.includes(String(args.as)) ? OK : no("You cannot change that rule now.")) : args?.step && !ctx.openSteps.includes(String(args.step)) ? no("That step is already done.") : ctx.openSteps.length ? OK : no("You have no rule to clear.")),
+  }),
+  define({
+    id: "night.ready", perceivable: false, title: "Say your night rules are ready", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
+    description: "Marks the caller done (or not) with planning the night. Arguments: { \"ready\": true | false }. Nobody else sees who is ready. When every seated human is ready the night resolves at once; otherwise it resolves when the planning timer runs out. Steps you left without a rule get a random legal decision.",
+    tooltip: "Tell the game you are done planning; the night plays as soon as everyone is.", keywords: ["ready", "done", "night", "plan", "finish", "sleep"],
+    params: z.object({ ready: z.boolean().describe("true: done planning; false: not yet.") }).strict(),
   }),
   define({
     id: "day.vote", perceivable: true, title: "Vote to eliminate", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["vote"],
@@ -513,6 +567,10 @@ export const COMMANDS = [
   define({
     id: "ui.showRoles", perceivable: false, title: "Read the roles", group: "help", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["home", "lobby", "night", "day", "vote", "ended"],
     description: "Opens the role reference: every role, its team and its rule.", tooltip: "See every role and what it does.", keywords: ["rules", "help", "characters", "cards", "how to play"], params: none, shortcut: "R",
+  }),
+  define({
+    id: "ui.showAdvanced", perceivable: false, title: "Open the advanced configuration", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Opens the advanced configuration panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "Options most tables never need: the night order.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
   }),
   define({
     id: "ui.copyInvite", perceivable: false, title: "Copy the invite link", group: "room", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["lobby", "night", "day", "vote", "ended"],

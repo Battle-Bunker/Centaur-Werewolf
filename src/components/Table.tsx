@@ -55,22 +55,22 @@ export function Table() {
   const order = (s: Slot) => pick ? pick.chosen.findIndex(l => sameSlot(l, s)) : -1;
 
   const bubbles = useBubbles(v);
-  const awake = !!myNight(v)?.awake;
-  // The deal: cards fly from the middle to each seat when a round has just begun.
-  // Your turn: say so, even if the panel is hidden or showing the chat.
+  // The night's planning has begun: say so, even if the panel is hidden or showing the chat.
   const { toast, setTab } = useApp();
-  const wasAwake = useRef(false);
+  const planning = !!myNight(v)?.planning && !!myNight(v)?.open;
+  const awake = planning && !v.game?.mine?.planReady;
+  const wasPlanning = useRef(false);
   useEffect(() => {
-    if (awake && !wasAwake.current && (v.context.openSteps.length || v.context.adoptOpen.length)) { toast("You are awake. Decide now, or it is chosen at random.", "ok"); setTab("mine"); }
-    wasAwake.current = awake;
-  }, [awake]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (planning && !wasPlanning.current) { toast("Night: write the rules for your night action. It all plays at once when planning ends.", "ok"); setTab("mine"); }
+    wasPlanning.current = planning;
+  }, [planning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While the phase curtain is up (the phase changed with this page open), the deal and the reveal wait for it.
   const changed = useRef<{ key: string; at: number; live: boolean } | null>(null);
   const phaseKey = `${v.round}:${v.phase}`;
   if (changed.current?.key !== phaseKey) changed.current = { key: phaseKey, at: Date.now(), live: !!changed.current };
   const lead = changed.current.live ? 1500 : 0;
-  const fresh = v.phase === "night" && !!game && game.turn === 0 && (changed.current.live ? Date.now() - changed.current.at < 6000 : Date.now() - game.turns[0].startsAt < 2500);
+  const fresh = v.phase === "night" && !!game && (changed.current.live ? Date.now() - changed.current.at < 6000 : Date.now() - game.planStartsAt < 2500);
 
   const arrows = useMemo(() => {
     if (!L) return [];

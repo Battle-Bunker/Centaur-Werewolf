@@ -48,7 +48,7 @@ export class Refusal extends Error {}
  * `seed`: makes it a play-test table and fixes the deal's seed, so tables with the same seed (and the same players
  * and deck) get the same seating and cards whatever their rules. `playtest`: a play-test table without a seed.
  */
-export interface TableConfig { label: string; players: string[]; deck: string[]; center: number; timers: { dusk: number; turn: number; day: number; vote?: number }; rules?: Record<string, boolean | number | string>; seed?: number; playtest?: boolean }
+export interface TableConfig { label: string; players: string[]; deck: string[]; center: number; timers: { dusk: number; /** Ignored: the night has no turns any more (kept so older table specs still load). */ turn?: number; day: number; vote?: number }; rules?: Record<string, boolean | number | string>; seed?: number; playtest?: boolean }
 export interface Table { code: string; config: TableConfig; seats: { name: string; token: string; key: string; host: boolean; id?: string }[] }
 
 /** Opens a room, seats the players, sets the table up, and makes each player an MCP key. Does not start the game. */
@@ -63,7 +63,7 @@ export async function setupTable(config: TableConfig): Promise<Table> {
   const current = (await view(code, hostToken))!.settings.deck;
   for (const role of current) await run("setup.removeRole", hostToken, code, { role });
   for (const role of config.deck) await run("setup.addRole", hostToken, code, { role });
-  for (const [timer, seconds] of Object.entries(config.timers)) await run("setup.setTimer", hostToken, code, { timer, seconds });
+  for (const [timer, seconds] of Object.entries(config.timers)) if (timer !== "turn") await run("setup.setTimer", hostToken, code, { timer, seconds });
   for (const [rule, value] of Object.entries(config.rules ?? {})) await run("setup.setRule", hostToken, code, { rule, value });
   if (config.seed !== undefined) await run("setup.fixDeal", hostToken, code, { seed: config.seed });
   const ids = (await view(code, hostToken))!.players as { id: string; name: string }[];

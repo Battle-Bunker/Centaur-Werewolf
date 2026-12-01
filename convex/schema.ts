@@ -11,11 +11,15 @@ export default defineSchema({
     round: v.number(),
     host: v.optional(v.id("players")),
     settings: v.object({
-      deck: v.array(v.string()), centerCount: v.number(), duskSeconds: v.number(), turnSeconds: v.number(), daySeconds: v.number(),
+      deck: v.array(v.string()), centerCount: v.number(), duskSeconds: v.number(), daySeconds: v.number(),
+      /** Legacy: the length of a night turn, from before the night resolved at once. Ignored. */
+      turnSeconds: v.optional(v.number()),
       /** The vote phase's length; 20 s when absent. */
       voteSeconds: v.optional(v.number()),
       /** Rule variants (shared/settings.ts); missing ones take their defaults. */
       rules: v.optional(v.record(v.string(), v.union(v.boolean(), v.number(), v.string()))),
+      /** The table's own night order: night action ids (shared/nightOrder.ts `nightSchedule`); absent for the default order. */
+      nightOrder: v.optional(v.array(v.string())),
       /** Play-test tables only: a fixed seed, seating and/or cards for the next deal. */
       fixedDeal: v.optional(v.object({ seed: v.optional(v.number()), seats: v.optional(v.array(v.id("players"))), cards: v.optional(v.array(v.string())), nightSeed: v.optional(v.number()) })),
     }),

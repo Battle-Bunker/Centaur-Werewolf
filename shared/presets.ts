@@ -38,7 +38,7 @@ export const CODE_PREFIX = "cwp.";
 
 /** The settings of a new room. A preset that lacks a setting takes its value from here. */
 export function defaultSettings(players = 3): Config {
-  return { deck: recommendedDeck(Math.max(3, players)), centerCount: CENTER_DEFAULT, duskSeconds: 20, turnSeconds: 12, daySeconds: 300, voteSeconds: 20, rules: { ...DEFAULT_RULES } };
+  return { deck: recommendedDeck(Math.max(3, players)), centerCount: CENTER_DEFAULT, duskSeconds: 60, daySeconds: 300, voteSeconds: 20, rules: { ...DEFAULT_RULES } };
 }
 
 const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);

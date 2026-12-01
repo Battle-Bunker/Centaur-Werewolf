@@ -7,7 +7,8 @@
 import { pickCount, PRIMARY_ROLES, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
 import { DEFAULT_RULES, describeRules, RULE_DEFS } from "./settings";
 import { TIMERS } from "./commands";
-import { nightTurns } from "./engine";
+import { NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, actionTraits, isCopy, isMutating } from "./nightActions";
+import { defaultOrder, ORDER_RULES, performersOf } from "./nightOrder";
 
 const POOL: Record<string, string> = { self: "your own card", others: "another player's card", center: "a centre card", cw: "the card of the player clockwise of you" };
 const pools = (s: StepDef) => s.pick!.pools.map(p => POOL[p]).join(" or ");
@@ -34,7 +35,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "forge": return `adds a forged proclamation "at least one of the two chosen centre cards is a <named role>", published at dawn exactly as the ${ROLE[e.as]?.name ?? e.as}'s, in random order with the real ones`;
     case "overhear": return "names a role; receives a copy of everything the first player clockwise who was DEALT it learned tonight (or, if nobody was, a ghost result per the table rule)";
     case "bite": return "bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately)";
-    case "adopt": return "becomes a copy of that card for the rest of the game (its TRUE current identity, not a distortion): team, Werewolf or not, win rule, vote/chat/day powers, and its night action, performed in that role's own turn";
+    case "adopt": return "becomes a copy of that card for the rest of the game (the card as dealt, never a distortion): team, Werewolf or not, win rule, vote/chat/day powers, and its night action, performed right after that card's own entry in the night order; a copy of another copier's card has no night action";
     case "mark": return e.public ? `lays ${e.label.toLowerCase()} on the chosen player (bound to THIS card; shown to everyone at dawn, not who laid it)` : `binds this card to the chosen player's seat (${e.label.toLowerCase()}, private)`;
   }
 }
@@ -57,13 +58,12 @@ const WIN: Record<string, string> = {
 function card(r: RoleDef, turnPos: Map<string, number>): string {
   const lines: string[] = [];
   const wolf = r.tags.includes("wolf"), pack = r.tags.includes("pack");
-  const turn = r.twinOf ? ROLE[r.twinOf] : r;
   lines.push(`### ${r.name} (\`${r.id}\`)`);
   lines.push("");
   lines.push(`- **Library:** ${r.library === "primary" ? "primary (shown first when building a deck)" : "extended (the archive: fully playable, shown on request)"}. **In one line:** ${r.card.replace(/\.$/, "")}.`);
   lines.push(`- **Team:** ${TEAM_NAME[r.team]}. **Counts as a Werewolf:** ${wolf ? "yes" : "no"}.${pack ? " **Pack:** wakes knowing the other pack seats and gets the census." : ""} Tags: ${r.tags.length ? r.tags.join(", ") : "none"}. Copies allowed: up to ${r.max}.`);
-  const shared = r.turnOf ? ROLE[r.turnOf] : turn;
-  lines.push(`- **Night:** ${r.steps && shared.wake !== undefined ? `${r.twinOf ? `acts in the ${turn.name}'s turn (a shadow twin: one public turn for both)` : r.turnOf ? `acts in the shared "${shared.name}" turn` : "has its own turn"}, wake ${shared.wake} (position ${turnPos.get(shared.id)} of the full roster's night order).` : "no night action."}`);
+  const where = (a: string) => `${NIGHT_ACTION[a].name} (\`${a}\`${NIGHT_ACTION[a].group ? ", a group action" : ""}; entry ${turnPos.get(a)} of the full roster's default night order${performersOf(a).length > 1 ? `, with ${performersOf(a).filter(x => x !== r.id).map(x => ROLE[x].name).join(", ")}` : ""})`;
+  lines.push(`- **Night:** ${r.night?.length ? `performs ${r.night.map(where).join("; and ")}${r.twinOf ? `. A shadow twin of the ${ROLE[r.twinOf].name}` : ""}.` : "no night action."}`);
   for (const s of r.steps ?? []) lines.push(`  - ${stepWords(s)}`);
   lines.push(`- **A look at this card shows:** ${r.looksAs ? `a ${ROLE[r.looksAs].name} (it passes for its original), except to Werewolf-team looks` : "this card"}${r.looksAs ? "" : ", unless distorted"}.`);
   const powers: string[] = [];
@@ -89,7 +89,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
 }
 
 export function rulesReference(): string {
-  const order = nightTurns(ROLES.map(r => r.id));
+  const order = defaultOrder(ROLES.map(r => r.id));
   const turnPos = new Map(order.map((r, i) => [r, i + 1]));
   const byTeam = (t: string) => ROLES.filter(r => r.team === t);
   const ruleRows = describeRules(DEFAULT_RULES).map(r => {
@@ -114,8 +114,8 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 
 | Phase | What happens | Ends |
 | --- | --- | --- |
-| Night: Dusk | Everyone reads their card and may queue their night decisions. | Dusk timer (${TIMERS.dusk.min}-${TIMERS.dusk.max} s, default 20) |
-| Night: turns | One turn per night role in the deck, in wake order, each exactly the turn length (${TIMERS.turn.min}-${TIMERS.turn.max} s, default 12), **whether or not anyone holds that card**. A shadow twin acts in its original's turn. Everyone sees which turn it is. Each player acts in the turn of the card they were DEALT, even if it has been moved. Undecided steps at the end of a player's turn get a uniformly random legal decision. | Last turn |
+| Night: planning | Everyone reads their card and writes the rules for their night action(s): one rule per step, conditional where a step may depend on a card seen at an earlier step. A copier makes its copy now (see section 8). Nobody sees who is ready. Nothing is decided live. | The planning timer (${TIMERS.dusk.min}-${TIMERS.dusk.max} s, default 60), or every seated human ready |
+| Night: resolution | The whole night resolves at once, in the table's night order (section 8), from everyone's rules, **whether or not anyone holds a card that performs an action**. Each player acts by the card they were DEALT (a copier: also by the card it copied). A step left without a rule gets a uniformly random legal decision (declining an optional step is one of the equally likely choices). There are no turns and no per-role timers: the night's length does not depend on the number of roles. Afterwards each player sees a personal timeline: the public sequence of the night's entries with their own events placed in it. | Immediately |
 | Dawn | Proclamations are published (in random order under the dawn rule); a public mark nobody made (an unheld Cuckoo's egg) is laid on a random seat; if the deck's Phoenix is held by no player, every held Heir card becomes a Phoenix; bitten players and Heirs so turned are told privately. | Immediately |
 | Discussion | Chat. Players mark themselves ready. A Hush may cut; a Moon-Thief may queue its swap (only under the day-swap rule, off by default). No voting. | Its timer (${TIMERS.day.min}-${TIMERS.day.max} s, default 300), the host, or every seated human ready |
 | Vote | Each seated player votes for one other player and may change it. Votes are secret until the end; only "has voted" is public. Chat closed unless the rule opens it. | Its timer (${TIMERS.vote.min}-${TIMERS.vote.max} s, default 20) or every seated human has voted |
@@ -216,14 +216,106 @@ To replay one scenario many times with only the day varying:
    own seeded stream, so identical decisions give identical results. If only \`seed\` is given, the night seed is
    derived from it, so \`seed\` alone already fixes the whole scenario.
 3. Queue every seat's night decisions up front with each seat's own key (\`night.planStep\`, with \`as\` for copiers),
-   during dusk. Dusk and night turns may be as short as 1 second at a play-test table (\`setup.setTimer\`).
+   during planning. The planning time may be as short as 1 second at a play-test table (\`setup.setTimer\`).
 4. After the count, \`result.scenario.fingerprint\` (MCP) or \`game.final.fingerprint\` (app) is a canonical hash of the
-   deal, the night seed, the rules, every night event (with what random draws produced) and the order the dawn
+   deal, the night seed, the rules, the night order (when it is not the default), every night event (with what random draws produced) and the order the dawn
    proclamations were published in; runs with equal fingerprints differed only in the day.
 
-## 8. Night order (the full roster)
+## 8. Night actions and the night order
 
-${order.map((r, i) => `${i + 1}. ${ROLE[r].name} (wake ${ROLE[r].wake})${ROLES.filter(t => t.twinOf === r).map(t => ` + ${t.name}`).join("")}`).join("\n")}
+What happens at night is a set of **night actions**, entities of their own (\`shared/nightActions.ts\`). A card
+references the actions it performs. Granularity: an action is everything a card does at one point of the night,
+however many steps that takes; it is never split. A card has a second action only where part of its night is a
+different thing in time: a **group action** it takes part in, plus its own.
+
+- **Group action**: one entry performed together by every card that references it, whatever its role: "The pack
+  wakes" (every pack card) and "The brood gathers" (every Kindler kind). It is one thing, not a stack.
+- **Stack**: when several cards of the deck perform the same ordinary action (two Sages; a Sage and its twin), their
+  copies are one entry by default, moving as a unit. The host may **unpack** it into one entry per copy
+  (\`"<action>#1"\`, \`"<action>#2"\`, …) and re-stack it. Which card is which copy is fixed at the deal by a random
+  draw of its own and is never shown as a number.
+- **Read-only or mutating**, derived from the action's effects: a mutating action swaps, rotates, distorts, bites,
+  marks, copies or proclaims; anything else only reveals information. The copies of a read-only stack have no order
+  at all (each draws its random results from its own stream, so nothing depends on, or shows, an order). The copies of
+  a mutating stack act one after another in the order fixed at the deal.
+
+**The default order is derived**, not numbered: each action declares a phase and constraints, and the default is a
+stable topological sort of the deck's actions over all of them. Ties go to the earlier phase, then to the action
+declared first. The phases, in order:
+
+${NIGHT_PHASES.map((p, i) => `${i + 1}. **${p.name}** (\`${p.id}\`): ${p.why}`).join("\n")}
+
+The constraints (an order that breaks one marked *warning* still plays, with that consequence; one marked *refused*
+cannot be run and is not accepted):
+
+${ORDER_RULES.map(r => `- ${r.says} (${r.level === "block" ? "refused" : "warning"})`).join("\n")}
+${NIGHT_ACTIONS.flatMap(a => [...(a.after ?? []).map(l => `- "${a.name}" comes after "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`), ...(a.before ?? []).map(l => `- "${a.name}" comes before "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`)]).join("\n")}
+
+**The copy phase.** Every copy action (any action with the copy effect) belongs to the copy phase, which opens the
+night and holds nothing else; within it the copy entries can be reordered. It coincides with planning: a copier's
+copy is made the moment the player chooses it, against the table exactly as dealt (nothing has acted, so no disguise
+applies and the look is never noisy), and cannot be changed. The player is shown the card and then writes the rules
+of that card's action in the time left. A copier that has not chosen when planning ends copies a random legal card,
+and the copied action runs on random decisions. Because every copy reads the table as dealt, the results of the copy
+phase do not depend on the order within it. A copier that copies another copier's card gets no night action: it is a
+member of that card's team and nothing more (no chain). Nobody can observe that a player is copying.
+
+**Where a copied action runs.** A copier that became card X performs X's own action right after the original X
+entry (after the last X entry when the stack is unpacked; also when the X card lies in the centre), and X's group
+action with the group. Several copiers of the same card act in the order of their copy entries in the copy phase
+(within a stack of copiers, in the order fixed at the deal). For a mutating X: the original cards in their order,
+then the copiers.
+
+**A table may set its own order** (the host, in the lobby, in the Advanced configuration panel:
+\`setup.setNightOrder\`, \`setup.moveNightAction\`, \`setup.unpackNightAction\`, \`setup.resetNightOrder\`). It is the
+room setting \`nightOrder\`, a list of entries. Entries that are unknown or not in the deck are ignored; an action of
+the deck that the list leaves out (for instance one added to the deck later) goes just before the first listed entry
+whose action follows it in the default order. Reset restores the default with every stack stacked. The order in
+force is public (the order of actions, never who performs them), is stated in the rules text every player and
+assistant reads, is carried by presets, and is part of the scenario fingerprint when it is not the default.
+
+**What a player learns about their place.** After the night each player's timeline places each of their events at
+the entry it occurred with. For an entry that is a stack, nothing says where in the stack they stood, so nobody can
+say which copy they were. The table rule \`revealInstance\` (default off) changes one thing: for a stack of a
+MUTATING action that is still one entry, each of its players is shown their place in it. A read-only stack has no
+order to show. If the host unpacked a stack, each copy's player sees which of the separate entries was theirs,
+whatever the rule says. The results always show the true order.
+
+**Rules written in advance.** A decision is fixed targets, a named role, do, skip, or a **target rule**: "at random
+among the legal targets", optionally avoiding the seats the player is told of tonight (\`known\`: the pack it met, its
+fellow Kindlers) and the cards it has already looked at (\`seen\`). A step that follows a look in the same action may
+branch on the card seen. Steps that only happen in some cases (the lone wolf's scent, the Phoenix's kin) are
+decided by the game when the action resolves. What each action needs:
+
+| Action | Steps | Conditions and target rules it uses |
+| --- | --- | --- |
+${NIGHT_ACTIONS.map(a => { const deciding = a.steps.filter(st => st.pick || st.optional || st.names); const branch = a.steps.some((st, i) => (st.pick || st.optional || st.names) && a.steps.slice(0, i).some(p => p.effects.some(e => e.kind === "look" && e.reveal === "role"))); return `| ${a.name} (\`${a.id}\`) | ${a.steps.map(st => st.title).join("; ")} | ${!deciding.length ? "nothing to decide" : [deciding.some(st => st.pick) ? "fixed targets or a target rule" : null, deciding.some(st => st.names) ? "a named role" : null, deciding.some(st => st.optional) ? "do or decline" : null, branch ? "may branch on the card seen at its earlier step" : null, a.steps.some(st => st.onlyIfAlone) ? "happens only for a lone pack card (decided by the game)" : null, a.steps.some(st => st.ifRule) ? "happens only under a table rule" : null, isCopy(a) ? "made live during planning" : null].filter(Boolean).join("; ")} |`; }).join("\n")}
+
+Every existing action can be written as rules in advance. The one loss against a night played live: a second
+decision can branch only on a card seen earlier in the SAME action (the Rustler's trade, the Farrier's gift, the
+Biter's bite), not on what the player learned in an earlier, separate action; the target rule \`known\` covers the
+case that matters (a pack card avoiding its packmates).
+
+How the special cases map onto actions:
+- **Copiers** (Gleaner, Echo): above.
+- **Shadow twins** reference the same actions as their original, so they share its entry (one stack) and can
+  describe it truthfully.
+- **A bitten player** changes team at dawn, not during the night: they perform the actions of the card they were dealt,
+  whatever the order. The bite itself is the last step of the action "Bite".
+- **Conditional actions** (the lone wolf's scent, the Phoenix's "Know your kin") keep their entry whenever a card that
+  performs them is in the deck; whether a step happens is decided for each performer as the action resolves.
+
+### The default order for the full roster
+
+| # | Entry (\`id\`) | Phase | Kind | Performed by | What happens |
+| --- | --- | --- | --- | --- | --- |
+${order.map((t, i) => { const a = NIGHT_ACTION[t], tr = actionTraits(a); return `| ${i + 1} | ${a.name} (\`${a.id}\`) | ${NIGHT_PHASES.find(p => p.id === a.phase)!.name} | ${a.group ? "group" : isCopy(a) ? "copy" : isMutating(a) ? "mutating" : "read-only"} | ${performersOf(t).map(x => ROLE[x].name).join(", ")} | ${a.description}${tr.automatic ? " *Automatic.*" : tr.optional ? " *Optional.*" : ""}${tr.conditional ? " *Conditional.*" : ""} |`; }).join("\n")}
+
+### Every character and its actions
+
+| Character | Actions (default entry) |
+| --- | --- |
+${ROLES.filter(r => r.night?.length).map(r => `| ${r.name} | ${r.night!.map(a => `${NIGHT_ACTION[a].name} (${turnPos.get(a)})`).join("; ")} |`).join("\n")}
 
 Roles with no night action: ${ROLES.filter(r => !r.steps).map(r => r.name).join(", ")}.
 

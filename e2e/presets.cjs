@@ -144,7 +144,7 @@ const noSideScroll = page => page.evaluate(() => document.scrollingElement.scrol
   await page.locator('.preset-row[data-preset="From long ago"] button', { hasText: 'Load' }).click();
   await page.waitForSelector('.presets-dialog .preset-dropped');
   const droppedText = await page.innerText('.presets-dialog .preset-dropped');
-  check('loading it lists what was left out', /leaving out 3 things/.test(droppedText) && /sagittarius/.test(droppedText) && /moonTax/.test(droppedText) && /nightOrder/.test(droppedText), droppedText);
+  check('loading it lists what was left out', /leaving out 3 things/.test(droppedText) && /sagittarius/.test(droppedText) && /moonTax/.test(droppedText) && /the night order \(/.test(droppedText), droppedText);
   await shot(page, '5-tolerant-load');
   await page.keyboard.press('Escape');
   check('…and the table took the rest', await until(page, 'old preset', /Preset: From long ago/) && (await view(host, code2)).settings.deck.length === 7);

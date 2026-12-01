@@ -4,10 +4,12 @@
  * turn by turn with what each look showed beside what was true.
  */
 import type { LogEntry } from "../../shared/engine";
-import { ROLE, roleName, type RoleId } from "../../shared/roles";
+import { roleName, type RoleId } from "../../shared/roles";
 import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
-import { rolesInTurn, teamShort } from "../app/teams";
+import { rolesInTurn, turnFace } from "../app/teams";
+import { actionName } from "../../shared/nightActions";
+import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
 import { Avatar, CommandButton, TeamBadge } from "./bits";
 import { verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
@@ -46,7 +48,7 @@ export function Result() {
   const cuts = final.seatEffects ?? [];
   const sealedMsgs = v.messages.filter(m => m.round === v.round && m.seal);
   const forgedShown = final.shown.filter(s => s.forged);
-  const nightEnd = game.turns.length;
+  const nightEnd = game.nightLength + 1;
   return (
     <div className="panel result">
       <section className={`verdict verdict-${o.burned && o.winningTeam === "nobody" ? "pyre" : o.winningTeam}`}>
@@ -137,16 +139,15 @@ export function Result() {
         <h2 className="section-title">What happened in the night</h2>
         {final.rules.nightNoise > 0 && <p className="noise-note">Night noise was {final.rules.nightNoise}%. {((n: number) => (n ? `${n} look${n === 1 ? " was" : "s were"} misreported: each is tagged below with what the player was told and what the card was.` : "No look was misreported this game."))(final.log.filter(e => e.hidden?.noise || e.hidden?.copied).length)}</p>}
         <ol className="log">
-          {game.turns.map((t, i) => {
-            const entries = final.log.filter(e => e.turn === i);
-            if (!t.role && !entries.length) return null;
-            const kin = t.role ? rolesInTurn(t.role, v.settings.deck) : [];
-            const held = t.role ? kin.some(r => final.dealt.includes(r)) || entries.length > 0 : true;
+          {game.order.map((entry, i) => {
+            const action = entryAction(entry), entries = final.log.filter(e => e.turn === i + 1);
+            const kin = rolesInTurn(action, v.settings.deck);
+            const n = entryCopy(entry) === null ? copiesOf(action, v.settings.deck) : 1;
             return (
-              <li key={i} className={entries.length ? "" : "is-empty"}>
-                <div className="log-turn">{t.role ? <img src={art(t.role)} alt="" /> : null}<b>{t.role ? kin.map(roleName).join(" + ") || roleName(t.role) : "Dusk"}</b>{t.role && <span className="quiet small">{teamShort(ROLE[t.role]?.team)}</span>}</div>
+              <li key={entry} className={entries.length ? "" : "is-empty"}>
+                <div className="log-turn"><img src={art(turnFace(action, v.settings.deck) ?? null)} alt="" /><b>{actionName(action)}{n > 1 ? ` ×${n}` : ""}</b><span className="quiet small">{kin.map(roleName).join(", ")}</span></div>
                 {entries.length ? <LogLines entries={entries} v={v} viewer={viewer} />
-                  : <p className="quiet small">{held ? "Nothing happened." : "Nobody was dealt this card: the turn passed in silence."}</p>}
+                  : <p className="quiet small">Nobody was dealt a card that does this.</p>}
               </li>
             );
           })}

@@ -8,13 +8,16 @@
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { actingRole, copierOptions, freshProgress, isAuto, isPhoenix, legalTargets, publicMarks, seededRng, shapeOf, shuffle, turnKey, visibleShown, type Progress, type StepPlan } from "../shared/engine";
+import { actingRole, copierOptions, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleShown, type Progress, type StepPlan } from "../shared/engine";
+import { actionName } from "../shared/nightActions";
+import { describeOrder, entryAction } from "../shared/nightOrder";
+import { nightTimeline } from "../shared/timeline";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
 import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
 import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "../shared/text";
-import type { Game } from "./game";
+import { nightLength, type Game } from "./game";
 import { liveness, ONLINE_TIMEOUT_MS } from "./presence";
 import { redact, sealNote } from "./rooms";
 import { loadScope, type Scope } from "./scope";
@@ -22,6 +25,11 @@ import { loadScope, type Scope } from "./scope";
 const secs = (ms: number) => Math.max(0, Math.round(ms / 1000));
 /** The label every text uses for a slot ("centre card 1" for { k: "c", i: 0 }), shown beside every slot argument. */
 const slotLabelOf = (s: Slot) => (s.k === "c" ? `centre card ${s.i + 1}` : `seat ${s.i}`);
+/**
+ * A deck as a player may see it listed: in roster order. Never in the order the engine holds it during a game
+ * (`shapeOf(state).deck` is the deal: seat 0's card first, the centre last), which would tell every card's place.
+ */
+const publicDeck = (deck: RoleId[]): RoleId[] => { const at = new Map(ROLES.map((r, i) => [r.id, i])); return [...deck].sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0)); };
 const roleCard = (id: RoleId) => ({ id, name: ROLE[id].name, team: TEAM_NAME[ROLE[id].team], rule: ROLE[id].rules });
 
 // ───────────── chat ─────────────
@@ -62,9 +70,8 @@ function chat(scope: Scope, rows: Awaited<ReturnType<typeof chatRows>>, since: n
 function versionParts(scope: Scope, chatCount: number): Record<string, string | number> {
   const { room, seat, players } = scope;
   const g = room.game as Game | undefined;
-  const mine = g && seat >= 0 ? turnKey(g.state.dealt[seat]) : null;
-  // Your own night turn: before it, during it, after it (or none).
-  const turn = !g || room.phase !== "night" || !mine ? "-" : (i => (i < 0 ? "-" : g.turn < i ? "before" : g.turn === i ? "now" : "after"))(g.turns.findIndex(t => t.role === mine));
+  // The night, as this viewer can see it change: planning, or resolved (its results are theirs to read).
+  const turn = !g ? "-" : room.phase === "night" ? "plan" : "done";
   // The whole configuration (every setting, present and future: shared/presets.ts), whether a deal is fixed, and the host.
   const settings = canonical([snapshotConfig(room.settings), !!room.settings.fixedDeal, room.host, room.preset?.name ?? null]);
   let h = 0;
@@ -74,6 +81,29 @@ function versionParts(scope: Scope, chatCount: number): Record<string, string | 
     v: `${g?.votes.filter(x => x !== null).length ?? 0}-${g?.ready?.filter(Boolean).length ?? 0}`,
     j: g && seat >= 0 ? g.log.filter(e => e.seat === seat).length + Object.keys(g.plans[seat] ?? {}).length : 0,
     s: (h >>> 0).toString(36), d: g ? visibleShown(g.state).length : 0, w: g?.daySwap && g.daySwap.by === seat ? `${g.daySwap.a}-${g.daySwap.b}` : "-",
+  };
+}
+/**
+ * The night order in force, as a model can read and change it: every entry with its action id, name, what happens, the
+ * characters of the DECK that perform it (never who holds them) and how many cards it stands for; whether the host
+ * changed the order; and what the order costs. The order of actions is public; who performs them is not.
+ */
+export function nightOrderView(deck: RoleId[], custom: readonly string[] | null | undefined) {
+  const d = describeOrder(deck, custom);
+  return {
+    inForce: d.isDefault ? "the default order (derived from each action's phase and constraints)" : "THE HOST'S OWN ORDER (changed from the default)",
+    isDefault: d.isDefault,
+    entries: d.turns.map(t => ({
+      position: t.position, entry: t.entry, action: t.action.id, name: t.action.name, does: t.action.description,
+      performedBy: t.performers.map(r => ROLE[r].name),
+      cards: t.count,
+      kind: t.copyPhase ? "copy phase: made live during planning, against the table as dealt" : t.group ? "group action: every member acts together, as one" : t.copy !== null ? "one copy of an unpacked stack (which card is which copy is fixed at the deal and never told as a number)" : t.count > 1 ? (t.mutating ? "a stack that changes the game: its cards act one after another in an order fixed at the deal" : "a stack that only looks: its cards have no order") : "one card",
+      changesTheGame: t.mutating,
+      ...(d.isDefault ? {} : { defaultPosition: t.defaultPosition }),
+    })),
+    warnings: d.issues.filter(i => i.level !== "note").map(i => i.text),
+    ...(d.isDefault ? {} : { defaultOrder: d.default }),
+    note: "The night is planned by everyone at once and then resolves instantly in this order. Every entry resolves whether a player holds a performing card or it lies in the centre. A copier that became a card acts right after that card's entry (with the group, for a group action). The host can change the order in the lobby (setup_setNightOrder, setup_moveNightAction, setup_unpackNightAction, setup_resetNightOrder).",
   };
 }
 const encode = (p: Record<string, string | number>) => Object.entries(p).map(([k, x]) => `${k}${x}`).join(".");
@@ -143,7 +173,7 @@ export const view = internalQuery({
     const slotName = (s: Slot) => (s.k === "c" ? `centre card ${s.i + 1} (index ${s.i})` : who(s.i));
     const rows = await chatRows(ctx, scope);
     const rules = game ? game.state.rules : rulesOf(room.settings.rules);
-    const deckIds = game ? shapeOf(game.state).deck! : room.settings.deck;
+    const deckIds = publicDeck(game ? shapeOf(game.state).deck! : room.settings.deck);
     const deck = [...new Set(deckIds)].map(id => ({ role: ROLE[id].name, id, team: TEAM_NAME[ROLE[id].team], copies: deckIds.filter(x => x === id).length, ...(ROLE[id].twinOf ? { actsInTurnOf: ROLE[ROLE[id].twinOf!].name } : {}) }));
     const ended = room.phase === "ended";
     const mine = game && seat >= 0 ? game.state.dealt[seat] : null;
@@ -173,15 +203,16 @@ export const view = internalQuery({
       seating: game ? "Seats are in clockwise order, counted from 0: the player clockwise of seat N is seat N+1, wrapping to seat 0." : "Seats are assigned at random when the game starts.",
       table: a.compact ? null : {
         centreCards: game ? game.state.center.length : room.settings.centerCount, deck, deckSize: deckIds.length,
-        timersSeconds: { dusk: room.settings.duskSeconds, eachNightTurn: room.settings.turnSeconds, discussion: room.settings.daySeconds, vote: room.settings.voteSeconds ?? 20 },
+        timersSeconds: { nightPlanning: room.settings.duskSeconds, discussion: room.settings.daySeconds, vote: room.settings.voteSeconds ?? 20 },
         /** The preset the setup was loaded from or saved as, and whether it was changed since (null: built by hand). */
         preset: (p => (p ? { name: p.name, builtIn: p.builtIn, modified: p.modified, customNightOrder: p.nightOrder } : null))(loadedFrom(room, me)),
         rules: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, means: r.means })),
         werewolves: werewolfCensus(deckIds),
         nightNoise: nightNoiseLine(rules),
+        nightOrder: nightOrderView(deckIds, game ? orderOf(game.state) : room.settings.nightOrder),
         caveats: caveats(deckIds, rules),
       },
-      learned: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
+      learned: null, nightTimeline: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
       chat: chat(scope, rows, a.chatSince ?? 0),
       chatCount: rows.length,
       chatOpen: room.phase === "lobby" || room.phase === "day" || room.phase === "ended" || (room.phase === "vote" && rules.chatDuringVote),
@@ -189,7 +220,7 @@ export const view = internalQuery({
     if (!game) return out;
 
     if (seat >= 0) {
-      const role = ROLE[mine!], progress = game.progress[seat], shape = shapeOf(game.state);
+      const role = ROLE[mine!], progress = game.progress[seat], shape = { ...shapeOf(game.state), deck: deckIds };
       out.learned = game.log.filter(e => e.seat === seat).map(e => describe(ended ? e : redact(e), names, seat) + (ended ? revealHidden(e, names) : ""));
       if (room.phase === "night") {
         // Interchangeable targets (centre cards) are listed in an order of this viewer's own, so no position is a default.
@@ -197,7 +228,7 @@ export const view = internalQuery({
         const render = (role: typeof ROLE[string], progress: Progress, plans: Record<string, StepPlan>, as?: RoleId) => (role.steps ?? []).map((step, i) => {
           const done = progress.done || i < progress.step;
           if (done) return { step: step.id, title: step.title, status: "done", ...(as ? { as } : {}) };
-          if (isAuto(step)) return { step: step.id, title: step.title, status: "automatic: happens by itself on your turn", ...(as ? { as } : {}) };
+          if (isAuto(step)) return { step: step.id, title: step.title, status: "automatic: happens by itself when the night resolves", ...(as ? { as } : {}) };
           const src = condSource(role, step.id), seen = src ? progress.seen[src.id] : undefined;
           const plan = plans[step.id] as StepPlan | undefined;
           const raw = legalTargets(step, seat, shape), roles = legalRoles(step, shape.deck!, role.id);
@@ -207,10 +238,10 @@ export const view = internalQuery({
           const possible = [...new Set(shape.deck!)];
           return {
             step: step.id, title: step.title, ...(as ? { as, plansWith: `night_planStep { "step": "${step.id}", "as": "${as}", "plan": ... }` } : {}),
-            status: plan ? "queued (you can still change it until it happens)" : "NOT DECIDED: a random move is made for you if this is still undecided when your turn ends",
+            status: plan ? "rule written (you can change it until planning ends)" : "NO RULE: a random legal decision is made for you when the night resolves",
             note: step.onlyIfAlone ? "Only happens if no other player was dealt a card of the pack; if it does not happen, you are told." : null,
             choices: [
-              ...(step.pick ? [{ kind: "pick", targetsNeeded: pickCount(step, shape), legalTargets: targets.map(t => ({ slot: t, label: slotLabelOf(t), is: t.k === "p" && t.i === seat ? "your own card" : slotName(t) })), ...(step.names ? { alsoName: "a role from legalRoles, as \"role\"" } : {}) }] : step.names ? [{ kind: "name", means: "name a role from legalRoles, as \"role\"" }] : [{ kind: "do", means: step.doLabel ?? "Do it" }]),
+              ...(step.pick ? [{ kind: "pick", targetsNeeded: pickCount(step, shape), orByRule: { kind: "pick", targets: [], random: { avoid: ["known"] }, ...(step.names ? { role: roles[0] } : {}), means: "draw the targets at random among the legal ones when your action resolves, leaving out the seats you are told of tonight (e.g. your pack); avoid may also hold \"seen\", or be empty" }, legalTargets: targets.map(t => ({ slot: t, label: slotLabelOf(t), is: t.k === "p" && t.i === seat ? "your own card" : slotName(t) })), ...(step.names ? { alsoName: "a role from legalRoles, as \"role\"" } : {}) }] : step.names ? [{ kind: "name", means: "name a role from legalRoles, as \"role\"" }] : [{ kind: "do", means: step.doLabel ?? "Do it" }]),
               ...(optional ? [{ kind: "skip", means: step.skipLabel ?? "Skip" }] : []),
             ],
             mandatory: !optional,
@@ -223,20 +254,20 @@ export const view = internalQuery({
           };
         });
         out.yourNightSteps = render(role, progress, game.plans[seat]);
-        // A copier: before copying, the steps of every role it may become (plan them with "as"); after, its copy's steps.
+        // A copier: first its copy (made the moment its rule is set), then the steps of the card it copied.
         if (role.steps?.some(st => st.effects.some(e => e.kind === "adopt"))) {
           const became = game.state.adopted[String(seat)];
           const plans = game.adoptPlans?.[seat] ?? {};
           if (became) {
-            (out.yourNightSteps as unknown[]).push(...render(ROLE[became], game.adoptProgress?.[seat] ?? freshProgress(), plans[became] ?? {}, became));
-            out.copier = { became: ROLE[became].name, note: `You are now a copy of the ${ROLE[became].name}. Its steps (marked "as") run in its own turn.` };
+            const acts = !ROLE[became].steps?.some(st => st.effects.some(e => e.kind === "adopt")) && !!ROLE[became].steps;
+            if (acts) (out.yourNightSteps as unknown[]).push(...render(ROLE[became], game.adoptProgress?.[seat] ?? freshProgress(), plans[became] ?? {}, became));
+            out.copier = { became: ROLE[became].name, note: acts ? `You are now a copy of the ${ROLE[became].name}. Write the rules for its steps (marked "as") before planning ends: night_planStep with "as": "${became}".` : `You are now a copy of the ${ROLE[became].name}: you are on its team and have nothing further to do tonight.` };
           } else {
             // Every role in the DECK, never the actual deal: listing the dealt centre would tell a Gleaner what lies there.
-            const mayBecome = copierOptions(shape.deck!, role.id);
             out.copier = {
               became: null,
-              note: "You may queue, for each role you might become, what that role will do: night_planStep with \"as\": <role id>. Undecided steps of the role you become are asked live in its turn, else random.",
-              stepsIfYouBecome: Object.fromEntries(mayBecome.filter(r => ROLE[r]?.steps?.some(st => !isAuto(st))).map(r => [r, render(ROLE[r], freshProgress(), plans[r] ?? {}, r)])),
+              note: "COPY FIRST: set the rule for your copy step now (night_planStep). The copy is made at once, against the table as dealt, and cannot be changed; you are told the card you copied and then write its rules in the time that is left. If you have not copied when planning ends, a random card is copied and its action runs on random decisions.",
+              mayBecome: copierOptions(shape.deck!, role.id).map(r => ROLE[r].name),
             };
           }
         }
@@ -246,22 +277,26 @@ export const view = internalQuery({
     out.proclamations = visibleShown(game.state).map(s => ({
       cards: s.slots.map(x => cardOf(x, names, -1)), atLeastOneIs: ROLE[s.role].name,
       says: `At least one of ${s.slots.map(x => cardOf(x, names, -1)).join(" and ")} is ${aRole(s.role)}.`,
-      madeDuring: s.atDawn ? `${ROLE[s.by]?.name ?? s.by}'s turn` : game.turns[s.turn]?.role ? `${ROLE[game.turns[s.turn].role!].name}'s turn` : "Dusk",
+      madeDuring: "the night (published at dawn)",
       ...(ended && s.forged ? { FORGED: "This proclamation was the Forger's." } : {}),
       note: "Not proof: a Forger's proclamation looks exactly the same (this deck has one, possibly in the centre). A real one was true at that moment of the night as its maker saw it (distortion applies); later turns may have moved the cards.",
     }));
     out.marks = game.state.dawn ? publicMarks(game.state).map(m => ({ what: m.label, on: who(m.seat), seat: m.seat, note: m.role === "cuckoo" ? "Whoever holds this Cuckoo card when the votes are counted wins if this seat is eliminated and they are not." : null })) : null;
 
     if (room.phase === "night") {
-      const turn = game.turns[game.turn];
-      const yours = mine ? game.turns.findIndex(t => t.role === turnKey(mine)) : -1;
       out.night = {
-        now: turn ? { turn: game.turn, role: turn.role ? ROLE[turn.role].name : "Dusk (everyone reads their card and may queue their move)", ...timer(turn.endsAt) } : null,
-        yourTurn: yours < 0 ? { state: "none", note: "Your dealt card does not act at night." } : yours > game.turn ? { state: "upcoming", turn: yours, startsAt: game.turns[yours].startsAt, startsInSeconds: secs(game.turns[yours].startsAt - now), endsAt: game.turns[yours].endsAt } : yours === game.turn ? { state: "NOW", ...timer(game.turns[yours].endsAt) } : { state: "over" },
-        timetable: a.compact ? null : game.turns.map((t, i) => ({ turn: i, role: t.role ? ROLE[t.role].name : "Dusk", startsAt: t.startsAt, state: i < game.turn ? "over" : i === game.turn ? "NOW" : `starts in ${secs(t.startsAt - now)}s`, yours: !!mine && t.role === turnKey(mine) })),
-        dayStarts: timer(game.turns[game.turns.length - 1].endsAt),
-        note: "Every role in the deck gets a turn of the same length whether or not anyone holds it; a twin acts in its original's turn. Chat is closed until day. Proclamations and the egg are published at dawn.",
+        planning: timer(game.planEndsAt),
+        youAreReady: seat >= 0 ? !!game.planReady?.[seat] : null,
+        note: "The night is ONE planning phase for everyone, then it resolves at once: there are no turns and nothing is decided live. Write a rule for each step in yourNightSteps (night_planStep), then night_ready { \"ready\": true }. The night resolves when the timer runs out or as soon as every seated human is ready; then room_view shows nightTimeline (where your events sat in the night and what you learned). Nobody sees who is ready. Chat is closed until day.",
       };
+    }
+    // After the night: the public sequence of the night's entries with this player's own events placed in it.
+    if (game.state.dawn && seat >= 0) {
+      out.nightTimeline = nightTimeline(orderOf(game.state), deckIds, game.log.filter(e => e.seat === seat), rules.revealInstance, ended ? e => e : redact).map(r => ({
+        position: r.position, action: r.action, name: r.name, cards: r.count,
+        yourEvents: r.events.map(e => describe(e, names, seat) + (e.via === "forced" ? " (random: you left no rule)" : "") + (ended ? revealHidden(e, names) : "")),
+        ...(r.instance ? { yourPlaceInThisStack: `${r.instance.n} of ${r.instance.of}` } : {}),
+      }));
     }
     const actingOf = (i: number) => actingRole(game.state, i);
     const dayPower = mine && !game.powerUsed?.[seat] ? ROLE[actingOf(seat)].dayPower : undefined;
@@ -323,7 +358,7 @@ export const view = internalQuery({
         dealSeed: game.dealSeed ?? null,
         heldInstances: { seats: s.inst, centre: s.cinst, note: "The physical card each seat (and centre slot) holds at the end: instance i < players was dealt to seat i, instance players + n to centre card n + 1." },
         scenario: { fingerprint: game.fingerprint ?? null, dealSeed: game.dealSeed ?? null, nightSeed: game.nightSeed ?? null, dealt: s.dealt.map(r => ROLE[r].name), dealtCentre: s.dealtCenter.map(r => ROLE[r].name), note: "Runs with the same fingerprint had the same deal, night seed and night (every action and result): only the day differed." },
-        nightLog: game.log.map(e => `[${e.turn >= game.turns.length ? (e.step === "day" ? "Day" : "Dawn") : game.turns[e.turn]?.role ? ROLE[game.turns[e.turn].role!].name : "Dusk"}] ${describe(e, names, -1)}${revealHidden(e, names)}${e.via === "forced" ? " (random: out of time)" : ""}`),
+        nightLog: game.log.map(e => `[${e.turn > nightLength(game) ? (e.step === "day" ? "Day" : "Dawn") : actionName(entryAction(orderOf(game.state)[e.turn - 1] ?? "?"))}] ${describe(e, names, -1)}${revealHidden(e, names)}${e.via === "forced" ? " (random: no rule)" : ""}${e.hidden?.instance ? ` (acted ${e.hidden.instance.n} of ${e.hidden.instance.of} in this stack)` : ""}`),
       };
     }
     return out;
@@ -334,20 +369,23 @@ export const RULES = `CENTAUR WEREWOLF: how to play
 
 One night, one day of discussion, one vote.
 - Each player is dealt one card face down; extra cards lie face down in the centre. You know only your own card.
-- NIGHT. It begins with Dusk (read your card), then every role in the deck that acts at night gets one turn, in a fixed order, each exactly the same length, whether a player holds that card or it lies in the centre. Everyone sees which turn it is. You act on the turn of the card you were DEALT. A shadow twin acts in its original's turn (one public turn for both). A deck may hold several copies of a card; all their holders act in the same turn.
+- NIGHT. One PLANNING phase for everyone at once, then the whole night resolves instantly. After the deal you read your card and have the table's planning time (room_view night.planning) to write the RULES for your night action: one rule per step (night_planStep), conditional where a step can depend on a card you will see. There are no turns and nothing is decided live: when planning ends (its timer, or as soon as every seated human has said night_ready), the game carries out every night action of the deck in the table's night order, using everyone's rules. A step you left without a rule gets a uniformly random legal decision (for an optional step, declining is one of the equally likely choices), marked as such in your timeline. The night's length does not depend on the number of roles.
+- AFTER THE NIGHT. room_view nightTimeline is the public sequence of the night's entries with YOUR events placed where they happened and what you learned at each. Other players' events never appear.
+- NIGHT ORDER. The night resolves in the table's night order, a list of entries; each is a night action that some card of the deck performs (it resolves whether a player holds such a card or it lies in the centre). By default the order is derived from what each action is for: the copy phase first; then teams gather and every disguise or distortion is cast; then looks (cards read as dealt); then steals and swaps; then reads of the table as the movers left it; then the late mover; then the last word (the watch, the overheard copy, the bite). The HOST MAY CHANGE IT in the lobby, so do not assume the default: the order in force, each entry's action, the cards of the deck that perform it and any warning are in room_view table.nightOrder and rules_read thisTable.nightOrder. An order that breaks a convention still plays and carries a warning naming the consequence; only an order whose copy phase is not first is refused. The order is public; who performs each action is not.
+- GROUPS AND STACKS. A GROUP action is one entry performed together by all its members: "The pack wakes" (every pack card learns the pack and the census, once) and "The brood gathers" (the Kindlers). A pack card with a power has two actions: the pack's, and its own at its own place in the order. When several cards of the deck perform the same ordinary action (two Sages; a Sage and its twin) their copies are a STACK: one entry. In a stack that only looks, the copies have no order at all. In a stack that changes the game (swaps, disguises, bites), the copies act one after another in an order fixed at the deal; you are NOT told which copy you were (your timeline shows only that you acted with that entry) unless the table rule "Reveal the order within a stack" is on. The host may unpack a stack so each copy has its own place; then your timeline shows which place was yours.
 - DAWN. Proclamations (and, with a Cuckoo, the egg) are published; a bitten player, or an Heir whose card became a Phoenix, is told privately.
 - DISCUSSION. With the "Opening statements" rule, it opens with one held message from each player, all revealed together in seat order; then free chat. Everyone talks in chat. Voting is not open yet. It ends when its timer runs out, when the host ends it, or as soon as every seated human is ready (day_ready { "ready": true }); everyone sees who is ready.
 - VOTE. A separate timed phase (20 s by default). Vote for one other player with day_vote { "seat": n }; you may change it until the phase ends. It ends when its timer runs out or once every seated human has voted. A player who has not voted then gets a uniformly random vote (anyone but themselves), marked "did not vote in time: voted at random" in the results. Chat is closed during the vote unless the table rule opens it.
 - COUNT. All players tied on the most votes are eliminated (every one of them), if that is at least the table's "Votes to eliminate" (2 by default); otherwise nobody is. A Moon-Thief's queued swap happens the instant the vote phase ends, before anything is counted.
 
 Cards, looks and what you know
-- A look shows a card AS IT IS AT THAT MOMENT. Later turns may move it.
+- A look shows a card AS IT IS AT THAT MOMENT of the night. Later actions may move it.
 - Night actions can move cards. Your own card may be swapped away without you knowing. A moved card takes its team with it: the card you HOLD when the votes are counted decides your team (unless you were bitten or became an Imago). Several roles MUST swap (Cutpurse, Pickpocket, Drifter, Poacher, Latecomer); with the "Mandatory night steps" rule, every optional step must be done too.
 - Distortion: Glamour (a chosen role on a card) and Will-o'-Wisp (a random wrong role on a card) make every look at that card show a wrong role until dawn, wherever the card moves; Mistweaver (a chosen role) and Fogbank (random) make every centre card ONE player looks at tonight show a wrong role. The victim is never told. A distorted look also distorts what a proclamation publishes and what a conditional plan branches on (it branches on what you SAW). The Werewolf team's own looks and the Herder's count always see the truth. The latest distortion of a card wins; a veil on the viewer is applied last. The results show both what was seen and what was true.
 - Night noise (table rule "Night noise", a percentage; 0 = off; the level in force is in room_view table.nightNoise and rules_read thisTable.nightNoise): about that percentage of night looks at a card show a random card from the deck instead of the card looked at (any card of the deck, each equally likely; it may happen to match, so slightly fewer looks are actually wrong). A team-only look then reports that random card's team. Every look is a separate draw; it strikes every team alike (the Werewolf team's looks too); nobody is told when it happens, so your own "learned" lines may be wrong, and so may another player's honest claim. CARD LOOKS ONLY, with one exception: a copier (Gleaner, Echo) always sees the card it copies, because it then plays that card's action. A look at a card you have just taken (Poacher, Cutpurse, Drifter) is noisy like any other: you can be wrong about the card you hold. Nothing else is ever noisy: counts, the census, pack and seat knowledge, movement notices, proclamations and dawn notices. Only what is TOLD changes: the card is untouched, and your actions operate on the real card whatever you believe it is (a bite, a swap, the Herder's count, who wins), so an outcome can contradict what you were told. A conditional plan branches on what you were told. A sealed report (Notary) reports what its author was told it saw, not the underlying truth, so noise can make an honest report false. The results mark every look that noise changed ("NIGHT NOISE: told X, was Y").
 - Twins: Moonsage, Pale Herald and Stray Herder show as their original to every look; Dun Centaur and Dusk Rustler show as themselves.
-- Copiers: the Gleaner (from a centre card) and the Echo (from a player) wake first and become a copy of the card's TRUE identity (never a distortion): its team, Werewolf or not, win rule, powers and night action, performed in that role's own turn. A copier can queue, for each role it might become, what that role will do (night_planStep with "as"). The pack does not learn about a copier that became a Werewolf. A look at a copier's card shows its own face; if the card moves, its new holder holds the copy.
-- The Pyre: the Phoenix wants to be eliminated; Kindlers (Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir) share an early turn, "The brood gathers", learning where the Phoenix was DEALT and who the other Kindlers were dealt to, and win when a Phoenix holder is eliminated. The Phoenix does not know the Kindlers unless the table rule says so.
+- Copiers (Gleaner: from a centre card; Echo: from a player): the copy phase opens the night and coincides with planning. Your copy is the one thing that happens DURING planning: the moment you set the rule for your copy step (night_planStep) the copy is made, against the table exactly as dealt (nothing has acted yet, so no disguise can affect it, and the look is never noisy), and it cannot be changed. You are told the card you copied: you are that card for the rest of the game (its team, Werewolf or not, win rule, powers) and you then write the rules for its night action in the time left (night_planStep with "as": its id), like anyone dealt it. Your copied action resolves right after the original card's entry in the night order (with the group, for the pack or the brood); several copiers of one card act in the order of their copy actions. If you copy another copier's card you get no night action and simply join that card's team. If you have not copied when planning ends, a random card is copied and its action runs on random decisions. Nobody can see that you are copying. A look at a copier's card shows its own face; if the card moves, its new holder holds the copy.
+- The Pyre: the Phoenix wants to be eliminated; Kindlers (Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir) wake together in the group action "The brood gathers", learning where the Phoenix was DEALT and who the other Kindlers were dealt to, and win when a Phoenix holder is eliminated. The Phoenix does not know the Kindlers unless the table rule says so.
 - Evidence: the game never publishes a plain confirmation. What it vouches for in public is indirect, ambiguous and fakeable, and the deck always holds a card that could have faked it (possibly in the centre).
 - Proclamations (Herald, Pale Herald) say "at least one of these two centre cards is a <role>" (the role one of the two showed, chosen at random), at dawn, anonymous. A deck with a Herald always holds a Forger, whose forged proclamations look exactly the same.
 - Seals: a sealed message is signed by a role only, "sealed: the Signet" / "sealed: the Notary": no name, no seat, until the game ends (the poster sees "yours"). Signet: free text. Notary: a report composed by the game from its night look at two players, "at least one of <A>'s and <B>'s cards was a <role>". A deck with a Signet or Notary always holds a seal forger (Counterfeiter, False Witness), whose seals look exactly the same.
@@ -368,15 +406,16 @@ How the game is decided (in this order)
 6. Loners win alongside: the Cuckoo holder wins if the seat its card's egg is on is eliminated and they are not; then the Oxpecker holder wins if the seat its card bonded to is a winner.
 After the game, room_view's "result" says for every seat the card dealt, the card held at the end, the team ended on, whether they won and why, how they voted (and whether the vote was random), and any cut.
 
-Deciding your night action (tool night_planStep)
-- Call room_view: "yourNightSteps" lists each step, its legal choices, whether it is mandatory, and whether it is decided. "night.yourTurn" counts down to your turn.
-- Decide BEFORE your turn if you can (during Dusk): the plan then plays by itself when your turn comes. If you decide during your own turn it happens at once. A step still undecided when your turn ends gets a uniformly RANDOM legal move.
+Writing your night rules (tools night_planStep, night_ready)
+- Call room_view: "yourNightSteps" lists each step, its legal choices, whether it is mandatory, and whether it has a rule. "night.planning" counts down. Write every rule, then night_ready { "ready": true }.
 - Unconditional: { "step": "<id>", "plan": { "branches": [], "otherwise": <decision> } }
 - A decision is { "kind": "pick", "targets": [<slot>, ...] } with exactly "targetsNeeded" slots copied from "legalTargets" (add "role": "<id>" from "legalRoles" at a step that also names a role), or { "kind": "name", "role": "<id>" } at a step that only names a role, or { "kind": "do" }, or { "kind": "skip" } (optional steps only). A slot is { "k": "p", "i": <seat> } for a player or { "k": "c", "i": <index from 0> } for a centre card ("centre card 1" is index 0).
-- Conditional: a step that says "canBranchOn" may depend on the card you will see at the earlier step; "exampleConditionalPlan" is a ready-to-edit example built from your legal choices:
+- Target RULE instead of fixed targets: { "kind": "pick", "targets": [], "random": { "avoid": ["known"] } } draws the targets at random among the legal ones when your action resolves, leaving out where possible the seats you are told of tonight ("known": your pack, your fellow Kindlers, a Werewolf whispered to you) and/or the cards you have already looked at ("seen"). Use it when the right target depends on what you only learn as the night resolves: a pack card that must not waste its own action on a packmate avoids "known".
+- Conditional on a card you will see: a step that says "canBranchOn" may depend on the card seen at the earlier step of the same action; "exampleConditionalPlan" is a ready-to-edit example built from your legal choices:
   { "step": "trade", "plan": { "branches": [ { "roles": ["werewolf", "tracker"], "decision": { "kind": "skip" } } ], "otherwise": { "kind": "do" } } }
-  The first branch whose roles include the card you saw applies; "otherwise" covers every other card. Role ids are in table.deck.
-- After your turn, "learned" lists what you did and saw, which branch of your plan applied, and any queued step that turned out not to happen (and why).
+  The first branch whose roles include the card you saw applies; "otherwise" covers every other card. Role ids are in table.deck. A branch whose cards are all named by an earlier branch never applies.
+- Steps that only happen in some cases (a lone wolf's scent) need no condition from you: write the rule, and if the step does not happen you are told why.
+- After the night, "nightTimeline" lists what you did and saw at each entry, which branch of your rule applied, any step that turned out not to happen (and why), and which decisions were random because you left no rule.
 
 Day
 - chat_send posts to the whole table. Claims can be lies. Name players with seat numbers ("Bo (seat 1)").
@@ -388,8 +427,8 @@ Setting the table up (lobby; host permission)
 - A preset is a whole setup: the deck in its order, the centre cards, the timers, every rule and the night order. preset_list shows the built-in ones (the research decks with their recommended rules) and your person's own; preset_load { "preset": <id> } replaces the table's setup with one, and preset_load { "text": <code or JSON> } with one given as text. It reports what it left out (cards or settings that no longer exist) and what the deck still needs. setup_useRecommended loads the built-in for this table's size. Saving, renaming and deleting presets are for the person at the app.
 
 Waiting and reading
-- room_wait { "version": <latest>, "until": "any" | "phase" | "chat" | "turn" } returns as soon as that kind of thing changes, or after a few seconds with "changed": false: then call it again. Every countdown in room_view has an absolute "endsAt" and "secondsLeft", computed against "serverNow".
-- room_view { "compact": true, "chatSince": <chatCount you last saw> } returns only what is new in the chat and leaves out the deck, rules and timetable.
+- room_wait { "version": <latest>, "until": "any" | "phase" | "chat" | "turn" } ("turn": the night resolving, or a new phase) returns as soon as that kind of thing changes, or after a few seconds with "changed": false: then call it again. Every countdown in room_view has an absolute "endsAt" and "secondsLeft", computed against "serverNow".
+- room_view { "compact": true, "chatSince": <chatCount you last saw> } returns only what is new in the chat and leaves out the deck, rules and night order.
 - A tool that cannot be used right now answers with the reason. If the server cannot be reached (HTTP 503), your connection has dropped: wait and try again.`;
 
 export const rules = internalQuery({
@@ -398,22 +437,22 @@ export const rules = internalQuery({
     const scope = await loadScope(ctx, { player: a.player as Id<"players"> }, a.code);
     if (!scope) return null;
     const game = scope.room.game as Game | undefined;
-    const deck = game ? shapeOf(game.state).deck! : scope.room.settings.deck;
+    const deck = publicDeck(game ? shapeOf(game.state).deck! : scope.room.settings.deck);
     const rules = game ? game.state.rules : rulesOf(scope.room.settings.rules);
-    const nightOrder = [...new Set(deck.filter(r => ROLE[r].wake !== undefined && ROLE[r].steps).map(turnKey))].sort((x, y) => ROLE[x].wake! - ROLE[y].wake!);
+    const nightOrder = nightOrderView(deck, game ? orderOf(game.state) : scope.room.settings.nightOrder);
     return {
       rules: RULES,
       thisTable: {
         players: scope.players.length, centreCards: game ? game.state.center.length : scope.room.settings.centerCount,
-        nightOrder: ["Dusk", ...nightOrder.map(r => ROLE[r].name), "Dawn"],
-        timersSeconds: { dusk: scope.room.settings.duskSeconds, eachNightTurn: scope.room.settings.turnSeconds, discussion: scope.room.settings.daySeconds, vote: scope.room.settings.voteSeconds ?? 20 },
+        nightOrder,
+        timersSeconds: { nightPlanning: scope.room.settings.duskSeconds, discussion: scope.room.settings.daySeconds, vote: scope.room.settings.voteSeconds ?? 20 },
         playtest: scope.room.playtest ? "This is a play-test table: its host may fix the deal and sees every card." : null,
         ruleSettings: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, isDefault: r.isDefault, means: r.means })),
         werewolves: werewolfCensus(deck),
         nightNoise: nightNoiseLine(rules),
         caveats: caveats(deck, rules),
       },
-      rolesInThisDeck: [...new Set(deck)].map(id => ({ ...roleCard(id), copies: deck.filter(x => x === id).length, actsAtNight: ROLE[id].wake !== undefined, ...(ROLE[id].twinOf ? { actsInTurnOf: ROLE[ROLE[id].twinOf!].name } : {}) })),
+      rolesInThisDeck: [...new Set(deck)].map(id => ({ ...roleCard(id), copies: deck.filter(x => x === id).length, actsAtNight: !!ROLE[id].steps, nightActions: (ROLE[id].night ?? []).map(actionName), ...(ROLE[id].twinOf ? { actsInTurnOf: ROLE[ROLE[id].twinOf!].name } : {}) })),
     };
   },
 });

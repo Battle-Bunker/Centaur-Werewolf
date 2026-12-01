@@ -6,11 +6,13 @@ once in the night, talks in the day, and votes once. AI assistants can play a se
 
 What is different from a table-top night:
 
-- **Timed night turns.** Every role in the deck gets one turn of exactly the same length, whether a player holds it or
-  it lies in the centre. Everyone sees which turn is happening and the same countdown.
-- **Queued moves.** Decide your night action before your turn; it plays by itself. A step that follows a peek can
-  branch on what you will see ("if Werewolf team → keep mine, otherwise → trade").
-- **Forced random moves.** Anything still undecided when your turn ends is chosen at random, and marked so in the log.
+- **A planned night.** There are no turns to wait through: for one planning time everyone writes the rules of their
+  night action, then the whole night resolves at once, in a night order everyone can see (and the host can change).
+- **Rules, not moves.** A step that follows a peek can branch on what you will see ("if Werewolf team → keep mine,
+  otherwise → trade"), and a target can be a rule ("at random, not my pack"). A copier copies first, during planning,
+  then writes the rules of the card it became.
+- **Forced random moves.** Any step left without a rule is decided at random, and marked so in the log.
+- **Your own timeline.** After the night, each player sees where their events sat in the night and what they learned there.
 - **A journal.** What you did and learned stays on screen through the day, pinned to the seats it concerns.
 - **Discussion, then a timed vote.** Players mark themselves ready; when everyone is, the short vote opens. A vote not
   cast in time is cast at random, and the results say so.
@@ -22,9 +24,9 @@ What is different from a table-top night:
 - **Rule variants as room settings.** Blood Price, the Den Census, dawn proclamations and other table rules are set
   in the lobby and shown to every player (`setup.setRule`).
 
-![Dusk: a copier queues what it will do for each role it might become](docs/screenshots/night-copier-plan.webp)
+![Night planning: the order the night will resolve in, and a rule written in the plan editor](docs/screenshots/night-planning.webp)
 
-More: [the lobby and table rules](docs/screenshots/lobby.webp), [a copy acting live in its turn](docs/screenshots/night-live-copy-seen.webp),
+More: [the lobby and table rules](docs/screenshots/lobby.webp), [the night order in Advanced configuration](docs/screenshots/night-order-advanced.webp), [a player's night timeline](docs/screenshots/night-timeline.webp),
 [discussion and the ready toggle](docs/screenshots/day-discussion.webp), [sealed messages](docs/screenshots/day-chat-seals.webp),
 [the vote](docs/screenshots/vote.webp), [a player who dropped offline, as everyone sees it](docs/screenshots/interrupt-observer.webp),
 [the result](docs/screenshots/ended.webp), [the night log with what was seen and what was true](docs/screenshots/end-night-log.webp),
@@ -93,12 +95,12 @@ forced random moves.
 | `convex/presence.ts` | Heartbeats, liveness and the gate every command, view and future media channel goes through |
 | `convex/commands.ts` | The single `run` mutation every change goes through |
 | `convex/rooms.ts` | The per-viewer room query: the only place hidden information leaves the server |
-| `convex/game.ts`, `convex/timers.ts` | Turn and day transitions, and their scheduled ends |
+| `convex/game.ts`, `convex/timers.ts` | The night's resolution, day transitions, and their scheduled ends |
 | `src/palette/` | The command palette and its argument pages |
 | `src/components/` | Shell (layout), Table (the circle), PlanBuilder (conditional plans), SidePanel |
 | `src/cards/` | The role cards: palette, silhouettes, the card component and its validator ([guide](docs/design/avatars.md)) |
 | `sim/` | Play-test harness: smoke test, baselines, deal check, AI tournaments (`arena.ts`) |
 
-See [docs/architecture.md](docs/architecture.md) for the roster and wake order, the primitives, the rule settings,
+See [docs/architecture.md](docs/architecture.md) for the roster, night actions and the night order, the primitives, the rule settings,
 the order in which a game is decided, how to add a role, and secrecy. The design rationale is in
 [docs/design/synthesis.md](docs/design/synthesis.md); the owner's binding requirements in [docs/design/owner-directions.md](docs/design/owner-directions.md).
