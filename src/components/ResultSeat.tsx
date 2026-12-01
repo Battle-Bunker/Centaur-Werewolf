@@ -10,7 +10,7 @@
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { roleName } from "../../shared/roles";
-import { endingRole, endingSentence, endingWas, seatEnding, teamLabel } from "../app/ending";
+import { endingReason, endingRole, endingSentence, endingWas, seatEnding, teamLabel } from "../app/ending";
 import { useMedia } from "../app/media";
 import type { View } from "../app/store";
 import { TeamLetter, thumbSrc as art } from "../cards/RoleArt";
@@ -37,11 +37,16 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   const e = seatEnding(final, p.seat);
   const talking = useMedia().state.speaking.has(p.id) && !!v.media.policy.subscribe;
   const was = endingWas(e);
+  const nameOf = (seat: number) => v.players.find(q => q.seat === seat)?.name ?? `seat ${seat}`;
+  // Why the seat is on that side when its card does not say (a bond, an egg); a bite has its own tag.
+  const reason = e.mark ? endingReason(e, nameOf) : null;
+  // The card it was dealt, small, whenever the card that decided its game is another one.
+  const origin = e.dealt !== e.role ? e.dealt : e.copier;
   // A tile on the ring has a fixed height. If its words do not fit (a long name, a long role and every tag at once),
   // they are set tighter, and nothing is cut off.
   const text = useRef<HTMLSpanElement>(null);
   const [tight, setTight] = useState(0);
-  const words = `${p.name}|${e.role}|${was}|${e.dead}|${e.bitten}|${e.randomVote}|${tw}`;
+  const words = `${p.name}|${e.role}|${was}|${reason}|${e.dead}|${e.bitten}|${e.randomVote}|${tw}`;
   useLayoutEffect(() => { setTight(0); }, [words]);
   useLayoutEffect(() => {
     const el = text.current;
@@ -53,7 +58,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   const room = tw ? th - Math.max(22, tw * 0.115) - tw * 0.072 - 6 : 0;
   const printed = !!tw && room / 1.4 >= 80;
   const cardW = !tw ? 54 : printed ? Math.floor(Math.min(room / 1.4, tw * 0.42)) : Math.floor(Math.min(room, tw * 0.4));
-  const votedFor = e.vote === null ? null : v.players.find(q => q.seat === e.vote)?.name ?? `seat ${e.vote}`;
+  const votedFor = e.vote === null ? null : nameOf(e.vote);
   const cls = ["seat", "rseat", `team-${e.team}`, e.won ? "is-won" : "is-lost", p.me && "is-me", e.dead && "is-dead", bubble && "is-speaking", talking && "is-talking", top && "is-top", !tw && "is-board", tight === 1 && "is-tight", tight === 2 && "is-tighter"].filter(Boolean).join(" ");
   const label = `${endingSentence(`${p.name}${p.me ? " (you)" : ""}`, e)} ${e.tally} vote${e.tally === 1 ? "" : "s"} against${votedFor ? `; ${e.randomVote ? "did not vote in time, voted at random for" : "voted for"} ${votedFor}` : ""}.`;
   const css = { ...style, ...(tw ? { width: tw, height: th, ["--tw" as string]: `${tw}px` } : {}), ["--cw" as string]: `${cardW}px`, ["--rvd" as string]: flip ? `${wait + 700}ms` : "0ms" } as CSSProperties;
@@ -68,7 +73,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
         <span className="rs-card" title={`${e.why}${e.copier ? ` The ${roleName(e.copier)} card they hold is a copy of the ${roleName(e.role)}.` : ""}`}>
           <Card role={e.role} size={cardW} printed={printed} team={e.teamChanged ? e.team : undefined} reveal={flip} flipDelay={wait} label={`${endingRole(e)}, ${teamLabel(e.team)}`} />
           {!printed && e.teamChanged && <TeamLetter team={e.team} className="rs-letter" />}
-          {e.copier && <span className="rs-via" title={`Holds the ${roleName(e.copier)} card, which copied the ${roleName(e.role)}`}><img src={art(e.copier)} alt="" /></span>}
+          {origin && <span className="rs-via" title={e.copier === origin ? `Holds the ${roleName(origin)} card, which copied the ${roleName(e.role)}` : `Dealt the ${roleName(origin)}`}><img src={art(origin)} alt="" /></span>}
         </span>
         <span className="rs-text" ref={text}>
           <span className="rs-who">
@@ -78,6 +83,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
           </span>
           <span className="rs-role">{endingRole(e)}</span>
           <span className="rs-team"><span className="team-pip" aria-hidden />{teamLabel(e.team)}</span>
+          {reason && <span className="rs-reason">{reason}</span>}
           {was && <span className="rs-was">{was}</span>}
           <span className="rs-chips">
             {e.dead && <Chip kind="dead" title="Eliminated by the vote">Eliminated</Chip>}
