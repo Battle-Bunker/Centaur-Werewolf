@@ -1,0 +1,665 @@
+{
+ "cap": 220,
+ "total": 107.5143,
+ "calls": 3106,
+ "byKind": {
+  "smoke": {
+   "calls": 3,
+   "usd": 0.29000000000000004
+  },
+  "player:plan": {
+   "calls": 482,
+   "usd": 8.632354000000007
+  },
+  "player:speak": {
+   "calls": 2057,
+   "usd": 80.95987779999999
+  },
+  "player:vote": {
+   "calls": 503,
+   "usd": 17.211915600000008
+  },
+  "tagger": {
+   "calls": 61,
+   "usd": 0.4191193200000001
+  }
+ },
+ "games": [
+  {
+   "label": "pilot-5p-little-pyre",
+   "at": "2026-12-01T09:54:58.385Z",
+   "usd": 1.2116,
+   "calls": 30,
+   "players": 5,
+   "note": "calibration pilot"
+  },
+  {
+   "label": "pilot-6p-pyre-six",
+   "at": "2026-12-01T09:58:17.002Z",
+   "usd": 1.8783,
+   "calls": 37,
+   "players": 6,
+   "note": "calibration pilot"
+  },
+  {
+   "label": "pilot-7p-shadow-court",
+   "at": "2026-12-01T10:00:59.461Z",
+   "usd": 1.813,
+   "calls": 42,
+   "players": 7,
+   "note": "calibration pilot"
+  },
+  {
+   "label": "i1-5p-a",
+   "at": "2026-12-01T10:07:03.220Z",
+   "usd": 1.1728,
+   "calls": 30,
+   "players": 5,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-6p-a",
+   "at": "2026-12-01T10:09:51.959Z",
+   "usd": 1.1474,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-7p-a",
+   "at": "2026-12-01T10:12:41.298Z",
+   "usd": 1.2979,
+   "calls": 42,
+   "players": 7,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-8p-a",
+   "at": "2026-12-01T10:16:45.197Z",
+   "usd": 2.1274,
+   "calls": 52,
+   "players": 8,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-5p-b",
+   "at": "2026-12-01T10:19:20.591Z",
+   "usd": 0.9196,
+   "calls": 31,
+   "players": 5,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-6p-b",
+   "at": "2026-12-01T10:21:55.991Z",
+   "usd": 1.2119,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-7p-b",
+   "at": "2026-12-01T10:24:32.344Z",
+   "usd": 1.2373,
+   "calls": 42,
+   "players": 7,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-6p-noise3-a",
+   "at": "2026-12-01T10:27:03.307Z",
+   "usd": 1.3077,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-6p-noise3-b",
+   "at": "2026-12-01T10:30:32.101Z",
+   "usd": 1.406,
+   "calls": 37,
+   "players": 6,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-8p-b",
+   "at": "2026-12-01T10:33:35.856Z",
+   "usd": 1.5753,
+   "calls": 49,
+   "players": 8,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "ab-pack-A1",
+   "at": "2026-12-01T10:46:52.891Z",
+   "usd": 0.8656,
+   "calls": 25,
+   "players": 5,
+   "note": "A/B pack-claims: control (prompt v1)"
+  },
+  {
+   "label": "ab-pack-B1",
+   "at": "2026-12-01T10:49:04.303Z",
+   "usd": 0.814,
+   "calls": 25,
+   "players": 5,
+   "note": "A/B pack-claims: treatment"
+  },
+  {
+   "label": "ab-pack-A2",
+   "at": "2026-12-01T10:51:16.155Z",
+   "usd": 0.8378,
+   "calls": 25,
+   "players": 5,
+   "note": "A/B pack-claims: control (prompt v1)"
+  },
+  {
+   "label": "ab-pack-B2",
+   "at": "2026-12-01T10:53:34.184Z",
+   "usd": 0.8542,
+   "calls": 25,
+   "players": 5,
+   "note": "A/B pack-claims: treatment"
+  },
+  {
+   "label": "ab-pack-A3",
+   "at": "2026-12-01T10:56:47.335Z",
+   "usd": 1.0231,
+   "calls": 26,
+   "players": 5,
+   "note": "A/B pack-claims: control (prompt v1)"
+  },
+  {
+   "label": "ab-pack-B3",
+   "at": "2026-12-01T10:59:09.720Z",
+   "usd": 0.7714,
+   "calls": 26,
+   "players": 5,
+   "note": "A/B pack-claims: treatment"
+  },
+  {
+   "label": "i2-5p-a",
+   "at": "2026-12-01T11:02:46.507Z",
+   "usd": 1.1354,
+   "calls": 31,
+   "players": 5,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-a",
+   "at": "2026-12-01T11:05:42.672Z",
+   "usd": 1.3019,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-7p-a",
+   "at": "2026-12-01T11:08:48.403Z",
+   "usd": 1.4095,
+   "calls": 43,
+   "players": 7,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-8p-a",
+   "at": "2026-12-01T11:12:38.591Z",
+   "usd": 1.8388,
+   "calls": 48,
+   "players": 8,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-5p-b",
+   "at": "2026-12-01T11:15:38.785Z",
+   "usd": 1.0496,
+   "calls": 30,
+   "players": 5,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-b",
+   "at": "2026-12-01T11:18:08.234Z",
+   "usd": 1.0281,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-7p-b",
+   "at": "2026-12-01T11:22:05.538Z",
+   "usd": 1.9213,
+   "calls": 42,
+   "players": 7,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-noise3-a",
+   "at": "2026-12-01T11:25:24.785Z",
+   "usd": 1.4711,
+   "calls": 37,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-noise3-b",
+   "at": "2026-12-01T11:28:23.593Z",
+   "usd": 1.2622,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-8p-b",
+   "at": "2026-12-01T11:31:46.228Z",
+   "usd": 1.7985,
+   "calls": 50,
+   "players": 8,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "r-noise3-5p-1",
+   "at": "2026-12-01T11:35:12.614Z",
+   "usd": 1.1683,
+   "calls": 31,
+   "players": 5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-2",
+   "at": "2026-12-01T11:37:35.774Z",
+   "usd": 0.8752,
+   "calls": 30,
+   "players": 5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-3",
+   "at": "2026-12-01T11:39:52.790Z",
+   "usd": 0.8186,
+   "calls": 30,
+   "players": 5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-1",
+   "at": "2026-12-01T11:43:08.277Z",
+   "usd": 1.4003,
+   "calls": 43,
+   "players": 7,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-2",
+   "at": "2026-12-01T11:45:31.730Z",
+   "usd": 1.2377,
+   "calls": 42,
+   "players": 7,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-3",
+   "at": "2026-12-01T11:48:01.911Z",
+   "usd": 1.3388,
+   "calls": 47,
+   "players": 7,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise15-6p-1",
+   "at": "2026-12-01T11:51:12.899Z",
+   "usd": 1.3891,
+   "calls": 36,
+   "players": 6,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-2",
+   "at": "2026-12-01T11:55:01.441Z",
+   "usd": 1.4291,
+   "calls": 37,
+   "players": 6,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-3",
+   "at": "2026-12-01T11:57:57.057Z",
+   "usd": 1.1549,
+   "calls": 36,
+   "players": 6,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-4",
+   "at": "2026-12-01T12:01:08.647Z",
+   "usd": 1.3372,
+   "calls": 37,
+   "players": 6,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-copier-6p-1",
+   "at": "2026-12-01T12:03:39.395Z",
+   "usd": 1.1811,
+   "calls": 37,
+   "players": 6,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-2",
+   "at": "2026-12-01T12:06:09.575Z",
+   "usd": 1.1179,
+   "calls": 37,
+   "players": 6,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-3",
+   "at": "2026-12-01T12:09:14.063Z",
+   "usd": 1.2543,
+   "calls": 38,
+   "players": 6,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-4",
+   "at": "2026-12-01T12:11:40.471Z",
+   "usd": 1.1151,
+   "calls": 36,
+   "players": 6,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-ctl-6p-1",
+   "at": "2026-12-01T12:14:26.488Z",
+   "usd": 1.1752,
+   "calls": 36,
+   "players": 6,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-copier-ctl-6p-2",
+   "at": "2026-12-01T12:17:14.745Z",
+   "usd": 1.2308,
+   "calls": 36,
+   "players": 6,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-copier-ctl-6p-3",
+   "at": "2026-12-01T12:20:13.361Z",
+   "usd": 1.3267,
+   "calls": 36,
+   "players": 6,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-inst-on-6p-1",
+   "at": "2026-12-01T12:23:19.456Z",
+   "usd": 1.3028,
+   "calls": 36,
+   "players": 6,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-on-6p-2",
+   "at": "2026-12-01T12:26:40.769Z",
+   "usd": 1.3548,
+   "calls": 37,
+   "players": 6,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-on-6p-3",
+   "at": "2026-12-01T12:29:32.562Z",
+   "usd": 1.2666,
+   "calls": 37,
+   "players": 6,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-1",
+   "at": "2026-12-01T12:31:35.336Z",
+   "usd": 0.998,
+   "calls": 36,
+   "players": 6,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-2",
+   "at": "2026-12-01T12:33:42.342Z",
+   "usd": 0.9462,
+   "calls": 35,
+   "players": 6,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-3",
+   "at": "2026-12-01T12:36:13.608Z",
+   "usd": 1.0764,
+   "calls": 36,
+   "players": 6,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-order-6p-1",
+   "at": "2026-12-01T12:39:32.379Z",
+   "usd": 1.3301,
+   "calls": 37,
+   "players": 6,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-2",
+   "at": "2026-12-01T12:42:50.852Z",
+   "usd": 1.3134,
+   "calls": 37,
+   "players": 6,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-3",
+   "at": "2026-12-01T12:46:01.586Z",
+   "usd": 1.3879,
+   "calls": 38,
+   "players": 6,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-4",
+   "at": "2026-12-01T12:48:24.687Z",
+   "usd": 1.0458,
+   "calls": 36,
+   "players": 6,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-primary-6p-1",
+   "at": "2026-12-01T12:51:47.099Z",
+   "usd": 1.2625,
+   "calls": 37,
+   "players": 6,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-2",
+   "at": "2026-12-01T12:54:52.047Z",
+   "usd": 1.2495,
+   "calls": 36,
+   "players": 6,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-3",
+   "at": "2026-12-01T12:58:20.600Z",
+   "usd": 1.4459,
+   "calls": 36,
+   "players": 6,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-4",
+   "at": "2026-12-01T13:05:50.860Z",
+   "usd": 1.4246,
+   "calls": 36,
+   "players": 6,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-8p-pyre8-1",
+   "at": "2026-12-01T13:09:46.109Z",
+   "usd": 2.0857,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-pyre8-2",
+   "at": "2026-12-01T13:12:52.593Z",
+   "usd": 1.6201,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-pyre8-3",
+   "at": "2026-12-01T13:16:08.073Z",
+   "usd": 1.7077,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-hush-1",
+   "at": "2026-12-01T13:19:30.877Z",
+   "usd": 1.7986,
+   "calls": 50,
+   "players": 8,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-2",
+   "at": "2026-12-01T13:27:10.316Z",
+   "usd": 1.8322,
+   "calls": 48,
+   "players": 8,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-3",
+   "at": "2026-12-01T13:30:00.840Z",
+   "usd": 1.6292,
+   "calls": 48,
+   "players": 8,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-4",
+   "at": "2026-12-01T13:33:51.334Z",
+   "usd": 1.7892,
+   "calls": 48,
+   "players": 8,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r2-8p-pyre8-base-1",
+   "at": "2026-12-01T13:43:37.128Z",
+   "usd": 1.6323,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-2",
+   "at": "2026-12-01T13:47:30.254Z",
+   "usd": 1.85,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-3",
+   "at": "2026-12-01T13:51:08.557Z",
+   "usd": 1.8011,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-4",
+   "at": "2026-12-01T13:54:31.215Z",
+   "usd": 1.8168,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-4",
+   "at": "2026-12-01T13:58:24.756Z",
+   "usd": 1.8141,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-5",
+   "at": "2026-12-01T14:02:16.723Z",
+   "usd": 1.828,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-6",
+   "at": "2026-12-01T14:07:01.074Z",
+   "usd": 2.0412,
+   "calls": 51,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-noise15-aware-6p-1",
+   "at": "2026-12-01T14:10:05.093Z",
+   "usd": 1.2059,
+   "calls": 37,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-2",
+   "at": "2026-12-01T14:13:04.506Z",
+   "usd": 1.2827,
+   "calls": 37,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-3",
+   "at": "2026-12-01T14:15:47.982Z",
+   "usd": 1.261,
+   "calls": 36,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-4",
+   "at": "2026-12-01T14:18:04.819Z",
+   "usd": 1.0907,
+   "calls": 36,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  }
+ ],
+ "other": [
+  {
+   "at": "2026-12-01T09:55:00Z",
+   "what": "two CLI smoke calls (Opus, one speak request)",
+   "usd": 0.14
+  },
+  {
+   "at": "2026-12-01T10:03:01.732Z",
+   "what": "two CLI calls testing the 5-minute cache TTL",
+   "usd": 0.15
+  }
+ ]
+}

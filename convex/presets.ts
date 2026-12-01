@@ -29,6 +29,8 @@ const fail = (message: string): never => { throw new ConvexError(message); };
  * Presets saved before sign-in were keyed by the browser's secret token (`browser:<token>`): `claimLegacy` below moves
  * them to the person, once per browser.
  */
+/** The seats the next deal fills: everyone in the room except members sitting out (convex/commands.ts game.start). */
+const seating = (players: Doc<"players">[]) => players.filter(p => !p.sitOut).length;
 export const ownerKey = (me: Doc<"players"> | null): string | null => me?.user ?? null;
 /** How a preset saved before sign-in was keyed: by the secret token its browser held. */
 export const legacyOwnerKey = (token: string) => `browser:${token}`;
@@ -85,7 +87,7 @@ export function loadedFrom(room: Doc<"rooms">, me: Doc<"players"> | null) {
 }
 export async function listFor(ctx: QueryCtx, s: Scope) {
   const mine = (await library(ctx, ownerKey(s.me))).sort((a, b) => a.name.localeCompare(b.name));
-  const rec = recommendedFor(s.players.length, s.room.settings.centerCount);
+  const rec = recommendedFor(seating(s.players), s.room.settings.centerCount);
   return {
     mine: mine.map(r => ({ ...row(r._id, r.name, r.config as Config), updatedAt: r.updatedAt })),
     builtIn: [{ ...row(rec.id, rec.name, rec.config), about: rec.about, forPlayers: rec.players, recommended: true }, ...BUILT_IN.map(b => ({ ...row(b.id, b.name, b.config), about: b.about, forPlayers: b.players, recommended: false }))],
@@ -130,7 +132,7 @@ export const claimLegacy = mutation({
 /** A preset by id, for this caller at this table: a built-in, or one of their own. */
 async function find(ctx: QueryCtx, s: Scope, id: string): Promise<{ preset: Preset; source: "builtin" | "mine"; ref: string }> {
   if (isBuiltIn(id)) {
-    const b = builtIn(id, s.players.length, s.room.settings.centerCount) ?? fail("There is no such built-in preset.");
+    const b = builtIn(id, seating(s.players), s.room.settings.centerCount) ?? fail("There is no such built-in preset.");
     return { preset: { v: PRESET_VERSION, name: b.name, config: b.config }, source: "builtin", ref: id };
   }
   const r = await own(ctx, s, id);
@@ -155,7 +157,7 @@ async function loadInto(ctx: MutationCtx, s: Scope, preset: Preset, source: "bui
   const { room, players } = s;
   // A built-in names the deck, the centre and the rules, and leaves the rest of the table as it is; a saved preset is a
   // whole configuration, so what it lacks takes a new room's value.
-  const base = source === "builtin" ? room.settings : defaultSettings(players.length);
+  const base = source === "builtin" ? room.settings : defaultSettings(seating(players));
   const { config, dropped } = loadConfig(preset.config, { base, ctx: contextOf(s), accepts: settingAccepts });
   // The play-test scenario stays with the table, whatever is loaded.
   const kept = Object.fromEntries(NOT_IN_PRESET.filter(k => k in room.settings).map(k => [k, (room.settings as Record<string, unknown>)[k]]));
@@ -165,7 +167,7 @@ async function loadInto(ctx: MutationCtx, s: Scope, preset: Preset, source: "bui
   return {
     loaded: preset.name, dropped, notes, notice: [loadNotice(preset.name, dropped), ...notes].join(" "),
     /** What to fix before the game can start (usually: the deck does not fit this many players), or null. */
-    deckProblem: deckProblem(settings.deck as RoleId[], players.length, settings.centerCount, rulesOf(settings.rules)),
+    deckProblem: deckProblem(settings.deck as RoleId[], seating(players), settings.centerCount, rulesOf(settings.rules)),
   };
 }
 
@@ -178,7 +180,7 @@ export async function load(ctx: MutationCtx, s: Scope, a: { preset?: string; tex
   const { preset, source, ref } = await find(ctx, s, a.preset!);
   return loadInto(ctx, s, preset, source, ref, preset.v > PRESET_VERSION);
 }
-export const loadRecommended = (ctx: MutationCtx, s: Scope) => load(ctx, s, { preset: recommendedFor(s.players.length, s.room.settings.centerCount).id });
+export const loadRecommended = (ctx: MutationCtx, s: Scope) => load(ctx, s, { preset: recommendedFor(seating(s.players), s.room.settings.centerCount).id });
 
 // ── the owner's library ──
 

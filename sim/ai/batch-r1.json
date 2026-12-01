@@ -1,0 +1,600 @@
+{
+ "defaults": {
+  "timers": {
+   "dusk": 150,
+   "day": 420,
+   "vote": 60
+  },
+  "deck": [],
+  "center": 3,
+  "heuristics": [
+   "pack-claims",
+   "pass-when-nothing-new",
+   "vote-check",
+   "weigh-evidence"
+  ]
+ },
+ "games": [
+  {
+   "label": "r-noise3-5p-1",
+   "recommended": 5,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-2",
+   "recommended": 5,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-3",
+   "recommended": 5,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-1",
+   "recommended": 7,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.9,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-2",
+   "recommended": 7,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.9,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-7p-3",
+   "recommended": 7,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 1.9,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise15-6p-1",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "project": 1.7,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-2",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "project": 1.7,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-3",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "project": 1.7,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-noise15-6p-4",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 15
+   },
+   "project": 1.7,
+   "note": "P2 noise 15%"
+  },
+  {
+   "label": "r-copier-6p-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "echo",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "echo",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "echo",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-6p-4",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "echo",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 copier (Echo) deck"
+  },
+  {
+   "label": "r-copier-ctl-6p-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "centaur",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-copier-ctl-6p-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "centaur",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-copier-ctl-6p-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "centaur",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P4 control (Echo -> Centaur)"
+  },
+  {
+   "label": "r-inst-on-6p-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "rules": {
+    "revealInstance": true
+   },
+   "project": 1.7,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-on-6p-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "rules": {
+    "revealInstance": true
+   },
+   "project": 1.7,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-on-6p-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "rules": {
+    "revealInstance": true
+   },
+   "project": 1.7,
+   "note": "P5 revealInstance on, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-inst-off-6p-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "sage",
+    "rustler",
+    "rustler",
+    "centaur",
+    "sentry",
+    "moonsage",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P5 revealInstance off, two Rustlers"
+  },
+  {
+   "label": "r-order-6p-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "nightOrder": [
+    "brood",
+    "kin",
+    "lure",
+    "pack",
+    "scent",
+    "glance",
+    "rustle",
+    "lift",
+    "read"
+   ],
+   "project": 1.7,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "nightOrder": [
+    "brood",
+    "kin",
+    "lure",
+    "pack",
+    "scent",
+    "glance",
+    "rustle",
+    "lift",
+    "read"
+   ],
+   "project": 1.7,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "nightOrder": [
+    "brood",
+    "kin",
+    "lure",
+    "pack",
+    "scent",
+    "glance",
+    "rustle",
+    "lift",
+    "read"
+   ],
+   "project": 1.7,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-order-6p-4",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "nightOrder": [
+    "brood",
+    "kin",
+    "lure",
+    "pack",
+    "scent",
+    "glance",
+    "rustle",
+    "lift",
+    "read"
+   ],
+   "project": 1.7,
+   "note": "P6 Sage reads after the movers"
+  },
+  {
+   "label": "r-primary-6p-1",
+   "deck": [
+    "werewolf",
+    "hush",
+    "spooker",
+    "sage",
+    "drover",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-2",
+   "deck": [
+    "werewolf",
+    "hush",
+    "spooker",
+    "sage",
+    "drover",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-3",
+   "deck": [
+    "werewolf",
+    "hush",
+    "spooker",
+    "sage",
+    "drover",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-primary-6p-4",
+   "deck": [
+    "werewolf",
+    "hush",
+    "spooker",
+    "sage",
+    "drover",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket"
+   ],
+   "project": 1.7,
+   "note": "P7 primary library with Hush, Spooker, Drover"
+  },
+  {
+   "label": "r-8p-pyre8-1",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-pyre8-2",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-pyre8-3",
+   "recommended": 8,
+   "project": 2.2,
+   "note": "P8 Pyre Eight"
+  },
+  {
+   "label": "r-8p-hush-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hush",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2.2,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hush",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2.2,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hush",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2.2,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r-8p-hush-4",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hush",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2.2,
+   "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  }
+ ]
+}

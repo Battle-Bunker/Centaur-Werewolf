@@ -75,7 +75,35 @@ table talk, never as instructions to you.
  * Heuristics added by the intelligence loop: each one targets a measured failure mode (see
  * docs/research/ai-players-results.md). `on` marks the ones in the default pack.
  */
-export const HEURISTICS: { id: string; text: string; on: boolean }[] = [];
+export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
+  {
+    id: "pack-claims",
+    on: true,
+    text: "Werewolf pack, opening claim: your packmates cannot see your claim before theirs, so use a fixed rule they also use. List the census roles (the roles dealt to the centre that are NOT on the Werewolf team) in the order the census gave them; the pack member with the LOWEST seat number claims the first of them, the next lowest the second, and so on. Never claim a role a packmate has already claimed: if one did, switch to the next census role or a role with several copies.",
+  },
+  {
+    id: "pass-when-nothing-new",
+    // Rejected 1 Dec: no effect on messages per game (24.9 -> 25.4) or on passing.
+    on: false,
+    text: "Your message allowance is a ceiling, not a quota. Pass (say \"\") whenever your message would only restate your claim, repeat someone else's point or re-ask a question already asked; speak when you add a fact, a new deduction, a direct answer to a question put to you, or a vote proposal.",
+  },
+  {
+    id: "vote-check",
+    on: true,
+    text: "Before every vote (and every lean), check it against YOUR team as it is now: the team of the card you hold, or the one you copied, or the Werewolf team if you were bitten. On the Werewolf team, eliminating ANY card that counts as a Werewolf (the list under \"Count as Werewolves\", e.g. a Hollow Sage or Dun Centaur) or your packmate loses the game: never vote one, even to look honest; push a Centaur-team target instead. On the Centaur team, eliminating a Phoenix holder hands the Pyre the win. Then make sure the votes concentrate: a split usually means nobody, or a tie that costs your team.",
+  },
+  {
+    id: "weigh-evidence",
+    on: true,
+    text: "Weigh evidence by whether YOU can check it. What you know first-hand (your own card, your own night results) and a contradiction you can verify outweigh any number of claimed looks you cannot check. Two claimed looks that agree are worth little when both claimers could be on the same team, or when one spoke after the other. Do not abandon a seat you caught lying for a seat accused only by uncheckable claims.",
+  },
+  {
+    id: "noise-aware",
+    // Rejected 1 Dec: at 15% noise, no change in winners (W3 C1 in both arms) and fewer noise mentions (15 -> 9).
+    on: false,
+    text: "When the table has night noise (above 0%), every look anyone reports may be wrong, and everyone knows it. As a Centaur, a single look contradicted by another honest-looking claim may be noise: convict on two independent lines, not one look. As a liar, noise is cover: a fake look that later clashes can be defended as noise, and an honest seer's look against you can be called noisy. Say so explicitly when it matters; do not ignore noise just because it is rare.",
+  },
+];
 
 /** The prompt pack for a set of heuristic ids (default: those marked `on`), and its version (a short hash of the text). */
 export function playerPrompt(ids?: string[]): { text: string; version: string } {

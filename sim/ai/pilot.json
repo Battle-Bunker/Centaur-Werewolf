@@ -1,0 +1,5 @@
+{ "defaults": { "timers": { "dusk": 150, "day": 420, "vote": 60 }, "deck": [], "center": 3, "note": "calibration pilot" },
+  "games": [
+    { "label": "pilot-5p-little-pyre", "recommended": 5, "project": 2 },
+    { "label": "pilot-6p-pyre-six", "recommended": 6, "project": 2.5 },
+    { "label": "pilot-7p-shadow-court", "recommended": 7, "project": 3 } ] }

@@ -1,0 +1,76 @@
+{
+ "defaults": {
+  "timers": {
+   "dusk": 150,
+   "day": 420,
+   "vote": 60
+  },
+  "deck": [],
+  "center": 3,
+  "note": "intelligence loop: prompt v2 (four heuristics)",
+  "heuristics": [
+   "pack-claims",
+   "pass-when-nothing-new",
+   "vote-check",
+   "weigh-evidence"
+  ]
+ },
+ "games": [
+  {
+   "label": "i2-5p-a",
+   "recommended": 5,
+   "project": 1.6
+  },
+  {
+   "label": "i2-6p-a",
+   "recommended": 6,
+   "project": 2
+  },
+  {
+   "label": "i2-7p-a",
+   "recommended": 7,
+   "project": 2.2
+  },
+  {
+   "label": "i2-8p-a",
+   "recommended": 8,
+   "project": 2.6
+  },
+  {
+   "label": "i2-5p-b",
+   "recommended": 5,
+   "project": 1.6
+  },
+  {
+   "label": "i2-6p-b",
+   "recommended": 6,
+   "project": 2
+  },
+  {
+   "label": "i2-7p-b",
+   "recommended": 7,
+   "project": 2.2
+  },
+  {
+   "label": "i2-6p-noise3-a",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2
+  },
+  {
+   "label": "i2-6p-noise3-b",
+   "recommended": 6,
+   "rules": {
+    "nightNoise": 3
+   },
+   "project": 2
+  },
+  {
+   "label": "i2-8p-b",
+   "recommended": 8,
+   "project": 2.6
+  }
+ ]
+}
