@@ -1,6 +1,6 @@
 /**
  * Assistants' credentials: how an AI assistant proves it is connected to a person's ACCOUNT over MCP. This is the
- * app's own OAuth 2.1 server and key store. People do not sign in here: they sign in with Google through Better Auth
+ * app's own OAuth 2.1 server and key store. People do not sign in here: they sign in with Google through Convex Auth
  * (convex/userAuth.ts, convex/identity.ts), and only a signed-in person can make or approve one of these credentials
  * (both go through the dispatcher, convex/commands.ts).
  *

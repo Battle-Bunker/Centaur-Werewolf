@@ -4,6 +4,13 @@ import { v } from "convex/values";
 const grant = v.union(v.literal("read"), v.literal("act"), v.literal("host"));
 
 export default defineSchema({
+  /** The people who have signed in (convex/users.ts): what the table shows of them. No email address. */
+  users: defineTable({
+    name: v.optional(v.string()), image: v.optional(v.string()),
+    /** The user id this person had under Better Auth, when their seats and presets were moved over (convex/users.ts). */
+    movedFrom: v.optional(v.string()),
+  }).index("movedFrom", ["movedFrom"]),
+
   rooms: defineTable({
     code: v.string(),
     phase: v.union(v.literal("lobby"), v.literal("night"), v.literal("day"), v.literal("vote"), v.literal("ended")),
@@ -45,7 +52,7 @@ export default defineSchema({
   players: defineTable({
     room: v.id("rooms"),
     /**
-     * The signed-in person this seat belongs to (convex/identity.ts): a Better Auth user id, or `dev:<token>` under the
+     * The signed-in person this seat belongs to (convex/identity.ts): the id of their row in `users`, or `dev:<token>` under the
      * development bypass. A bot has none; neither has a player from before accounts, whom nobody can be again.
      */
     user: v.optional(v.string()),

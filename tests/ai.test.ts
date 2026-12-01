@@ -4,24 +4,22 @@
  * through the dispatcher, and that a request holds nothing beyond the seat's own view. Through the real server
  * functions (convex-test), with decisions supplied by the test in place of a model.
  */
-import { convexTest } from "convex-test";
+import { backend } from "./backend";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import schema from "../convex/schema";
 import { ROLE } from "../shared/roles";
 import { AI_LIMITS, aiName, buildRequest, commandsFor, extractJson, parseDecision, tableDigest } from "../shared/ai";
 import { GAME_RULES } from "../convex/agent";
 import { callModel } from "../convex/aiModel";
 
-const modules = import.meta.glob("../convex/**/*.ts");
 const ada = { subject: "user-ada", name: "Ada Lovelace" };
 const DECK = ["werewolf", "werewolf", "sage", "centaur", "centaur", "rustler", "chiron", "chiron"]; // 5 seats + 3 centre
 
 beforeEach(() => { process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site"; delete process.env.ANTHROPIC_API_KEY; });
 afterEach(() => { delete process.env.ANTHROPIC_API_KEY; });
 
-type T = ReturnType<typeof convexTest>;
+type T = ReturnType<typeof backend>;
 const host = (t: T) => t.withIdentity(ada);
 const cmd = (t: T, code: string | undefined, id: string, args: Record<string, unknown> = {}) => host(t).mutation(api.commands.run, { id, code, args });
 
@@ -87,7 +85,7 @@ describe("the contract", () => {
 
 describe("adding AI players", () => {
   test("not offered without a driver: the reason names the missing key or runner", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code } = (await cmd(t, undefined, "room.create")) as { code: string };
     await expect(cmd(t, code, "room.addAI")).rejects.toThrow(/AI players are not configured.*ANTHROPIC_API_KEY/);
     process.env.ANTHROPIC_API_KEY = "sk-test";
@@ -98,7 +96,7 @@ describe("adding AI players", () => {
   });
 
   test("AI seats are marked in the view; a host sitting out watches instead of taking a seat", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code } = await aiTable(t);
     const v = await host(t).query(api.rooms.view, { code });
     expect(v!.players.filter((p: { ai: boolean }) => p.ai)).toHaveLength(5);
@@ -112,7 +110,7 @@ describe("adding AI players", () => {
 
 describe("a game of AI players", () => {
   test("night: one PLAN turn each; a plan goes through the dispatcher's checks; ready seats end the night", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t, 5, DECK, true);
     const ids = (await t.run(ctx => ctx.db.query("players").collect())).filter(p => p.ai).map(p => p._id);
     await cmd(t, code, "setup.fixDeal", { seats: ids, cards: ["sage", "werewolf", "werewolf", "centaur", "rustler", "centaur", "chiron", "chiron"], nightSeed: 3 });
@@ -132,7 +130,7 @@ describe("a game of AI players", () => {
   });
 
   test("day: a round's words are held until every answer is in, then released; caps end the talk", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t);
     await cmd(t, code, "game.start");
     for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
@@ -168,7 +166,7 @@ describe("a game of AI players", () => {
   });
 
   test("per-seat caps: a seat out of messages gets no more turns and is made ready", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t);
     await cmd(t, code, "game.start");
     for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
@@ -222,7 +220,7 @@ describe("a game of AI players", () => {
     const dealB = ["chiron", "centaur", "sage", "werewolf", "rustler", "centaur", "werewolf", "chiron"];
     const requests: string[] = [];
     for (const cards of [dealA, dealB]) {
-      const t = convexTest(schema, modules);
+      const t = backend();
       const { code, room } = await aiTable(t, 5, DECK, true);
       const ids = (await t.run(ctx => ctx.db.query("players").collect())).filter(p => p.ai).map(p => p._id);
       await cmd(t, code, "setup.fixDeal", { seats: ids, cards, nightSeed: 7 });
@@ -238,7 +236,7 @@ describe("a game of AI players", () => {
   });
 
   test("a seat that is cut off is asked nothing", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t);
     await cmd(t, code, "game.start");
     for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
@@ -252,7 +250,7 @@ describe("a game of AI players", () => {
   });
 
   test("the table digest is the same for every seat and names the deck's cards", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t);
     await cmd(t, code, "game.start");
     const ps = (await roomOf(t, room))!.game as { seats: Id<"players">[] };

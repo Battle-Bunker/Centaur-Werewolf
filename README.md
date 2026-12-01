@@ -90,7 +90,7 @@ forced random moves.
 | `shared/engine.ts` | Pure game logic: deal, plans, running a night script, forced moves, dawn, the vote, who wins and why |
 | `shared/commands.ts` | The command registry, `availability()`, and `toolDefinitions()` for MCP |
 | `convex/mcp.ts`, `convex/agent.ts` | The MCP server and what an assistant reads |
-| `convex/userAuth.ts`, `convex/identity.ts` | Google sign-in for people (Better Auth) and who is calling ([docs/auth.md](docs/auth.md)) |
+| `convex/userAuth.ts`, `convex/identity.ts` | Google sign-in for people (Convex Auth) and who is calling ([docs/auth.md](docs/auth.md)) |
 | `convex/mcpAuth.ts` | Assistants' credentials: keys and the app's own OAuth 2.1 server |
 | `convex/presence.ts` | Heartbeats, liveness and the gate every command, view and future media channel goes through |
 | `convex/commands.ts` | The single `run` mutation every change goes through |
