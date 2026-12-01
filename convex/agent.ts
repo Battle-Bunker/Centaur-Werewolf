@@ -22,6 +22,11 @@ import { loadScope, type Scope } from "./scope";
 const secs = (ms: number) => Math.max(0, Math.round(ms / 1000));
 /** The label every text uses for a slot ("centre card 1" for { k: "c", i: 0 }), shown beside every slot argument. */
 const slotLabelOf = (s: Slot) => (s.k === "c" ? `centre card ${s.i + 1}` : `seat ${s.i}`);
+/**
+ * A deck as a player may see it listed: in roster order. Never in the order the engine holds it during a game
+ * (`shapeOf(state).deck` is the deal: seat 0's card first, the centre last), which would tell every card's place.
+ */
+const publicDeck = (deck: RoleId[]): RoleId[] => { const at = new Map(ROLES.map((r, i) => [r.id, i])); return [...deck].sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0)); };
 const roleCard = (id: RoleId) => ({ id, name: ROLE[id].name, team: TEAM_NAME[ROLE[id].team], rule: ROLE[id].rules });
 
 // ───────────── chat ─────────────
@@ -165,7 +170,7 @@ export const view = internalQuery({
     const slotName = (s: Slot) => (s.k === "c" ? `centre card ${s.i + 1} (index ${s.i})` : who(s.i));
     const rows = await chatRows(ctx, scope);
     const rules = game ? game.state.rules : rulesOf(room.settings.rules);
-    const deckIds = game ? shapeOf(game.state).deck! : room.settings.deck;
+    const deckIds = publicDeck(game ? shapeOf(game.state).deck! : room.settings.deck);
     const deck = [...new Set(deckIds)].map(id => ({ role: ROLE[id].name, id, team: TEAM_NAME[ROLE[id].team], copies: deckIds.filter(x => x === id).length, ...(ROLE[id].twinOf ? { actsInTurnOf: ROLE[ROLE[id].twinOf!].name } : {}) }));
     const ended = room.phase === "ended";
     const mine = game && seat >= 0 ? game.state.dealt[seat] : null;
@@ -210,7 +215,7 @@ export const view = internalQuery({
     if (!game) return out;
 
     if (seat >= 0) {
-      const role = ROLE[mine!], progress = game.progress[seat], shape = shapeOf(game.state);
+      const role = ROLE[mine!], progress = game.progress[seat], shape = { ...shapeOf(game.state), deck: deckIds };
       out.learned = game.log.filter(e => e.seat === seat).map(e => describe(ended ? e : redact(e), names, seat) + (ended ? revealHidden(e, names) : ""));
       if (room.phase === "night") {
         // Interchangeable targets (centre cards) are listed in an order of this viewer's own, so no position is a default.
@@ -420,7 +425,7 @@ export const rules = internalQuery({
     const scope = await loadScope(ctx, { player: a.player as Id<"players"> }, a.code);
     if (!scope) return null;
     const game = scope.room.game as Game | undefined;
-    const deck = game ? shapeOf(game.state).deck! : scope.room.settings.deck;
+    const deck = publicDeck(game ? shapeOf(game.state).deck! : scope.room.settings.deck);
     const rules = game ? game.state.rules : rulesOf(scope.room.settings.rules);
     const nightOrder = nightOrderView(deck, game ? orderOf(game.state) : scope.room.settings.nightOrder);
     return {

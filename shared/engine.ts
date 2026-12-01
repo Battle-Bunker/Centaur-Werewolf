@@ -270,7 +270,8 @@ function roleProblem(step: StepDef, shape: Shape, role: RoleId | undefined, acto
   if (!step.names) return role ? "This step takes no role." : null;
   if (!role) return "Name a role as well.";
   const legal = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor);
-  return legal.includes(role) ? null : `You cannot name ${roleName(role)} here: choose one of ${legal.map(roleName).join(", ") || "(none)"}.`;
+  // Listed in alphabetical order: the engine's own deck order during a game is the deal, which must not show.
+  return legal.includes(role) ? null : `You cannot name ${roleName(role)} here: choose one of ${legal.map(roleName).sort().join(", ") || "(none)"}.`;
 }
 
 export function validDecision(step: StepDef, seat: number, shape: Shape, d: Decision, actor?: RoleId): string | null {

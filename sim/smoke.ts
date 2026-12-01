@@ -104,6 +104,8 @@ check("the host's app view shows the fixed deal; nobody else's does", JSON.strin
 check("chat is refused at night, with the reason", (await refused(tool(bo.key, "chat_send", { text: "psst" }))) === "The table is silent at night.");
 check("the day swap is refused at night, with the reason", /Only during the day/.test((await refused(tool(ada.key, "day_queueSwap", { a: 1, b: 2 }))) ?? ""));
 const keys = Object.fromEntries((await Promise.all(table.seats.map(async s => [s.name, await tool<V>(s.key, "room_view")] as const))));
+const listed = ((keys.Bo as unknown as { table: { deck: { id: string }[] } }).table.deck).map(d => d.id);
+check("a player's deck list is in roster order, never the order of the deal (seat 0's card first)", listed.join() === "glamour,moonthief,forger,eavesdropper,biter,sage,herald,phoenix,cuckoo,oxpecker" && listed.join() !== DECK.join());
 check("every top-level key is present in every phase", ["learned", "yourNightSteps", "night", "proclamations", "marks", "day", "result"].every(k => k in keys.Bo));
 check("the night counts down to your own turn", keys.Cy.night?.yourTurn.state === "upcoming" && (keys.Cy.night?.yourTurn.startsInSeconds ?? 0) > 0);
 const glam = keys.Bo.yourNightSteps!.find(s => s.step === "glamour")!, listen = keys.Ed.yourNightSteps!.find(s => s.step === "listen")!;
