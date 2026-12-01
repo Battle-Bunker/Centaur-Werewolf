@@ -36,8 +36,9 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
     secret: process.env.BETTER_AUTH_SECRET,
     trustedOrigins: trustedOrigins(),
     database: authComponent.adapter(ctx),
-    // Google and nothing else: no passwords, no other provider.
-    socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret, prompt: "select_account" } } : {},
+    // Google and nothing else: no passwords, no other provider. The account's name and picture are taken from Google
+    // again at every sign-in, since a player's name at the table is their Google display name.
+    socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret, prompt: "select_account", overrideUserInfoOnSignIn: true } } : {},
     plugins: [
       crossDomain({ siteUrl: appUrl() }),
       // What the game's functions learn about the caller: an id (the subject), a name and a picture. No email address.

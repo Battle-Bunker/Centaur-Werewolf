@@ -30,12 +30,12 @@ export function Setup() {
         {v.players.map(p => (
           <li key={p.id}>
             <span className="people-avatar"><Avatar name={p.name} bot={p.bot} size="sm" image={p.image} /></span>
-            <span className="people-name">{p.name}{p.me && <span className="seat-you">you</span>}</span>
+            <span className="people-name" title={p.name}>{p.name}{p.me && <span className="seat-you">you</span>}</span>
             {p.host && <span className="tag"><IconCrown size={12} /> host</span>}
             {p.bot && <span className="tag"><IconBot size={12} /> bot</span>}
             {!p.bot && !p.me && <Presence p={p} />}
             <span className="top-space" />
-            {p.me ? <CommandButton id="room.rename" variant="quiet">Rename</CommandButton> : <CommandButton id="room.remove" args={{ player: p.id }} variant="quiet" aria-label={`Remove ${p.name}`}>Remove</CommandButton>}
+            {!p.me && <CommandButton id="room.remove" args={{ player: p.id }} variant="quiet" aria-label={`Remove ${p.name}`}>Remove</CommandButton>}
           </li>
         ))}
       </ul>

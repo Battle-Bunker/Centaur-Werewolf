@@ -32,12 +32,6 @@ export interface PageEnv {
   showKey(fresh: FreshKey): void;
 }
 
-const nameField = (title: string, initial: string, onSubmit: (name: string) => Promise<void>): Page => ({
-  kind: "field", title, label: "Your name at this table", placeholder: "What should the table call you?", initial,
-  validate: v => (v.trim().length < 1 ? "Enter a name." : v.trim().length > 24 ? "24 characters at most." : null),
-  onSubmit: async v => { await onSubmit(v.trim()); },
-});
-
 const shapeOf = (v: View): Shape => ({ players: v.players.length, center: v.settings.centerCount, deck: v.settings.deck, mandatory: v.settings.rules.mandatorySteps });
 /** Other seated players, as options. */
 const seatOptions = (v: View | null | undefined, extra?: (seat: number) => string | undefined) =>
@@ -116,7 +110,7 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     validate: v => (!v.trim() ? "Paste a preset's code or JSON." : v.length > PRESET_LIMITS.text ? "That is too long to be a preset." : null),
     onSubmit: async (text): Promise<Page> => { const r = (await env.exec("preset.import", { text: text.trim() })) as { name: string }; return { kind: "info", title: "Imported", lines: [`Added to your presets as “${r.name}”. Load it with “Load a preset”.`] }; },
   }),
-  // Nobody is asked for a name: the server seats a person under their account's (convex/identity.ts `autoName`).
+  // Nobody is asked for a name: the server seats a person under their account's (convex/identity.ts `accountName`).
   "room.create": env => ({
     kind: "pick", title: "What kind of table?", options: [{ id: "plain", label: "An ordinary table", detail: "Random deals" }, { id: "playtest", label: "A play-test table", detail: "Shown to everyone: the host may fix the deal and sees every card" }],
     onPick: async k => { await env.exec("room.create", k === "playtest" ? { playtest: true } : {}); },
@@ -126,7 +120,6 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     validate: v => (/^[A-Za-z]{4}$/.test(v.trim()) ? null : "A room code is four letters."),
     onSubmit: async code => { await env.exec("room.join", { code: code.trim().toUpperCase() }); },
   }),
-  "room.rename": env => nameField("Change your name at this table", env.view?.me?.name ?? "", async name => { await env.exec("room.rename", { name }); }),
   "room.remove": env => ({
     kind: "pick", title: "Remove a player", empty: "Nobody else is here.",
     options: (env.view?.players ?? []).filter(p => !p.me).map(p => ({ id: p.id, label: p.name, detail: p.bot ? "Practice bot" : "Player", confirm: `Press ↵ again to remove ${p.name}.` })),

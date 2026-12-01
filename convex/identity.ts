@@ -10,7 +10,9 @@
  *   - the Convex environment variable AUTH_DEV_BYPASS set to exactly "1", and
  *   - the backend's own site URL being a loopback address (a local `convex dev` backend).
  * A client cannot turn it on, and on a cloud deployment it stays off even if the variable were set by mistake. When
- * it is off, `token` carries no authority: it is ignored and only the Google session counts.
+ * it is off, `token` carries no authority: it is ignored and only the Google session counts. The same holds for
+ * `devName` on `commands:run`: under the bypass it names the development user (the harness names its seats with it);
+ * anywhere else it is ignored, and a person's name comes from their account alone.
  */
 import type { Auth } from "convex/server";
 import { internalMutation, query } from "./_generated/server";
@@ -29,9 +31,12 @@ export const devBypass = () => process.env.AUTH_DEV_BYPASS === "1" && loopback(s
 /** Google sign-in can work only with all three set (docs/auth.md). Without them the app says so instead of failing. */
 export const googleConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.BETTER_AUTH_SECRET);
 
-/** The caller, or null when nobody is signed in. `token` counts only under the development bypass. */
-export async function userOf(ctx: { auth: Auth }, token?: string): Promise<User | null> {
-  if (token && devBypass()) return token.length >= 16 ? { id: `dev:${token}` } : null;
+/**
+ * The caller, or null when nobody is signed in. `token` counts only under the development bypass, and so does
+ * `devName`: the name a script gives its development user, since such a user has no account to take one from.
+ */
+export async function userOf(ctx: { auth: Auth }, token?: string, devName?: string): Promise<User | null> {
+  if (token && devBypass()) return token.length >= 16 ? { id: `dev:${token}`, name: devName } : null;
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;
   // Convex passes a custom JWT's claims through under their own names: the picture arrives as `picture`.
@@ -40,23 +45,25 @@ export async function userOf(ctx: { auth: Auth }, token?: string): Promise<User 
 }
 
 /**
- * The name a person is seated under when they give none: nobody is asked for one. It is the first word of their
- * account's name (their given name), "Player" when the account has no name, and "Dev N" for a development user. It is
- * never derived from an email address. If someone at the table already shows that name, the family name's initial is
- * added ("Sam K."), and failing that a number ("Sam 2"). Decided once, when they sit down, so it does not change under
- * the table later; the person can change it in the lobby (`room.rename`).
+ * The name a person is seated under. It is not theirs to choose: it is their account's whole display name, as Google
+ * gives it (surrounding and repeated spaces removed), or "Player" when the account has none. Nothing is shortened and
+ * nothing is ever derived from an email address. Only when someone at the table already shows the identical name is a
+ * number added to the later one ("Sam Kim 2"), so votes, chat and logs stay unambiguous. A development user has no
+ * account: they are "Dev 1", "Dev 2", or the name their script gave (`devName`, below).
  */
-export function autoName(user: User, taken: string[]): string {
-  const words = (user.name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().split(/\s+/).filter(Boolean);
-  const has = (n: string) => taken.some(t => t.trim().toLowerCase() === n.toLowerCase());
-  const numbered = !words.length && user.id.startsWith("dev:");
-  const base = (words[0] ?? (numbered ? "Dev" : "Player")).slice(0, 20);
-  if (!numbered) {
-    if (!has(base)) return base;
-    const family = words.length > 1 ? `${base} ${words[words.length - 1][0].toUpperCase()}.` : null;
-    if (family && !has(family)) return family;
-  }
+export const NAME_MAX = 80;
+export function accountName(user: User, taken: string[]): string {
+  const full = (user.name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+  const has = (n: string) => taken.includes(n);
+  const numbered = !full && user.id.startsWith("dev:");
+  const base = full || (numbered ? "Dev" : "Player");
+  if (!numbered && !has(base)) return base;
   for (let i = numbered ? 1 : 2; ; i++) if (!has(`${base} ${i}`)) return `${base} ${i}`;
+}
+/** Whether `name` is what `accountName` gives this person at some table: their name, or their name with a duplicate's number. */
+export function isAccountNameOf(user: User, name: string): boolean {
+  const base = accountName(user, []);
+  return name === base || (name.startsWith(`${base} `) && /^[1-9]\d*$/.test(name.slice(base.length + 1)));
 }
 
 /** What the sign-in screen needs to know before anyone is signed in. Nothing here is secret. */

@@ -27,7 +27,12 @@ async function call(kind, fn, args) {
   if (j.status !== 'success') throw new Error(String(j.errorData ?? j.errorMessage));
   return j.value;
 }
-const run = (id, token, code, args = {}) => call('mutation', 'commands:run', { id, ...(token ? { token } : {}), ...(code ? { code } : {}), args });
+const run = (id, token, code, args = {}) => {
+  // A development user has no account to take a name from: for room.create and room.join, `name` is sent as `devName`.
+  const { name, ...rest } = args;
+  const seating = (id === 'room.create' || id === 'room.join') && typeof name === 'string';
+  return call('mutation', 'commands:run', { id, ...(token ? { token } : {}), ...(code ? { code } : {}), args: seating ? rest : args, ...(seating ? { devName: name } : {}) });
+};
 const view = (token, code) => call('query', 'rooms:view', { code, ...(token ? { token } : {}) });
 const refused = p => p.then(() => null, e => String(e.message));
 const until = async (fn, ms = 30000, step = 300) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await fn(); if (last) return last; await new Promise(r => setTimeout(r, step)); } return null; };
@@ -108,14 +113,12 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await a.page.locator('[data-command="room.addBot"]').first().click();
   await until(async () => (await view(aTok, code)).players.length === 3);
   const lobby = await view(bTok, code);
-  check('the table has Dev 1 (host), Dev 2 and a bot, named automatically; each browser is its own player', lobby.players.length === 3 && lobby.me.name === 'Dev 2' && lobby.players.find(p => p.host)?.name === 'Dev 1', lobby.players.map(p => p.name).join(', '));
-  // Renaming stays possible, out of the way: the account menu, in the lobby.
+  check('the table has Dev 1 (host), Dev 2 and a bot, named by the server; each browser is its own player', lobby.players.length === 3 && lobby.me.name === 'Dev 2' && lobby.players.find(p => p.host)?.name === 'Dev 1', lobby.players.map(p => p.name).join(', '));
+  // A name is not the player's to set: no control offers it and the server has no command for it.
   await b.page.locator('.account-button').click();
-  await b.page.getByRole('menuitem', { name: 'Change name at this table' }).click();
-  await b.page.locator('.pal-overlay input').first().fill('Bo');
-  await b.page.keyboard.press('Enter');
-  check('a name can still be changed from the account menu, for this table', !!(await until(async () => (await view(bTok, code)).me.name === 'Bo', 8000)));
-  await run('room.rename', aTok, code, { name: 'Ada' });
+  check('nothing offers a change of name: not the account menu, not the lobby list', (await b.page.getByText(/change name|rename/i).count()) === 0);
+  await b.page.keyboard.press('Escape');
+  check('the server has no rename command, and create/join take no name', /Unknown command/.test(await refused(call('mutation', 'commands:run', { id: 'room.rename', token: bTok, code, args: { name: 'Bo' } }))) && !!(await refused(call('mutation', 'commands:run', { id: 'room.join', token: bTok, args: { code, name: 'Bo' } }))));
   check('a view carries no user id or token of anyone', !JSON.stringify(lobby).includes(aTok) && !JSON.stringify(lobby).includes(bTok));
   for (const [timer, seconds] of [['dusk', 5], ['turn', 5], ['day', 60], ['vote', 15]]) await run('setup.setTimer', aTok, code, { timer, seconds });
   await shot(a.page, 'lobby');
@@ -123,13 +126,13 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   check('the night began for both', !!(await until(async () => (await view(bTok, code)).phase === 'night')) && !!(await a.page.waitForSelector('.phase-chip.phase-night', { timeout: 10000 })));
   check('day came', !!(await until(async () => (await view(aTok, code)).phase === 'day', 120000, 500)));
   await run('chat.send', aTok, code, { text: 'I am a plain Centaur, honest.' });
-  check('Bo sees Ada\'s message in his browser', !!(await until(async () => (await b.page.getByText('I am a plain Centaur, honest.').count()) > 0, 10000)));
+  check('the second user sees the first user\'s message in their browser', !!(await until(async () => (await b.page.getByText('I am a plain Centaur, honest.').count()) > 0, 10000)));
   for (const t of [aTok, bTok]) await refused(run('day.ready', t, code, { ready: true }));
   check('the vote opened', !!(await until(async () => (await view(aTok, code)).phase === 'vote', 90000, 500)));
   const seats = (await view(aTok, code)).players;
   const seatOf = name => seats.find(p => p.name === name).seat;
-  await run('day.vote', aTok, code, { seat: seatOf('Bo') });
-  await run('day.vote', bTok, code, { seat: seatOf('Ada') });
+  await run('day.vote', aTok, code, { seat: seatOf('Dev 2') });
+  await run('day.vote', bTok, code, { seat: seatOf('Dev 1') });
   check('the game ended with a result both can see', !!(await until(async () => (await view(bTok, code)).phase === 'ended', 30000)) && !!(await until(async () => (await a.page.locator('.phase-chip').innerText()).includes('Result'), 10000)));
   await shot(a.page, 'result');
 
@@ -171,7 +174,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   check('a signed-in player approves and the client is handed a code', !!back?.searchParams.get('code') && back.searchParams.get('state') === 'xyz');
   const tok = await (await fetch(meta.token_endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: back?.searchParams.get('code') ?? '', client_id: reg.client_id, redirect_uri: redirectUri, code_verifier: verifier }) })).json();
   const seen = await (await rpc(tok.access_token, 'tools/call', { name: 'room_view', arguments: { compact: true } })).json();
-  check('the access token acts as that player in that room', tok.room_code === code && seen.result?.structuredContent?.data?.you?.name === 'Bo', JSON.stringify(seen).slice(0, 160));
+  check('the access token acts as that player in that room', tok.room_code === code && seen.result?.structuredContent?.data?.you?.name === 'Dev 2', JSON.stringify(seen).slice(0, 160));
 
   console.log('\nSigning out');
   await b.page.goto(APP + '/#/' + code);
