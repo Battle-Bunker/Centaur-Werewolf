@@ -2,7 +2,7 @@
  * The middle of the table: what is happening now (the lobby's deck, the night turn with its art and clock, the day's
  * vote, the verdict) above the face-down centre cards.
  */
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { deckProblem } from "../../shared/engine";
 import { ROLE, roleName, slotKey, type RoleId, type Slot } from "../../shared/roles";
 import type { Marker } from "../app/knowledge";
@@ -24,6 +24,17 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   const game = v.game, final = game?.final ?? null;
   const count = final ? final.center.length : v.settings.centerCount;
   const compact = h < 230 || w < 280;
+  // At the end the verdict takes the height its words need (measured), and the centre cards get the rest.
+  const verdictBox = useRef<HTMLDivElement>(null);
+  const [verdictH, setVerdictH] = useState(0);
+  const ended = !!final;
+  useLayoutEffect(() => {
+    const el = verdictBox.current;
+    if (!ended || !el) return;
+    const ro = new ResizeObserver(() => setVerdictH(el.offsetHeight));
+    ro.observe(el); setVerdictH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [ended]);
   const hintH = pick?.hint ? (compact ? 16 : 30) : 0;
   const pinRows = final || compact ? 0 : (Array.from({ length: count }, (_, i) => (markers[`c${i}`] ?? []).some(m => m.tone !== "shown")).some(Boolean) ? 1 : 0);
   const capH = compact ? 0 : 20;
@@ -31,7 +42,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   const perRow1 = count, perRow2 = Math.ceil(count / 2);
   const rowsWanted = count > 3 && (w - (perRow1 - 1) * 8) / perRow1 < 58 ? 2 : 1;
   const needCards = rowsWanted * (60 + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
-  const stageH = Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * (final ? 0.42 : 0.4), h - needCards)));
+  const stageH = final ? (verdictH || Math.round(h * 0.5)) : Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * 0.4, h - needCards)));
   const room = h - stageH - hintH - pinRows * 22 - (compact ? 6 : 18);
   const gapX = compact ? 6 : 10;
   const oneRow = Math.min((w - (perRow1 - 1) * gapX) / perRow1, room - capH - 6);
@@ -42,8 +53,8 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   if (!game) return <LobbyCentre w={w} h={h} />;
   return (
     <div className={`stage-col${compact ? " is-compact" : ""}`} style={{ ["--stage-h" as string]: `${stageH}px` }}>
-      <div className="stage-now" style={{ height: stageH }}>
-        {final ? <Verdict compact={compact} /> : v.phase === "day" ? <DayNow size={stageH} compact={compact} /> : v.phase === "vote" ? <VoteNow size={stageH} compact={compact} /> : <NightNow size={stageH} compact={compact} />}
+      <div className="stage-now" style={final ? undefined : { height: stageH }}>
+        {final ? <Verdict compact={compact} width={w} boxRef={verdictBox} /> : v.phase === "day" ? <DayNow size={stageH} compact={compact} /> : v.phase === "vote" ? <VoteNow size={stageH} compact={compact} /> : <NightNow size={stageH} compact={compact} />}
       </div>
       <div className={`centre-cards rows-${rows}`} style={{ ["--csz" as string]: `${cardSize}px`, ["--per-row" as string]: rows === 2 ? Math.ceil(count / 2) : count }}>
         {Array.from({ length: count }, (_, i) => {
@@ -155,21 +166,24 @@ function VoteNow({ size, compact }: { size: number; compact: boolean }) {
   );
 }
 
-function Verdict({ compact }: { compact: boolean }) {
+/**
+ * The verdict in the middle of the table: whether YOU won (the loudest thing in it), who won, and why. Its headline is
+ * sized to the room it is given (`width`), so it never runs into the seats around it.
+ */
+export function Verdict({ compact = false, width, boxRef }: { compact?: boolean; width?: number; boxRef?: Ref<HTMLDivElement> }) {
   const { view } = useApp();
   const v = view!, final = v.game!.final!, mine = v.game!.mine;
   const o = final.outcome;
   const won = mine ? o.winners.includes(mine.seat) : null;
-  const team = o.winningTeam;
+  const team = o.burned && o.winningTeam === "nobody" ? "pyre" : o.winningTeam;
   const title = verdictTitle(o);
+  const size = width ? Math.round(Math.max(19, Math.min(36, width * (title.length > 30 ? 0.07 : 0.085)))) : undefined;
   return (
-    <div className={`now now-verdict verdict-${o.burned && team === "nobody" ? "pyre" : team}${compact ? " is-compact" : ""}`}>
-      <div className="now-text">
-        {won !== null && <span className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</span>}
-        <h3>{title}</h3>
-        {!compact && <p>{o.headline}</p>}
-        {!compact && o.notes.map((n, i) => <p key={i} className="verdict-note">{n}</p>)}
-      </div>
+    <div ref={boxRef} className={`now now-verdict verdict-${team}${team === "nobody" ? "" : ` team-${team}`}${compact ? " is-compact" : ""}`} style={size ? { ["--vt" as string]: `${size}px`, maxWidth: width } : undefined}>
+      {won !== null && <span className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</span>}
+      <h3>{title}</h3>
+      {!compact && <p>{o.headline}</p>}
+      {!compact && o.notes.map((n, i) => <p key={i} className="verdict-note">{n}</p>)}
     </div>
   );
 }

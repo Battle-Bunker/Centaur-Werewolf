@@ -68,9 +68,13 @@ export function TeamLetter({ team, className = "" }: { team: Team; className?: s
 }
 
 /** The printed card for a role. Width comes from the parent (or `width`); the height follows at 5:7. */
-export function CardFace({ role, width, className = "", style }: { role: RoleId; width?: number | string; className?: string; style?: CSSProperties }) {
+export function CardFace({ role, width, className = "", style, team: playsFor }: {
+  role: RoleId; width?: number | string; className?: string; style?: CSSProperties;
+  /** The team its holder plays for, when that is not the card's own (a bitten player): the letter shows this one. */
+  team?: Team;
+}) {
   const r = ROLE[role];
-  const t = cardTones(role), s = SILHOUETTES[role], team = teamOf(role);
+  const t = cardTones(role), s = SILHOUETTES[role], team = playsFor ?? teamOf(role);
   const vars = { "--bg": t.mid, "--art": t.css, "--art-oklab": t.cssOklab, "--ink": t.ink, "--title": t.title, "--band": t.band, "--chars": Math.max(8, r?.name.length ?? 8), ...(width !== undefined ? { width } : {}), ...style } as CSSProperties;
   return (
     <span className={`rcard ${className}`} style={vars} role="img" aria-label={`${r?.name ?? role}: ${r?.card ?? ""} (${TEAM_NAME[team]})`}>

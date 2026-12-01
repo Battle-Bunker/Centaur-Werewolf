@@ -45,15 +45,11 @@ button.seat { cursor: pointer; }
 .seat.is-legal:focus-visible .seat-media { box-shadow: var(--shadow-2), 0 0 0 3px var(--focus), 0 0 0 8px color-mix(in srgb, var(--focus) 30%, transparent); }
 .seat.is-chosen .seat-media { box-shadow: var(--shadow-2), 0 0 0 3px var(--secondary), 0 0 0 9px color-mix(in srgb, var(--secondary) 28%, transparent); }
 .table.is-picking .seat:not(.is-legal):not(.is-me) { opacity: .62; }
-.seat.is-dead .avatar { filter: grayscale(.85) brightness(.75); }
-.seat.is-winner .seat-media { box-shadow: var(--shadow-2), 0 0 0 3px var(--amber), 0 0 28px -4px var(--amber); }
 
 .seat-card { position: absolute; right: calc(var(--csz) * -.18); top: calc(var(--csz) * -.2); z-index: 2; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .3)); transform: rotate(4deg); transition: transform var(--t) var(--ease-out); }
 .seat:hover .seat-card { transform: rotate(0) scale(1.06); }
 .seat-card.is-dealt { animation: deal .75s var(--ease-out) both; animation-delay: calc(var(--lead, 0ms) + var(--deal)); }
 @keyframes deal { from { transform: translate(var(--from-x), var(--from-y)) rotate(-30deg) scale(.6); opacity: 0; } 20% { opacity: 1; } }
-.seat-card-was { position: absolute; left: calc(var(--csz) * -.32); bottom: calc(var(--csz) * -.1); width: calc(var(--csz) * .52); height: calc(var(--csz) * .52); border-radius: var(--r1); overflow: hidden; box-shadow: 0 0 0 2px var(--card), var(--shadow-1); transform: rotate(-8deg); opacity: 0; animation: fade-in .4s var(--ease) forwards; animation-delay: calc(var(--lead, 0ms) + var(--deal) * 2.4 + 1s); }
-.seat-card-was img { width: 100%; height: 100%; object-fit: cover; }
 @keyframes fade-in { to { opacity: 1; } }
 
 .seat-bar { display: flex; align-items: center; gap: 5px; height: var(--name-h); padding: 0 3px; min-width: 0; }
@@ -61,18 +57,12 @@ button.seat { cursor: pointer; }
 .seat-you { font: 700 9.5px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--primary); border: 1px solid currentColor; padding: 0 4px; border-radius: var(--r1); flex: none; line-height: 14px; }
 .seat-host { color: var(--amber); flex: none; }
 .seat-bot { color: var(--muted); flex: none; }
-.seat-won { font: 700 10px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--amber-text); background: var(--amber-soft); padding: 1px 5px; border-radius: var(--r1); }
-.seat-final { font-size: 12.5px; color: var(--ink-2); padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px; animation: fade-in .5s var(--ease) both; animation-delay: calc(var(--lead, 0ms) + var(--deal) * 2.4 + .8s); opacity: 0; }
-.seat-final i { color: var(--muted); font-style: normal; }
 
 .seat-voted { position: absolute; left: 6px; top: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; font: 700 10.5px var(--font); letter-spacing: .06em; text-transform: uppercase; background: var(--primary); color: var(--primary-ink); padding: 2px 6px 2px 4px; border-radius: 10px; animation: pop .4s var(--spring); }
 .seat-myvote { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); z-index: 3; font: 700 11px var(--font); letter-spacing: .08em; text-transform: uppercase; background: var(--secondary); color: var(--secondary-ink); padding: 3px 9px; border-radius: var(--r1); white-space: nowrap; box-shadow: var(--shadow-1); animation: stamp .45s var(--spring); }
 @keyframes stamp { from { transform: translateX(-50%) scale(1.8) rotate(-6deg); opacity: 0; } }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 .pick-badge { position: absolute; left: -8px; top: -8px; z-index: 4; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); color: var(--secondary-ink); font: 700 14px var(--display); box-shadow: 0 0 0 2px var(--card), var(--shadow-1); animation: pop .35s var(--spring); }
-.seat-stamp { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%) rotate(-12deg); font: 700 italic calc(var(--tw) * .1 + 6px) var(--display); letter-spacing: .04em; text-transform: uppercase; color: #f3dcd5; border: 2px solid #f3dcd5; padding: 2px 10px; background: rgb(110 25 25 / .75); animation: stamp-dead .5s var(--spring) both; animation-delay: calc(var(--lead, 0ms) + 2.2s); white-space: nowrap; }
-@keyframes stamp-dead { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2); opacity: 0; } }
-.seat-tally { position: absolute; left: 6px; top: 6px; z-index: 2; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; background: var(--ink); color: var(--paper); font: 700 13px var(--mono); animation: pop .4s var(--spring) both; animation-delay: calc(var(--lead, 0ms) + 1.6s); }
 
 /* ── pins: what you know, pinned to a card ── */
 .pins { position: absolute; left: 5px; bottom: 5px; right: calc(var(--csz) * .4); z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: auto; }
@@ -123,18 +113,7 @@ button.seat { cursor: pointer; }
 .now.is-mine .now-text p { color: var(--amber-text); font-weight: 700; }
 .now-art { animation: art-in .8s var(--ease-out); }
 @keyframes art-in { from { transform: scale(1.5); filter: blur(4px); opacity: 0; } }
-.now-verdict { flex-direction: column; text-align: center; }
-.now-verdict .now-text { align-items: center; max-width: 520px; }
-.now-verdict h3 { font-size: clamp(22px, 3vw, 38px); font-weight: 600; font-style: italic; animation: verdict-in .9s var(--ease-out) both; animation-delay: calc(var(--lead, 0ms) + .2s); }
-.now-verdict.verdict-centaur h3 { color: var(--primary); }
-.now-verdict.verdict-werewolf h3 { color: var(--secondary); }
-.now-verdict.verdict-loner h3 { color: var(--amber-text); }
-.now-verdict p { animation: fade-in .6s both; animation-delay: calc(var(--lead, 0ms) + 1s); opacity: 0; }
-@keyframes verdict-in { from { opacity: 0; transform: scale(.85); letter-spacing: .08em; } }
 .verdict-note { font-size: 13.5px; color: var(--amber-text) !important; font-weight: 700; }
-.verdict-you { display: inline-block; font: 700 11px var(--font); letter-spacing: .16em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--r1); animation: pop .5s var(--spring) both; animation-delay: calc(var(--lead, 0ms) + .1s); }
-.verdict-you.is-won { background: var(--amber); color: #1d1405; }
-.verdict-you.is-lost { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink-2); }
 
 .centre-cards { display: grid; grid-template-columns: repeat(var(--per-row), var(--csz)); gap: 14px 10px; justify-content: center; }
 .centre-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
@@ -180,8 +159,7 @@ button.centre-card { cursor: pointer; }
 @keyframes caption { 0% { opacity: 0; transform: translateY(6px); } 5% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; } }
 .stage-hint { margin: 0; font-size: 13.5px; color: var(--ink-2); text-align: center; padding: 3px 12px; border-radius: 13px; background: color-mix(in srgb, var(--amber) 16%, transparent); border: 1px dashed color-mix(in srgb, var(--amber) 60%, transparent); max-width: 100%; animation: fade-in .3s both; }
 .stage-hint.is-compact { font-size: 11.5px; padding: 1px 8px; line-height: 1.3; }
-.now-verdict .now-text, .now-night .now-text, .now-day .now-text { position: relative; }
-.now-verdict { padding: 14px 34px; background: radial-gradient(closest-side, var(--felt-1) 55%, color-mix(in srgb, var(--felt-1) 80%, transparent) 78%, transparent); border-radius: 50%; }
+.now-night .now-text, .now-day .now-text { position: relative; }
 
 .table.is-settled .seat.is-legal:not(.is-chosen) .seat-media { box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--amber) 70%, transparent); }
 .table.is-settled .centre-card.is-legal:not(.is-chosen) .centre-card-face { box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 70%, transparent); }
@@ -206,7 +184,6 @@ button.centre-card { cursor: pointer; }
 .seat-video.is-mirror video { transform: scaleX(-1); }
 /* A seat that shows as offline dims its picture exactly as it dims the avatar: one look for every cause. */
 .seat.is-offline .seat-video { filter: grayscale(.9) brightness(.62) blur(1.5px); transition: filter .8s; }
-.seat.is-dead .seat-video { filter: grayscale(.85) brightness(.75); }
 .seat.is-talking { transform: translate(-50%, -50%) scale(1.06); z-index: 5; }
 .seat.is-talking .seat-media { box-shadow: var(--shadow-2), 0 0 0 3px var(--secondary), 0 0 22px -4px var(--secondary); }
 

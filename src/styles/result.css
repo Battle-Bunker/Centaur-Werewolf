@@ -1,0 +1,96 @@
+/* The end of the game on the table: the verdict in the middle, and every seat as a result tile (ResultSeat.tsx) that
+   says what the player ended as and whether they won. On a narrow table the tiles are a grid (the board). */
+
+/* ── the verdict ── */
+.verdict-you { display: inline-block; font: 700 11px var(--font); letter-spacing: .16em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--r1); animation: pop .5s var(--spring) both; animation-delay: calc(var(--lead, 0ms) + .1s); }
+.verdict-you.is-won { background: var(--amber); color: #1d1405; }
+.verdict-you.is-lost { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink-2); }
+
+.now-verdict { flex-direction: column; align-items: center; text-align: center; gap: 7px; padding: 8px 14px; border-radius: 22px; --veil: color-mix(in srgb, var(--felt-1) 96%, transparent); background: var(--veil); box-shadow: 0 0 16px 10px var(--veil); }
+.now-verdict h3 { font-size: var(--vt, 26px); font-weight: 600; font-style: italic; line-height: 1.1; text-wrap: balance; color: var(--team-text, var(--ink)); animation: verdict-in .9s var(--ease-out) both; animation-delay: calc(var(--lead, 0ms) + .2s); }
+.now-verdict.verdict-pyre h3 { color: var(--ember-text); }
+.now-verdict p { font-size: 14.5px; line-height: 1.3; color: var(--ink-2); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; animation: fade-in .6s both; animation-delay: calc(var(--lead, 0ms) + 1s); opacity: 0; }
+@keyframes verdict-in { from { opacity: 0; transform: scale(.85); letter-spacing: .08em; } }
+/* Whether YOU won is the loudest thing in the middle of the table. */
+.now-verdict .verdict-you { font: 800 calc(min(22px, var(--vt, 26px) * .62)) / 1 var(--font); letter-spacing: .2em; padding: .42em .9em .36em 1.1em; border-radius: var(--r2); box-shadow: var(--shadow-1); }
+.now-verdict .verdict-you.is-won { background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 82%, #fff), var(--amber)); color: #1d1405; box-shadow: var(--shadow-1), 0 0 0 2px color-mix(in srgb, var(--amber) 35%, transparent), 0 0 22px -2px var(--amber); }
+.now-verdict .verdict-you.is-lost { background: color-mix(in srgb, var(--ink) 72%, var(--card)); color: var(--card); }
+
+/* ── a seat's result ── */
+.rseat { --pad: calc(var(--tw, 186px) * .036); --gold: var(--amber); display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; border: 3px solid var(--team); border-radius: 10px; background: color-mix(in srgb, var(--team) 14%, var(--card)); box-shadow: var(--shadow-2); color: var(--ink); text-align: left; }
+/* Until its card has turned over, a tile gives nothing away: no team colour, no gold. */
+.rseat { animation: rs-hold var(--rvd, 0ms) linear backwards; }
+@keyframes rs-hold { from, to { border-color: var(--line-strong); background: var(--card); box-shadow: var(--shadow-2); } }
+/* The words wait for the card to turn over (--rvd: nothing to wait for when the page opens on a finished game). */
+.rs-banner, .rs-chips, .rs-text, .rs-via, .rs-letter { opacity: 0; animation: fade-in .5s var(--ease) both; animation-delay: var(--rvd, 0ms); }
+/* Winners: a gold band and a gold ring outside the team's border, so they read as a set from across the room. */
+.rseat.is-won { box-shadow: var(--shadow-2), 0 0 0 3px var(--gold), 0 0 26px 0 color-mix(in srgb, var(--gold) 70%, transparent); }
+/* Losers: the team still shows, quieter; the card loses its colour. */
+.rseat.is-lost { border-color: color-mix(in srgb, var(--team) 58%, var(--line-strong)); background: color-mix(in srgb, var(--team) 6%, var(--paper-2)); }
+.rseat.is-lost .rs-card .card3d { filter: saturate(.4) brightness(.97); }
+.rseat.is-lost .rs-role, .rseat.is-lost .seat-name { color: var(--ink-2); }
+/* Your own seat: a second, dark ring, and a taller band. */
+.rseat.is-me.is-won { box-shadow: var(--shadow-2), 0 0 0 3px var(--gold), 0 0 0 6px var(--ink), 0 0 34px 4px color-mix(in srgb, var(--gold) 80%, transparent); }
+.rseat.is-me.is-lost { box-shadow: var(--shadow-2), 0 0 0 3px var(--card), 0 0 0 6px var(--ink); }
+.seat.rseat.is-talking { box-shadow: var(--shadow-2), 0 0 0 3px var(--secondary), 0 0 22px -4px var(--secondary); }
+
+.rs-banner { position: relative; flex: none; display: grid; place-items: center; height: max(22px, calc(var(--tw, 186px) * .115)); border-radius: 6px 6px 0 0; font: 800 calc(var(--tw, 186px) * .058 + 3px) / 1 var(--font); letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; white-space: nowrap; }
+.rseat.is-won .rs-banner { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, #fff), var(--gold)); color: #1d1405; }
+.rseat.is-lost .rs-banner { background: color-mix(in srgb, var(--ink) 58%, var(--card)); color: var(--card); }
+.rseat.is-me .rs-banner { letter-spacing: .2em; text-indent: .2em; font-size: calc(var(--tw, 186px) * .064 + 3px); }
+
+.rs-body { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: calc(var(--pad) * 1.15); padding: var(--pad); }
+.rs-card { position: relative; flex: none; width: var(--cw); line-height: 0; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .22)); }
+.rs-card .card3d { display: block; }
+/* The copier's own card, small, on the corner of the card it copied. */
+.rs-via { position: absolute; left: calc(var(--cw) * -.1); bottom: calc(var(--cw) * -.08); width: calc(var(--cw) * .44); height: calc(var(--cw) * .44); border-radius: var(--r2); overflow: hidden; box-shadow: 0 0 0 2px var(--card), var(--shadow-1); transform: rotate(-7deg); z-index: 1; }
+.rs-via img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The team a bitten player plays for, over the letter of a thumbnail (a printed card draws it itself). */
+.rs-letter { position: absolute; right: 4%; bottom: 4%; width: 28%; font-size: calc(var(--cw) * .2); z-index: 1; box-shadow: inset 0 0 0 .1em var(--letter), 0 1px 2px rgb(0 0 0 / .3); }
+
+.rs-text { flex: 1; min-width: 0; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--tw, 186px) * .012); }
+.rs-who { display: flex; align-items: center; gap: 5px; min-width: 0; }
+/* The player's picture, small, at the start of the band. */
+.rs-face { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); height: calc(100% - 6px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--card) 80%, transparent); letter-spacing: 0; text-indent: 0; }
+.rs-face .avatar-sm { width: 100%; height: 100%; }
+.rs-face .avatar-sm .avatar-mono { font-size: calc(var(--tw, 186px) * .04 + 4px); }
+.rs-face .seat-video { border-radius: 50%; }
+.rseat .seat-name { font: 700 calc(var(--tw, 186px) * .058 + 4px) / 1.1 var(--font); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.rseat .seat-host, .rseat .seat-bot { flex: none; }
+.rs-role { font: 600 italic calc(var(--tw, 186px) * .06 + 3.5px) / 1.12 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+.rs-team { display: flex; align-items: baseline; gap: 4px; font: 700 calc(var(--tw, 186px) * .044 + 4px) / 1.15 var(--font); color: var(--team-text); }
+.rs-team .team-pip { width: .6em; height: .6em; }
+.rs-was { font: 400 calc(var(--tw, 186px) * .04 + 4.5px) / 1.15 var(--font); color: var(--muted); }
+
+.rs-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; padding-top: 3px; }
+.rs-chips:empty { display: none; }
+.rs-chip { flex: none; font: 700 10.5px / 1 var(--font); letter-spacing: .07em; text-transform: uppercase; padding: 3px 6px 2px; border-radius: 9px; white-space: nowrap; border: 1px solid transparent; }
+.rs-dead { background: #8d2323; color: #fdeee9; }
+/* The votes against the seat, at the end of the band. */
+.rs-tally { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font: 700 calc(min(12px, var(--tw, 186px) * .02 + 6.5px)) / 1 var(--font); letter-spacing: 0; text-indent: 0; text-transform: none; padding: 3px 6px; border-radius: 9px; background: #1a241e; color: #f5eedd; white-space: nowrap; }
+/* Words that would not fit a ring tile are set tighter (ResultSeat measures). */
+.rseat.is-tight .seat-name, .rseat.is-tight .rs-role { font-size: calc(var(--tw, 186px) * .05 + 3.5px); }
+.rseat.is-tight .rs-chip { font-size: 9.5px; padding: 2px 5px 1px; }
+.rseat.is-tight .rs-text, .rseat.is-tighter .rs-text { gap: 0; }
+.rseat.is-tighter .seat-name, .rseat.is-tighter .rs-role { font-size: calc(var(--tw, 186px) * .044 + 3px); }
+.rseat.is-tighter .rs-team, .rseat.is-tighter .rs-was { font-size: calc(var(--tw, 186px) * .036 + 4px); }
+.rseat.is-tighter .rs-chip { font-size: 9px; padding: 2px 4px 1px; letter-spacing: .03em; }
+.rseat.is-tighter .rs-chips { padding-top: 1px; gap: 2px 3px; }
+.rs-bitten { border-color: var(--team-werewolf); color: color-mix(in srgb, var(--team-werewolf) 85%, var(--ink)); background: color-mix(in srgb, var(--team-werewolf) 10%, var(--card)); }
+.rs-random { border: 1px dashed var(--muted); color: var(--muted); }
+.rs-vote { color: var(--muted); padding-left: 0; padding-right: 0; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.rs-vote b { color: var(--ink-2); }
+.rseat > .caption { left: 6px; right: 6px; bottom: 6px; }
+
+/* ── the board: the same tiles as a grid, where a ring cannot carry them ── */
+.table.is-board { overflow-y: auto; overscroll-behavior: contain; }
+.result-board { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 10px 10px 18px; }
+.result-board .now-verdict { --vt: 23px; padding: 4px 6px 2px; box-shadow: none; background: none; }
+.result-board .now-verdict p { font-size: 13.5px; }
+.rb-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 13px 12px; padding: 4px 3px; }
+.seat.rseat.is-board { position: relative; left: auto; top: auto; transform: none; --tw: 190px; min-width: 0; }
+.seat.rseat.is-board .rs-role { font-size: 15.5px; }
+.rb-centre { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; }
+.rb-centre > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.rb-centre-card { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.rb-centre-card img { width: 34px; height: 34px; border-radius: var(--r1); object-fit: cover; box-shadow: var(--shadow-1); }

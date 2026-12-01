@@ -52,12 +52,14 @@ export const art = thumbSrc;
  * A card that can be face down or face up, and turns over (a 3D flip) when its face changes from hidden to shown.
  * `role === null` is face down.
  */
-export function Card({ role, size, className = "", label, style, flipDelay = 0, reveal = false, printed = false }: {
+export function Card({ role, size, className = "", label, style, flipDelay = 0, reveal = false, printed = false, team }: {
   role: RoleId | null; size?: number | string; className?: string; label?: string; style?: CSSProperties; flipDelay?: number;
   /** Start face down and turn over once shown, even if the face is already known. */
   reveal?: boolean;
   /** The printed portrait card (title, art, description, team letter) instead of the square thumbnail; `size` is its width. */
   printed?: boolean;
+  /** Printed cards: the team its holder plays for, when not the card's own (shown as the card's team letter). */
+  team?: Team;
 }) {
   const [face, setFace] = useState<RoleId | null>(role);
   const [up, setUp] = useState(!!role && !reveal);
@@ -72,7 +74,7 @@ export function Card({ role, size, className = "", label, style, flipDelay = 0, 
     <span className={`card3d${up ? " is-up" : ""}${printed ? " is-printed" : ""} ${className}`} style={{ ...(s ? (printed ? { width: s } : { width: s, height: s }) : {}), ...style }} role="img" aria-label={label ?? (role ? ROLE[role].name : "Face-down card")}>
       <span className="card3d-inner">
         <span className="card3d-face card3d-back">{printed ? <CardBackFace width="100%" /> : <img src={art(null)} alt="" draggable={false} />}</span>
-        <span className="card3d-face card3d-front">{face && (printed ? <CardFace role={face} width="100%" /> : <img src={art(face)} alt="" draggable={false} />)}</span>
+        <span className="card3d-face card3d-front">{face && (printed ? <CardFace role={face} width="100%" team={team} /> : <img src={art(face)} alt="" draggable={false} />)}</span>
       </span>
     </span>
   );

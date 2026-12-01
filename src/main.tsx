@@ -18,6 +18,7 @@ import { Shell } from "./components/Shell";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/table.css";
+import "./styles/result.css";
 import "./styles/panel.css";
 import "./styles/chat.css";
 import "./styles/dialogs.css";

@@ -532,6 +532,19 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
 - **Result** (`Result.tsx`): the verdict, the resolution in the engine's order, what is revealed now (cuts, forged
   seals and proclamations), each seat's dealt / became / held and why, random votes, and the night log with what each
   distorted look showed beside the truth. Which physical card a seat holds is replayed from the log's moves.
+- **Result, on the table** (`ResultSeat.tsx`, `Verdict` in `CentreStage.tsx`, `src/app/ending.ts`): at the end every
+  seat of the ring becomes a result tile that says, without the side panel, what the player ENDED as and whether they
+  won: a WON or LOST band (YOU WON / YOU LOST on your own seat, which also gets a second ring), the card of the final
+  character (the held card as every rule reads it: a copier's card shows what it copied, with the copier's own card
+  as a small badge on its corner; a bitten player's card carries the Werewolf letter), the name, the final role and
+  team in words ("Whisperer", "Werewolf team"), "dealt Echo" when the deal was something else, and tags for
+  eliminated, bitten, a random vote and the votes against. The tile is tinted and bordered in the final team's
+  colour; winners share a gold band and ring, losers are greyed. `seatEnding` reads all of it from the engine's
+  result (`outcome.teams`, `outcome.winners`, `adopted`, `inst`, `bitten`); nothing is decided in the UI. The
+  middle keeps the verdict (with "You won" / "You lost" as its loudest line), sized to the room it has, the reason
+  and the centre cards; the vote arrows end at the tiles' edges. Where a ring tile would be narrower than 184 px (a
+  phone, a narrow window with many seats) the same tiles are laid out as a grid under the verdict (`ResultBoard`):
+  you first, then the other winners, then the rest, each naming who it voted for.
 
 ## Known limits
 
