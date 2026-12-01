@@ -179,3 +179,44 @@ describe("assistants' credentials", () => {
     expect(await t.run(ctx => ctx.db.query("rooms").collect())).toHaveLength(1);
   });
 });
+
+describe("presets belong to the signed-in person", () => {
+  test("no presets, and no preset command, without sign-in", async () => {
+    const t = convexTest(schema, modules);
+    const code = await create(t.withIdentity(ada), "Ada");
+    await expect(t.query(api.presets.list, { code })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "preset.save", code, args: { name: "Mine" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "preset.load", code, args: { preset: "builtin:recommended" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.presets.claimLegacy, { legacy: "an-old-browser-token-0123456789" })).rejects.toThrow(SIGNED_OUT);
+  });
+
+  test("a preset follows its person to another table and is nobody else's", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const one = await create(asAda, "Ada"), two = await create(asAda, "Ada");
+    await asBo.mutation(api.commands.run, { id: "room.join", args: { code: one, name: "Bo" } });
+    const { id } = (await asAda.mutation(api.commands.run, { id: "preset.save", code: one, args: { name: "Friday night" } })) as { id: string };
+    expect((await t.run(ctx => ctx.db.query("presets").collect()))[0].owner).toBe("user-ada");
+    expect((await asAda.query(api.presets.list, { code: two }))!.mine.map(p => p.name)).toEqual(["Friday night"]);
+    expect((await asBo.query(api.presets.list, { code: one }))!.mine).toEqual([]);
+    await expect(asBo.mutation(api.commands.run, { id: "preset.delete", code: one, args: { preset: id } })).rejects.toThrow(/not one of your presets/);
+  });
+
+  test("presets saved before sign-in are claimed once with the browser's old token", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "Ada");
+    await asAda.mutation(api.commands.run, { id: "preset.save", code, args: { name: "Friday night" } });
+    const legacy = "an-old-browser-token-0123456789";
+    await t.run(async ctx => {
+      for (const name of ["Friday night", "Old favourite"]) await ctx.db.insert("presets", { owner: `browser:${legacy}`, name, version: 1, config: { deck: [], centerCount: 3 }, updatedAt: 1 });
+    });
+    // Someone who does not hold the token gets nothing; too short to be a token gets nothing.
+    expect(await asBo.mutation(api.presets.claimLegacy, { legacy: "some-other-token-0123456789abcd" })).toEqual({ claimed: 0 });
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy: "short" })).toEqual({ claimed: 0 });
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy })).toEqual({ claimed: 2 });
+    expect((await asAda.query(api.presets.list, { code }))!.mine.map(p => p.name).sort()).toEqual(["Friday night", "Friday night 2", "Old favourite"]);
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy })).toEqual({ claimed: 0 });
+    expect((await t.run(ctx => ctx.db.query("presets").collect())).every(p => p.owner === "user-ada")).toBe(true);
+  });
+});

@@ -6,10 +6,10 @@
  * On a development backend that allows it (the server says so in `identity.status`), "sign in as a development user"
  * keeps a random id in localStorage instead (`cw.token`), which the server accepts only there.
  */
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
-import { devIdentity, TOKEN } from "./session";
+import { devIdentity, legacyPresets, TOKEN } from "./session";
 import { authClient } from "./userAuthClient";
 
 export interface Account {
@@ -50,6 +50,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (!settling) return; const t = setTimeout(() => setSettling(false), 12_000); return () => clearTimeout(t); }, [settling]);
   const state: Account["state"] = status === undefined ? "loading" : dev ? "in" : convexAuth.isAuthenticated ? "in" : convexAuth.isLoading || settling ? "loading" : "out";
   const [error, setError] = useState<string | null>(returnError ? "Google sign-in did not complete. Try again." : null);
+
+  // Once signed in: presets this browser saved before accounts become this person's, and the old token is forgotten.
+  const claim = useMutation(api.presets.claimLegacy);
+  useEffect(() => {
+    const legacy = state === "in" ? legacyPresets.token() : null;
+    if (legacy) void claim({ legacy, ...(dev ? { token: legacy } : {}) }).then(() => legacyPresets.done(!dev), () => {});
+  }, [state, dev, claim]);
 
   const signIn = useCallback(async () => {
     setError(null);

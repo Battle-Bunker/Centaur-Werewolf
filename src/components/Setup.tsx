@@ -1,5 +1,5 @@
 /**
- * The lobby: who is here, the table's rules, the deck (built by team, with art), the centre and the timers, the
+ * The lobby: who is here, the presets (whole setups to load and save), the table's rules, the deck (built by team, with art), the centre and the timers, the
  * play-test deal (play-test tables only), then Start. Every control is a registry command; everything is drawn from
  * the role and rule data, so new cards and new rules appear here without changes.
  */
@@ -11,9 +11,10 @@ import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } fro
 import { useApp, useCommand, useNow, type View } from "../app/store";
 import { actsAtNight, TEAM_NOTE, TEAMS } from "../app/teams";
 import { Avatar, CommandButton } from "./bits";
-import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconShuffle, IconSun } from "./icons";
+import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconSun } from "./icons";
 import { thumbSrc as art } from "../cards/RoleArt";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
+import { PresetsControl } from "./Presets";
 
 export function Setup() {
   const { view, ctx } = useApp();
@@ -54,6 +55,7 @@ export function Setup() {
         </section>
       )}
       {players < 3 && people}
+      <PresetsControl />
       <section>
         <h2 className="section-title">Centre cards</h2>
         <p className="quiet small">Cards that lie face down in the middle, held by nobody. More of them means more roles that might not be at the table, so claims are harder to check.</p>
@@ -71,7 +73,6 @@ export function Setup() {
           </span>
         </div>
         <p className="quiet small">One card per player plus {center} for the centre. Any card may appear more than once. {gap > 0 ? <b className="warn-text">Add {gap} more.</b> : gap < 0 ? <b className="warn-text">Take {-gap} out.</b> : "Just right."}</p>
-        <div className="row"><CommandButton id="setup.useRecommended" variant="plain" icon={<IconShuffle size={16} />} /></div>
         {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
         <DeckBuilder v={v} host={ctx.host} />
       </section>

@@ -15,6 +15,16 @@ export const devIdentity = {
   clear: () => { try { localStorage.removeItem("cw.token"); } catch { /* nothing to clear */ } },
 };
 
+/**
+ * Presets saved before sign-in were kept under the token this browser then held. Once signed in, the app sends that
+ * token once so they become the person's (convex/presets.ts `claimLegacy`), and then forgets it. A development user's
+ * token is their identity, so it is kept and only marked as done.
+ */
+export const legacyPresets = {
+  token: (): string | null => (TOKEN && read("cw.presetsClaimed") !== TOKEN ? TOKEN : null),
+  done: (forget: boolean) => { if (forget) devIdentity.clear(); else if (TOKEN) write("cw.presetsClaimed", TOKEN); },
+};
+
 export const savedName = () => read("cw.name") ?? "";
 export const saveName = (name: string) => write("cw.name", name);
 export const readNumber = (k: string, fallback: number) => { const n = Number(read(k)); return Number.isFinite(n) && n > 0 ? n : fallback; };

@@ -10,7 +10,8 @@
     "build": "tsc -p . && vite build",
     "typecheck": "tsc -p . && tsc -p convex",
     "test": "vitest run",
-    "e2e:video": "node e2e/video.cjs"
+    "e2e:video": "node e2e/video.cjs",
+    "e2e:presets": "node e2e/presets.cjs"
   },
   "dependencies": {
     "@convex-dev/better-auth": "^0.13.1",

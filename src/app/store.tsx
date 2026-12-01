@@ -15,6 +15,8 @@ import { mediaBus } from "./mediaSession";
 import { readNumber, routeFromHash, saveNumber, TOKEN, type Route } from "./session";
 
 export type View = NonNullable<FunctionReturnType<typeof api.rooms.view>>;
+/** The presets this person can load: their own and the built-in ones (convex/presets.ts `list`). */
+export type PresetList = NonNullable<FunctionReturnType<typeof api.presets.list>>;
 /** The connection as this person experiences it. One state for every cause: a lost network and a server that will not answer look the same. */
 export type Link = "ok" | "reconnecting";
 /** The words for anything not sent while the connection is down, whatever the cause. */
@@ -35,7 +37,7 @@ export interface PaletteInit { page?: string }
 export type Tab = "mine" | "chat";
 /** A key just made, shown once. */
 export interface FreshKey { key: string; permission: Grant; label: string }
-export type Dialog = { kind: "roles"; role?: RoleId } | { kind: "connect"; fresh?: FreshKey } | null;
+export type Dialog = { kind: "roles"; role?: RoleId } | { kind: "connect"; fresh?: FreshKey } | { kind: "presets" } | null;
 export interface ExecOptions {
   /** Run against this room instead of the one in view (the Connect page answers for a room chosen there). */
   code?: string;
@@ -51,6 +53,8 @@ interface App {
   /** undefined: loading. null: no such room. */
   view: View | null | undefined;
   ctx: CommandContext;
+  /** This person's presets and the built-in ones; null until they arrive (or outside a room). */
+  presets: PresetList | null;
   exec(id: CommandId, args?: Record<string, unknown>, opts?: ExecOptions): Promise<unknown>;
   /**
    * A server command sent for the page itself rather than by a click (the video call asking for a fresh token): the
@@ -92,8 +96,12 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   // error: the last view received stays on screen and the page says it is reconnecting, exactly as on a lost network.
   // Nothing is asked of the server until someone is signed in: it would refuse (convex/rooms.ts).
   const signedIn = useAccount().state === "in";
-  const queries = useMemo((): Parameters<typeof useQueries>[0] => (code && signedIn ? { view: { query: api.rooms.view, args: { code, ...(TOKEN ? { token: TOKEN } : {}) } } } : {}), [code, signedIn]);
-  const res = useQueries(queries) as { view?: View | null | Error };
+  const queries = useMemo((): Parameters<typeof useQueries>[0] => {
+    const args = { code: code ?? "", ...(TOKEN ? { token: TOKEN } : {}) };
+    return code && signedIn ? { view: { query: api.rooms.view, args }, presets: { query: api.presets.list, args } } : {};
+  }, [code, signedIn]);
+  const res = useQueries(queries) as { view?: View | null | Error; presets?: PresetList | null | Error };
+  const presets = res.presets instanceof Error ? null : res.presets ?? null;
   const raw = res.view;
   const last = useRef<{ code: string | null; view: View | null | undefined; at: number; offset: number }>({ code: null, view: undefined, at: 0, offset: 0 });
   if (last.current.code !== code) last.current = { code, view: undefined, at: 0, offset: 0 };
@@ -232,8 +240,8 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
     }
   }, [mutate, code]);
 
-  const app = useMemo<App>(() => ({ route, code, view, ctx, exec, request, go, ui, setUi, picker, setPicker, palette, openPalette, closePalette, dialog, setDialog, tab, setTab, toasts, toast, link, serverNow }),
-    [route, code, view, ctx, exec, request, go, ui, setUi, picker, palette, openPalette, closePalette, dialog, tab, toasts, toast, link, serverNow]);
+  const app = useMemo<App>(() => ({ route, code, view, ctx, presets, exec, request, go, ui, setUi, picker, setPicker, palette, openPalette, closePalette, dialog, setDialog, tab, setTab, toasts, toast, link, serverNow }),
+    [route, code, view, ctx, presets, exec, request, go, ui, setUi, picker, palette, openPalette, closePalette, dialog, tab, toasts, toast, link, serverNow]);
   return <Ctx.Provider value={app}>{children}</Ctx.Provider>;
 }
 

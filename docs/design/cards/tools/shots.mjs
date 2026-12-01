@@ -25,7 +25,7 @@ async function run(tag, viewport) {
   await page.getByRole("button", { name: "Open a new table" }).click();
   await page.waitForSelector('[data-command="room.addBot"]');
   for (let i = 0; i < 4; i++) { await cmd(page, "room.addBot").click(); await page.waitForTimeout(250); }
-  await cmd(page, "setup.useRecommended").click();
+  await page.selectOption(".preset-select", "builtin:recommended"); // the recommended setup is a built-in preset
   await page.waitForTimeout(400);
   // The recommended deck already holds all three teams (shared/roles.ts RESEARCH_DECKS).
   const timers = page.locator('input[aria-label$=", seconds"]');

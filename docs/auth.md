@@ -215,3 +215,7 @@ and their assistant keys no longer work. Start new tables. To clear the old ones
 ```bash
 npx convex run identity:removeLegacyRooms
 ```
+
+Saved presets are not lost. They were keyed by the same browser token; the first time a browser that still holds it
+signs in, the app hands the token to `presets.claimLegacy`, which moves those presets to the signed-in person, and
+then forgets the token (docs/architecture.md, "Presets").

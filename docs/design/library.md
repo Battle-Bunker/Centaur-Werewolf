@@ -118,7 +118,8 @@ Primary roles: 19. Extended roles: 31.
 2. **Copiers.** Echo stays primary and Gleaner extended.
 3. **Mirage** stays primary and **Moon-Thief** extended.
 4. **Dun Centaur** stays extended.
-5. **"Use the recommended deck"** now deals the research's leading decks, all primary-only (`RESEARCH_DECKS` and
+5. **"Use the recommended deck"** (since presets: the built-in presets and "Recommended for N players" in the
+   lobby's Presets control, see "Presets" in [architecture.md](../architecture.md)) now deals the research's leading decks, all primary-only (`RESEARCH_DECKS` and
    `recommendedDeck` in `shared/roles.ts`):
 
    | Players | Deck (3 centre cards) | Source |

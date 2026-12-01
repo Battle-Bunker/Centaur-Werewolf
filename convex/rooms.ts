@@ -28,6 +28,7 @@ import { site } from "./mcp";
 import { contextOf, loadScope } from "./scope";
 import { gateOf, HEARTBEAT_MS, liveness, ONLINE_TIMEOUT_MS, UNREACHABLE } from "./presence";
 import { accessOf, mediaConfigured } from "./media";
+import { loadedFrom } from "./presets";
 
 /** The seal of an authenticated message, as every viewer sees it until its game ends (real and forged alike). */
 /**
@@ -69,6 +70,8 @@ export const view = query({
       /** The fixed deal is the host's alone: others only learn that one is set. */
       settings: { ...room.settings, rules: rulesOf(room.settings.rules), fixedDeal: room.settings.fixedDeal && room.host === me?._id ? room.settings.fixedDeal : undefined },
       fixedDeal: !!room.settings.fixedDeal,
+      /** The preset the setup was last loaded from or saved as, and whether it has been changed since (null: built by hand). */
+      preset: loadedFrom(room, me),
       /** A play-test table: shown to everyone, because its host may fix the deal and sees every card. */
       playtest: !!room.playtest,
       context: contextOf(scope),
