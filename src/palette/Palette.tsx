@@ -52,10 +52,10 @@ export function PaletteTrigger() {
 function suggestedIds(phase: string, host: boolean, players: number, openSteps: number): CommandId[] {
   if (phase === "home") return ["room.create", "room.join"];
   if (phase === "lobby") return host ? (players < 3 ? ["room.addBot", "ui.copyInvite"] : ["game.start", "setup.useRecommended", "preset.load"]) : ["ui.copyInvite", "ui.showRoles"];
-  if (phase === "night") return openSteps ? ["night.planStep"] : ["ui.showRoles"];
-  if (phase === "day") return ["day.ready", "chat.send", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal", "day.cutLine", "day.queueSwap"];
-  if (phase === "vote") return ["day.vote", "day.clearVote", "day.cutLine", "day.queueSwap"];
-  return host ? ["game.playAgain"] : [];
+  if (phase === "night") return openSteps ? ["night.planStep", "ui.showInPlay"] : ["ui.showInPlay", "ui.showRoles"];
+  if (phase === "day") return ["day.ready", "chat.send", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal", "day.cutLine", "day.queueSwap", "ui.showInPlay"];
+  if (phase === "vote") return ["day.vote", "day.clearVote", "day.cutLine", "day.queueSwap", "ui.showInPlay"];
+  return host ? ["game.playAgain", "ui.showInPlay"] : ["ui.showInPlay"];
 }
 
 export function Palette() {

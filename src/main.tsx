@@ -24,6 +24,7 @@ import "./styles/chat.css";
 import "./styles/dialogs.css";
 import "./styles/game.css";
 import "./styles/cards.css";
+import "./styles/roster.css";
 
 // No console output and no "unsaved changes" prompt from the client: a lost connection and a seat the server has gone
 // quiet for must look the same in every way (docs/architecture.md, "Presence and the gate").
