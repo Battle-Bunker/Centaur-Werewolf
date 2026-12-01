@@ -184,6 +184,7 @@ const stored = async (t, code) => (await view(t, code)).settings.nightOrder;
   await host.waitForSelector('.timeline-row.is-mine');
   check('the panel shows it: the entry, and what was learned there', /Read a card/.test(await host.locator('.timeline-row.is-mine').innerText()) && /Glamour/.test(await host.locator('.timeline-row.is-mine').innerText()));
   await host.waitForTimeout(3500);
+  check('headed, like the result\'s log, by the character of the deck that performs it', /Sage/.test(await host.locator('.timeline-row.is-mine .log-turn').innerText()) && await host.locator('.timeline-row.is-mine .log-turn img').count() === 1);
   await host.locator('.timeline').scrollIntoViewIfNeeded();
   await shot(host, '11-day-timeline');
   const rustlers = await Promise.all([cy, di].map(async t => (await view(t, code)).game.mine));
@@ -193,11 +194,12 @@ const stored = async (t, code) => (await view(t, code)).settings.nightOrder;
   // The day and the count, then the post-game log.
   for (const t of [ann, bo, cy, di]) await run('day.ready', t, code, { ready: true });
   for (const [t, seat] of [[ann, 3], [bo, 3], [cy, 3], [di, 0]]) await run('day.vote', t, code, { seat });
-  await host.waitForSelector('.log .log-turn');
-  const logTurns = await host.$$eval('.log .log-turn b', els => els.map(e => e.textContent.replace(/ ×\d+$/, '')));
+  await host.waitForSelector('.result .log .log-turn');
+  const logTurns = await host.$$eval('.result .log .log-turn b', els => els.map(e => e.textContent.replace(/ ×\d+$/, '')));
   check('the post-game log lists the night in the order it ran', logTurns.filter(t => ORDER.includes(t)).join('|') === ORDER.join('|'), logTurns.join(' | '));
-  check('and reveals the order within the stack of Rustlers', /acted 1 of 2 in this stack/.test(await host.locator('.log').innerText()) && /acted 2 of 2 in this stack/.test(await host.locator('.log').innerText()));
-  await host.locator('.log').scrollIntoViewIfNeeded();
+  check('and reveals the order within the stack of Rustlers', /acted 1 of 2 in this stack/.test(await host.locator('.result .log').innerText()) && /acted 2 of 2 in this stack/.test(await host.locator('.result .log').innerText()));
+  check('a group\'s entry names every character of the deck that takes part', /Glamour/.test(await host.locator('.result .log-turn', { hasText: 'The pack wakes' }).innerText()));
+  await host.locator('.result .log').scrollIntoViewIfNeeded();
   await shot(host, '12-result-log');
   check('the game recorded the order in force', same((await view(ann, code)).game.order, ['glean', 'pack', 'read', 'glamour', 'glance', 'rustle', 'watch']) && !!(await view(ann, code)).game.final.fingerprint);
 

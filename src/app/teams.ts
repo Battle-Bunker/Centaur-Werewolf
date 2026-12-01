@@ -25,8 +25,6 @@ export const TEAM_NOTE: Partial<Record<Team, string>> = {
 export const actsAtNight = (r: RoleDef) => !!r.steps;
 /** The roles that act in a public night turn (a night action's): everything that performs it or rides in it; with `deck`, only cards of the deck. */
 export const rolesInTurn = (turn: ActionId, deck?: RoleId[]) => performersOf(turn, deck);
-/** The card whose art stands for a turn: the first card of the deck that acts in it (else the first of the roster). */
-export const turnFace = (turn: ActionId, deck?: RoleId[]): RoleId | undefined => performersOf(turn, deck)[0] ?? performersOf(turn)[0];
 /** Whether a role acts in a turn it shares with cards other than its own shadow twins (the brood's turn). */
 export const sharesTurn = (r: RoleDef) => { const t = turnKey(r.id); return !!t && performersOf(t).some(x => x !== r.id && ROLE[x].twinOf !== r.id && ROLE[x].id !== r.twinOf); };
 /** The default night order of the whole roster, for "wakes nth of n" in the role reference. */
