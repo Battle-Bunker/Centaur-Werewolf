@@ -26,6 +26,7 @@ import type * as rooms from "../rooms.js";
 import type * as scope from "../scope.js";
 import type * as timers from "../timers.js";
 import type * as userAuth from "../userAuth.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   scope: typeof scope;
   timers: typeof timers;
   userAuth: typeof userAuth;
+  users: typeof users;
 }>;
 
 /**
@@ -82,5 +84,7 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
-  betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  betterAuth: import("../legacyBetterAuth/_generated/component.js").ComponentApi<"betterAuth">;
+  authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
 };

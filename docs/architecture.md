@@ -425,7 +425,7 @@ the app view (`game.playtestDeal`, host only; never in the MCP view). Other play
 Deals draw seating and cards from independent generators (`secureRng`, or two streams of the seed);
 `sim/deal-uniformity.ts` checks uniformity through the real server.
 
-Identity is a Google account, signed in through Better Auth ([auth.md](auth.md)). `convex/identity.ts` resolves the
+Identity is a Google account, signed in through Convex Auth ([auth.md](auth.md)). `convex/identity.ts` resolves the
 caller, the dispatcher and the room queries refuse anyone signed out, and a `players` row is bound to its person by
 `players.user`. A seat's name is the account's whole display name; nobody chooses or changes one, and only an identical name at the same table gets a number. The `token` argument of `commands:run` and the room queries is the
 development bypass's identity, accepted by a local backend only (auth.md, "Development without Google"). Saved presets belong to that person

@@ -90,7 +90,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
             {e.dead && <Chip kind="dead">Eliminated</Chip>}
             {e.bitten && <Chip kind="bitten" title="Bitten in the night: plays for the Werewolf team whatever card they hold">Bitten</Chip>}
             {e.randomVote && <Chip kind="random" title="Did not vote in time: the game voted at random for them.">Random vote</Chip>}
-            {showVote && votedFor && <Chip kind="vote">voted <b>{votedFor}</b></Chip>}
+            {showVote && votedFor && <Chip kind="vote" title={`Voted for ${votedFor}`}>voted <b>{votedFor}</b></Chip>}
           </span>
         </span>
       </span>
