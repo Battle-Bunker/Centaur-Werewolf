@@ -7,10 +7,9 @@ import type { LogEntry } from "../../shared/engine";
 import { roleName, type RoleId } from "../../shared/roles";
 import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
-import { rolesInTurn, turnFace } from "../app/teams";
 import { actionName } from "../../shared/nightActions";
 import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
-import { Avatar, CommandButton, TeamBadge } from "./bits";
+import { Avatar, CommandButton, TeamBadge, TurnHead } from "./bits";
 import { verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
 import { safeDescribe } from "./PlanBuilder";
@@ -141,11 +140,10 @@ export function Result() {
         <ol className="log">
           {game.order.map((entry, i) => {
             const action = entryAction(entry), entries = final.log.filter(e => e.turn === i + 1);
-            const kin = rolesInTurn(action, v.settings.deck);
             const n = entryCopy(entry) === null ? copiesOf(action, v.settings.deck) : 1;
             return (
               <li key={entry} className={entries.length ? "" : "is-empty"}>
-                <div className="log-turn"><img src={art(turnFace(action, v.settings.deck) ?? null)} alt="" /><b>{actionName(action)}{n > 1 ? ` ×${n}` : ""}</b><span className="quiet small">{kin.map(roleName).join(", ")}</span></div>
+                <TurnHead action={action} deck={v.settings.deck}><b>{actionName(action)}{n > 1 ? ` ×${n}` : ""}</b></TurnHead>
                 {entries.length ? <LogLines entries={entries} v={v} viewer={viewer} />
                   : <p className="quiet small">Nobody was dealt a card that does this.</p>}
               </li>

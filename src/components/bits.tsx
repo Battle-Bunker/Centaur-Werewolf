@@ -4,7 +4,8 @@ import type { CommandId } from "../../shared/commands";
 import { ROLE, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
 import { clock } from "../../shared/text";
 import { useApp, useCommand, useNow } from "../app/store";
-import { teamShort } from "../app/teams";
+import { rolesInTurn, teamShort } from "../app/teams";
+import type { ActionId } from "../../shared/nightActions";
 import { PAGES } from "../palette/pages";
 import { CardBackFace, CardFace, thumbSrc } from "../cards/RoleArt";
 
@@ -132,3 +133,34 @@ export function CountdownRing({ from, until, size = 64, children, label }: { fro
 }
 
 export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
+/** How many performing characters a night entry's heading names before it folds the rest into "+N". */
+const TURN_ROLES_SHOWN = 3;
+/**
+ * The heading of one night entry, in the result's log and in a player's own timeline alike: the art of the action's
+ * character on the rail, the action's name (the children), then who performs it. One character is named in muted
+ * text; several (a group's whole membership, a stack's twins) are each named beside their own small art. It reads the
+ * public deck only: who COULD act here, never who did or whether anyone did. More than three characters fold into
+ * "+N", opened by a click (the tooltip lists them all).
+ */
+export function TurnHead({ action, deck, children }: { action: ActionId; deck: RoleId[]; children: ReactNode }) {
+  const roles = rolesInTurn(action, deck);
+  const [open, setOpen] = useState(false);
+  const more = roles.length - TURN_ROLES_SHOWN, shown = open || more <= 0 ? roles : roles.slice(0, TURN_ROLES_SHOWN);
+  const all = `Performed by: ${roles.map(r => ROLE[r].name).join(", ")}`;
+  return (
+    <div className="log-turn">
+      {roles.length > 0 && <img className="log-face" src={thumbSrc(roles[0])} alt="" title={all} loading="lazy" />}
+      <span className="log-turn-text">
+        {children}
+        {roles.length === 1 && <span className="log-who quiet small">{ROLE[roles[0]].name}</span>}
+        {roles.length > 1 && (
+          <span className="log-who is-many quiet small" title={all}>
+            {shown.map(r => <span key={r} className="log-role"><img src={thumbSrc(r)} alt="" loading="lazy" />{ROLE[r].name}</span>)}
+            {more > 0 && <button type="button" className="log-more" aria-expanded={open} aria-label={open ? "Show fewer characters" : `Show all ${roles.length} characters. ${all}`} onClick={() => setOpen(x => !x)}>{open ? "fewer" : `+${more}`}</button>}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}

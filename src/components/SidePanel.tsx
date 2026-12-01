@@ -10,7 +10,7 @@ import { viaLabel } from "../../shared/text";
 import { looseFacts, notices, shownSentence } from "../app/knowledge";
 import { useApp, usePrevious, type View } from "../app/store";
 import { deckWarnings, proclamationForgers } from "../app/teams";
-import { Avatar, CommandButton, RoleCard, ordinal } from "./bits";
+import { Avatar, CommandButton, RoleCard, TurnHead, ordinal } from "./bits";
 import { Chat } from "./Chat";
 import { IconChat, IconCheck, IconEye, IconFlame, IconHand, IconScissors, IconSeal, IconSwap, IconUndo, IconUser } from "./icons";
 import { PlanBuilder, safeDescribe } from "./PlanBuilder";
@@ -82,7 +82,8 @@ function Journal({ entries, v, seat }: { entries: LogEntry[]; v: View; seat: num
 
 /**
  * The player's night, after it resolved: the public sequence of the night's entries, with their own events placed
- * where they happened. An entry of a stack shows no place within it, unless the table reveals it (rule revealInstance).
+ * where they happened. Each entry is headed as in the result's log, by the characters of the deck that perform it:
+ * public roster knowledge, the same for every player whoever acted. An entry of a stack shows no place within it, unless the table reveals it (rule revealInstance).
  */
 function Timeline({ v }: { v: View }) {
   const mine = v.game!.mine!, rows = mine.timeline ?? [];
@@ -92,10 +93,14 @@ function Timeline({ v }: { v: View }) {
   return (
     <div className="timeline">
       {!acted.length && <p className="quiet">{ROLE[mine.dealt].steps ? "Nothing happened for you tonight." : "You slept through the night: you know only your own card."}</p>}
-      <ol className="timeline-list">
+      <ol className="log timeline-list">
         {shown.map(r => (
           <li key={r.entry} className={`timeline-row${r.events.length ? " is-mine" : ""}`}>
-            <div className="timeline-head"><span className="timeline-n">{r.position}</span><b>{r.name}</b>{r.count > 1 && <span className="mini-tag">{r.group ? "together" : `×${r.count}`}</span>}{r.instance && <span className="mini-tag" title="The table reveals the order within a stack that changes the game.">you acted {ordinal(r.instance.n)} of {r.instance.of}</span>}</div>
+            <TurnHead action={r.action} deck={v.settings.deck}>
+              <span className="timeline-n" title={`Entry ${r.position} of the night`}>{r.position}</span><b>{r.name}</b>
+              {r.count > 1 && <span className="mini-tag">{r.group ? "together" : `×${r.count}`}</span>}
+              {r.instance && <span className="mini-tag" title="The table reveals the order within a stack that changes the game.">you acted {ordinal(r.instance.n)} of {r.instance.of}</span>}
+            </TurnHead>
             {r.events.length > 0 && <Journal entries={r.events} v={v} seat={mine.seat} />}
           </li>
         ))}
