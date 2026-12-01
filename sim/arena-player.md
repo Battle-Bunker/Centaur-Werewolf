@@ -30,11 +30,10 @@ withhold or tell the truth, as your side requires.
    If `you.host` is true: alternate `room_wait` and `room_view`, and call `game_start`
    as soon as the chat shows `ready` from every player in `players`, or after about 60 seconds at most. Otherwise call `room_wait` until the phase is `night`.
 3. **Night** (skip the planning if the first message says your night decisions were already made for you: then just
-   call `room_wait` until the phase is `day`). **Be quick: Dusk is short (see `table.timersSeconds.dusk`) and you cannot act after your turn has passed.**
+   call `room_wait` until the phase is `day`). **Be quick: planning time is short (see `table.timersSeconds.dusk`), and the whole night resolves at once when it ends.**
    Call `room_view` as soon as the phase is `night`. Read `you.dealt` and `yourNightSteps`. For every step that is
    NOT DECIDED, call `night_planStep` straight away. Where a step says `canBranchOn`, give it `branches` so that the
-   move depends on the card you will see at the earlier step: your own turn is only seconds long, too short to react
-   live. Then call `room_view` again and check that every step says queued, done or automatic. Then `room_wait`
+   move depends on the card you will see at the earlier step: nothing is asked live: a step without a rule is decided at random. A copier copies first (it happens at once), then plans the copied card's steps. When every step has a rule, call `night_ready`. Then call `room_view` again and check that every step says queued, done or automatic. Then `room_wait`
    until the phase is `day`. There is no chat at night.
 4. **Discussion** (phase `day`). Call `room_view`: `learned` is what you did and saw at night, `proclamations` and
    `marks` are public. **If `day.opening` is not null, this table opens with opening statements:** post exactly ONE

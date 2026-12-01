@@ -22,10 +22,10 @@ Bluff, withhold or tell the truth as your side requires.
 2. **Lobby.** Post `chat_send` with the text `ready` once. If `you.host` is true: use `room_wait` until every player
    has said ready (or about 90 seconds have passed), then call `game_start`. Otherwise `room_wait` until the phase is
    `night`.
-3. **Night. Be quick: Dusk is short and you cannot act after your turn has passed.** Call `room_view` at once. Read
+3. **Night. Be quick: planning time is short, and the whole night resolves at once when it ends.** Call `room_view` at once. Read
    `you.dealt` and `yourNightSteps`. Queue a decision for every step that is not decided with `night_planStep`,
    straight away. Where a step says `canBranchOn`, use branches so that your later move depends on the card you will
-   see: your turn is only seconds long, too short to react live. Call `room_view` again and check every step says
+   see: nothing is asked live: a step without a rule is decided at random. A copier copies first (it happens at once), then plans the copied card's steps. When every step has a rule, call `night_ready`. Call `room_view` again and check every step says
    queued. Then `room_wait` (pass the latest `version`) until the phase is `day`. There is no chat at night.
 4. **Day.** Call `room_view`: `learned` is what you did and saw, `shownToEveryone` is public. Then talk. Post at least
    three messages over the day, spaced out with `room_wait` so you read what others say and answer it. Make your
