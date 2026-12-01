@@ -141,6 +141,19 @@ ${ruleRows.join("\n")}
   role; Fogbank: a random wrong role at each look). **Werewolf-team looks and the Herder's count always see the truth.**
   Team-only looks show the team of the role seen. Proclamations publish what their maker saw. Conditional plans branch
   on what the actor saw. Distortions last until dawn.
+- **Night noise** (rule \`nightNoise\`, 0 to 100, default 0): about that percentage of night looks at a card show a
+  random card from the deck instead. When noise triggers, one card is drawn uniformly from every card of the deck in
+  play (dealt and centre; a role with several copies weighs more) and the viewer is told that card's role, or for a
+  team-only look its team. Nothing is excluded: the draw may be the true card, or what the look would have shown anyway,
+  so the share of wrong looks is slightly under the setting. Each card of each look is a separate draw from the game's
+  random source (a seeded scenario replays exactly; at 0 nothing is drawn). It strikes every viewer, the Werewolf team
+  included, and the viewer is never told. **Card views only, except a copied card**: a copier's look at the card it
+  copies (Gleaner, Echo: any \`adopt\` step) is never noisy and draws nothing, because the copier then plays that
+  card's action. There is no other exemption: a look at a card just taken (Poacher, Cutpurse, Drifter) and the Biter's
+  look are noisy. No other information is ever noisy (counts, the census, seat knowledge, movement notices,
+  proclamations, overheard copies, dawn notices). Only what is TOLD changes: the journal, a conditional plan's branch
+  and a Notary's sealed report use what the player was told, while every action operates on the real card (a bite, a
+  count, a win), so an outcome can contradict a look. The results mark every look that noise changed: told X, was Y.
 - **The evidence amendment**: the game never publishes a pure, easy confirmation. Everything it vouches for in public is
   indirect (a pair, a relation), ambiguous, and fakeable: a defector card in the deck can produce the identical artefact,
   and the deck rules guarantee one is in the deck (it may lie in the centre). Private looks are unaffected.
@@ -199,7 +212,7 @@ To replay one scenario many times with only the day varying:
 1. Create the room with \`room.create { playtest: true }\` (everyone sees the play-test badge).
 2. As host (host grant only), fix the deal and every random draw: \`setup.fixDeal { seats: [player ids, seat 0 first],
    cards: [seat 0, …, then centre card 1, …], nightSeed: n }\`. The night seed drives every random draw of the night and
-   the count (random information, random distortions, forced moves, the unheld egg, random votes), each moment from its
+   the count (random information, random distortions, night noise, forced moves, the unheld egg, random votes), each moment from its
    own seeded stream, so identical decisions give identical results. If only \`seed\` is given, the night seed is
    derived from it, so \`seed\` alone already fixes the whole scenario.
 3. Queue every seat's night decisions up front with each seat's own key (\`night.planStep\`, with \`as\` for copiers),

@@ -54,8 +54,10 @@ export interface CommandContext {
   playtest: boolean;
   /** The table's rule settings. */
   rules: Rules;
+  /** Video and audio are set up on this server (LiveKit). Without it the video commands are not offered at all. */
+  media: boolean;
 }
-export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES };
+export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, media: false };
 
 export type Availability = { ok: true } | { ok: false; reason: string; hidden?: boolean };
 const OK: Availability = { ok: true };
@@ -412,6 +414,14 @@ export const COMMANDS = [
     tooltip: "Keep your seat shown as online.", keywords: ["online", "presence", "ping"], params: none,
     surfaces: { except: ["palette", "mcp"], because: "agent" },
   }),
+  // ── video and audio ──
+  define({
+    id: "media.join", perceivable: true, title: "Join the video call", group: "talk", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "For a person at the app only: returns a short-lived LiveKit access token for the caller's own seat in this room's video call (identity = their player id; publish and subscribe rights follow the phase: closed at night, microphones closed during the vote unless chat is open then). The app asks for camera and microphone permission and connects with it. Assistants have no camera or microphone and cannot call it.",
+    tooltip: "Turn on your camera and microphone for the table. Your browser asks you first.", keywords: ["video", "camera", "microphone", "audio", "call", "webcam", "voice", "livekit"], params: none,
+    surfaces: { except: ["mcp"], because: "agent" },
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
+  }),
   define({
     id: "game.abandon", perceivable: true, title: "Abandon this round", group: "play", runs: "server", effect: "destructive", confirm: "inline", caller: "host", contexts: ["night", "day", "vote"],
     description: "At a play-test table only: ends the round with no result and returns everyone to the lobby.",
@@ -431,6 +441,21 @@ export const COMMANDS = [
   define({
     id: "ui.toggleSidebar", perceivable: false, title: "Show or hide your notes panel", group: "view", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["lobby", "night", "day", "vote", "ended"],
     description: "Shows or hides the side panel with the caller's role, plan and journal.", tooltip: "Open or close the side panel, to give the table more room.", keywords: ["side", "journal", "role", "plan", "focus"], params: none, shortcut: "N",
+  }),
+  define({
+    id: "ui.toggleMic", perceivable: false, title: "Mute or unmute your microphone", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Turns the caller's microphone off or on in the video call.", tooltip: "Mute or unmute your microphone.", keywords: ["mic", "mute", "audio", "voice", "sound"], params: none, shortcut: "M",
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
+  }),
+  define({
+    id: "ui.toggleCamera", perceivable: false, title: "Turn your camera off or on", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Turns the caller's camera off or on in the video call.", tooltip: "Turn your camera off or on.", keywords: ["video", "camera", "webcam", "hide"], params: none, shortcut: "V",
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
+  }),
+  define({
+    id: "ui.leaveMedia", perceivable: false, title: "Leave the video call", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Turns the caller's camera and microphone off and leaves the video call. They keep their seat.", tooltip: "Turn your camera and microphone off and leave the call. You keep your seat.", keywords: ["video", "camera", "hang up", "stop", "call"], params: none,
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
   }),
   define({
     id: "ui.showRoles", perceivable: false, title: "Read the roles", group: "help", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["home", "lobby", "night", "day", "vote", "ended"],

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ROLE, roleName, type RoleId } from "../../shared/roles";
+import { noiseWarning } from "../../shared/settings";
 import { viaLabel } from "../../shared/text";
 import { looseFacts, notices, shownSentence } from "../app/knowledge";
 import { myNight } from "../app/night";
@@ -92,6 +93,7 @@ function Night({ v }: { v: View }) {
       <Notices v={v} />
       <section>
         <h2 className="section-title">Your night</h2>
+        {noiseWarning(v.settings.rules) && <p className="noise-note" role="note">{noiseWarning(v.settings.rules)}</p>}
         <PlanBuilder />
       </section>
     </div>
@@ -118,7 +120,7 @@ function Day({ v }: { v: View }) {
   const game = v.game!, mine = game.mine!;
   const facts = looseFacts(mine.journal);
   const target = mine.vote !== null ? v.players[mine.vote] : null;
-  const warnings = deckWarnings(v.settings.deck);
+  const warnings = deckWarnings(v.settings.deck, v.settings.rules);
   const meReady = !!game.ready[mine.seat];
   const humans = v.players.filter(p => !p.bot);
   const readyCount = humans.filter(p => game.ready[p.seat]).length;

@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import { dawn, daySwap, heldRoles, isPhoenix, resolveVote, runTurn, secureRng, seededRng, shapeOf, type Rng, type GameState, type LogEntry, type NightSeat, type Outcome, type Plan, type Progress } from "../shared/engine";
 import type { RoleId } from "../shared/roles";
 import type { SeatEffect } from "./presence";
+import { syncMedia } from "./media";
 
 export interface Turn { role: RoleId | null; startsAt: number; endsAt: number }
 export interface Game {
@@ -67,7 +68,10 @@ export function fingerprint(game: Game): string {
   const s = game.state;
   const night = game.log.filter(e => e.turn <= game.turns.length).map(e => [e.turn, e.seat, e.role, e.step, e.ev, e.hidden ?? null]);
   const shown = s.shown.map(x => [x.slots, x.role, x.by, x.forged ?? false]);
-  const text = JSON.stringify({ dealt: s.dealt, centre: s.dealtCenter, nightSeed: game.nightSeed ?? null, rules: s.rules, night, shown });
+  // With no night noise the rule is left out, so scenarios recorded before it existed keep their fingerprints.
+  const { nightNoise, ...rest } = s.rules;
+  const rules = nightNoise ? { ...rest, nightNoise } : rest;
+  const text = JSON.stringify({ dealt: s.dealt, centre: s.dealtCenter, nightSeed: game.nightSeed ?? null, rules, night, shown });
   return `${fnv(text)}${fnv(text, 0x12345678)}`;
 }
 
@@ -109,6 +113,7 @@ export async function endTurn(ctx: MutationCtx, room: Doc<"rooms">) {
     game.dayEndsAt = Date.now() + openFor + room.settings.daySeconds * 1000;
     await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
     await ctx.db.patch(room._id, { phase: "day", game });
+    await syncMedia(ctx, room);
   }
 }
 
@@ -130,6 +135,7 @@ export async function startVote(ctx: MutationCtx, room: Doc<"rooms">) {
   game.voteEndsAt = Date.now() + (room.settings.voteSeconds ?? VOTE_SECONDS_DEFAULT) * 1000;
   await ctx.scheduler.runAt(game.voteEndsAt, internal.timers.voteEnds, { room: room._id, round: room.round });
   await ctx.db.patch(room._id, { phase: "vote", game });
+  await syncMedia(ctx, room);
 }
 
 /** Seated humans still in the room: the players the early ends of the discussion and of the vote wait for. */
@@ -152,4 +158,5 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
   game.fingerprint = fingerprint(game);
   game.outcome = resolveVote(heldRoles(s), game.votes, { forced: game.forcedVotes, bitten: s.bitten, marks: s.marks, held: s.inst, phoenix: s.inst.map(i => isPhoenix(s, i)), rules: s.rules });
   await ctx.db.patch(room._id, { phase: "ended", game });
+  await syncMedia(ctx, room);
 }

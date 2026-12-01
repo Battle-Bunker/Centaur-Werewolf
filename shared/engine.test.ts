@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { availability, COMMAND, COMMANDS, grantAllows, HOME_CONTEXT, toolDefinitions } from "./commands";
-import { actingRole, advance, copierOptions, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightSeat, type Plan, type StepPlan } from "./engine";
-import { CENTER_MAX, CENTER_MIN, legalRoles, recommendedDeck, ROLE, ROLES, type RoleId, type Slot } from "./roles";
+import { actingRole, advance, cardAt, copierOptions, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, inform, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightInfo, type NightSeat, type Plan, type StepPlan } from "./engine";
+import { actsOnCard, CENTER_MAX, CENTER_MIN, legalRoles, recommendedDeck, ROLE, ROLES, type RoleId, type Slot } from "./roles";
 import { DEFAULT_RULES, describeRules, LEGACY_RULES, RULE_DEFS, ruleValueProblem, rulesOf, type Rules } from "./settings";
-import { describe as say, revealHidden } from "./text";
+import { describe as say, noiseNote, revealHidden } from "./text";
 
 const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const P = (i: number): Slot => ({ k: "p", i });
@@ -879,5 +879,289 @@ describe("commands", () => {
     expect(toolDefinitions("act").find(t => t.name === "day_vote")?.inputSchema).toMatchObject({ type: "object", required: ["seat"] });
     expect(toolDefinitions("act").find(t => t.name === "day_vote")?.description).toMatch(/\{ "seat": <seat number/);
     expect(toolDefinitions("act").find(t => t.name === "room_wait")?.inputSchema).toMatchObject({ properties: { until: { enum: ["any", "phase", "chat", "turn"] } } });
+  });
+});
+
+describe("night noise (rule nightNoise)", () => {
+  const fnv = (t: string) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+  /** A generator that counts its draws. */
+  const counted = (seed = 1) => { const r = seededRng(seed); const f = Object.assign(() => { f.n++; return r(); }, { n: 0 }); return f; };
+  const replayDeck = ["wisp", "fogbank", "eavesdropper", "herald", "forger", "centaur", "rustler", "cuckoo", "sentry", "sage"];
+  /** The "scenario replay" night above (every decision forced, a seeded stream per turn), under these rules. */
+  const seededNight = (rules: Partial<Rules>, base = 1000) => {
+    const s = dealFixed(replayDeck, 6, rules);
+    const log: LogEntry[] = [];
+    const seats: NightSeat[] = s.dealt.map(() => ({ plan: {}, progress: freshProgress() }));
+    nightTurns(replayDeck).forEach((role, turn) => log.push(...runTurn(s, role, seats, turn + 1, seededRng(base + turn), log, { force: true })));
+    log.push(...dawn(s, replayDeck, 99, seededRng(77)));
+    return { s, log, text: JSON.stringify({ log, shown: s.shown, marks: s.marks, cards: s.cards, center: s.center }) };
+  };
+  /** A generator that returns these values first (to script a noise trigger and its draw), then a seeded stream. */
+  const scripted = (...first: number[]) => { const r = seededRng(1); let i = 0; return () => (i < first.length ? first[i++] : r()); };
+  /** The value that makes a uniform draw over `of` cards land on card `k` (deal order: seats, then the centre). */
+  const card = (k: number, of = 6) => (k + 0.5) / of;
+  const looks = (log: LogEntry[]) => log.flatMap(e => (e.ev.kind === "look" && e.ev.roles ? [{ e, roles: e.ev.roles }] : []));
+
+  it("is a rule: a whole percentage from 0 to 100, default 0, set through setup.setRule", () => {
+    expect(DEFAULT_RULES.nightNoise).toBe(0);
+    for (const ok of [0, 3, 100]) expect(ruleValueProblem("nightNoise", ok)).toBeNull();
+    for (const bad of [-1, 101, 2.5, "3", true, null, NaN]) expect(ruleValueProblem("nightNoise", bad)).toMatch(/whole number from 0 to 100/);
+    expect(rulesOf({ nightNoise: 250 }).nightNoise).toBe(0);
+    expect(rulesOf({ nightNoise: 12 }).nightNoise).toBe(12);
+    const lobby = { ...HOME_CONTEXT, inRoom: true, phase: "lobby" as const, seated: true, host: true };
+    expect(availability(COMMAND["setup.setRule"], lobby, { rule: "nightNoise", value: 3 })).toEqual({ ok: true });
+    expect(availability(COMMAND["setup.setRule"], lobby, { rule: "nightNoise", value: 101 })).toMatchObject({ ok: false });
+    expect(COMMAND["setup.setRule"].description).toMatch(/nightNoise \(0 to 100, default 0\)/);
+    expect(toolDefinitions("host").find(t => t.name === "setup_setRule")!.description).toMatch(/nightNoise/);
+    const means = (n: number) => describeRules({ ...DEFAULT_RULES, nightNoise: n }).find(r => r.rule === "nightNoise")!;
+    expect(means(0)).toMatchObject({ isDefault: true, means: expect.stringMatching(/^No noise/) });
+    expect(means(3)).toMatchObject({ isDefault: false, means: expect.stringMatching(/about 3% of night looks at a card show a random card from the deck/) });
+  });
+
+  it("0% is a no-op: nothing is drawn, and a seeded night is byte-for-byte what it was before the rule existed", () => {
+    const s = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"]);
+    const r = counted();
+    expect(inform(s, r, { kind: "card", truth: "werewolf", shown: "werewolf" })).toEqual({ kind: "card", truth: "werewolf", shown: "werewolf" });
+    expect(r.n).toBe(0);
+    // The hash of this exact night as the engine produced it before night noise was added.
+    expect(fnv(seededNight({}).text)).toBe("2882c45e");
+    expect(fnv(seededNight({ nightNoise: 0 }).text)).toBe("2882c45e");
+    // A game stored before the rule existed has no value at all.
+    const old = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"]);
+    delete (old.rules as Partial<Rules>).nightNoise;
+    expect(act(old, 0, { read: always(P(1)) })[0].ev).toMatchObject({ roles: ["werewolf"] });
+  });
+
+  it("at 100% every look reports a card drawn from the deck (which may be the true one); no card moves; the viewer's entry carries no sign", () => {
+    let changed = 0, same = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { s, log } = seededNight({ nightNoise: 100 }, seed * 100);
+      const quiet = seededNight({}, seed * 100);
+      for (const { e, roles } of looks(log)) {
+        roles.forEach((told, i) => {
+          expect(replayDeck).toContain(told);
+          const was = e.hidden?.noise?.[i] ?? null;
+          // A look is marked only when the draw changed what was told; then the truth is kept beside it.
+          if (was !== null) { changed++; expect(told).not.toBe(was); expect(e.hidden!.truth).toHaveLength(roles.length); } else same++;
+        });
+        // What the player gets during the game is the entry without `hidden`: the same shape as an honest look.
+        const { hidden: _h, ...journal } = e;
+        expect(Object.keys(journal.ev).sort()).toEqual(["kind", "roles", "slots"]);
+      }
+      // Noise moves no card. (Plans branch on what was told, so compare a night with nothing conditional: all forced.)
+      expect([...s.cards, ...s.center].sort()).toEqual([...quiet.s.cards, ...quiet.s.center].sort());
+      expect(s.instRole).toEqual(quiet.s.instRole);
+    }
+    expect(changed).toBeGreaterThan(same); // ten distinct cards: most draws differ, some match
+    expect(same).toBeGreaterThan(0);
+    // By hand. The Sage reads a Werewolf; noise triggers and draws the third card dealt, a Centaur.
+    const s = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 });
+    const [e] = advance(s, 0, { read: always(P(1)) }, freshProgress(), 1, scripted(0, card(2)));
+    expect(e.ev).toEqual({ kind: "look", slots: [P(1)], roles: ["centaur"] });
+    expect(e.hidden).toEqual({ truth: ["werewolf"], noise: ["werewolf"] });
+    expect(cardAt(s, P(1))).toBe("werewolf");
+    // The draw is not kept away from the true card: here it lands on the Werewolf itself, and nothing is marked.
+    const t = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 }), r = { n: 0 }, script = scripted(0, card(1));
+    const [same1] = advance(t, 0, { read: always(P(1)) }, freshProgress(), 1, () => { r.n++; return script(); });
+    expect(same1.ev).toEqual({ kind: "look", slots: [P(1)], roles: ["werewolf"] });
+    expect(same1.hidden).toBeUndefined();
+    expect(r.n).toBe(2); // the trigger and the card were still drawn
+  });
+
+  it("the draw is uniform over every CARD of the deck in play: copies weigh more, and the true card is not excluded", () => {
+    const s = state(["sage", "werewolf", "centaur", "centaur"], ["centaur", "herald", "herald"], { nightNoise: 100 });
+    const r = seededRng(5), seen: Record<string, number> = {}, N = 42000; let marked = 0;
+    for (let i = 0; i < N; i++) {
+      const t = inform<Extract<NightInfo, { kind: "card" }>>(s, r, { kind: "card", truth: "werewolf", shown: "werewolf" });
+      seen[t.shown] = (seen[t.shown] ?? 0) + 1;
+      if (t.unnoised !== undefined) marked++;
+      expect(t.unnoised !== undefined).toBe(t.shown !== "werewolf");
+    }
+    const share = { centaur: 3 / 7, herald: 2 / 7, sage: 1 / 7, werewolf: 1 / 7 };
+    expect(Object.keys(seen).sort()).toEqual(Object.keys(share).sort());
+    for (const [k, p] of Object.entries(share)) expect(Math.abs(seen[k] / N - p)).toBeLessThan(0.01);
+    expect(Math.abs(marked / N - 6 / 7)).toBeLessThan(0.01); // wrong a little less often than the setting
+  });
+
+  it("each view is its own draw; noise triggers at the stated rate and changes the look slightly less often", () => {
+    const s = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 30 });
+    const r = counted(9); let wrong = 0; const N = 40000;
+    for (let i = 0; i < N; i++) if (inform(s, r, { kind: "card", truth: "werewolf", shown: "werewolf" }).shown !== "werewolf") wrong++;
+    expect(Math.abs((r.n - N) / N - 0.3)).toBeLessThan(0.01); // one extra draw per trigger
+    expect(Math.abs(wrong / N - 0.3 * 5 / 6)).toBeLessThan(0.01); // six cards, one of them the Werewolf
+    // The Notary reads two cards: over many nights each of the four (noisy, clean) combinations turns up.
+    const combos = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const n = state(["notary", "werewolf", "centaur", "sage"], ["herald", "forger", "sentry"], { nightNoise: 50 });
+      const [e] = advance(n, 0, { read: always(P(1), P(2)) }, freshProgress(), 1, seededRng(seed));
+      combos.add((e.hidden?.noise ?? [null, null]).map(x => (x === null ? "clean" : "noisy")).join("+"));
+    }
+    expect([...combos].sort()).toEqual(["clean+clean", "clean+noisy", "noisy+clean", "noisy+noisy"]);
+  });
+
+  it("is deterministic under a fixed seed, and a different seed gives a different night", () => {
+    const a = seededNight({ nightNoise: 40 }), b = seededNight({ nightNoise: 40 });
+    expect(a.text).toBe(b.text);
+    expect(a.log.some(e => e.hidden?.noise)).toBe(true);
+    expect(new Set([1, 2, 3, 4, 5, 6].map(k => seededNight({ nightNoise: 40 }, k * 1000).text)).size).toBeGreaterThan(1);
+    expect(a.text).not.toBe(seededNight({}).text);
+  });
+
+  it("the journal says what the player was told; the result log tells the truth and marks the noisy look", () => {
+    const s = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 });
+    const [e] = advance(s, 0, { read: always(P(1)) }, freshProgress(), 1, scripted(0, card(5)));
+    const { hidden: _h, ...journal } = e; // convex/rooms.ts `redact`: what the player's own view holds until the end
+    expect(say(journal, names, 0)).toBe("You looked at Bo (seat 1)'s card: Sentry.");
+    expect(JSON.stringify(journal)).not.toMatch(/werewolf|noise|truth/);
+    expect(revealHidden(journal, names)).toBe("");
+    const after = say(e, names, -1) + revealHidden(e, names);
+    expect(after).toContain("Ada (seat 0) looked at Bo (seat 1)'s card: Sentry.");
+    expect(after).toContain("NIGHT NOISE: told Sentry, was Werewolf");
+    // An honest look at the same table is not marked.
+    const quiet = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"]);
+    const [q] = act(quiet, 0, { read: always(P(1)) });
+    expect(q.hidden).toBeUndefined();
+    expect(noiseNote({ kind: "look", slots: [P(1), P(2)], roles: ["sage", "herald"] }, ["werewolf", "herald"], ["werewolf", null])).toBe("NIGHT NOISE: told Sage, was Werewolf");
+  });
+
+  it("a team-only look reports the drawn card's team, on every team; a look is marked only if what was told changed", () => {
+    // A lone Werewolf scents the Sage. Noise draws the Werewolf's own card: it is told "Werewolf team", and the log keeps the truth.
+    const deal = () => state(["werewolf", "sage", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 });
+    const scent = advance(deal(), 0, { scent: always(P(1)) }, freshProgress(), 1, scripted(0, card(0))).find(e => e.ev.kind === "look")!;
+    expect(scent.ev).toMatchObject({ teams: ["werewolf"] });
+    expect(scent.hidden).toEqual({ truth: ["sage"], noise: ["sage"] });
+    expect(revealHidden(scent, names)).toMatch(/NIGHT NOISE: told "on the Werewolf team" \(the team of a random card\), was Sage/);
+    // Noise draws the Centaur instead: a different card of the same team, so what was told is unchanged and nothing is marked.
+    const same = advance(deal(), 0, { scent: always(P(1)) }, freshProgress(), 1, scripted(0, card(2))).find(e => e.ev.kind === "look")!;
+    expect(same.ev).toMatchObject({ teams: ["centaur"] });
+    expect(same.hidden).toBeUndefined();
+    // No special handling of a glamoured card. Without noise the Sage would see the glamour (Herald).
+    const glam = () => { const g = state(["glamour", "sage", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 }); g.tokens.p2 = { distort: "herald" }; return g; };
+    // The draw lands on the true card: the Sage is told the truth, and the log says noise did it.
+    const [truthful] = advance(glam(), 1, { read: always(P(2)) }, freshProgress(), 1, scripted(0, card(2)));
+    expect(truthful.ev).toMatchObject({ roles: ["centaur"] });
+    expect(truthful.hidden).toEqual({ truth: ["centaur"], noise: ["herald"] });
+    expect(revealHidden(truthful, names)).toMatch(/NIGHT NOISE: told Centaur, was Centaur \(without the noise it would have shown Herald\)/);
+    // The draw lands on the Herald, which the glamour showed anyway: an ordinary distorted look, not marked as noise.
+    const [asGlamour] = advance(glam(), 1, { read: always(P(2)) }, freshProgress(), 1, scripted(0, card(3)));
+    expect(asGlamour.ev).toMatchObject({ roles: ["herald"] });
+    expect(asGlamour.hidden).toEqual({ truth: ["centaur"] });
+  });
+
+  it("a copier's look at the card it copies is spared: told the truth at 100%, nothing drawn, nothing to reveal", () => {
+    // Every role with an adopt step, from the role data (today: Gleaner from the centre, Echo from a player).
+    const copiers = ROLES.filter(r => r.steps?.some(st => st.effects.some(e => e.kind === "adopt")));
+    expect(copiers.map(r => r.id).sort()).toEqual(["echo", "gleaner"]);
+    for (const c of copiers) {
+      const step = c.steps!.find(st => st.effects.some(e => e.kind === "adopt"))!;
+      const target = step.pick!.pools.includes("center") ? C(0) : P(1);
+      for (let seed = 1; seed <= 25; seed++) {
+        const s = state([c.id, "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+        const truth = cardAt(s, target), r = counted(seed);
+        const log = advance(s, 0, { [step.id]: always(target) }, freshProgress(), 1, r);
+        expect(log.map(e => e.ev)).toEqual([{ kind: "look", slots: [target], roles: [truth] }, { kind: "adopt", role: truth }]);
+        expect(log[0].hidden).toBeUndefined();
+        expect(r.n).toBe(0); // the spared look draws nothing from the game's stream
+        expect(s.adopted).toEqual({ 0: truth });
+      }
+    }
+    // The gate itself: a spared view comes back untouched without a draw; the same view unspared is noisy.
+    const s = state(["gleaner", "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 }), r = counted();
+    expect(inform(s, r, { kind: "card", truth: "sage", shown: "sage", spared: true })).toEqual({ kind: "card", truth: "sage", shown: "sage", spared: true });
+    expect(r.n).toBe(0);
+    inform(s, r, { kind: "card", truth: "sage", shown: "sage" });
+    expect(r.n).toBe(2); // the same view unspared draws a trigger and a card
+  });
+
+  it("the exemption is the copied card only: the copy's own later looks, a distortion on the copied card, and a ghost result are as before", () => {
+    // A Gleaner that became a Sage reads a player in the Sage's turn: that look is an ordinary card view, so noise can change it.
+    let laterNoisy = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = state(["gleaner", "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+      const log = night(s, { 0: { glean: always(C(0)) } }, seed, { 0: { sage: { read: always(P(1)) } } });
+      const mine = log.filter(e => e.seat === 0 && e.ev.kind === "look");
+      expect(mine[0]).toMatchObject({ role: "gleaner", ev: { roles: ["sage"] } });
+      expect(mine[0].hidden).toBeUndefined();
+      expect(mine[1].role).toBe("sage");
+      if (mine[1].hidden?.noise) { laterNoisy++; expect(mine[1].hidden).toEqual({ truth: ["werewolf"], noise: ["werewolf"] }); }
+    }
+    expect(laterNoisy).toBeGreaterThan(10);
+    // Distortion is not noise: a glamoured card still shows its glamour to the copier (and the copy is still the true card).
+    const g = state(["echo", "centaur", "glamour"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+    g.tokens.p1 = { distort: "herald" };
+    const r = counted();
+    const echo = advance(g, 0, { echo: always(P(1)) }, freshProgress(), 1, r);
+    expect(echo[0]).toMatchObject({ ev: { roles: ["herald"] }, hidden: { truth: ["centaur"] } });
+    expect(echo[0].hidden!.noise).toBeUndefined();
+    expect(echo[1].ev).toEqual({ kind: "adopt", role: "centaur" });
+    expect(r.n).toBe(0);
+    // A ghost result copies nothing (the Eavesdropper only looks), so its look at "the card a Gleaner would take" can be noisy.
+    let ghostNoisy = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const e = state(["eavesdropper", "centaur", "centaur"], ["sage", "herald", "gleaner"], { nightNoise: 100 });
+      const ghost = night(e, { 0: { listen: decide({ kind: "name", role: "gleaner" }) } }, seed).find(x => x.ev.kind === "overhear")!;
+      expect(ghost.hidden).toMatchObject({ source: "ghost" });
+      if (ghost.hidden!.copied?.[0]?.noise) ghostNoisy++;
+    }
+    expect(ghostNoisy).toBeGreaterThan(5);
+  });
+
+  it("which effects act on the true card is role data; only a copy spares its look, and a Biter's look stays noisy", () => {
+    const kinds = new Map<string, boolean>();
+    for (const r of ROLES) for (const st of r.steps ?? []) for (const e of st.effects) { const a = actsOnCard(e); if (a) kinds.set(e.kind, a.sparesNoise); }
+    expect([...kinds].sort()).toEqual([["adopt", true], ["bite", false]]);
+    // The Biter sniffs a Werewolf; noise shows it the Centaur. The bite operates on the real card and does not take.
+    const s = state(["biter", "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+    const log = advance(s, 0, { sniff: always(P(1)), bite: decide({ kind: "do" }) }, freshProgress(), 1, scripted(0, card(2)));
+    const sniff = log.find(e => e.step === "sniff")!;
+    expect(sniff.ev).toMatchObject({ roles: ["centaur"] });
+    expect(sniff.hidden).toEqual({ truth: ["werewolf"], noise: ["werewolf"] });
+    expect(log.find(e => e.ev.kind === "bite")!.ev).toEqual({ kind: "bite", seat: 1, took: false });
+    // A look at a card just taken is noisy too: the Cutpurse steals a Werewolf and is told it now holds a Sentry.
+    const c = state(["cutpurse", "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+    const stolen = advance(c, 0, { steal: always(P(1)) }, freshProgress(), 1, scripted(0, card(5)));
+    expect(stolen.find(e => e.ev.kind === "look")).toMatchObject({ ev: { slots: [P(0)], roles: ["sentry"] }, hidden: { truth: ["werewolf"], noise: ["werewolf"] } });
+    expect(cardAt(c, P(0))).toBe("werewolf");
+  });
+
+  it("what the game DOES follows the true card, and a plan branches on what was told", () => {
+    // The Rustler trades only if it "sees" a Sage. It peeks at a Werewolf and is told otherwise: the plan follows the telling.
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = state(["rustler", "werewolf", "centaur"], ["sage", "herald", "sentry"], { nightNoise: 100 });
+      const plan: Plan = { peek: always(P(1)), trade: { branches: [{ roles: ["sage"], decision: { kind: "do" } }], otherwise: { kind: "skip" } } };
+      const out = advance(r, 0, plan, freshProgress(), 1, seededRng(seed));
+      const told = (out[0].ev as { roles: string[] }).roles[0];
+      expect(out[1].ev.kind).toBe(told === "sage" ? "swap" : "skip");
+      expect(out[1].cond).toEqual({ saw: [told], branch: told === "sage" ? ["sage"] : null });
+    }
+  });
+
+  it("information that is not a card view passes the gate unchanged, even at 100%", () => {
+    const deck = { dealt: ["werewolf", "eavesdropper", "herder", "sentry", "whisperer", "herald"], centre: ["werewolf", "forger", "centaur", "sage"] };
+    const plans = { 5: { proclaim: always(C(1), C(2)) }, 1: { listen: decide({ kind: "name", role: "herder" }) } };
+    const run = (rules: Partial<Rules>) => night(state(deck.dealt, deck.centre, rules), plans, 3);
+    const only = (log: LogEntry[]) => log.filter(e => ["seats", "moved", "count", "census", "witness", "bitten", "heir", "adopt"].includes(e.ev.kind)).map(e => [e.seat, e.ev]);
+    const noisy = run({ nightNoise: 100 }), clean = run({});
+    expect(only(noisy)).toEqual(only(clean));
+    expect(noisy.find(e => e.ev.kind === "count")!.ev).toMatchObject({ n: 1 });
+    expect(noisy.find(e => e.ev.kind === "overhear")!.ev).toMatchObject({ copied: [{ ev: { kind: "count", n: 1 } }] });
+    // Every kind goes through `inform` and comes back as it went in.
+    const s = state(deck.dealt, deck.centre, { nightNoise: 100 }), r = counted();
+    for (const e of noisy) if (["seats", "moved", "count", "census", "witness", "overhear", "announce", "adopt", "bitten", "heir"].includes(e.ev.kind)) expect(inform(s, r, { kind: "event", ev: e.ev as never }).ev).toBe(e.ev);
+    expect(r.n).toBe(0);
+  });
+
+  it("an Eavesdropper's copy keeps the truth behind a noisy look for the result log, real or ghost", () => {
+    // Real: the Sage's noisy look is copied as the Sage was told it.
+    const s = state(["eavesdropper", "sage", "centaur"], ["herald", "forger", "sentry"], { nightNoise: 100 });
+    const log = night(s, { 1: { read: always(P(2)) }, 0: { listen: decide({ kind: "name", role: "sage" }) } });
+    const sage = log.find(e => e.seat === 1 && e.ev.kind === "look")!, heard = log.find(e => e.ev.kind === "overhear")!;
+    expect((heard.ev as { copied: { ev: unknown }[] }).copied[0].ev).toEqual(sage.ev);
+    expect(heard.hidden).toEqual({ source: 1, copied: [{ truth: ["centaur"], noise: ["centaur"] }] });
+    expect(revealHidden(heard, names)).toMatch(/in the copy, NIGHT NOISE: told .*, was Centaur; copied from Bo \(seat 1\)/);
+    // Ghost: nobody holds the Sage, so the Eavesdropper's own look is drawn, with noise, and marked.
+    const g = state(["eavesdropper", "centaur", "centaur"], ["sage", "forger", "sentry"], { nightNoise: 100 });
+    const ghost = night(g, { 0: { listen: decide({ kind: "name", role: "sage" }) } }).find(e => e.ev.kind === "overhear")!;
+    expect(ghost.hidden).toMatchObject({ source: "ghost", copied: [{ truth: ["centaur"], noise: ["centaur"] }] });
   });
 });

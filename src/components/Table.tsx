@@ -1,8 +1,8 @@
 /**
  * The table: every player on a ring in seat order, you at the bottom, the centre cards in the middle with the night's
  * current turn staged above them. It takes most of the screen on purpose. Each seat's `.seat-media` box is a 4:3
- * tile that holds an avatar today and will hold that player's video later; hovering a seat (and, later, speaking)
- * enlarges it.
+ * tile that holds the player's live camera (`SeatVideo`) over their avatar; hovering a seat, or its player speaking,
+ * enlarges it. The call's controls (`MediaBar`) sit over the table's corner (in a row of their own on a phone).
  *
  * Seats and centre cards become buttons when something is being chosen (a night target, a vote): the side panel or
  * the day phase publishes a `picker`, and the table only shows it.
@@ -20,6 +20,8 @@ import { heldInstances } from "./Result";
 import { Presence, usePresence } from "./Setup";
 import { Pin } from "./Pin";
 import { thumbSrc as art } from "../cards/RoleArt";
+import { SeatVideo } from "./SeatVideo";
+import { useMedia } from "../app/media";
 
 export function Table() {
   const { view, picker, exec } = useApp();
@@ -115,11 +117,13 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   const ready = v.phase === "day" && !!game?.ready?.[p.seat];
   const myVote = v.phase === "vote" && mine?.vote === p.seat;
   const presence = usePresence(p);
+  // Speaking in the call: what the call last said. Not on a seat that shows as offline.
+  const talking = useMedia().state.speaking.has(p.id) && !!v.media.policy.subscribe && presence !== "offline";
   const offline = presence === "offline" && !final;
   // A play-test table's host sees the deal.
   const dealtHere = game?.playtestDeal && !final && !(mine?.seat === p.seat) ? game.playtestDeal.dealt[p.seat] : null;
   const chosen = order >= 0;
-  const cls = ["seat", p.me && "is-me", legal && "is-legal", chosen && "is-chosen", dead && "is-dead", won && "is-winner", bubble && "is-speaking", awake && "is-awake", offline && "is-offline", ready && "is-ready", pos.y < L.cy - 4 && "is-top", L.tw < 120 && "is-small"].filter(Boolean).join(" ");
+  const cls = ["seat", p.me && "is-me", legal && "is-legal", chosen && "is-chosen", dead && "is-dead", won && "is-winner", bubble && "is-speaking", talking && "is-talking", awake && "is-awake", offline && "is-offline", ready && "is-ready", pos.y < L.cy - 4 && "is-top", L.tw < 120 && "is-small"].filter(Boolean).join(" ");
   const cardSize = Math.round(L.tw * (final ? 0.36 : 0.3));
   const style = { left: pos.x, top: pos.y, width: L.tw, ["--tw" as string]: `${L.tw}px`, ["--th" as string]: `${L.th}px`, ["--csz" as string]: `${cardSize}px`, ["--name-h" as string]: `${L.nameH}px`,
     ["--from-x" as string]: `${L.cx - pos.x}px`, ["--from-y" as string]: `${L.cy - pos.y}px`, ["--deal" as string]: `${dealIndex * 110}ms` } as CSSProperties;
@@ -129,6 +133,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
     <>
       <span className="seat-media">
         <Avatar name={p.name} bot={p.bot} />
+        {!p.bot && <SeatVideo p={p} />}
         {game && (
           <span className={`seat-card${fresh ? " is-dealt" : ""}`} title={finalTitle ?? (role ? `You were dealt the ${ROLE[role].name}. Your card may have been moved since.` : "A face-down card")}>
             <Card role={role} size={cardSize} reveal={fresh} flipDelay={final ? lead + 400 + dealIndex * 260 : fresh ? lead + 900 + dealIndex * 110 : 0} />

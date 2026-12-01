@@ -83,6 +83,7 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `phoenixKnowsKindlers` | false | bool | The Phoenix learns the Kindlers' seats |
 | `burningDeniesWolves` | true | bool | A burning denies the Werewolf team; Centaurs keep only a Blood-Price win |
 | `pyreFallback` | `"kindler"` | kindler / none | With no Phoenix held, a Kindler's elimination is the burning, or the Pyre cannot win |
+| `nightNoise` | 0 | 0–100 (%) | Roughly the chance that a night look at a card shows a random card of the deck instead: card views only, except a copied card (see "Night information") |
 
 Timers (`setup.setTimer`): dusk, each night turn, discussion, vote (default 20 s, 5–120).
 
@@ -130,6 +131,28 @@ seat clockwise from another slot), so one engine runs every role. Because steps 
 forced-random mover, the journal, the table's click targets and the post-game log need no role-specific code.
 `dawn()` runs after the last turn: random egg for an unheld Cuckoo, Heir conversions, the bite notice, shuffled proclamations.
 
+### Night information (`inform`)
+
+Everything a player is told at night goes through one engine function, `inform(state, rng, info)`, on its way to the
+journal: each card of a `look` as `{ kind: "card", truth, shown }`, and every other kind (seats, movement, count,
+census, witness, overheard copy, proclamation, copy notice, dawn notices) as the journal event it becomes. The
+`nightNoise` rule lives there: with that chance a card view reports a card drawn uniformly from every card of the deck
+in play (nothing excluded, so it may match the truth; a team-only look reports the drawn card's team), from the game's
+own generator, so seeded scenarios replay and at 0% nothing is drawn. **Noise affects card views only** (the owner's decision): every other kind passes through unchanged. A new
+`LogEvent` that informs a player is added to `InfoEvent` and gets its case there.
+
+One kind of card view is exempt: a look that feeds an engine action on that same card which spares it. That is a
+property of the effect, declared in `actsOnCard` (`shared/roles.ts`), not a list of roles: `adopt` acts on the true card
+at its step's first pick and spares it (the copier then plays that card's script, so it is told the card it became);
+`bite` also acts on the true card but does not spare it (the owner's rule: actions operate on the real card whatever
+the player believes, and inferring noise from an outcome is fine). The engine marks such a view `spared`; `inform` then returns it
+untouched and draws nothing. A ghost result (the Eavesdropper's own look when nobody holds the role) copies nothing,
+so its looks are not spared.
+
+Noise changes only what is told (journal, team-only looks, the branch a conditional plan takes); what the game does
+with a card (bite, count, win) follows the truth. A look that noise changed keeps the truth in `LogEntry.hidden.noise`
+(per card: what the look would have shown without noise) beside `hidden.truth`; a draw that changed nothing leaves no mark.
+
 **To add a role:** add an entry to `ROLES` in `shared/roles.ts` (with its `card` description), a colour in
 `src/cards/palette.ts` and a silhouette `src/cards/silhouettes/<id>.svg` (see [design/avatars.md](design/avatars.md)). If it needs a
 new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
@@ -158,11 +181,14 @@ cast before the vote ends becomes a random one, readiness cannot change.
 **Contract for the client.** The client must render the unreachable error and a lost connection identically (keep the
 last data, show "reconnecting", keep retrying), and must not queue messages typed while unreachable.
 
-**Contract for video and audio (planned).** Media tokens and subscriptions are issued and revoked only through
-`gateOf`: no token is issued to a closed seat, and a seat that closes has its publish and subscribe grants revoked at
-once. For others, a closed seat's streams freeze and drop exactly as on network loss (no "muted" or "removed" signal);
-for the closed player, everyone else's streams freeze and drop the same way. Liveness of media follows `liveness`
-only. Any new real-time signal (typing, reactions, cursors) is a registry command declared `perceivable: true` or a
+**Video and audio** (LiveKit; [design/video.md](design/video.md)) keep this contract. `convex/media.ts` `accessOf` is
+`gateOf` over the phase rule (`shared/media.ts` `mediaPolicy`: closed at night, microphones closed in the vote unless
+chat is open). Tokens are minted only by the `media.join` command, through the dispatcher, for the caller's own seat,
+and never for a closed seat. `reconcile` (an action run after every phase change and cut, and every second while a
+cut lasts) removes a closed seat from the LiveKit room and sets everyone else's permissions. For others, a closed
+seat's picture holds its last frame and then dims under "Offline" exactly as on network loss (the client shows no
+"left" or "removed" signal); for the closed player, everyone else's pictures hold the same way. Liveness of media
+follows `liveness` only. Any new real-time signal (typing, reactions, cursors) is a registry command declared `perceivable: true` or a
 stream gated the same way; nothing may read `seatEffects` directly.
 
 ## Night timing and plans
@@ -252,9 +278,11 @@ are named parts that do not tick on the clock or others' turns; `versionKey` in 
 
 - **Assistant.** `AssistantDock` in `Shell.tsx` is the panel: toggled by `ui.toggleAssistant` (`A`), resized by
   dragging its top edge, height remembered per browser. It is a placeholder until the assistant exists.
-- **Video.** Each seat's `.seat-media` is a 4:3 box sized from the table's dimensions and the player count. A video
-  element replaces the avatar inside it; the card thumbnail, notes and name bar are overlays and stay. Hovering a seat
-  enlarges it; an active-speaker class can reuse that rule. Hiding the side panel gives the table the full width.
+- **Video.** Each seat's `.seat-media` is a 4:3 box sized from the table's dimensions and the player count.
+  `SeatVideo` puts the player's camera inside it over the avatar; the card thumbnail, notes and name bar are overlays
+  and stay. Hovering a seat, or its player speaking (`is-talking`), enlarges it. The call's controls (`MediaBar`: join,
+  microphone, camera, devices, leave) sit over the table's top-left corner, in a row of their own on a phone. Bots and
+  players who have not joined the call keep their avatars. Hiding the side panel gives the table the full width.
 
 ### The app's side of the gate (src/app/store.tsx)
 
@@ -273,7 +301,10 @@ The app treats every failure as one thing: *no answer by the deadline*.
   the screen. The only remaining difference is outside the page's reach: during a real drop the browser itself logs
   WebSocket failures in its developer tools.
 - **Presence on seats.** Each seat tile shows the server's liveness recomputed against the clock: a lost connection
-  dims the tile like a frozen video and says "Offline", the same for every cause; it will carry over to video tiles.
+  dims the tile, frozen picture included, and says "Offline", the same for every cause. The clock runs at most one
+  heartbeat past the last view received, so this page's own silence never makes the other seats look gone.
+- **The call** (src/app/mediaSession.ts) follows the same rule: its own disconnection changes nothing on screen but
+  that pictures stop; it rejoins silently once the heartbeat is answered, asking the dispatcher for a fresh token.
 
 ## The app
 

@@ -8,6 +8,7 @@ import type { RoleId } from "../shared/roles";
 import { ROLE } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import type { Game } from "./game";
+import { mediaConfigured } from "./media";
 
 export interface Scope {
   room: Doc<"rooms">;
@@ -65,6 +66,7 @@ export function contextOf(scope: Scope | null): CommandContext {
     ready: !!game?.ready?.[seat],
     swapQueued: !!game?.daySwap && game.daySwap.by === seat,
     playtest: !!room.playtest,
+    media: mediaConfigured(),
     rules: rulesOf(room.settings.rules),
   };
 }

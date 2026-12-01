@@ -4,6 +4,7 @@
  */
 import { NIGHT_ROLES, ROLE, ROLES, TEAM_NAME, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { turnKey } from "../../shared/engine";
+import { noiseWarning, type Rules } from "../../shared/settings";
 
 /** Every team, in the order the roster introduces them. */
 export const TEAMS: Team[] = [...new Set(ROLES.map(r => r.team))];
@@ -37,8 +38,10 @@ export const cutters = (deck: RoleId[]) => [...new Set(deck)].filter(r => ROLE[r
 const names = (ids: RoleId[]) => ids.map(r => ROLE[r]?.name ?? r).join(", ");
 
 /** What can mislead at this table: one short warning per mechanic in the deck. */
-export function deckWarnings(deck: RoleId[]): { key: string; text: string }[] {
+export function deckWarnings(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): { key: string; text: string }[] {
   const out: { key: string; text: string }[] = [];
+  const noise = rules ? noiseWarning(rules) : null;
+  if (noise) out.push({ key: "noise", text: noise });
   const ids = [...new Set(deck)].filter(r => ROLE[r]);
   const by = (pred: (r: RoleDef) => boolean) => ids.filter(r => pred(ROLE[r]));
   const seals = sealForgers(deck), procs = proclamationForgers(deck);

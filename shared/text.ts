@@ -91,6 +91,13 @@ export function describe(e: LogEntry, v: Names, viewer: number): string {
   return text;
 }
 
+/** "NIGHT NOISE: told Sage, was Werewolf": one clause per noisy card of a look (for a team-only look: the team told, from a random other role). */
+export function noiseNote(look: LogEvent | undefined, truth: RoleId[], noise: (RoleId | null)[]): string {
+  const told = (i: number) => (look?.kind !== "look" ? "another role" : look.roles ? roleName(look.roles[i]) : `"${teamWords(look.teams![i])}" (the team of a random card)`);
+  const parts = noise.flatMap((n, i) => (n === null ? [] : [`told ${told(i)}, was ${roleName(truth[i])}${n !== truth[i] ? ` (without the noise it would have shown ${roleName(n)})` : ""}`]));
+  return `NIGHT NOISE: ${parts.join("; ")}`;
+}
+
 /** What only the post-game log adds to an entry: the truth behind a glamour, where an overheard copy came from. */
 export function revealHidden(e: LogEntry, v: Names): string {
   const h = e.hidden;
@@ -98,6 +105,8 @@ export function revealHidden(e: LogEntry, v: Names): string {
   const out: string[] = [];
   if (h.cards) out.push(`the cards showed ${h.cards.map(roleName).join(" and ")}`);
   if (h.truth) out.push(`truly ${h.truth.map(roleName).join(", ")}`);
+  if (h.noise) out.push(noiseNote(e.ev, h.truth ?? [], h.noise));
+  h.copied?.forEach((c, k) => { if (c) out.push(`in the copy, ${noiseNote(e.ev.kind === "overhear" ? e.ev.copied[k]?.ev : undefined, c.truth, c.noise)}`); });
   if (h.role) out.push(`it showed ${roleName(h.role)}`);
   if (h.source !== undefined) out.push(h.source === "ghost" ? "nobody held it: a ghost result from their own seat" : h.source === "none" ? "nobody held it" : `copied from ${seatName(h.source, v)}`);
   return out.length ? ` [${out.join("; ")}]` : "";
