@@ -16,6 +16,7 @@ import type * as http from "../http.js";
 import type * as mcp from "../mcp.js";
 import type * as media from "../media.js";
 import type * as presence from "../presence.js";
+import type * as presets from "../presets.js";
 import type * as rooms from "../rooms.js";
 import type * as scope from "../scope.js";
 import type * as timers from "../timers.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   mcp: typeof mcp;
   media: typeof media;
   presence: typeof presence;
+  presets: typeof presets;
   rooms: typeof rooms;
   scope: typeof scope;
   timers: typeof timers;
