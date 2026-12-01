@@ -249,10 +249,10 @@ to be redrawn for this (grid 14).
 | Spooker | W | sheet ghost, arms flung up |
 | Will-o'-Wisp | W | floating teardrop flame with a curling tail |
 | Mistweaver | W | hooded woman with a spindle, a ribbon of mist spiralling up |
-| Fogbank | W | low wide bank of fog |
+| Fogbank | W | a tall wall of fog with two curling wisps reaching out like fingers |
 | Poacher | W | crouching man in a slouch hat raising a jaw trap |
 | Counterfeiter | W | caped figure in a tricorn holding one stamp, pointing at its copy |
-| Hush | W | open scissors snipping a rope |
+| Hush | W | a head in profile, a large hand clamped over its mouth from behind |
 | Moonsage (twin of Sage) | W | hooded elder holding out a staff topped by a crescent moon |
 | Hollow Sage (twin of Sage) | W | hooded figure with wolf ears and snout, a dark lantern |
 | Dun Centaur (twin of Centaur) | W | centaur with wolf ears and a bushy wolf tail |
@@ -267,15 +267,15 @@ to be redrawn for this (grid 14).
 | Rustler | C | figure swinging a lasso loop overhead |
 | Farrier | C | hammer raised over an anvil |
 | Cutpurse | C | knife cutting a purse from a belt |
-| Pickpocket | C | long hand dipping into a hanging coat |
+| Pickpocket | C | a thief in a flat cap tiptoeing behind a walking man, hand in his back pocket |
 | Drifter | C | wanderer mid-stride, bundle on a stick |
 | Herder | C | shepherd with a crook and a sheep |
 | Latecomer | C | figure in a nightcap hurrying with a candle |
 | Sentry | C | guard with a tall spear and round shield |
 | Chiron | C | centaur rearing, drawing a bow at the sky |
-| Signet | C | signet ring and a wax seal |
+| Signet | C | a sealed envelope with a rosette seal and two ribbon tails |
 | Gleaner | C | figure stooping to gather wheat, basket on hip |
-| Echo | C | two identical heads facing each other |
+| Echo | C | two identical standing figures, one offset behind the other like a double exposure |
 | Drover (twin of Spooker) | C | cloaked drover cracking a whip overhead |
 | Phoenix | P | phoenix rising, wings in a V, flame tail |
 | Kindler | P | kneeling hooded figure blowing on a cupped flame |
@@ -287,8 +287,8 @@ to be redrawn for this (grid 14).
 | Cuckoo | L | cuckoo on a nest's rim with one big egg |
 | Oxpecker | L | ox head with a small bird on its horn |
 
-All 50 are final (none is a placeholder). The weakest at 20 px, worth a redraw if quota allows: Signet (reads as a
-ring and blob), Pickpocket (the coat on its peg), Hush (thin scissors), Fogbank (a thin strip at thumbnail size).
+All 50 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
+redrawn in grid 15 at the owner's request, with the meaning moved into the outline.
 
 ## 5. Descriptions
 
@@ -328,13 +328,12 @@ The longer `blurb` (tooltips, deck builder) and the full `rules` (detail view) a
   every role at the small sizes the game really uses; keep colour out of the generated art and map it in code; one
   subject and one verb per role.
 
-## 8. Open questions for the owner
+## 8. Decisions taken (owner, via the coordinator)
 
-1. **Naming.** The code calls the third team the Pyre and the app shows "Pyre" (team filter, badges). Your direction
-   says "Phoenix team: orange P". The letter is P either way; should the visible name become "Phoenix team"?
-2. **Loners** (Cuckoo, Oxpecker) are on no team. Proposed: a slate sea-glass family and the letter **L**. Alternatives:
-   no letter, or a different neutral.
-3. **Twins** are coloured by their true team and show that team's letter. A shadow twin that "passes" for a Sage still
-   looks like a Werewolf card in the gallery (by design: the card in your hand is honest; only looks at it lie).
-4. **Site accents.** The site's team colours (deck headings, chips, badges) now follow the cards: Centaur moved from
-   green to blue and Werewolf from purple to red. Keep, or keep the old accents outside the cards?
+1. **Naming.** The third team stays "Pyre" everywhere a player sees it; its letter is P.
+2. **Loners** (Cuckoo, Oxpecker): the teal sea-glass family with the letter **L**.
+3. **Site accents** follow the cards: the site's team colours (deck headings, chips, badges) are the card colours,
+   now Centaur blue, Werewolf red, Pyre orange-gold.
+4. **Twins** are coloured by their true team and show that team's letter. A twin that "passes" for a Sage still looks
+   like a Werewolf card in the gallery, by design: the card in your hand is honest; only looks at it lie.
+5. **Weak silhouettes** (Signet, Fogbank, Echo, Hush, Pickpocket) redrawn (section 4).

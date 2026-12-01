@@ -3,7 +3,7 @@
 The game has 50 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
-- **primary**: a lean set of 18 roles, chosen from the balance research. The deck builder, the roles gallery and the
+- **primary**: a lean set of 19 roles: 18 chosen from the balance research, plus the Hush, which the owner asked for. The deck builder, the roles gallery and the
   palette's add-role page offer these first.
 - **extended**: every other role. They are not deleted and they are fully playable. One click ("Show full library
   (N more)") reveals them in place, grouped and marked "extended". A deck that already holds an extended role always
@@ -16,7 +16,7 @@ The viewer's choice (primary or full) is remembered per browser in `localStorage
 setting in the deck builder, the gallery and the palette, and an unavailable storage simply starts with the primary
 set. Code: `src/app/library.ts`. Tests: `shared/library.test.ts`. The tests check:
 
-- the primary set holds 14 to 18 roles;
+- the primary set holds 14 to 19 roles;
 - every team has a basic kit;
 - no twin is offered without its original;
 - no Herder is offered without a Stray Herder;
@@ -57,7 +57,7 @@ The 8-player row is the exception: Mirror Hall uses the Dun Centaur, which stays
 
 ## Every role
 
-Primary roles: 18. Extended roles: 32.
+Primary roles: 19. Extended roles: 31.
 
 | Role | Team | Library | Evidence (one line) |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Primary roles: 18. Extended roles: 32.
 | Fogbank | W | extended | coarse only (M5 Fog); calibration "noise" |
 | Poacher | W | extended | not in any roster; calibration "W: helps the Centaurs more than the wolves" |
 | Counterfeiter | W | extended | SE6 rejected (parity bloc), M3 coarse; needs a Notary or Signet |
-| Hush | W | extended | results contaminated by the Hush harness bug (a cut AI never returned: G7, M3); fixed but not yet retested in a full game; after-talk power in the vote phase (CR-2) |
+| Hush | W | **primary** | the owner asked for it specifically. Its research results are contaminated by the Hush harness bug (G7, M3; fixed, not yet retested in a full game), and its vote-phase cut is an after-talk power (CR-2): consider the `cutDuringVote` rule off |
 | Dun Centaur | W | extended | only in M1H/M1HS (8 players, not solved; one talk-live scenario) |
 | Pale Herald | W | extended | never tested; calibration "W: it publishes a truth" |
 | Dusk Rustler | W | extended | never tested |
@@ -112,17 +112,31 @@ Primary roles: 18. Extended roles: 32.
 | Cuckoo | L | extended | never tested (a random egg when unheld; in the default recommended deck) |
 | Oxpecker | L | extended | never tested (in the default recommended deck) |
 
-## Questions for the owner
+## Decisions taken (owner, via the coordinator)
 
-1. **Hush** was on the starting list. Its only results are contaminated by the harness bug, and its vote-phase cut is
-   an after-talk power. It is extended for now. Promote it once one clean game confirms the fix?
-2. **Copiers.** Echo is primary because it appears in two carried-forward rosters (M7, M2). Gleaner is extended:
-   its results predate the leak fix, and the copier roster Q4 was talk-dead. Keep that split, or treat both alike?
-3. **Mirage and Moon-Thief.** Mirage is primary (the 7-player session's recommended M7 card). Moon-Thief is extended
-   (no roster; its day swap is off by default).
-4. **Dun Centaur** is in the best 8-player decks, but 8 players is unsolved, so it is extended. Promote it?
-5. **The "Use the recommended deck" preset** (`recommendedDeck` in `shared/roles.ts`) was not changed. It still
-   includes extended cards: Whisperer, Chiron, Cuckoo, Farrier, Drifter, Latecomer, Tracker and Oxpecker. Those cards
-   will show in the deck builder because they are in the deck. Should the preset switch to the research's leading
-   decks (Little Pyre at 5, PY6 at 6, K7 at 7), which are primary-only? This touches game defaults and the
-   simulations, so it is left for a decision.
+1. **Hush** is promoted to primary at the owner's request, despite its untested record; see its row above.
+2. **Copiers.** Echo stays primary and Gleaner extended.
+3. **Mirage** stays primary and **Moon-Thief** extended.
+4. **Dun Centaur** stays extended.
+5. **"Use the recommended deck"** now deals the research's leading decks, all primary-only (`RESEARCH_DECKS` and
+   `recommendedDeck` in `shared/roles.ts`):
+
+   | Players | Deck (3 centre cards) | Source |
+   |---|---|---|
+   | 5 | Little Pyre: werewolf ×2, phoenix, lure, sage, rustler, sentry, centaur | the best 5-player roster |
+   | 6 | PY6: werewolf ×2, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | the 6-player roster |
+   | 7 | Shadow Court K7: werewolf ×2, moonsage, strayherder, sage, herder, rustler, sentry, centaur ×2 | the two-team roster |
+   | 8 | Pyre Eight with the Hollow Sage: werewolf ×2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler | see below |
+
+   **8 players is not solved.** The 8-player deck is the best primary-only candidate: the 8-player session's M2
+   "Pyre Eight", with the Hollow Sage in place of the Moonsage (that session's own amendment) and 3 centre cards. It
+   is untested as is.
+
+   For other table sizes and centre counts, the deck for the nearest size is trimmed or topped up from primary cards:
+   - the Phoenix and Lure leave together;
+   - a Herder never comes without a Stray Herder;
+   - a card already in the deck is not added again, except extra Centaurs and Werewolves.
+
+   A test checks every size from 3 to 12 players with 3 to 6 centre cards. The old preset survives as
+   `legacyRecommendedDeck` for the simulation stage generator (`sim/tournaments/make-stages.ts`), so regenerated
+   tournament files do not change.

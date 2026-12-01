@@ -183,7 +183,7 @@ Roles with no night action: Counterfeiter, Hush, Chiron, Signet.
 ## 9. Every card
 
 Cards are in two libraries. The **primary** library is the lean set offered first when building a deck, chosen from the
-balance research (docs/design/library.md): Werewolf, Spooker, Sage, Centaur, Rustler, Pickpocket, Herder, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover. Every other card is in the **extended**
+balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Centaur, Rustler, Pickpocket, Herder, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover. Every other card is in the **extended**
 library: fully playable, one click away in the deck builder and the roles gallery, and addable by id (`setup.addRole`).
 
 ## Werewolf team
@@ -362,7 +362,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Hush (`hush`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May cut one player off by day.
+- **Library:** primary (shown first when building a deck). **In one line:** May cut one player off by day.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** no night action.
 - **A look at this card shows:** this card, unless distorted.

@@ -317,7 +317,7 @@ export const ROLES: RoleDef[] = [
   {
     id: "hush", name: "Hush", team: "werewolf", tags: [], max: 12, dayPower: "cut",
     card: "May cut one player off by day",
-    library: "extended",
+    library: "primary",
     blurb: "A wolf ally who can, once, cut one player off the table for a minute, exactly as if their connection dropped.",
     rules: "You are not a Werewolf, but you side with them. You do nothing at night. Once during the day you may silently cut one other player off: for the table's set time (a minute by default) nothing they send goes through and nothing new reaches them, and everyone sees them go offline and come back exactly as if their connection had dropped. Only the results reveal it. You win when the Werewolf team wins.",
   },
@@ -623,8 +623,42 @@ export function legalRoles(step: StepDef, deck: RoleId[], actor?: RoleId): RoleI
   return ids.filter(r => r !== actor && ROLE[r].steps && ROLE[r].wake !== undefined && !ROLE[r].tags.includes("pack"));
 }
 
-/** A sensible deck for a table: wolves and their allies scale with its size, the rest mixes information, movement and vote roles. */
+/**
+ * The research's leading decks (docs/research/overnight-summary.md, docs/design/library.md), all from the primary
+ * library, for 3 centre cards. 8 players is not solved: its deck is the best primary-only candidate (the 8-player
+ * session's Pyre Eight with the Hollow Sage in place of the Moonsage, as its own amendment recommends), untested as is.
+ */
+export const RESEARCH_DECKS: Record<number, RoleId[]> = {
+  5: ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"], // Little Pyre
+  6: ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6
+  7: ["werewolf", "werewolf", "moonsage", "strayherder", "sage", "herder", "rustler", "sentry", "centaur", "centaur"], // Shadow Court K7
+  8: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage)
+};
+/** Groups taken out first when a table needs fewer cards than its research deck (the Pyre pair goes together). */
+const TRIM: RoleId[][] = [["embercarrier"], ["echo"], ["lure", "phoenix"], ["moonsage"], ["pickpocket"], ["herder", "strayherder"], ["centaur"], ["sentry"]];
+/** Groups added in turn when a table needs more (a Herder only with its Stray Herder); a group already in the deck is skipped, except plain Centaurs and Werewolves. */
+const FILL: RoleId[][] = [["pickpocket"], ["spooker", "drover"], ["centaur"], ["werewolf"], ["herder", "strayherder"], ["kindler"], ["sentry"], ["mirage"], ["hush"], ["centaur"], ["werewolf"], ["centaur"]];
+const REPEATABLE = new Set(["centaur", "werewolf"]);
+
+/** A sensible deck for a table, from the primary library: the research deck for the nearest size, trimmed or filled. */
 export function recommendedDeck(players: number, center: number = CENTER_DEFAULT): RoleId[] {
+  const need = players + center;
+  const deck = [...RESEARCH_DECKS[Math.min(8, Math.max(5, players))]];
+  for (const group of TRIM) {
+    if (deck.length <= need) break;
+    for (const id of group) { const i = deck.lastIndexOf(id); if (i >= 0) deck.splice(i, 1); }
+  }
+  for (let k = 0; deck.length < need && k < 100; k++) {
+    const group = FILL[k % FILL.length];
+    if (k < FILL.length && group.some(id => deck.includes(id) && !REPEATABLE.has(id))) continue;
+    if (deck.length + group.length <= need) deck.push(...group);
+  }
+  while (deck.length < need) deck.push("centaur");
+  return deck;
+}
+
+/** The deck recommended before the card library existed, kept for the simulation stages generated from it. */
+export function legacyRecommendedDeck(players: number, center: number = CENTER_DEFAULT): RoleId[] {
   const order = ["werewolf", "werewolf", "sage", "rustler", "centaur", "farrier", "drifter", "sentry", "centaur", "herder", "whisperer", "chiron", "cuckoo", "spooker", "latecomer", "centaur", "tracker", "oxpecker"];
   return order.slice(0, Math.min(order.length, players + center));
 }

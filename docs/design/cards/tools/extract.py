@@ -28,21 +28,22 @@ GRIDS = {
     "grid02": (2, 2, ["biter", "tracker", None, "eavesdropper"]),  # glamour: grid14
     "grid03": (2, 2, [None, "stalkinghorse", "mirage", "whisperer"]),
     "grid04": (2, 2, ["forger", "spooker", "wisp", "mistweaver"]),
-    "grid05": (2, 2, ["fogbank", "poacher", None, "hush"]),  # counterfeiter: grid14
+    "grid05": (2, 2, [None, "poacher", None, None]),  # fogbank, hush: grid15; counterfeiter: grid14
     "grid06": (2, 2, ["herald", "notary", "rustler", "farrier"]),
-    "grid07": (2, 2, ["cutpurse", "pickpocket", "drifter", "herder"]),
+    "grid07": (2, 2, ["cutpurse", None, "drifter", "herder"]),  # pickpocket: grid15
     "grid08": (2, 2, ["latecomer", "sentry", "chiron", None]),  # signet: grid14
-    "grid09": (2, 2, ["gleaner", "echo", "drover", "kindler"]),
+    "grid09": (2, 2, ["gleaner", None, "drover", "kindler"]),  # echo: grid15
     "grid10": (2, 2, ["lure", "falsewitness", "embercarrier", "heavyhand"]),
     "grid11": (2, 2, ["heir", "cuckoo", "oxpecker", "moonsage"]),
     "grid12": (2, 2, ["hollowsage", "duncentaur", "paleherald", "duskrustler"]),
     "grid13": (2, 3, ["strayherder", "greyherder", None, "moonthief", "_back", None]),
-    "grid14": (2, 2, ["signet", "counterfeiter", "glamour", None]),  # redraws: the first ones lost their meaning once filled solid
+    "grid14": (2, 2, [None, "counterfeiter", "glamour", None]),  # signet: grid15  # redraws: the first ones lost their meaning once filled solid
+    "grid15": (2, 3, ["hush", "pickpocket", "echo", "signet", "fogbank", None]),  # redraws asked for by the owner
 }
 # Per-role options. fill: "all" fills every hole; a number fills holes smaller than that share of the figure's box.
 OPTS = {
     "rustler": {"fill": 0.004}, "mistweaver": {"fill": 0.004}, "duskrustler": {"fill": 0.004},
-    "drover": {"fill": 0.004}, "embercarrier": {"fill": 0.01}, "echo": {"close": 0.004}, "signet": {"fill": 0.004},
+    "drover": {"fill": 0.004}, "embercarrier": {"fill": 0.01}, "signet": {"close": 0.03},
 }
 WORK = 400  # trace size in px (longest side)
 

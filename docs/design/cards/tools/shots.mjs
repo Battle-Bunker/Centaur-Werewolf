@@ -2,7 +2,7 @@
 // Needs the app running against a local backend:
 //   CONVEX_AGENT_MODE=anonymous npx convex dev   and   npx vite --port 5173
 //   node docs/design/cards/tools/shots.mjs [http://localhost:5173]
-// It opens a play-test table with practice bots, fast timers and a deck from all three teams, then plays it through.
+// It opens a play-test table with practice bots, fast timers and the recommended deck, then plays it through.
 import { createRequire } from "node:module";
 // The pre-installed global Playwright (require() honours NODE_PATH; a bare ESM import does not).
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -27,14 +27,7 @@ async function run(tag, viewport) {
   for (let i = 0; i < 4; i++) { await cmd(page, "room.addBot").click(); await page.waitForTimeout(250); }
   await cmd(page, "setup.useRecommended").click();
   await page.waitForTimeout(400);
-  await page.locator(".deck-group.team-pyre summary").click();
-  await page.waitForTimeout(200);
-  for (const [take, add] of [["Centaur", "Phoenix"], ["Sentry", "Kindler"]]) {
-    await page.getByRole("button", { name: `Take a ${take} out` }).first().click().catch(() => {});
-    await page.waitForTimeout(200);
-    await page.getByRole("button", { name: `Add a ${add}` }).first().click().catch(() => {});
-    await page.waitForTimeout(200);
-  }
+  // The recommended deck already holds all three teams (shared/roles.ts RESEARCH_DECKS).
   const timers = page.locator('input[aria-label$=", seconds"]');
   for (const [i, v] of [[0, "1"], [1, "1"], [2, "30"], [3, "5"]]) { await timers.nth(i).fill(v); await timers.nth(i).press("Enter"); await page.waitForTimeout(150); }
   await page.locator(".deck-group.team-loner summary").click({ timeout: 1500 }).catch(() => {}); // loners are extended: absent in the primary view
