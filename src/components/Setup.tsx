@@ -6,16 +6,14 @@
 import { useMemo, useState } from "react";
 import { TIMERS } from "../../shared/commands";
 import { deckProblem } from "../../shared/engine";
-import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, TEAM_NAME, type RoleDef, type RoleId } from "../../shared/roles";
+import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleDef, type RoleId } from "../../shared/roles";
 import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } from "../../shared/settings";
 import { useApp, useCommand, useNow, type View } from "../app/store";
-import { actsAtNight, sharesTurn, TEAM_NOTE, TEAMS } from "../app/teams";
-import { actionName } from "../../shared/nightActions";
-import { turnKey } from "../../shared/nightOrder";
+import { TEAMS } from "../app/teams";
+import { DeckRoleRow, DeckTeamSection } from "./DeckByTeam";
 import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
-import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconSun } from "./icons";
-import { RoleIcon } from "../cards/RoleIcon";
+import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
 import { PresetsControl } from "./Presets";
 
@@ -156,45 +154,28 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
         const inDeck = deck.filter(id => ROLE[id]?.team === team).length;
         if (!list.length) return null;
         return (
-          <details key={team} className={`deck-group team-${team}`} open={!!q.trim() || onlyIn || inDeck > 0 || team === TEAMS[0]}>
-            <summary className="deck-group-head"><span className="team-pip" /><b>{TEAM_NAME[team]}</b><span className="deck-group-count">{inDeck ? `${inDeck} in the deck` : "none in the deck"}</span><span className="quiet small deck-group-note">{TEAM_NOTE[team] ?? ""}</span></summary>
-            <ul className="deck">
-              {main.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
-              {extra.length > 0 && <li className="deck-ext-head" aria-hidden>Extended library</li>}
-              {extra.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
-            </ul>
-          </details>
+          <DeckTeamSection key={team} team={team} inDeck={inDeck} open={!!q.trim() || onlyIn || inDeck > 0 || team === TEAMS[0]}>
+            {main.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
+            {extra.length > 0 && <li className="deck-ext-head" aria-hidden>Extended library</li>}
+            {extra.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
+          </DeckTeamSection>
         );
       })}
     </div>
   );
 }
 
+/** A row of the deck builder: the shared deck row (DeckByTeam.tsx), with the host's stepper at its right edge. */
 function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean }) {
   const { setDialog } = useApp();
-  const tags = [
-    actsAtNight(r) ? (r.twinOf ? `Night, in the ${ROLE[r.twinOf]?.name}'s turn` : sharesTurn(r) ? `Night, in the shared turn “${actionName(turnKey(r.id)!)}”` : "Night") : null,
-    r.chat || r.dayPower || r.vote ? "Day" : null,
-  ].filter(Boolean) as string[];
   return (
-    <li className={`deck-role${count ? " is-in" : ""}${r.library === "extended" ? " is-extended" : ""}`}>
-      <button type="button" className="deck-role-art" onClick={() => setDialog({ kind: "roles", role: r.id })} aria-label={`${r.name}: open the role reference`}>
-        <RoleIcon role={r.id} loading="lazy" />
-        {count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}
-      </button>
-      <div className="deck-role-text">
-        <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}{r.library === "extended" && <span className="lib-tag" title="In the extended library: playable, but outside the lean primary set">extended</span>}</b>
-        <span className="quiet">{r.blurb}</span>
-        {tags.length > 0 && <span className="deck-role-tags">{tags.map(t => <span key={t} className="mini-tag">{t.startsWith("Night") ? <IconMoon size={11} /> : <IconSun size={11} />}{t}</span>)}</span>}
+    <DeckRoleRow r={r} count={count} onOpen={() => setDialog({ kind: "roles", role: r.id })} trailing={host ? (
+      <div className="stepper" role="group" aria-label={`${r.name}: ${count} in the deck`}>
+        <CommandButton id="setup.removeRole" args={{ role: r.id }} variant="quiet" aria-label={`Take a ${r.name} out`} icon={<IconMinus size={14} />}><span className="sr-only">Remove</span></CommandButton>
+        <span className="stepper-n">{count}{r.max < 12 && <i>/{r.max}</i>}</span>
+        <CommandButton id="setup.addRole" args={{ role: r.id }} variant="quiet" aria-label={`Add a ${r.name}`} icon={<IconPlus size={14} />}><span className="sr-only">Add</span></CommandButton>
       </div>
-      {host ? (
-        <div className="stepper" role="group" aria-label={`${r.name}: ${count} in the deck`}>
-          <CommandButton id="setup.removeRole" args={{ role: r.id }} variant="quiet" aria-label={`Take a ${r.name} out`} icon={<IconMinus size={14} />}><span className="sr-only">Remove</span></CommandButton>
-          <span className="stepper-n">{count}{r.max < 12 && <i>/{r.max}</i>}</span>
-          <CommandButton id="setup.addRole" args={{ role: r.id }} variant="quiet" aria-label={`Add a ${r.name}`} icon={<IconPlus size={14} />}><span className="sr-only">Add</span></CommandButton>
-        </div>
-      ) : <span className="stepper-n" aria-label={`${count} in the deck`}>{count ? `×${count}` : ""}</span>}
-    </li>
+    ) : undefined} />
   );
 }
 

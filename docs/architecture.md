@@ -513,6 +513,11 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   rename, duplicate, delete, share as text and import), then the deck by team with search, the table rules (one `setup.setRule` per control), timers, and at a
   play-test table the host's fixed-deal editor (seating, cards per seat, deal and night seeds). Copying a preset's
   text uses the clipboard and, where the page may not (an embedded frame), selects the text for a manual copy.
+- **Roles in play** (`RolesInPlay.tsx`, dialog kind `inplay`, command `ui.showInPlay`, key D): during a game, a rail
+  under the table lists the deck by team with counts (`shared/roster.ts`: the deck as a multiset, in roster order,
+  never the deal's); it folds to one line (remembered) and is that line on a phone. The full list is `DeckByTeam.tsx`,
+  the section and row the lobby's deck builder is also made of. Assistants read the same from `room_view`
+  (`table.deck` with `copies`, `table.deckByTeam`). Design: [design/roles-in-play.md](design/roles-in-play.md).
 - **Advanced configuration** (`NightOrder.tsx`, dialog kind `advanced`, command `ui.showAdvanced`): closed by
   default and opened on purpose, from the setup's "Advanced configuration…" row or the palette; a general container,
   today holding the night order. The deck's entries with their performers' cards (the role-card art) and

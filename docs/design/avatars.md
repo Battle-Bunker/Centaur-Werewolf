@@ -5,7 +5,8 @@ this system. Everything named here is in the repo:
 
 | What | Where |
 |---|---|
-| The card component and thumbnails | [`src/cards/RoleArt.tsx`](../../src/cards/RoleArt.tsx), styles in [`src/styles/cards.css`](../../src/styles/cards.css) |
+| The role icon (the only way to show a role small) and its preview | [`src/cards/RoleIcon.tsx`](../../src/cards/RoleIcon.tsx), [`rolePreview.tsx`](../../src/cards/rolePreview.tsx); the full form [`RoleDetail.tsx`](../../src/cards/RoleDetail.tsx); section 9 |
+| The drawing primitives (card face, thumbnails; internal to `src/cards`) | [`src/cards/RoleArt.tsx`](../../src/cards/RoleArt.tsx), styles in [`src/styles/cards.css`](../../src/styles/cards.css) |
 | Team and role colours (typed data) | [`src/cards/palette.ts`](../../src/cards/palette.ts) |
 | Colour maths, validator, tests | [`src/cards/colour.ts`](../../src/cards/colour.ts), [`validate.ts`](../../src/cards/validate.ts), [`palette.test.ts`](../../src/cards/palette.test.ts) |
 | Silhouettes (one black SVG path per role) | [`src/cards/silhouettes/`](../../src/cards/silhouettes/) |
@@ -80,9 +81,11 @@ The letter is hidden by a media query inside the SVG when the image is drawn nar
 kept at every size: the contact sheet shows it does not make 48, 32 or 20 px thumbnails noisier (a smooth two-stop
 field has no detail to alias), and at 20 px the direction is still a visible cue. If it ever did, the fallback is
 the gradient's middle colour (`tones.mid`), which the validator already keeps apart between roles.
-`thumbSrc(null)` is the card back. In components the old helper name still works: `art(role)` is `thumbSrc`.
+`thumbSrc(null)` is the card back. `thumbSrc` is internal to `src/cards`: components draw a thumbnail with
+`<RoleIcon role={…} />` and a card back with `<CardBack />` (section 9).
 
-The 3D flipping `Card` (`src/components/bits.tsx`) shows thumbnails, or with `printed` the portrait card and back.
+The 3D flipping `Card` (`src/components/bits.tsx`) shows a `RoleIcon` on its face (a thumbnail, or with `printed`
+the portrait card) and a `CardBack` on its back.
 
 ### The card back
 
@@ -337,3 +340,57 @@ The longer `blurb` (tooltips, deck builder) and the full `rules` (detail view) a
 4. **Twins** are coloured by their true team and show that team's letter. A twin that "passes" for a Sage still looks
    like a Werewolf card in the gallery, by design: the card in your hand is honest; only looks at it lie.
 5. **Weak silhouettes** (Signet, Fogbank, Echo, Hush, Pickpocket) redrawn (section 4).
+
+## 9. Roles in icon form are always rendered with RoleIcon
+
+**The rule.** Anywhere a role is shown smaller than its full form (a thumbnail, a chip, a pin, a log heading, a seat or
+centre card, a deck-builder tile, a gallery card, a row of the palette, the compact card in the side panel), it is a
+[`RoleIcon`](../../src/cards/RoleIcon.tsx): `<RoleIcon role="sage" />` for the square thumbnail (an `<img>`, sized by
+`size` or by the place's CSS), `<RoleIcon role="sage" form="card" />` for the portrait card. A new place that shows a
+role uses it too. There is nothing else to use: see "the boundary" below.
+
+**What it always does.** Every RoleIcon opens the role's preview: the full card beside the complete description of
+what the card does ([`RoleDetail`](../../src/cards/RoleDetail.tsx): the whole `rules` text, the team, each night
+action with its description, its phase and its default place in the night, the steps, and the vote, day and win
+powers). The same `RoleDetail` is the detail pane of the roles gallery. This is not a prop and cannot be switched off.
+
+| With | The preview opens | And closes |
+|---|---|---|
+| a mouse | after 0.4 s over the icon (0.1 s when moving on from another icon), or anywhere on a control whose own content is exactly one icon (a role chip, a gallery card, a palette row) | on leaving, on pressing, on Escape |
+| a keyboard | at once when the icon takes focus (an icon outside a control is a tab stop), or such a control does; when the arrow keys select a palette row that has one | on blur, on Escape (that Escape does nothing else: a dialog underneath stays open) |
+| touch | pinned, on a long press of any icon (the tap it would have been is swallowed), or on a tap of an icon that is not inside a control | by its close button, a tap elsewhere, Escape |
+| a click, Enter or Space on an icon that is not inside a control | pinned (the way to scroll a long rule with a mouse) | the same |
+
+Hovering and focusing never take the pointer (`pointer-events: none`), so an icon that is, or is inside, a button
+still acts on a click or a tap. Pinned, the preview is a small `dialog` that scrolls inside. On hover and focus it is a
+`tooltip` that the icon (or its control) points at with `aria-describedby`. The icon's accessible name is the role's
+name and team. Motion follows `prefers-reduced-motion`.
+
+**How it is built** ([`rolePreview.tsx`](../../src/cards/rolePreview.tsx)). A RoleIcon does nothing but mark its
+element `data-role-icon="<role id>"`. One set of listeners on the document, installed when the RoleIcon module loads,
+finds the icon under the pointer or the focus; one layer at the end of `<body>` (its own React root, `position: fixed`,
+`z-index` above every dialog, created the first time it is needed) holds at most one preview. So a table of two hundred
+icons mounts no popovers and no listeners, nothing clips the preview, and no provider is needed for it to work. It is
+placed beside its icon (narrower if it must be), else below or above, and always inside the screen.
+
+**Hidden information.** The preview is given a role id and nothing else, and `RoleDetail` imports nothing about a
+table: it can only show the public definition of the character, never who holds a card or what happened. A face-down
+card is a `CardBack`, which is not a role icon and previews nothing; a card that has not turned over yet is inert.
+Where a copier is shown beside what it became, each icon previews its own character. A control that merely contains
+icons (a seat tile with its pins and a face-down card) previews only under the icon itself.
+
+**The boundary, and how it is kept.** Role art has two public modules: `src/cards/RoleIcon.tsx` (`RoleIcon`,
+`CardBack`, `TeamLetter`) and `src/cards/RoleDetail.tsx` (the full form). The drawing primitives (`RoleArt.tsx`:
+`thumbSrc`, `CardFace`, `CardBackFace`, the silhouettes), the gradients (`palette.ts`) and the preview layer are
+internal to `src/cards`. [`src/cards/boundary.test.ts`](../../src/cards/boundary.test.ts), part of `npm test`, reads
+every source file under `src` and fails if:
+
+- a file outside `src/cards` imports anything from `src/cards` but `RoleIcon` or `RoleDetail` (the development
+  contact sheet, from `main.tsx`, is the one exception), or names a primitive, a silhouette or `data-role-icon`;
+- a file inside `src/cards` other than `RoleIcon.tsx`, `RoleDetail.tsx` and the contact sheet imports `RoleArt.tsx`,
+  or anything but `RoleIcon.tsx` imports the preview layer;
+- `RoleIcon` stops marking both of its forms, or stops installing the layer;
+- `RoleDetail`, `RoleIcon` or the layer import the store, a player's knowledge or the backend.
+
+There is no escape hatch. If a place truly cannot have a preview, it is not showing a role icon: show the full form
+(`RoleDetail`) or the back (`CardBack`).

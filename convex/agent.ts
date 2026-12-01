@@ -5,6 +5,7 @@
  * this phase is null. Times are computed against `now`, passed in by the HTTP action (a query's own clock would be
  * cached), and given both as absolute end times and as seconds left.
  */
+import { rosterOf } from "../shared/roster";
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -203,6 +204,8 @@ export const view = internalQuery({
       seating: game ? "Seats are in clockwise order, counted from 0: the player clockwise of seat N is seat N+1, wrapping to seat 0." : "Seats are assigned at random when the game starts.",
       table: a.compact ? null : {
         centreCards: game ? game.state.center.length : room.settings.centerCount, deck, deckSize: deckIds.length,
+        /** Cards per team, copies counted (the roster's team order). Public: the deck as built, never where a card is. */
+        deckByTeam: rosterOf(deckIds).teams.map(t => ({ team: TEAM_NAME[t.team], cards: t.total })),
         timersSeconds: { nightPlanning: room.settings.duskSeconds, discussion: room.settings.daySeconds, vote: room.settings.voteSeconds ?? 20 },
         /** The preset the setup was loaded from or saved as, and whether it was changed since (null: built by hand). */
         preset: (p => (p ? { name: p.name, builtIn: p.builtIn, modified: p.modified, customNightOrder: p.nightOrder } : null))(loadedFrom(room, me)),

@@ -569,6 +569,10 @@ export const COMMANDS = [
     description: "Opens the role reference: every role, its team and its rule.", tooltip: "See every role and what it does.", keywords: ["rules", "help", "characters", "cards", "how to play"], params: none, shortcut: "R",
   }),
   define({
+    id: "ui.showInPlay", perceivable: false, title: "See the roles in play", group: "help", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["night", "day", "vote", "ended"],
+    description: "Opens the roster of this game's deck: every character in play with how many copies exist, by team. Public: the deck only, never where a card is.", tooltip: "Every character in this game's deck, with counts, by team.", keywords: ["deck", "roster", "roles", "characters", "cards", "counts", "teams", "in play", "claims"], params: none, shortcut: "D",
+  }),
+  define({
     id: "ui.showAdvanced", perceivable: false, title: "Open the advanced configuration", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
     description: "Opens the advanced configuration panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "Options most tables never need: the night order.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
   }),

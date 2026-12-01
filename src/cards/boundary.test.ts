@@ -20,6 +20,7 @@ const PUBLIC = /\/cards\/(RoleIcon|RoleDetail|CardSheet)$/;
 /** Who may import each internal module, inside src/cards. */
 const INTERNAL: Record<string, string[]> = {
   RoleArt: ["cards/RoleIcon.tsx", "cards/RoleDetail.tsx", "cards/CardSheet.tsx", "cards/palette.test.ts"],
+  palette: ["cards/RoleArt.tsx", "cards/validate.ts", "cards/palette.test.ts", "cards/colour.ts"],
   rolePreview: ["cards/RoleIcon.tsx"],
 };
 
