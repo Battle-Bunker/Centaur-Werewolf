@@ -68,7 +68,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
             <>
               <span className={`centre-card-face${fresh ? " is-dealt" : ""}`} style={{ ["--deal" as string]: `${i * 70}ms` }}>
                 <Card role={role} size={cardSize} label={role ? `Centre ${i + 1}: ${ROLE[role].name}` : `Centre card ${i + 1}, face down`} flipDelay={final ? lead + 200 + i * 180 : 0} />
-                {!final && shown.length > 0 && <span className="shown-ghost" title={shownTitle(shown[shown.length - 1])}><RoleIcon role={shown[shown.length - 1].role} /></span>}
+                {!final && shown.length > 0 && <span className="shown-ghost"><RoleIcon role={shown[shown.length - 1].role} label={shownTitle(shown[shown.length - 1])} /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
               </span>
               {!compact && cardSize >= 50 && (!final && shown.length

@@ -108,9 +108,9 @@ export function Result() {
                   <span className="top-space" />{w ? <span className="tag tag-win">won</span> : <span className="tag tag-lost">lost</span>}{dead && <span className="tag tag-dead">eliminated</span>}
                 </span>
                 <span className="reveal-cards">
-                  <RoleIcon role={dealt} title={`Dealt ${roleName(dealt)}`} />
-                  {became && <><IconArrowRight size={13} /><RoleIcon role={became} title={`Became ${roleName(became)}`} className="is-copy" /></>}
-                  {heldRole !== dealt && <><IconArrowRight size={13} /><RoleIcon role={heldRole} title={`Ended holding ${roleName(heldRole)}`} /></>}
+                  <RoleIcon role={dealt} label={`Dealt ${roleName(dealt)}`} />
+                  {became && <><IconArrowRight size={13} /><RoleIcon role={became} label={`Became ${roleName(became)}`} className="is-copy" /></>}
+                  {heldRole !== dealt && <><IconArrowRight size={13} /><RoleIcon role={heldRole} label={`Ended holding ${roleName(heldRole)}`} /></>}
                   <span className="reveal-names">
                     Dealt <b>{roleName(dealt)}</b>{became ? <>, became <b>{roleName(became)}</b></> : null}
                     {heldRole === dealt && !became ? ", kept it" : <>, ended holding <b>{roleName(heldRole)}</b>{plays !== heldRole ? <> (a copy of {roleName(plays)})</> : null}</>}

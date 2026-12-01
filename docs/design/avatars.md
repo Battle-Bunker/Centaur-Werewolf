@@ -366,6 +366,15 @@ still acts on a click or a tap. Pinned, the preview is a small `dialog` that scr
 `tooltip` that the icon (or its control) points at with `aria-describedby`. The icon's accessible name is the role's
 name and team. Motion follows `prefers-reduced-motion`.
 
+**No native tooltip beside it.** A role icon's only tooltip is its preview. A browser's own `title` tooltip appears
+when the pointer rests on the element that carries it or on anything inside it, so it would pop up over the preview:
+RoleIcon takes no `title`, and no element that has a role icon inside it (a seat tile, a pin, a chip, a result
+tile, a log heading) may carry one, nor anything inside a control that is a role icon's. What the PLACE means
+("Dealt Sage", "Became Rustler", what a pin records, why a seat lost) is said in words beside the icon, or in the
+icon's accessible name (`label`), or on a sibling that has no icon in it (the action's name on the night track
+carries the action's description). [`src/cards/tooltips.test.ts`](../../src/cards/tooltips.test.ts) reads the JSX
+of every component and fails on a `title` in any of those places.
+
 **How it is built** ([`rolePreview.tsx`](../../src/cards/rolePreview.tsx)). A RoleIcon does nothing but mark its
 element `data-role-icon="<role id>"`. One set of listeners on the document, installed when the RoleIcon module loads,
 finds the icon under the pointer or the focus; one layer at the end of `<body>` (its own React root, `position: fixed`,

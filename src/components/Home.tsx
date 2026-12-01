@@ -110,7 +110,7 @@ export function JoinGate() {
         <div className="eyebrow">You are invited</div>
         <h2>Room <span className="mono">{v.code}</span></h2>
         <p className="quiet">{v.players.length} at the table{v.phase !== "lobby" ? ". A game is under way: you will watch this round and be dealt in next." : ", waiting in the lobby."}</p>
-        {failed ? <button className="btn btn-primary btn-lg" onClick={join} title="Sit down at this table.">Take a seat</button> : <p className="quiet" role="status">Taking your seat…</p>}
+        {failed ? <button className="btn btn-primary btn-lg" onClick={join}>Take a seat</button> : <p className="quiet" role="status">Taking your seat…</p>}
       </div>
     </div>
   );

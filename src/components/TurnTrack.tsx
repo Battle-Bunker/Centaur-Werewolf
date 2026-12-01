@@ -5,7 +5,7 @@
  */
 import { useRef, type ReactNode } from "react";
 import { nightTurns } from "../../shared/engine";
-import { ROLE } from "../../shared/roles";
+
 import { NIGHT_ACTION } from "../../shared/nightActions";
 import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
 import { useApp, useNow } from "../app/store";
@@ -50,10 +50,10 @@ function TurnFace({ action: entry, deck, className, current, children }: { actio
   const action = entryAction(entry), all = rolesInTurn(action, deck), a = NIGHT_ACTION[action];
   const n = entryCopy(entry) === null ? copiesOf(action, deck) : 1;
   return (
-    <li className={`${className}${all.length > 1 ? " is-shared" : ""}`} aria-current={current ? "step" : undefined}
-      title={`${a?.name ?? action}: ${a?.description ?? ""}\nPerformed by: ${all.map(r => ROLE[r]?.name ?? r).join(", ")}${n > 1 ? ` (${a?.group ? "together, as one group" : `a stack of ${n} cards`})` : ""}.`}>
+    <li className={`${className}${all.length > 1 ? " is-shared" : ""}`} aria-current={current ? "step" : undefined}>
       <span className="turn-arts">{all.slice(0, 3).map(r => <RoleIcon key={r} role={r} />)}</span>
-      <span className="turn-name">{a?.name ?? action}{n > 1 && <i className="turn-kin"> ×{n}</i>}</span>
+      {/* What the action does is the NAME's tooltip; over the icons, the tooltip is the role's preview. */}
+      <span className="turn-name" title={`${a?.description ?? ""}${n > 1 ? ` (${a?.group ? "performed together, as one group" : `a stack of ${n} cards`})` : ""}`}>{a?.name ?? action}{n > 1 && <i className="turn-kin"> ×{n}</i>}</span>
       {children}
     </li>
   );

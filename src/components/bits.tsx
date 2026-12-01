@@ -155,7 +155,7 @@ export function TurnHead({ action, deck, children }: { action: ActionId; deck: R
         {children}
         {roles.length === 1 && <span className="log-who quiet small">{ROLE[roles[0]].name}</span>}
         {roles.length > 1 && (
-          <span className="log-who is-many quiet small" title={all}>
+          <span className="log-who is-many quiet small">
             {shown.map(r => <span key={r} className="log-role"><RoleIcon role={r} loading="lazy" />{ROLE[r].name}</span>)}
             {more > 0 && <button type="button" className="log-more" aria-expanded={open} aria-label={open ? "Show fewer characters" : `Show all ${roles.length} characters. ${all}`} onClick={() => setOpen(x => !x)}>{open ? "fewer" : `+${more}`}</button>}
           </span>
