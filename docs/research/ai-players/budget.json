@@ -1,23 +1,23 @@
 {
  "cap": 220,
- "total": 22.5754,
- "calls": 631,
+ "total": 24.0145,
+ "calls": 678,
  "byKind": {
   "smoke": {
    "calls": 3,
    "usd": 0.29000000000000004
   },
   "player:plan": {
-   "calls": 83,
-   "usd": 1.9601656000000003
+   "calls": 88,
+   "usd": 2.0440326000000004
   },
   "player:speak": {
-   "calls": 430,
-   "usd": 16.808323999999995
+   "calls": 462,
+   "usd": 17.842930799999998
   },
   "player:vote": {
-   "calls": 102,
-   "usd": 3.4408719999999993
+   "calls": 112,
+   "usd": 3.7614009999999993
   },
   "tagger": {
    "calls": 13,
@@ -158,6 +158,22 @@
    "at": "2026-12-01T10:53:34.184Z",
    "usd": 0.8542,
    "calls": 25,
+   "players": 5,
+   "note": "A/B pack-claims: treatment"
+  },
+  {
+   "label": "ab-pack-A3",
+   "at": "2026-12-01T10:56:47.335Z",
+   "usd": 1.0231,
+   "calls": 26,
+   "players": 5,
+   "note": "A/B pack-claims: control (prompt v1)"
+  },
+  {
+   "label": "ab-pack-B3",
+   "at": "2026-12-01T10:59:09.720Z",
+   "usd": 0.7714,
+   "calls": 26,
    "players": 5,
    "note": "A/B pack-claims: treatment"
   }
