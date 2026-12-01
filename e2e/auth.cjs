@@ -120,7 +120,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await b.page.keyboard.press('Escape');
   check('the server has no rename command, and create/join take no name', /Unknown command/.test(await refused(call('mutation', 'commands:run', { id: 'room.rename', token: bTok, code, args: { name: 'Bo' } }))) && !!(await refused(call('mutation', 'commands:run', { id: 'room.join', token: bTok, args: { code, name: 'Bo' } }))));
   check('a view carries no user id or token of anyone', !JSON.stringify(lobby).includes(aTok) && !JSON.stringify(lobby).includes(bTok));
-  for (const [timer, seconds] of [['dusk', 5], ['turn', 5], ['day', 60], ['vote', 15]]) await run('setup.setTimer', aTok, code, { timer, seconds });
+  for (const [timer, seconds] of [['dusk', 10], ['day', 60], ['vote', 15]]) await run('setup.setTimer', aTok, code, { timer, seconds });
   await shot(a.page, 'lobby');
   await a.page.locator('[data-command="game.start"]').first().click();
   check('the night began for both', !!(await until(async () => (await view(bTok, code)).phase === 'night')) && !!(await a.page.waitForSelector('.phase-chip.phase-night', { timeout: 10000 })));

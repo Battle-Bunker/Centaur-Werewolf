@@ -60,7 +60,7 @@ const problems = page => page.evaluate(names => {
   for (let i = 1; i < NAMES.length; i++) await run('room.join', toks[i], undefined, { code }, NAMES[i]);
   const lobby = await view(toks[0], code);
   check('everyone sits under their whole name; the second identical name got a number', JSON.stringify(lobby.players.map(p => p.name)) === JSON.stringify([...NAMES.slice(0, 4), 'Sam Kim 2']), lobby.players.map(p => p.name).join(' | '));
-  for (const [timer, seconds] of [['dusk', 8], ['turn', 5], ['day', 120], ['vote', 60]]) await run('setup.setTimer', toks[0], code, { timer, seconds });
+  for (const [timer, seconds] of [['dusk', 25], ['day', 120], ['vote', 60]]) await run('setup.setTimer', toks[0], code, { timer, seconds });
 
   const browser = await chromium.launch();
   const sizes = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
@@ -75,19 +75,27 @@ const problems = page => page.evaluate(names => {
     await page.waitForSelector('.table .seat');
     pages[k] = page;
   }
-  const look = async phase => {
+  const look = async (phase, wait = 900) => {
     for (const [k, page] of Object.entries(pages)) {
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(wait);
       const p = await problems(page);
-      check(`${phase}, ${k}: long names fit`, p.length === 0, p.join('\n       '));
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `names-${phase}-${k}.png`) });
+      // How many places on the page show a long name (seats, the panel's pickers, timeline and logs, chat).
+      const places = await page.evaluate(names => { let n = 0; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) if (names.some(x => t.textContent.includes(x))) n++; return n; }, NAMES.slice(0, 3));
+      check(`${phase}, ${k}: long names fit (${places} places)`, p.length === 0 && places > 0, p.join('\n       '));
+      if (SHOTS) {
+        await page.screenshot({ path: path.join(SHOTS, `names-${phase}-${k}.png`) });
+        // And the side panel, scrolled to the last place a long name appears (pickers, the timeline, the result's log).
+        await page.evaluate(names => { let last = null; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) if (names.some(x => t.textContent.includes(x)) && !t.parentElement.closest('.seat')) last = t.parentElement; last?.scrollIntoView({ block: 'center' }); }, NAMES.slice(0, 3));
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(SHOTS, `names-${phase}-${k}-panel.png`) });
+      }
     }
   };
   await look('lobby');
   await run('preset.load', toks[0], code, { preset: 'builtin:recommended' });
   await run('game.start', toks[0], code);
   await until(async () => (await view(toks[0], code)).phase === 'night');
-  await look('night');
+  await look('night', 5000);
   await until(async () => (await view(toks[0], code)).phase === 'day', 180000);
   for (const i of [0, 1, 2, 4]) await run('chat.send', toks[i], code, { text: `An opening word from seat ${i}, long enough to wrap onto a second line at a phone's width.` }).catch(() => {});
   await run('chat.send', toks[2], code, { text: 'And a second message, after the opening.' }).catch(() => {});
@@ -101,7 +109,7 @@ const problems = page => page.evaluate(names => {
   await look('vote');
   for (const [i, t] of toks.entries()) if (i !== 1) await run('day.vote', t, code, { seat: seats.find(p => p.name === (i === 0 ? NAMES[1] : NAMES[0])).seat }).catch(() => {});
   await until(async () => (await view(toks[0], code)).phase === 'ended', 90000);
-  await look('result');
+  await look('result', 7000);
   await browser.close();
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');
   process.exit(failed ? 1 : 0);
