@@ -6,6 +6,7 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
+import { autoName } from "../convex/identity";
 import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -218,5 +219,61 @@ describe("presets belong to the signed-in person", () => {
     expect((await asAda.query(api.presets.list, { code }))!.mine.map(p => p.name).sort()).toEqual(["Friday night", "Friday night 2", "Old favourite"]);
     expect(await asAda.mutation(api.presets.claimLegacy, { legacy })).toEqual({ claimed: 0 });
     expect((await t.run(ctx => ctx.db.query("presets").collect())).every(p => p.owner === "user-ada")).toBe(true);
+  });
+});
+
+describe("nobody is asked for a name", () => {
+  const names = (t: ReturnType<typeof convexTest>) => t.run(async ctx => (await ctx.db.query("players").collect()).map(p => p.name));
+
+  test("the automatic name: given name, then the family initial, then a number; never the email", () => {
+    expect(autoName({ id: "u1", name: "Sam Okafor" }, [])).toBe("Sam");
+    expect(autoName({ id: "u2", name: "Sam Keller" }, ["Sam"])).toBe("Sam K.");
+    expect(autoName({ id: "u3", name: "sam kowalski" }, ["Sam", "Sam K."])).toBe("sam 2");
+    expect(autoName({ id: "u4", name: "Sam" }, ["SAM"])).toBe("Sam 2");
+    expect(autoName({ id: "u5", name: "Sam" }, ["Sam", "Sam 2"])).toBe("Sam 3");
+    expect(autoName({ id: "u6", name: "  Mary   Jane  Watson " }, [])).toBe("Mary");
+    expect(autoName({ id: "u7" }, [])).toBe("Player");
+    expect(autoName({ id: "u8", name: "" }, ["Player"])).toBe("Player 2");
+    expect(autoName({ id: "dev:abc" }, [])).toBe("Dev 1");
+    expect(autoName({ id: "dev:def" }, ["Dev 1"])).toBe("Dev 2");
+    expect(autoName({ id: "u9", name: "Bartholomew-Maximilian-Alexander Smith" }, []).length).toBeLessThanOrEqual(24);
+  });
+
+  test("creating and joining without a name seats people under their account's first name, kept distinct", async () => {
+    const t = convexTest(schema, modules);
+    const sam1 = t.withIdentity({ subject: "u-sam-o", name: "Sam Okafor", email: "zed.zebra@example.test" });
+    const sam2 = t.withIdentity({ subject: "u-sam-k", name: "Sam Keller" });
+    const sam3 = t.withIdentity({ subject: "u-sam-x", name: "Sam" });
+    const nameless = t.withIdentity({ subject: "u-none", email: "quentin@example.test" });
+    const { code } = (await sam1.mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };
+    for (const as of [sam2, sam3, nameless]) await as.mutation(api.commands.run, { id: "room.join", args: { code } });
+    expect(await names(t)).toEqual(["Sam", "Sam K.", "Sam 2", "Player"]);
+    expect(JSON.stringify(await names(t))).not.toMatch(/zed|quentin/i);
+    // Stable: coming back, or opening the link again, changes nobody's name.
+    await sam2.mutation(api.commands.run, { id: "room.join", args: { code } });
+    expect(await names(t)).toEqual(["Sam", "Sam K.", "Sam 2", "Player"]);
+  });
+
+  test("a name can still be changed, in the lobby only, and one can still be given", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const { code } = (await asAda.mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };
+    await asBo.mutation(api.commands.run, { id: "room.join", args: { code, name: "Bo the Bold" } });
+    expect(await names(t)).toEqual(["Ada", "Bo the Bold"]);
+    await asAda.mutation(api.commands.run, { id: "room.rename", code, args: { name: "The Countess" } });
+    expect(await names(t)).toEqual(["The Countess", "Bo the Bold"]);
+    await expect(asAda.mutation(api.commands.run, { id: "room.rename", code, args: { name: "" } })).rejects.toThrow();
+    await expect(asAda.mutation(api.commands.run, { id: "room.rename", code, args: { name: "x".repeat(25) } })).rejects.toThrow();
+    await asAda.mutation(api.commands.run, { id: "room.addBot", code, args: {} });
+    await asAda.mutation(api.commands.run, { id: "game.start", code, args: {} });
+    await expect(asAda.mutation(api.commands.run, { id: "room.rename", code, args: { name: "Mid-game" } })).rejects.toThrow();
+  });
+
+  test("development users are named Dev 1, Dev 2", async () => {
+    env("http://127.0.0.1:3211", "1");
+    const t = convexTest(schema, modules);
+    const { code } = (await t.mutation(api.commands.run, { id: "room.create", token: "dev-token-aaaaaaaaaaaaaaaa", args: {} })) as { code: string };
+    await t.mutation(api.commands.run, { id: "room.join", token: "dev-token-bbbbbbbbbbbbbbbb", args: { code } });
+    expect(await names(t)).toEqual(["Dev 1", "Dev 2"]);
   });
 });

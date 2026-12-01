@@ -16,7 +16,7 @@ export function SignIn({ route }: { route: Route }) {
   const go = () => { setBusy(true); void account.signIn().finally(() => setBusy(false)); };
   const why = route.kind === "room" ? <>You are invited to room <b className="mono">{route.code}</b>. Sign in and you will land at that table.</>
     : route.kind === "connect" ? <>An assistant is asking to connect to your seat. Sign in first: only you can approve it.</>
-    : <>Every seat belongs to a signed-in player. Your Google name and picture are offered as your name and face at the table; you can change the name at each table. Your email address is never shown to anyone.</>;
+    : <>Every seat belongs to a signed-in player. You sit under your Google first name and picture; nothing else is asked, and you can change the name at a table if you like. Your email address is never shown to anyone.</>;
   return (
     <div className="center-note" id="main">
       <div className="center-note-card sign-in">
@@ -47,7 +47,7 @@ export function SignIn({ route }: { route: Route }) {
 /** The header's account control: who is signed in, and the way out. */
 export function AccountMenu() {
   const account = useAccount();
-  const { view } = useApp();
+  const { view, openPalette } = useApp();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -72,6 +72,7 @@ export function AccountMenu() {
             {account.dev && <span className="quiet small">Not a Google account: this server allows development users.</span>}
             {view?.me && <span className="quiet small">At this table you are <b>{view.me.name}</b>.</span>}
           </div>
+          {view?.me && view.phase === "lobby" && <button type="button" role="menuitem" className="btn btn-quiet btn-block" onClick={() => { setOpen(false); openPalette({ page: "room.rename" }); }}>Change name at this table</button>}
           <button type="button" role="menuitem" className="btn btn-plain btn-block" onClick={() => void account.signOut()}>Sign out</button>
           <span className="quiet small account-note">Your seats stay yours: sign in again to come back to them.</span>
         </div>

@@ -92,26 +92,30 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await a.page.getByText('Continue as a development user').click();
   await a.page.waitForSelector('.home-panel');
   check('after signing in the front page offers a table, and the account control appears', (await a.page.locator('.account-button').count()) === 1);
-  await a.page.locator('.home-panel input').first().fill('Ada');
+  check('nobody is asked for a name: the front page has no name field', (await a.page.getByText('Your name').count()) === 0 && (await a.page.locator('.home-panel input:not(.code-input):not([type=checkbox])').count()) === 0);
   await a.page.getByText('Open a new table').click();
   await a.page.waitForSelector('.room-chip b');
   const code = (await a.page.locator('.room-chip b').innerText()).trim();
   const aTok = await tokenOf(a.page);
-  check('Ada opened a table', /^[A-Z]{4}$/.test(code), code);
+  check('the first user opened a table with one click', /^[A-Z]{4}$/.test(code), code);
   // Bo opens the invite link signed out, signs in, and lands in that room.
   await b.page.goto(APP + '/#/' + code);
   await b.page.waitForSelector('.sign-in');
   await b.page.getByText('Continue as a development user').click();
-  await b.page.waitForSelector('.join-gate');
-  check('Bo, signed out, was taken through sign-in and landed on the invite to that room', (await b.page.locator('.join-gate').innerText()).includes(code));
-  await b.page.locator('.join-gate input').fill('Bo');
-  await b.page.getByText('Take a seat').click();
   await b.page.waitForSelector('.table .seat');
+  check('the second user, signed out on the invite link, was taken through sign-in and seated in that room with nothing asked', (await b.page.locator('.room-chip b').innerText()).trim() === code && (await b.page.locator('.join-gate').count()) === 0);
   const bTok = await tokenOf(b.page);
   await a.page.locator('[data-command="room.addBot"]').first().click();
   await until(async () => (await view(aTok, code)).players.length === 3);
   const lobby = await view(bTok, code);
-  check('the table has Ada (host), Bo and a bot; each browser is its own player', lobby.players.length === 3 && lobby.me.name === 'Bo' && lobby.players.find(p => p.host)?.name === 'Ada');
+  check('the table has Dev 1 (host), Dev 2 and a bot, named automatically; each browser is its own player', lobby.players.length === 3 && lobby.me.name === 'Dev 2' && lobby.players.find(p => p.host)?.name === 'Dev 1', lobby.players.map(p => p.name).join(', '));
+  // Renaming stays possible, out of the way: the account menu, in the lobby.
+  await b.page.locator('.account-button').click();
+  await b.page.getByRole('menuitem', { name: 'Change name at this table' }).click();
+  await b.page.locator('.pal-overlay input').first().fill('Bo');
+  await b.page.keyboard.press('Enter');
+  check('a name can still be changed from the account menu, for this table', !!(await until(async () => (await view(bTok, code)).me.name === 'Bo', 8000)));
+  await run('room.rename', aTok, code, { name: 'Ada' });
   check('a view carries no user id or token of anyone', !JSON.stringify(lobby).includes(aTok) && !JSON.stringify(lobby).includes(bTok));
   for (const [timer, seconds] of [['dusk', 5], ['turn', 5], ['day', 60], ['vote', 15]]) await run('setup.setTimer', aTok, code, { timer, seconds });
   await shot(a.page, 'lobby');

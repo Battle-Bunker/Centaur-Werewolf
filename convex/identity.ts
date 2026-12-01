@@ -39,6 +39,26 @@ export async function userOf(ctx: { auth: Auth }, token?: string): Promise<User 
   return { id: identity.subject, name: identity.name ?? undefined, image: typeof picture === "string" && /^https:\/\//.test(picture) ? picture : undefined };
 }
 
+/**
+ * The name a person is seated under when they give none: nobody is asked for one. It is the first word of their
+ * account's name (their given name), "Player" when the account has no name, and "Dev N" for a development user. It is
+ * never derived from an email address. If someone at the table already shows that name, the family name's initial is
+ * added ("Sam K."), and failing that a number ("Sam 2"). Decided once, when they sit down, so it does not change under
+ * the table later; the person can change it in the lobby (`room.rename`).
+ */
+export function autoName(user: User, taken: string[]): string {
+  const words = (user.name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const has = (n: string) => taken.some(t => t.trim().toLowerCase() === n.toLowerCase());
+  const numbered = !words.length && user.id.startsWith("dev:");
+  const base = (words[0] ?? (numbered ? "Dev" : "Player")).slice(0, 20);
+  if (!numbered) {
+    if (!has(base)) return base;
+    const family = words.length > 1 ? `${base} ${words[words.length - 1][0].toUpperCase()}.` : null;
+    if (family && !has(family)) return family;
+  }
+  for (let i = numbered ? 1 : 2; ; i++) if (!has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
 /** What the sign-in screen needs to know before anyone is signed in. Nothing here is secret. */
 export const status = query({
   args: {},
