@@ -869,7 +869,7 @@ describe("commands", () => {
   });
   it("narrows the MCP tools by grant and never exposes consent commands", () => {
     const names = (g: "read" | "act" | "host") => toolDefinitions(g).map(t => t.name);
-    expect(names("read").sort()).toEqual(["room_view", "room_wait", "rules_read"]);
+    expect(names("read").sort()).toEqual(["preset_export", "preset_list", "room_view", "room_wait", "rules_read"]);
     expect(names("act")).toEqual(expect.arrayContaining(["night_planStep", "day_vote", "chat_send", "room_view", "day_queueSwap", "day_clearSwap"]));
     expect(names("act")).not.toContain("game_start");
     expect(names("act")).not.toContain("setup_fixDeal");

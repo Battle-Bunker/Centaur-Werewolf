@@ -16,6 +16,7 @@ import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
 import { Curtain } from "./Curtain";
 import { ConnectDialog } from "./ConnectDialog";
+import { PresetsDialog } from "./Presets";
 import { ConnectPage } from "./ConnectPage";
 import { Home, JoinGate } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
@@ -71,6 +72,7 @@ export function Shell() {
       <Palette />
       {dialog?.kind === "roles" && <RoleBook />}
       {dialog?.kind === "connect" && <ConnectDialog />}
+      {dialog?.kind === "presets" && <PresetsDialog />}
       <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast${t.tone ? ` toast-${t.tone}` : ""}`}>{t.text}</div>)}</div>
     </div>
   );

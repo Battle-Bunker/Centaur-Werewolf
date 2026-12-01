@@ -49,3 +49,5 @@ export const IconCamera = (p: P) => <Icon {...p}><rect x="2.5" y="6" width="13" 
 export const IconCameraOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M6 6H4.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-.5M10.5 6h3a2 2 0 0 1 2 2v2.5l6-3v9l-3.2-1.6" /></Icon>;
 export const IconGear = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></Icon>;
 export const IconHangUp = (p: P) => <Icon {...p}><path d="M3.5 14.5c-.6-1.2-.4-2.4.5-3.1 4.6-3.2 11.4-3.2 16 0 .9.7 1.1 1.9.5 3.100l-.7 1.300c-.3.6-1 .800-1.6.600l-2.6-1c-.500-.2-.8-.7-.8-1.200v-1.500a9 9 0 0 0-5.6 0v1.500c0 .5-.3 1-.8 1.200l-2.6 1c-.6.2-1.3 0-1.6-.6l-.7-1.300Z" /></Icon>;
+export const IconBookmark = (p: P) => <Icon {...p}><path d="M6 4h12v16l-6-4-6 4V4Z" /></Icon>;
+export const IconShare = (p: P) => <Icon {...p}><path d="M12 15V4M8 7.5 12 4l4 3.5M5 12v7h14v-7" /></Icon>;
