@@ -11,7 +11,9 @@ Every push to `develop` goes live on the project's Convex **development** deploy
 
 ## Owner steps
 
-The deployment exists and the game is live on it. One step is left, to make pushes deploy by themselves:
+The deployment exists and the game is live on it. Two things are the owner's to do: the deploy key below, so pushes
+deploy by themselves, and the Google sign-in settings in [auth.md](auth.md) ("Owner steps"), without which the site
+shows "Sign-in is not configured" and nobody can play.
 
 1. Add the dev deploy key to GitHub as a repository secret named exactly `CONVEX_DEPLOY_KEY`:
    GitHub → `Battle-Bunker/Centaur-Werewolf` → **Settings** → **Secrets and variables** → **Actions** →
@@ -24,10 +26,12 @@ The deployment exists and the game is live on it. One step is left, to make push
    internal functions. Or run `npx convex deployment token create github-actions --deployment dev` after
    `npx convex login`.
 
-2. For video (optional): the three `LIVEKIT_*` variables on the Convex deployment, see "Environment variables" below.
+2. Set up Google sign-in: [auth.md](auth.md), "Owner steps" (a Google OAuth client, and three Convex environment
+   variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`).
+3. For video (optional): the three `LIVEKIT_*` variables on the Convex deployment, see "Environment variables" below.
    Without them the game runs as before, with avatars.
 
-Nothing else: no GitHub Pages, no GitHub variables, and nothing about LiveKit in GitHub. The first push to `develop`
+Nothing else: no GitHub Pages, no GitHub variables, and nothing about LiveKit or Google in GitHub. The first push to `develop`
 that contains `.github/workflows/deploy-develop.yml` runs the deploy; **Actions** → **Deploy develop** →
 **Run workflow** runs it by hand.
 
@@ -45,8 +49,8 @@ that contains `.github/workflows/deploy-develop.yml` runs the deploy; **Actions*
 
 The web app is served by Convex itself, through Convex's
 [static-hosting component](https://www.convex.dev/components/static-hosting) (`convex/convex.config.ts`). Its
-catch-all `GET /*` is registered last in `convex/http.ts`, so `/mcp`, `/oauth/*` and `/.well-known/*` keep their
-paths and the app, the MCP server and the OAuth server share one origin: `https://<deployment>.convex.site`. The app
+catch-all `GET /*` is registered last in `convex/http.ts`, so `/mcp`, `/oauth/*`, `/api/auth/*` and `/.well-known/*`
+keep their paths and the app, the MCP server, the assistants' OAuth server and Google sign-in share one origin: `https://<deployment>.convex.site`. The app
 sits at the root of that origin, so its absolute paths (`/art/…`) need no base path, and rooms are `#/CODE` links,
 which need no server routing. The alternatives were GitHub Pages (needs a paid plan for a private repository, and a
 `/Centaur-Werewolf/` base path), Cloudflare Pages, Netlify or Vercel: each a second account and a second secret.
@@ -61,7 +65,9 @@ Backend (Convex dashboard → deployment → Settings → Environment variables,
 | Name | Needed | Meaning |
 |---|---|---|
 | `CONVEX_SITE_URL`, `CONVEX_CLOUD_URL` | built in | The deployment's own URLs. Used for the MCP URL and every OAuth endpoint. Cannot be set. |
-| `SITE_URL` | no | Where the web app lives: the OAuth sign-in sends the browser to `SITE_URL/#/connect/…`, and that origin may call `/mcp`. Unset, it is `CONVEX_SITE_URL` on a cloud deployment and `http://localhost:5173` against a local backend. Set it only if the app moves to another host or a custom domain. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET` | **yes** | Google sign-in ([auth.md](auth.md)). Without all three the app shows "Sign-in is not configured" and refuses every command; deploys still succeed. |
+| `SITE_URL` | no | Where the web app lives: an assistant's OAuth request sends the browser to `SITE_URL/#/connect/…`, that origin may call `/mcp`, and it is the only origin Google sign-in returns to. Unset, it is `CONVEX_SITE_URL` on a cloud deployment and `http://localhost:5173` against a local backend. Set it only if the app moves to another host or a custom domain. |
+| `AUTH_DEV_BYPASS` | **never here** | Development users for local backends ([auth.md](auth.md)). It has no effect on a cloud deployment; do not set it anyway. |
 | `MCP_ALLOWED_ORIGINS` | no | Extra browser origins allowed to call `/mcp`, comma-separated. |
 | `LIVEKIT_URL` | for video | The LiveKit project's URL, `wss://<project>.livekit.cloud` (LiveKit Cloud → Settings → Project). Sent to browsers. |
 | `LIVEKIT_API_KEY` | for video | A LiveKit API key (LiveKit Cloud → Settings → Keys). Server only. |
@@ -108,6 +114,9 @@ Without `CONVEX_DEPLOY_KEY`, `npx convex deploy` targets **production**. Do not 
   `npx convex dev` against `dashing-clam-318`, their working tree replaces the deployed functions until the next
   push to `develop`. Local work is safest on the local backend (`CONVEX_AGENT_MODE=anonymous npx convex dev`).
 - Between steps 3 and 4 (a few seconds) the new backend serves the previous web app.
-- Local development is unchanged: `npm run dev`, Vite on port 5173.
+- Local development: `npm run dev`, Vite on port 5173, and `npx convex env set AUTH_DEV_BYPASS 1` on the local
+  backend to sign in as a development user ([auth.md](auth.md)).
+- A deploy changes the schema without a migration: `players.user` is optional. Rooms made before accounts stay in the
+  database with seats nobody can take again ([auth.md](auth.md), "Rooms from before accounts").
 - To move to production later: generate a production deploy key, add a second workflow for `main` that runs
   `npx convex deploy` and `npx @convex-dev/static-hosting upload --build --prod`.

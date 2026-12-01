@@ -34,13 +34,21 @@ export default defineSchema({
 
   players: defineTable({
     room: v.id("rooms"),
-    /** The secret a browser keeps in localStorage; a bot has none. */
+    /**
+     * The signed-in person this seat belongs to (convex/identity.ts): a Better Auth user id, or `dev:<token>` under the
+     * development bypass. A bot has none; neither has a player from before accounts, whom nobody can be again.
+     */
+    user: v.optional(v.string()),
+    /** Before accounts: the secret a browser kept in localStorage. Kept so old rows still validate; never read. */
     token: v.optional(v.string()),
+    /** The name this player chose for this room. */
     name: v.string(),
+    /** Their account's picture when they sat down, if any. Shown to the table; the account's email never is. */
+    image: v.optional(v.string()),
     bot: v.boolean(),
     /** The last heartbeat (convex/presence.ts): the only source of what others see of this player's connection. */
     lastSeenAt: v.optional(v.number()),
-  }).index("room", ["room"]).index("token", ["token", "room"]),
+  }).index("room", ["room"]).index("user", ["user", "room"]),
 
   /**
    * Saved presets (shared/presets.ts): a named snapshot of a room's whole configuration, belonging to `owner`

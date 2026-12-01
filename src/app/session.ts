@@ -1,10 +1,29 @@
-/** This browser's identity: a secret token (there are no accounts yet) and the last name used. */
+/**
+ * What this browser keeps for itself: the last name used, a few layout numbers, and where the address bar points.
+ * Identity is not kept here: a person signs in with Google (src/app/account.tsx).
+ *
+ * `cw.token` is the development bypass's identity only (convex/identity.ts): a random id the server accepts on a local
+ * backend that allows it, and ignores everywhere else. It is made by "sign in as a development user" (or put there by a
+ * test script), never by itself.
+ */
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: the session lasts for the tab */ } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts for the tab */ } };
 
-let token = read("cw.token");
-if (!token) { token = crypto.randomUUID() + crypto.randomUUID(); write("cw.token", token); }
-export const TOKEN = token;
+export const TOKEN: string | undefined = read("cw.token") || undefined;
+export const devIdentity = {
+  make: () => write("cw.token", crypto.randomUUID() + crypto.randomUUID()),
+  clear: () => { try { localStorage.removeItem("cw.token"); } catch { /* nothing to clear */ } },
+};
+
+/**
+ * Presets saved before sign-in were kept under the token this browser then held. Once signed in, the app sends that
+ * token once so they become the person's (convex/presets.ts `claimLegacy`), and then forgets it. A development user's
+ * token is their identity, so it is kept and only marked as done.
+ */
+export const legacyPresets = {
+  token: (): string | null => (TOKEN && read("cw.presetsClaimed") !== TOKEN ? TOKEN : null),
+  done: (forget: boolean) => { if (forget) devIdentity.clear(); else if (TOKEN) write("cw.presetsClaimed", TOKEN); },
+};
 
 export const savedName = () => read("cw.name") ?? "";
 export const saveName = (name: string) => write("cw.name", name);

@@ -9,17 +9,19 @@
  */
 
 import type * as agent from "../agent.js";
-import type * as auth from "../auth.js";
 import type * as commands from "../commands.js";
 import type * as game from "../game.js";
 import type * as http from "../http.js";
+import type * as identity from "../identity.js";
 import type * as mcp from "../mcp.js";
+import type * as mcpAuth from "../mcpAuth.js";
 import type * as media from "../media.js";
 import type * as presence from "../presence.js";
 import type * as presets from "../presets.js";
 import type * as rooms from "../rooms.js";
 import type * as scope from "../scope.js";
 import type * as timers from "../timers.js";
+import type * as userAuth from "../userAuth.js";
 
 import type {
   ApiFromModules,
@@ -29,17 +31,19 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agent: typeof agent;
-  auth: typeof auth;
   commands: typeof commands;
   game: typeof game;
   http: typeof http;
+  identity: typeof identity;
   mcp: typeof mcp;
+  mcpAuth: typeof mcpAuth;
   media: typeof media;
   presence: typeof presence;
   presets: typeof presets;
   rooms: typeof rooms;
   scope: typeof scope;
   timers: typeof timers;
+  userAuth: typeof userAuth;
 }>;
 
 /**
@@ -70,4 +74,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
+  betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
 };

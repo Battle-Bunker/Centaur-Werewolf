@@ -1,5 +1,8 @@
 /**
- * HTTP routes: the MCP server and the OAuth 2.1 authorization server that guards it.
+ * HTTP routes: the MCP server, the OAuth 2.1 authorization server that guards it (for AI assistants:
+ * convex/mcpAuth.ts), and Better Auth's routes for people signing in with Google (convex/userAuth.ts). The two auth
+ * systems share no path: the assistants' server owns /oauth/* and /.well-known/oauth-*, Better Auth owns /api/auth/*
+ * and /.well-known/openid-configuration.
  *
  *   POST /mcp                                    the MCP server (convex/mcp.ts)
  *   GET  /.well-known/oauth-protected-resource   RFC 9728: where to get a token for /mcp
@@ -9,14 +12,17 @@
  *   GET  /oauth/complete                         after they answer there: back to the client with a code
  *   POST /oauth/token                            authorization_code (PKCE S256) and refresh_token
  *   POST /oauth/revoke                           RFC 7009
+ *   GET|POST /api/auth/*                         Better Auth: Google sign-in, sessions, the Convex JWT and its keys
+ *   GET  /.well-known/openid-configuration       Better Auth: redirects to its metadata under /api/auth/convex/
  *   GET  /*                                      everything else: the built web app (docs/deploy.md)
  */
 import { httpRouter } from "convex/server";
 import { registerStaticRoutes } from "@convex-dev/static-hosting";
 import { httpAction } from "./_generated/server";
 import { components, internal } from "./_generated/api";
-import { ACCESS_SECONDS, s256, secret, sha256 } from "./auth";
+import { ACCESS_SECONDS, s256, secret, sha256 } from "./mcpAuth";
 import { appUrl, notAllowed, post, site } from "./mcp";
+import { authComponent, createAuth, trustedOrigins } from "./userAuth";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
@@ -59,7 +65,7 @@ http.route({
     if (uris.length < 1 || uris.length > 10 || !uris.every(redirectOk)) return oauthError("invalid_redirect_uri", "Give 1 to 10 redirect URIs, each https or loopback http.");
     const name = typeof body.client_name === "string" && body.client_name.trim() ? body.client_name.trim().slice(0, 80) : "An MCP client";
     const metaHash = await sha256(JSON.stringify([name, [...uris].sort()]));
-    const clientId = await ctx.runMutation(internal.auth.registerClient, { name, redirectUris: uris, metaHash, clientId: `cwo_${metaHash.slice(0, 32)}` });
+    const clientId = await ctx.runMutation(internal.mcpAuth.registerClient, { name, redirectUris: uris, metaHash, clientId: `cwo_${metaHash.slice(0, 32)}` });
     return json({ client_id: clientId, client_name: name, redirect_uris: uris, token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], scope: SCOPES.join(" ") }, 201);
   }),
 });
@@ -68,7 +74,7 @@ http.route({
   path: "/oauth/authorize", method: "GET",
   handler: httpAction(async (ctx, req) => {
     const q = new URL(req.url).searchParams;
-    const client = await ctx.runQuery(internal.auth.client, { clientId: q.get("client_id") ?? "" });
+    const client = await ctx.runQuery(internal.mcpAuth.client, { clientId: q.get("client_id") ?? "" });
     const redirectUri = q.get("redirect_uri") ?? "";
     // Until the client and its redirect URI are known to match, nothing is redirected anywhere.
     if (!client || !client.redirectUris.includes(redirectUri)) return oauthError("invalid_request", "Unknown client or redirect URI. Register the client first.");
@@ -81,7 +87,7 @@ http.route({
     const asked = (q.get("scope") ?? "").split(/\s+/);
     const scope = ([...SCOPES].reverse().find(s => asked.includes(s)) ?? "act");
     const key = secret("cwq");
-    await ctx.runMutation(internal.auth.startRequest, { keyHash: await sha256(key), clientId: client.clientId, clientName: client.name, redirectUri, state: q.get("state") ?? undefined, challenge, scope });
+    await ctx.runMutation(internal.mcpAuth.startRequest, { keyHash: await sha256(key), clientId: client.clientId, clientName: client.name, redirectUri, state: q.get("state") ?? undefined, challenge, scope });
     return redirect(`${appUrl()}/#/connect/${key}`);
   }),
 });
@@ -91,7 +97,7 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const q = new URL(req.url).searchParams;
     const code = secret("cwc");
-    const r = await ctx.runMutation(internal.auth.releaseCode, { keyHash: await sha256(q.get("request") ?? ""), completionHash: await sha256(q.get("completion") ?? ""), codeHash: await sha256(code) });
+    const r = await ctx.runMutation(internal.mcpAuth.releaseCode, { keyHash: await sha256(q.get("request") ?? ""), completionHash: await sha256(q.get("completion") ?? ""), codeHash: await sha256(code) });
     if ("error" in r) return new Response(r.error === "wrong_browser" ? "This request was answered in a different browser." : "This request has expired. Start again from your assistant.", { status: r.error === "wrong_browser" ? 403 : 410 });
     const u = new URL(r.redirectUri);
     if ("denied" in r) u.searchParams.set("error", "access_denied"); else u.searchParams.set("code", code);
@@ -110,10 +116,10 @@ http.route({
     let r: { error: string } | { scope: string; roomCode: string };
     if (f.grant_type === "authorization_code") {
       if (!f.code || !f.code_verifier || !f.client_id || !f.redirect_uri) return oauthError("invalid_request", "code, code_verifier, client_id and redirect_uri are required.");
-      r = await ctx.runMutation(internal.auth.exchangeCode, { codeHash: await sha256(f.code), clientId: f.client_id, redirectUri: f.redirect_uri, challenge: await s256(f.code_verifier), ...hashes });
+      r = await ctx.runMutation(internal.mcpAuth.exchangeCode, { codeHash: await sha256(f.code), clientId: f.client_id, redirectUri: f.redirect_uri, challenge: await s256(f.code_verifier), ...hashes });
     } else if (f.grant_type === "refresh_token") {
       if (!f.refresh_token || !f.client_id) return oauthError("invalid_request", "refresh_token and client_id are required.");
-      r = await ctx.runMutation(internal.auth.refresh, { refreshHash: await sha256(f.refresh_token), clientId: f.client_id, accessHash: hashes.accessHash, newRefreshHash: hashes.refreshHash });
+      r = await ctx.runMutation(internal.mcpAuth.refresh, { refreshHash: await sha256(f.refresh_token), clientId: f.client_id, accessHash: hashes.accessHash, newRefreshHash: hashes.refreshHash });
     } else return oauthError("unsupported_grant_type", "Use authorization_code or refresh_token.");
     if ("error" in r) return oauthError(r.error, "The code or refresh token is invalid, expired or already used.");
     return json({ access_token: access, token_type: "Bearer", expires_in: ACCESS_SECONDS, refresh_token: refresh, scope: r.scope, room_code: r.roomCode });
@@ -124,13 +130,18 @@ http.route({
   path: "/oauth/revoke", method: "POST",
   handler: httpAction(async (ctx, req) => {
     const f = await fields(req);
-    if (f.token) await ctx.runMutation(internal.auth.revokeByToken, { hash: await sha256(f.token) });
+    if (f.token) await ctx.runMutation(internal.mcpAuth.revokeByToken, { hash: await sha256(f.token) });
     return json({});
   }),
 });
 
 const preflight = httpAction(async () => new Response(null, { status: 204, headers: CORS }));
 for (const path of ["/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server"]) http.route({ path, method: "OPTIONS", handler: preflight });
+
+// Sign-in for people (Better Auth). Lazy: Better Auth is not built while the routes are registered, so a deployment
+// that lacks its variables still deploys and the app can say "sign-in is not configured". CORS is for local
+// development, where the app (Vite) is on another origin; only the app's own origin is allowed.
+authComponent.registerRoutesLazy(http, createAuth, { cors: true, trustedOrigins: trustedOrigins() });
 
 // The web app itself, uploaded by `npx @convex-dev/static-hosting upload`. A catch-all: the exact routes above win.
 registerStaticRoutes(http, components.staticHosting);

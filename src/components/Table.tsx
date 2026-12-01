@@ -132,7 +132,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   const body = (
     <>
       <span className="seat-media">
-        <Avatar name={p.name} bot={p.bot} />
+        <Avatar name={p.name} bot={p.bot} image={p.image} />
         {!p.bot && <SeatVideo p={p} />}
         {game && (
           <span className={`seat-card${fresh ? " is-dealt" : ""}`} title={finalTitle ?? (role ? `You were dealt the ${ROLE[role].name}. Your card may have been moved since.` : "A face-down card")}>

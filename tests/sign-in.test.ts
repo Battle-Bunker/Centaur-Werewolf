@@ -1,0 +1,222 @@
+// @vitest-environment edge-runtime
+/**
+ * The sign-in gate and the binding of a seat to a person, through the real server functions (convex-test):
+ * `commands:run` (the dispatcher), the per-viewer queries in convex/rooms.ts, and the assistants' credentials.
+ */
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { api, internal } from "../convex/_generated/api";
+import schema from "../convex/schema";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+const SIGNED_OUT = /Sign in to play/;
+const DEV_TOKEN = "dev-token-0123456789abcdef";
+// As Convex presents a Better Auth JWT: the subject is the user id, and the picture is the custom claim `picture`.
+const ada = { subject: "user-ada", name: "Ada Lovelace", picture: "https://example.test/ada.png", email: "ada@example.test" };
+const bo = { subject: "user-bo", name: "Bo" };
+
+const env = (site: string, bypass?: string) => {
+  process.env.CONVEX_SITE_URL = site;
+  if (bypass === undefined) delete process.env.AUTH_DEV_BYPASS; else process.env.AUTH_DEV_BYPASS = bypass;
+};
+beforeEach(() => env("https://example-deployment.convex.site"));
+afterEach(() => env("https://example-deployment.convex.site"));
+
+const create = async (as: { mutation: ReturnType<typeof convexTest>["mutation"] }, name: string) =>
+  ((await as.mutation(api.commands.run, { id: "room.create", args: { name } })) as { code: string }).code;
+
+describe("the sign-in gate", () => {
+  test("a signed-out caller can do nothing through the dispatcher", async () => {
+    const t = convexTest(schema, modules);
+    const code = await create(t.withIdentity(ada), "Ada");
+    await expect(t.mutation(api.commands.run, { id: "room.create", args: { name: "Mallory" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "room.join", args: { code, name: "Mallory" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "chat.send", code, args: { text: "hello" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "presence.heartbeat", code, args: {} })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "connect.createKey", code, args: { permission: "act", label: "x" } })).rejects.toThrow(SIGNED_OUT);
+    // The video call's token is a command like any other: no signed-in person, no token.
+    await expect(t.mutation(api.commands.run, { id: "media.join", code, args: {} })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: { request: "cwq_x", permission: "act", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "connect.deny", code, args: { request: "cwq_x", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
+    expect(await t.run(ctx => ctx.db.query("players").collect())).toHaveLength(1);
+  });
+
+  test("a signed-out caller is served no room, no list of rooms and no connect request", async () => {
+    const t = convexTest(schema, modules);
+    const code = await create(t.withIdentity(ada), "Ada");
+    await expect(t.query(api.rooms.view, { code })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.query(api.rooms.mine, {})).rejects.toThrow(SIGNED_OUT);
+    await expect(t.query(api.rooms.connectRequest, { request: "cwq_x" })).rejects.toThrow(SIGNED_OUT);
+  });
+
+  test("a token claims nothing where the development bypass is off", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.commands.run, { id: "room.create", token: DEV_TOKEN, args: { name: "Mallory" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.query(api.rooms.mine, { token: DEV_TOKEN })).rejects.toThrow(SIGNED_OUT);
+    expect((await t.query(api.identity.status, {})).devBypass).toBe(false);
+  });
+
+  test("the bypass variable alone does not open a cloud deployment", async () => {
+    env("https://example-deployment.convex.site", "1");
+    const t = convexTest(schema, modules);
+    expect((await t.query(api.identity.status, {})).devBypass).toBe(false);
+    await expect(t.mutation(api.commands.run, { id: "room.create", token: DEV_TOKEN, args: { name: "Mallory" } })).rejects.toThrow(SIGNED_OUT);
+  });
+
+  test("on a local backend with the bypass on, a token is a development user", async () => {
+    env("http://127.0.0.1:3211", "1");
+    const t = convexTest(schema, modules);
+    expect((await t.query(api.identity.status, {})).devBypass).toBe(true);
+    const { code } = (await t.mutation(api.commands.run, { id: "room.create", token: DEV_TOKEN, args: { name: "Dev" } })) as { code: string };
+    expect((await t.query(api.rooms.view, { code, token: DEV_TOKEN }))!.me!.name).toBe("Dev");
+    expect((await t.run(ctx => ctx.db.query("players").collect()))[0].user).toBe(`dev:${DEV_TOKEN}`);
+    // Too short to be a secret: refused. A local backend without the variable: refused.
+    await expect(t.mutation(api.commands.run, { id: "room.create", token: "short", args: { name: "Dev" } })).rejects.toThrow(SIGNED_OUT);
+    env("http://127.0.0.1:3211");
+    await expect(t.mutation(api.commands.run, { id: "room.create", token: DEV_TOKEN, args: { name: "Dev" } })).rejects.toThrow(SIGNED_OUT);
+  });
+});
+
+describe("a seat belongs to the signed-in person", () => {
+  test("creating and joining bind the player to the user, with a name chosen for the room", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "The Countess");
+    await asBo.mutation(api.commands.run, { id: "room.join", args: { code, name: "Bo" } });
+    const players = await t.run(ctx => ctx.db.query("players").collect());
+    expect(players.map(p => [p.user, p.name, p.image])).toEqual([["user-ada", "The Countess", ada.picture], ["user-bo", "Bo", undefined]]);
+    const adaView = (await asAda.query(api.rooms.view, { code }))!, boView = (await asBo.query(api.rooms.view, { code }))!;
+    expect(adaView.me!.name).toBe("The Countess");
+    expect(adaView.context.host).toBe(true);
+    expect(boView.me!.name).toBe("Bo");
+    expect(boView.context.host).toBe(false);
+  });
+
+  test("the same person joining again keeps one seat; another person cannot take it", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "Ada");
+    await asAda.mutation(api.commands.run, { id: "room.join", args: { code, name: "Ada again" } });
+    expect(await t.run(ctx => ctx.db.query("players").collect())).toHaveLength(1);
+    // Bo is signed in but has no seat here: he sees the room as a visitor and cannot act in it.
+    expect((await asBo.query(api.rooms.view, { code }))!.me).toBeNull();
+    await expect(asBo.mutation(api.commands.run, { id: "room.rename", code, args: { name: "Ada" } })).rejects.toThrow();
+    await expect(asBo.mutation(api.commands.run, { id: "room.addBot", code, args: {} })).rejects.toThrow();
+    expect((await asAda.query(api.rooms.mine, {})).map(r => r.code)).toEqual([code]);
+    expect(await asBo.query(api.rooms.mine, {})).toEqual([]);
+  });
+
+  test("a rename is per room and changes nothing about the account", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada);
+    const one = await create(asAda, "Ada"), two = await create(asAda, "Ada");
+    await asAda.mutation(api.commands.run, { id: "room.rename", code: one, args: { name: "Night Owl" } });
+    expect((await asAda.query(api.rooms.view, { code: one }))!.me!.name).toBe("Night Owl");
+    expect((await asAda.query(api.rooms.view, { code: two }))!.me!.name).toBe("Ada");
+  });
+
+  test("no view carries anyone's email address or user id", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "Ada");
+    await asBo.mutation(api.commands.run, { id: "room.join", args: { code, name: "Bo" } });
+    for (const seen of [await asBo.query(api.rooms.view, { code }), await asAda.query(api.rooms.view, { code }), await asBo.query(api.rooms.mine, {})]) {
+      const text = JSON.stringify(seen);
+      expect(text).not.toContain("ada@example.test");
+      expect(text).not.toContain("user-ada");
+      expect(text).not.toContain("user-bo");
+    }
+    expect((await asBo.query(api.rooms.view, { code }))!.players[0]).toMatchObject({ name: "Ada", image: ada.picture });
+  });
+});
+
+describe("assistants' credentials", () => {
+  const sha256 = async (text: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))), b => b.toString(16).padStart(2, "0")).join("");
+
+  test("a signed-in player can make a key, and it resolves to their seat", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada);
+    const code = await create(asAda, "Ada");
+    const { key } = (await asAda.mutation(api.commands.run, { id: "connect.createKey", code, args: { permission: "act", label: "my assistant" } })) as { key: string };
+    expect(key).toMatch(/^cwk_/);
+    expect(await t.query(internal.mcpAuth.resolve, { tokenHash: await sha256(key) })).toMatchObject({ name: "Ada", code, permission: "act" });
+  });
+
+  test("only a signed-in member can approve an OAuth request, and a visitor cannot", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "Ada");
+    const request = "cwq_request-key-0123456789abcdef";
+    await t.mutation(internal.mcpAuth.startRequest, { keyHash: await sha256(request), clientId: "cwo_x", clientName: "A client", redirectUri: "https://client.test/cb", challenge: "c".repeat(43), scope: "act" });
+    const answer = { request, permission: "act", completion: "s".repeat(43) };
+    await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: answer })).rejects.toThrow(SIGNED_OUT);
+    await expect(asBo.mutation(api.commands.run, { id: "connect.approve", code, args: answer })).rejects.toThrow();
+    expect((await asAda.query(api.rooms.connectRequest, { request }))!.status).toBe("pending");
+    await asAda.mutation(api.commands.run, { id: "connect.approve", code, args: answer });
+    expect((await asAda.query(api.rooms.connectRequest, { request }))!.status).toBe("approved");
+  });
+
+  test("a credential of a player from before accounts no longer works", async () => {
+    const t = convexTest(schema, modules);
+    const tokenHash = await sha256("cwk_old");
+    await t.run(async ctx => {
+      const room = await ctx.db.insert("rooms", { code: "OLDY", phase: "lobby", round: 0, settings: { deck: [], centerCount: 3, duskSeconds: 20, turnSeconds: 12, daySeconds: 300 } });
+      const player = await ctx.db.insert("players", { room, token: "an-old-browser-token-0123456789", name: "Old", bot: false });
+      await ctx.db.patch(room, { host: player });
+      await ctx.db.insert("credentials", { tokenHash, player, room, permission: "act", label: "old", kind: "key", expiresAt: Date.now() + 86_400_000 });
+    });
+    expect(await t.query(internal.mcpAuth.resolve, { tokenHash })).toBeNull();
+    // The old browser token claims nothing either, and the room can be cleared away.
+    await expect(t.query(api.rooms.mine, { token: "an-old-browser-token-0123456789" })).rejects.toThrow(SIGNED_OUT);
+    expect(await t.mutation(internal.identity.removeLegacyRooms, {})).toEqual({ removed: 1 });
+    expect(await t.run(async ctx => [(await ctx.db.query("rooms").collect()).length, (await ctx.db.query("players").collect()).length, (await ctx.db.query("credentials").collect()).length])).toEqual([0, 0, 0]);
+  });
+
+  test("clearing old rooms leaves rooms that belong to signed-in people", async () => {
+    const t = convexTest(schema, modules);
+    await create(t.withIdentity(ada), "Ada");
+    expect(await t.mutation(internal.identity.removeLegacyRooms, {})).toEqual({ removed: 0 });
+    expect(await t.run(ctx => ctx.db.query("rooms").collect())).toHaveLength(1);
+  });
+});
+
+describe("presets belong to the signed-in person", () => {
+  test("no presets, and no preset command, without sign-in", async () => {
+    const t = convexTest(schema, modules);
+    const code = await create(t.withIdentity(ada), "Ada");
+    await expect(t.query(api.presets.list, { code })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "preset.save", code, args: { name: "Mine" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "preset.load", code, args: { preset: "builtin:recommended" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.presets.claimLegacy, { legacy: "an-old-browser-token-0123456789" })).rejects.toThrow(SIGNED_OUT);
+  });
+
+  test("a preset follows its person to another table and is nobody else's", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const one = await create(asAda, "Ada"), two = await create(asAda, "Ada");
+    await asBo.mutation(api.commands.run, { id: "room.join", args: { code: one, name: "Bo" } });
+    const { id } = (await asAda.mutation(api.commands.run, { id: "preset.save", code: one, args: { name: "Friday night" } })) as { id: string };
+    expect((await t.run(ctx => ctx.db.query("presets").collect()))[0].owner).toBe("user-ada");
+    expect((await asAda.query(api.presets.list, { code: two }))!.mine.map(p => p.name)).toEqual(["Friday night"]);
+    expect((await asBo.query(api.presets.list, { code: one }))!.mine).toEqual([]);
+    await expect(asBo.mutation(api.commands.run, { id: "preset.delete", code: one, args: { preset: id } })).rejects.toThrow(/not one of your presets/);
+  });
+
+  test("presets saved before sign-in are claimed once with the browser's old token", async () => {
+    const t = convexTest(schema, modules);
+    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
+    const code = await create(asAda, "Ada");
+    await asAda.mutation(api.commands.run, { id: "preset.save", code, args: { name: "Friday night" } });
+    const legacy = "an-old-browser-token-0123456789";
+    await t.run(async ctx => {
+      for (const name of ["Friday night", "Old favourite"]) await ctx.db.insert("presets", { owner: `browser:${legacy}`, name, version: 1, config: { deck: [], centerCount: 3 }, updatedAt: 1 });
+    });
+    // Someone who does not hold the token gets nothing; too short to be a token gets nothing.
+    expect(await asBo.mutation(api.presets.claimLegacy, { legacy: "some-other-token-0123456789abcd" })).toEqual({ claimed: 0 });
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy: "short" })).toEqual({ claimed: 0 });
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy })).toEqual({ claimed: 2 });
+    expect((await asAda.query(api.presets.list, { code }))!.mine.map(p => p.name).sort()).toEqual(["Friday night", "Friday night 2", "Old favourite"]);
+    expect(await asAda.mutation(api.presets.claimLegacy, { legacy })).toEqual({ claimed: 0 });
+    expect((await t.run(ctx => ctx.db.query("presets").collect())).every(p => p.owner === "user-ada")).toBe(true);
+  });
+});

@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { GRANTS, type Grant } from "../../shared/commands";
 import { randomSecret, savedName, saveName, TOKEN } from "../app/session";
+import { useAccount } from "../app/account";
 import { useApp } from "../app/store";
 import { GRANT_DETAIL, GRANT_ICON } from "./ConnectDialog";
 import { IconArrowRight, IconCheck, IconLink, IconPlug, IconWarn, IconX } from "./icons";
@@ -19,7 +20,7 @@ const PHASE: Record<string, string> = { lobby: "lobby", night: "night", day: "da
 
 export function ConnectPage({ request }: { request: string }) {
   const { exec, go } = useApp();
-  const req = useQuery(api.rooms.connectRequest, { request });
+  const req = useQuery(api.rooms.connectRequest, { request, token: TOKEN });
   const rooms = useQuery(api.rooms.mine, { token: TOKEN });
   const [code, setCode] = useState<string | null>(null);
   const [permission, setPermission] = useState<Grant | null>(null);
@@ -123,7 +124,8 @@ function Frame({ children }: { children: React.ReactNode }) {
 /** This browser sits at no table: make or join one here, then carry on with the request. */
 function NoTable() {
   const { exec } = useApp();
-  const [name, setName] = useState(savedName);
+  const account = useAccount();
+  const [name, setName] = useState(() => savedName() || account.name || "");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const run = async (join: boolean) => {
@@ -134,7 +136,7 @@ function NoTable() {
   };
   return (
     <div className="consent-empty">
-      <p><IconLink size={16} /> <b>You are not at a table in this browser yet.</b> An assistant can only be connected to a seat. Open a table or join one here, then approve.</p>
+      <p><IconLink size={16} /> <b>You are not at a table yet.</b> An assistant can only be connected to a seat. Open a table or join one here, then approve.</p>
       <label className="field"><span className="field-label">Your name</span><input className="input" value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>
       <div className="row">
         <button type="button" className="btn btn-primary" disabled={!name.trim() || busy} onClick={() => void run(false)}>Open a new table</button>

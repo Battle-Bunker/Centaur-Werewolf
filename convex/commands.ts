@@ -1,7 +1,9 @@
 /**
  * The one way in for every change: `run` takes a command id from the registry (shared/commands.ts), checks it is
  * available to this caller now, validates its arguments against the registry's schema, and calls its handler.
- * The palette, the buttons and the MCP server all call this mutation and nothing else. It also enforces the presence gate
+ * The palette, the buttons and the MCP server all call this mutation and nothing else. It is also where sign-in is
+ * enforced: a call from the app is refused unless a person is signed in (convex/identity.ts), and a seat is found by
+ * that person's user id, never by anything the browser claims. It also enforces the presence gate
  * (convex/presence.ts): while a seat effect silences a player, their calls are refused exactly as an unreachable
  * server would refuse them.
  */
@@ -18,7 +20,8 @@ import { seatName } from "../shared/text";
 import { endVote, nightSeats, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game, type Turn } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
-import { answerRequest, createKey } from "./auth";
+import { SIGNED_OUT, userOf, type User } from "./identity";
+import { answerRequest, createKey } from "./mcpAuth";
 import { issueToken, syncMedia } from "./media";
 import * as presets from "./presets";
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
@@ -26,21 +29,21 @@ const OPENING_WAIT = "Opening statements are under way: sealed messages open onc
 /** Commands that change something. Reads (room.view, room.wait, rules.read) are answered by convex/agent.ts. */
 type ServerId = Exclude<CommandId, `ui.${string}` | "room.view" | "room.wait" | "rules.read">;
 // biome-ignore lint: handlers receive arguments already validated by the registry's schema.
-type Handler = (ctx: MutationCtx, scope: Scope | null, args: any, token: string, via: "app" | "agent") => Promise<unknown>;
+type Handler = (ctx: MutationCtx, scope: Scope | null, args: any, user: User | null, via: "app" | "agent") => Promise<unknown>;
 
 const fail = (message: string): never => { throw new ConvexError(message); };
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const BOT_NAMES = ["Ash", "Briar", "Cinder", "Dusk", "Ember", "Fern", "Gale", "Hazel", "Ivy", "Juniper", "Kestrel", "Lark"];
 
-async function seat(ctx: MutationCtx, code: string, token: string, name: string) {
+async function seat(ctx: MutationCtx, code: string, user: User, name: string) {
   const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique();
   if (!room) return fail(`There is no room ${code}.`);
-  const existing = await ctx.db.query("players").withIndex("token", q => q.eq("token", token).eq("room", room._id)).unique();
+  const existing = await ctx.db.query("players").withIndex("user", q => q.eq("user", user.id).eq("room", room._id)).unique();
   if (existing) await ctx.db.patch(existing._id, { name });
   else {
     const count = (await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect()).length;
     if (count >= 12) fail("That table is full (12 seats).");
-    await ctx.db.insert("players", { room: room._id, token, name, bot: false });
+    await ctx.db.insert("players", { room: room._id, user: user.id, name, image: user.image, bot: false });
   }
   return { code };
 }
@@ -65,16 +68,16 @@ async function seatNames(ctx: MutationCtx, game: Game) {
 }
 
 const HANDLERS: Record<ServerId, Handler> = {
-  "room.create": async (ctx, _s, a, token) => {
+  "room.create": async (ctx, _s, a, user) => {
     let code = "";
     do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
     while (await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique());
     const room = await ctx.db.insert("rooms", { code, phase: "lobby", round: 0, playtest: a.playtest ?? false, settings: { ...(defaultSettings() as Doc<"rooms">["settings"]), voteSeconds: VOTE_SECONDS_DEFAULT, rules: {} } });
-    const host = await ctx.db.insert("players", { room, token, name: a.name, bot: false });
+    const host = await ctx.db.insert("players", { room, user: user!.id, name: a.name, image: user!.image, bot: false });
     await ctx.db.patch(room, { host });
     return { code };
   },
-  "room.join": (ctx, _s, a, token) => seat(ctx, a.code.toUpperCase(), token, a.name),
+  "room.join": (ctx, _s, a, user) => seat(ctx, a.code.toUpperCase(), user!, a.name),
   "room.rename": async (ctx, s, a) => { await ctx.db.patch(s!.me!._id, { name: a.name }); },
   "room.leave": async (ctx, s) => {
     const { room, players, me } = s!;
@@ -139,7 +142,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     const { fixedDeal: _gone, ...settings } = s!.room.settings;
     await ctx.db.patch(s!.room._id, { settings });
   },
-  "chat.send": async (ctx, s, a, _token, via) => {
+  "chat.send": async (ctx, s, a, _user, via) => {
     const { room, me } = s!;
     const og = room.game as Game | undefined;
     if (room.phase === "day" && og && openingOpen(og)) {
@@ -308,8 +311,11 @@ function fixedDealProblem(f: { seats?: string[]; cards?: string[] }, players: st
   return null;
 }
 
-/** Who is calling: a browser (its secret token) or an assistant already authenticated as one player (convex/mcp.ts). */
-export type Caller = { token: string } | { player: Id<"players"> };
+/**
+ * Who is calling: the app, for the person signed in there (null: nobody is), or an assistant already authenticated as
+ * one player (convex/mcp.ts), whose credential a signed-in person made or approved through this same dispatcher.
+ */
+export type Caller = { user: User | null } | { player: Id<"players"> };
 
 /** The single path every command takes, whoever sends it. */
 export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | undefined, id: string, args: unknown) {
@@ -317,6 +323,8 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   const handler = HANDLERS[id as ServerId];
   if (!cmd || cmd.runs !== "server" || !handler) return fail(`Unknown command ${id}.`);
   const agent = "player" in caller;
+  // The sign-in gate: nothing is created, joined, said or done from the app without a signed-in person.
+  if (!agent && !caller.user) return fail(SIGNED_OUT);
   const parsed = cmd.params.safeParse(args ?? {});
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -324,7 +332,7 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   }
   // Creating and joining are done from outside a room, whatever page the caller is looking at.
   const outside = cmd.contexts.length === 1 && cmd.contexts[0] === "home";
-  const scope = outside ? null : await loadScope(ctx, caller, code);
+  const scope = outside ? null : await loadScope(ctx, agent ? caller : { user: caller.user!.id }, code);
   if (!scope && !outside) return fail("That room no longer exists.");
   // The presence gate, before anything else is decided or revealed: a silenced player's calls fail as an unreachable
   // server's would. A blackout refuses every call; a lighter effect would refuse only what others can perceive.
@@ -335,16 +343,14 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   const can = availability(cmd, contextOf(scope), parsed.data as Record<string, unknown>);
   if (!can.ok) return fail(can.reason);
   if (outside && agent) return fail("An assistant acts inside the room it was connected to.");
-  return (await handler(ctx, scope, parsed.data, agent ? "" : caller.token, agent ? "agent" : "app")) ?? null;
+  return (await handler(ctx, scope, parsed.data, agent ? null : caller.user, agent ? "agent" : "app")) ?? null;
 }
 
 /** The app's way in: the palette and every button call this. */
 export const run = mutation({
-  args: { id: v.string(), token: v.string(), code: v.optional(v.string()), args: v.optional(v.any()) },
-  handler: async (ctx, { id, token, code, args }) => {
-    if (token.length < 16) return fail("Missing session.");
-    return dispatch(ctx, { token }, code, id, args);
-  },
+  // `token` is the development bypass's identity (convex/identity.ts); without the bypass it is ignored.
+  args: { id: v.string(), token: v.optional(v.string()), code: v.optional(v.string()), args: v.optional(v.any()) },
+  handler: async (ctx, { id, token, code, args }) => dispatch(ctx, { user: await userOf(ctx, token) }, code, id, args),
 });
 
 /** The assistant's way in: convex/mcp.ts authenticates a connection, then calls this as that connection's player. */
