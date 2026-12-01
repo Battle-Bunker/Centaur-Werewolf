@@ -101,7 +101,7 @@ export const openingOpen = (game: Game) => !!game.opening && !game.opening.done;
 /** Reveal the opening statements: one chat message per seat that posted, in seat order, all at once. */
 export async function revealOpening(ctx: MutationCtx, room: Doc<"rooms">, game: Game) {
   if (!game.opening || game.opening.done) return;
-  for (const st of game.opening.statements) if (st) await ctx.db.insert("messages", { room: room._id, round: room.round, phase: "day", player: st.player, name: st.name, text: st.text, via: st.via });
+  for (const st of game.opening.statements) if (st) await ctx.db.insert("messages", { room: room._id, round: room.round, game: room.round, phase: "day", player: st.player, name: st.name, text: st.text, via: st.via });
   game.opening.done = true;
   await ctx.db.patch(room._id, { game });
 }

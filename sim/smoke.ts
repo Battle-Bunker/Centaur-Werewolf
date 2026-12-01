@@ -178,8 +178,11 @@ check("the result says, per seat, dealt, held, team, won and why", v.result!.sea
 check("the Moon-Thief's swap happened before the count: Bo and Cy traded cards", v.result!.daySwap?.swapped.join() === "Bo (seat 1),Cy (seat 2)" && v.result!.seats[1].endedHolding === "Sage" && v.result!.seats[2].endedHolding === "Glamour");
 check("the bitten Sage ended on the Werewolf team", v.result!.seats[2].bitten && v.result!.seats[2].endedOnTeam === "Werewolf team");
 check("the post-game log reveals the glamour's truth", v.result!.nightLog.some(l => /truly Glamour/.test(l)));
+check("the result still shows the game's talk", v.chatCount > 0 && (await view(table.code, host.token))!.messages.length === v.chatCount);
 await tool(host.key, "game_playAgain");
-check("host returns the table to the lobby", (await tool<V>(host.key, "room_view")).phase === "lobby");
+const lobby2 = await tool<V>(host.key, "room_view");
+check("host returns the table to the lobby", lobby2.phase === "lobby");
+check("the talk starts afresh for the next game, for an assistant and in the app", lobby2.chatCount === 0 && lobby2.chat.length === 0 && (await view(table.code, host.token))!.messages.length === 0);
 await tool(host.key, "game_start");
 await tool(host.key, "game_abandon");
 check("the host of a play-test table can abandon a round", (await tool<V>(host.key, "room_view")).phase === "lobby");
@@ -221,6 +224,7 @@ for (const [s, target] of [[ada, 4], [bo, 4], [cy, 4], [di, 4], [ed, 0]] as cons
 v = await tool<V>(host.key, "room_view");
 const r2 = v.result as unknown as { seats: { cutOff: { by: string }[] }[]; dealSeed: number | null };
 check("the results reveal who was cut off and by whom, and the deal seed", r2.seats[1].cutOff[0]?.by === "Cy (seat 2)" && typeof r2.dealSeed === "number");
+check("the second game's talk holds nothing of the first's", !v.chat.some(m => /Good luck all|simple Centaur/.test(m.text)) && !(await view(table.code, host.token))!.messages.some(m => /Good luck all|simple Centaur/.test(m.text)));
 check("the results reveal the forged seal", ((await tool<V>(di.key, "room_view")).chat as unknown as { FORGED?: string }[]).some(m => !!m.FORGED));
 
 console.log("\na copier, the brood and the ember, replayed");

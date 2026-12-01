@@ -26,7 +26,7 @@ export const publicShown = (game: Game) => visibleShown(game.state).map(({ forge
   slot: x.slots[0], says: "at least one of these two centre cards",
 }));
 import { site } from "./mcp";
-import { contextOf, loadScope } from "./scope";
+import { contextOf, loadScope, talkGame } from "./scope";
 import { gateOf, HEARTBEAT_MS, liveness, ONLINE_TIMEOUT_MS, UNREACHABLE } from "./presence";
 import { accessOf, mediaConfigured } from "./media";
 import { loadedFrom } from "./presets";
@@ -58,7 +58,7 @@ export const view = query({
       return { id, seat: i, name: p?.name ?? "(left)", image: p?.image ?? null, bot: p?.bot ?? false, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
     };
     const ended = room.phase === "ended";
-    const rows = await ctx.db.query("messages").withIndex("room", q => q.eq("room", room._id)).order("desc").take(200);
+    const rows = await ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", talkGame(room))).order("desc").take(200);
     const creds = me ? await ctx.db.query("credentials").withIndex("player", q => q.eq("player", me._id)).collect() : [];
     return {
       code: room.code,
@@ -79,7 +79,7 @@ export const view = query({
       me: me ? { id: me._id, name: me.name } : null,
       /** In the lobby: everyone, in joining order. In a game: the seated players, clockwise by seat. */
       players: game ? game.seats.map(person) : players.map((p, i) => person(p._id, i)),
-      /** Table talk, oldest first. An unsigned message's sender is withheld until its game has ended. */
+      /** The current game's table talk (convex/scope.ts `talkGame`), oldest first. An unsigned message's sender is withheld until its game has ended. */
       messages: rows.reverse().map(m => {
         const seal = m.seal ?? (m.mark === "signed" ? "signet" : null), revealed = m.round !== room.round || ended;
         // An unsigned or sealed message carries no name, seat, avatar or assistant marker until its game has ended.

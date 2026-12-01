@@ -39,7 +39,8 @@ export function SidePanel() {
   const chatVisible = split || tab === "chat";
   const others = v.messages.filter(m => !m.mine).length;
   const seen = useRef(others);
-  if (chatVisible) seen.current = others;
+  // The talk starts again with each game: a count that fell is a new chat, not unread messages owed.
+  if (chatVisible || others < seen.current) seen.current = others;
   const unread = Math.max(0, others - seen.current);
 
   const label = v.phase === "lobby" ? "Table setup" : !v.game?.mine && v.phase !== "ended" ? "Watching" : v.phase === "night" ? "Your night" : v.phase === "day" ? "Your day" : v.phase === "vote" ? "Your vote" : "Result";

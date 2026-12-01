@@ -72,6 +72,11 @@ export default defineSchema({
   messages: defineTable({
     room: v.id("rooms"),
     round: v.number(),
+    /**
+     * The game it belongs to (convex/scope.ts `talkGame`): every view shows the current game's talk only. Older games'
+     * messages stay stored. Absent on messages from before talk was kept per game: those belong to no current game.
+     */
+    game: v.optional(v.number()),
     phase: v.string(),
     player: v.id("players"),
     name: v.string(),
@@ -84,7 +89,7 @@ export default defineSchema({
     seal: v.optional(v.string()),
     /** A forged seal: revealed only after its game has ended. */
     forged: v.optional(v.boolean()),
-  }).index("room", ["room"]),
+  }).index("room", ["room"]).index("game", ["room", "game"]),
 
   /**
    * An assistant's permission to act as one player in one room. Only SHA-256 hashes of secrets are stored.

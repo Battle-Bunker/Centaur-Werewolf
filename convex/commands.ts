@@ -21,7 +21,7 @@ import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
 import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
-import { contextOf, loadScope, type Scope } from "./scope";
+import { contextOf, loadScope, talkGame, type Scope } from "./scope";
 import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey } from "./mcpAuth";
 import { issueToken, syncMedia } from "./media";
@@ -58,7 +58,7 @@ async function sealedPost(ctx: MutationCtx, s: Scope, text: string, seal: string
   const game = s.room.game as Game;
   game.chatUsed[s.seat] = true;
   await ctx.db.patch(s.room._id, { game });
-  await ctx.db.insert("messages", { room: s.room._id, round: s.room.round, phase: s.room.phase, player: s.me!._id, name: s.me!.name, text, via, seal, ...(forged ? { forged } : {}) });
+  await ctx.db.insert("messages", { room: s.room._id, round: s.room.round, game: talkGame(s.room), phase: s.room.phase, player: s.me!._id, name: s.me!.name, text, via, seal, ...(forged ? { forged } : {}) });
 }
 /** The wording of a Notary's sealed report, shared by the real report and its forgery: a pair, never one card. */
 const reportText = (seats: number[], card: string, names: { players: { name: string }[] }) => {
@@ -162,7 +162,7 @@ const HANDLERS: Record<ServerId, Handler> = {
       await ctx.db.patch(room._id, { game: og });
       return;
     }
-    await ctx.db.insert("messages", { room: room._id, round: room.round, phase: room.phase, player: me!._id, name: me!.name, text: a.text, via });
+    await ctx.db.insert("messages", { room: room._id, round: room.round, game: talkGame(room), phase: room.phase, player: me!._id, name: me!.name, text: a.text, via });
   },
   "chat.sendSigned": (ctx, s, a, _t, via) => (openingOpen(s!.room.game as Game) ? fail(OPENING_WAIT) : sealedPost(ctx, s!, a.text, "signet", false, via)),
   "chat.sendReport": async (ctx, s, a, _t, via) => {
