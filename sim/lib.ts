@@ -17,8 +17,16 @@ export const MCP_URL = `${SITE_URL}/mcp`;
 
 const convex = new ConvexHttpClient(CONVEX_URL);
 export const token = () => crypto.randomUUID() + crypto.randomUUID();
-/** One app command, as the browser sends it. */
-export const run = (id: string, tok: string, code: string | undefined, args: Record<string, unknown> = {}) => convex.mutation(api.commands.run, { id, token: tok, code, args }) as Promise<Record<string, unknown> | null>;
+/**
+ * One app command, as the browser sends it. A person's name comes from their account, so `room.create` and `room.join`
+ * take none; a development user has no account, so the `name` passed here for those two is sent as `devName`, which
+ * names the development user (convex/identity.ts).
+ */
+export const run = (id: string, tok: string, code: string | undefined, args: Record<string, unknown> = {}) => {
+  const { name, ...rest } = args;
+  const seating = (id === "room.create" || id === "room.join") && typeof name === "string";
+  return convex.mutation(api.commands.run, { id, token: tok, code, args: seating ? rest : args, ...(seating ? { devName: name } : {}) }) as Promise<Record<string, unknown> | null>;
+};
 export const view = (code: string, tok: string) => convex.query(api.rooms.view, { code, token: tok });
 
 let rpcId = 1;

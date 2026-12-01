@@ -21,7 +21,12 @@ async function call(kind, fn, args) {
   if (j.status !== 'success') throw new Error(fn + ': ' + JSON.stringify(j.errorData ?? j.errorMessage));
   return j.value;
 }
-const run = (id, token, code, args = {}) => call('mutation', 'commands:run', { id, token, code, args });
+const run = (id, token, code, args = {}) => {
+  // A development user has no account to take a name from: for room.create and room.join, `name` is sent as `devName`.
+  const { name, ...rest } = args;
+  const seating = (id === 'room.create' || id === 'room.join') && typeof name === 'string';
+  return call('mutation', 'commands:run', { id, ...(token ? { token } : {}), ...(code ? { code } : {}), args: seating ? rest : args, ...(seating ? { devName: name } : {}) });
+};
 const view = (token, code) => call('query', 'rooms:view', { token, code });
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }); };
 

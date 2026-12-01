@@ -159,7 +159,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
       </span>
       <span className="seat-bar">
         {p.host && <IconCrown size={13} className="seat-host" aria-label="host" />}
-        <span className="seat-name">{p.name}</span>
+        <span className="seat-name" title={p.name}>{p.name}</span>
         {p.me && <span className="seat-you">you</span>}
         {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && !final && <Presence p={p} compact />}
         {won && <span className="seat-won">won</span>}

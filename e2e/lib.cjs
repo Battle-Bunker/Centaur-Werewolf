@@ -10,8 +10,12 @@ const os = require('os');
 const ROOT = path.resolve(__dirname, '..');
 const CONVEX = /VITE_CONVEX_URL=(.*)/.exec(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8'))[1].trim();
 const APP = process.env.E2E_APP || 'http://localhost:5173';
+// A development user has no account to take a name from: for room.create and room.join, `name` is sent as `devName`.
 async function run(id, token, code, args = {}) {
-  const r = await fetch(CONVEX + '/api/mutation', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: 'commands:run', args: { id, token, code, args }, format: 'json' }) });
+  const seating = (id === 'room.create' || id === 'room.join') && typeof args.name === 'string';
+  const devName = seating ? args.name : undefined;
+  if (seating) { args = { ...args }; delete args.name; }
+  const r = await fetch(CONVEX + '/api/mutation', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: 'commands:run', args: { id, token, code, args, ...(devName ? { devName } : {}) }, format: 'json' }) });
   const j = await r.json();
   if (j.status !== 'success') throw new Error(id + ': ' + JSON.stringify(j.errorData ?? j.errorMessage));
   return j.value;

@@ -22,7 +22,7 @@ import { seatName } from "../shared/text";
 import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
-import { autoName, SIGNED_OUT, userOf, type User } from "./identity";
+import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey } from "./mcpAuth";
 import { issueToken, syncMedia } from "./media";
 import * as presets from "./presets";
@@ -37,16 +37,15 @@ const fail = (message: string): never => { throw new ConvexError(message); };
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const BOT_NAMES = ["Ash", "Briar", "Cinder", "Dusk", "Ember", "Fern", "Gale", "Hazel", "Ivy", "Juniper", "Kestrel", "Lark"];
 
-/** Seats a person at a table. With no name given (the app never asks for one) they sit under their account's (convex/identity.ts `autoName`). */
-async function seat(ctx: MutationCtx, code: string, user: User, name: string | undefined) {
+/** Seats a person at a table, under their account's name (convex/identity.ts `accountName`). Already seated: nothing changes. */
+async function seat(ctx: MutationCtx, code: string, user: User) {
   const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique();
   if (!room) return fail(`There is no room ${code}.`);
   const existing = await ctx.db.query("players").withIndex("user", q => q.eq("user", user.id).eq("room", room._id)).unique();
-  if (existing) { if (name !== undefined) await ctx.db.patch(existing._id, { name }); }
-  else {
+  if (!existing) {
     const others = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
     if (others.length >= 12) fail("That table is full (12 seats).");
-    await ctx.db.insert("players", { room: room._id, user: user.id, name: name ?? autoName(user, others.map(p => p.name)), image: user.image, bot: false });
+    await ctx.db.insert("players", { room: room._id, user: user.id, name: accountName(user, others.map(p => p.name)), image: user.image, bot: false });
   }
   return { code };
 }
@@ -76,12 +75,11 @@ const HANDLERS: Record<ServerId, Handler> = {
     do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
     while (await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code)).unique());
     const room = await ctx.db.insert("rooms", { code, phase: "lobby", round: 0, playtest: a.playtest ?? false, settings: { ...(defaultSettings() as Doc<"rooms">["settings"]), voteSeconds: VOTE_SECONDS_DEFAULT, rules: {} } });
-    const host = await ctx.db.insert("players", { room, user: user!.id, name: a.name ?? autoName(user!, []), image: user!.image, bot: false });
+    const host = await ctx.db.insert("players", { room, user: user!.id, name: accountName(user!, []), image: user!.image, bot: false });
     await ctx.db.patch(room, { host });
     return { code };
   },
-  "room.join": (ctx, _s, a, user) => seat(ctx, a.code.toUpperCase(), user!, a.name),
-  "room.rename": async (ctx, s, a) => { await ctx.db.patch(s!.me!._id, { name: a.name }); },
+  "room.join": (ctx, _s, a, user) => seat(ctx, a.code.toUpperCase(), user!),
   "room.leave": async (ctx, s) => {
     const { room, players, me } = s!;
     await ctx.db.delete(me!._id);
@@ -373,6 +371,14 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
     const g = gateOf(scope.room.game as Game | undefined, scope.room.phase, rulesOf(scope.room.settings.rules), scope.seat, Date.now());
     if (!g.open && (g.kind === "blackout" || cmd.perceivable)) return fail(UNREACHABLE);
   }
+  // A seat's name is the account's, not the player's to set. One that is something else (chosen or shortened under
+  // earlier versions, or the account's name has changed since) is brought back to it, between games only, so a name
+  // never changes under a game in progress. A development user's name is whatever its script gave when it sat down.
+  if (!agent && scope?.me && (scope.room.phase === "lobby" || scope.room.phase === "ended") && !caller.user!.id.startsWith("dev:") && !isAccountNameOf(caller.user!, scope.me.name)) {
+    const name = accountName(caller.user!, scope.players.filter(p => p._id !== scope.me!._id).map(p => p.name));
+    await ctx.db.patch(scope.me._id, { name });
+    scope.me.name = name;
+  }
   const can = availability(cmd, contextOf(scope), parsed.data as Record<string, unknown>);
   if (!can.ok) return fail(can.reason);
   if (outside && agent) return fail("An assistant acts inside the room it was connected to.");
@@ -382,8 +388,9 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
 /** The app's way in: the palette and every button call this. */
 export const run = mutation({
   // `token` is the development bypass's identity (convex/identity.ts); without the bypass it is ignored.
-  args: { id: v.string(), token: v.optional(v.string()), code: v.optional(v.string()), args: v.optional(v.any()) },
-  handler: async (ctx, { id, token, code, args }) => dispatch(ctx, { user: await userOf(ctx, token) }, code, id, args),
+  // `devName` names a development user (the harness's seats); like `token` it is ignored without the bypass.
+  args: { id: v.string(), token: v.optional(v.string()), devName: v.optional(v.string()), code: v.optional(v.string()), args: v.optional(v.any()) },
+  handler: async (ctx, { id, token, devName, code, args }) => dispatch(ctx, { user: await userOf(ctx, token, devName) }, code, id, args),
 });
 
 /** The assistant's way in: convex/mcp.ts authenticates a connection, then calls this as that connection's player. */
