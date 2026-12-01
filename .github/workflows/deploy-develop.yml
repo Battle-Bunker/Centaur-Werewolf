@@ -34,7 +34,8 @@ jobs:
       # The backend bundle and the web app built below carry the same id, the commit's SHA. A browser tab whose bundle
       # has another id reloads itself (shared/staleClient.ts). In the repository the id is "dev", which never does.
       - name: Stamp the build id
-        run: printf 'export const BUILD_ID: string = "%s";\n' "$GITHUB_SHA" > shared/buildId.ts
+        run: |
+          printf 'export const BUILD_ID: string = "%s";\n' "$GITHUB_SHA" > shared/buildId.ts
 
       - name: Typecheck
         run: npm run typecheck
