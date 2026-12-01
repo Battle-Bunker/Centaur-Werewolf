@@ -53,7 +53,7 @@ button.seat { cursor: pointer; }
 .seat-card.is-dealt { animation: deal .75s var(--ease-out) both; animation-delay: calc(var(--lead, 0ms) + var(--deal)); }
 @keyframes deal { from { transform: translate(var(--from-x), var(--from-y)) rotate(-30deg) scale(.6); opacity: 0; } 20% { opacity: 1; } }
 .seat-card-was { position: absolute; left: calc(var(--csz) * -.32); bottom: calc(var(--csz) * -.1); width: calc(var(--csz) * .52); height: calc(var(--csz) * .52); border-radius: var(--r1); overflow: hidden; box-shadow: 0 0 0 2px var(--card), var(--shadow-1); transform: rotate(-8deg); opacity: 0; animation: fade-in .4s var(--ease) forwards; animation-delay: calc(var(--lead, 0ms) + var(--deal) * 2.4 + 1s); }
-.seat-card-was img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.6); }
+.seat-card-was img { width: 100%; height: 100%; object-fit: cover; }
 @keyframes fade-in { to { opacity: 1; } }
 
 .seat-bar { display: flex; align-items: center; gap: 5px; height: var(--name-h); padding: 0 3px; min-width: 0; }

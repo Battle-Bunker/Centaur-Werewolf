@@ -10,6 +10,7 @@ import { roleName } from "../../shared/roles";
 import { sealForgers } from "../app/teams";
 import { Avatar } from "./bits";
 import { IconMask, IconSeal, IconSend, IconSpark } from "./icons";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 const PHASE_TITLE: Record<string, string> = { lobby: "In the lobby", night: "Night", day: "Day", vote: "The vote", ended: "After the game" };
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -61,7 +62,7 @@ function Bubble({ m, cont, hide }: { m: Message; cont: boolean; hide: boolean })
   const sealed = !!m.seal;
   if (hide) return (
     <div className="msg is-sealed is-role-only">
-      <span className="msg-avatar"><img className="msg-role-art" src={`/art/${m.seal}.webp`} alt="" /></span>
+      <span className="msg-avatar"><img className="msg-role-art" src={art(m.seal)} alt="" /></span>
       <div className="msg-body">
         <div className="msg-head"><b>Sealed: the {roleName(m.seal!)}</b><time dateTime={new Date(m.at).toISOString()}>{time(m.at)}</time></div>
         <div className="msg-seal" title="Signed by a role, not by a player. A seal at this table may be forged; who posted it is revealed when the game ends."><IconSeal size={14} /><span>{m.sealNote}</span></div>
@@ -83,7 +84,7 @@ function Bubble({ m, cont, hide }: { m: Message; cont: boolean; hide: boolean })
         )}
         {sealed && (
           <div className="msg-seal" title={`${m.sealNote ?? ""} It proves the card that player was dealt, not the card they hold now.`}>
-            <img src={`/art/${m.seal}.webp`} alt="" /><IconSeal size={14} /><span>{m.sealNote}</span>
+            <img src={art(m.seal)} alt="" /><IconSeal size={14} /><span>{m.sealNote}</span>
           </div>
         )}
         {m.forged && <div className="msg-forged" title="Revealed after the game: this seal was forged.">Forged: the seal was false</div>}

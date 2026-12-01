@@ -10,6 +10,7 @@ import { myNight } from "../app/night";
 import { useApp, useNow } from "../app/store";
 import { rolesInTurn } from "../app/teams";
 import { IconMoon } from "./icons";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 export function TurnTrack() {
   const { view } = useApp();
@@ -68,7 +69,7 @@ function TurnFace({ role, deck, className, current, children }: { role: string; 
   return (
     <li className={`${className}${kin.length ? " is-shared" : ""}`} aria-current={current ? "step" : undefined}
       title={all.map(r => `${ROLE[r]?.name ?? r}: ${ROLE[r]?.blurb ?? ""}`).join("\n") + (kin.length ? "\nOne public turn for all of these." : "")}>
-      <span className="turn-arts">{all.slice(0, 3).map(r => <img key={r} src={`/art/${r}.webp`} alt="" />)}</span>
+      <span className="turn-arts">{all.slice(0, 3).map(r => <img key={r} src={art(r)} alt="" />)}</span>
       <span className="turn-name">{ROLE[role]?.name ?? role}{kin.length > 0 && <i className="turn-kin"> +{kin.length}</i>}</span>
       {children}
     </li>
