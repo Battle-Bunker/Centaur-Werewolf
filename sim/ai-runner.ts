@@ -106,6 +106,18 @@ async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kin
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
 async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
   const inFlight = new Set<string>();
+  // Cache warming: the first call with a new system prompt writes it to the prompt cache; calls started at the same
+  // moment would each write it again. So the first turn with a new system prompt goes alone, the rest wait for it.
+  const warmed = new Set<string>(), warming = new Map<string, Promise<void>>();
+  const warm = async <T>(sys: string, call: () => Promise<T>): Promise<T> => {
+    const key = `${sys.length}:${sys.slice(-400)}`;
+    if (warmed.has(key)) return call();
+    const w = warming.get(key);
+    if (w) { await w; return call(); }
+    let done!: () => void;
+    warming.set(key, new Promise<void>(r => { done = r; }));
+    try { return await call(); } finally { warmed.add(key); warming.delete(key); done(); }
+  };
   while (!opts.stop()) {
     const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics }).catch(() => ({ turns: [] as Turn[] }));
     for (const t of turns) {
@@ -116,7 +128,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         const fixed = opts.scripted?.(t);
         if (fixed !== undefined) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: JSON.stringify(fixed), scripted: true };
         else if (opts.budget && opts.budget.total >= opts.budget.cap) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: "budget cap reached: no model call" };
-        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await brain(t).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
+        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await warm(t.request.system, () => brain(t)).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
         opts.onAnswer?.(a);
         opts.onRequest?.(t, a);
         await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}) }).catch(e => console.error(`answer failed: ${e}`));
@@ -130,10 +142,10 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards: string[]; seed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards: string[]; seed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
 
 async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
-  const seats = g.deck.length - g.center;
+  const seats = g.recommended ?? g.deck.length - g.center;
   const dir = `${outDir}/${g.label.replace(/[^\w#.-]/g, "_")}`;
   if (existsSync(`${dir}/game.json`)) { console.log(`${stamp()} [${g.label}] already played: skipping`); return JSON.parse(readFileSync(`${dir}/game.json`, "utf8")); }
   mkdirSync(dir, { recursive: true });
@@ -142,9 +154,15 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   await run("room.sitOut", host, code, { out: true });
   const { key } = (await run("ai.connectRunner", host, code)) as { key: string };
   for (let i = 0; i < seats; i++) await run("room.addAI", host, code);
-  await run("setup.setCenter", host, code, { count: g.center });
-  for (const role of (await view(code, host))!.settings.deck) await run("setup.removeRole", host, code, { role });
-  for (const role of g.deck) await run("setup.addRole", host, code, { role });
+  if (g.recommended) {
+    await run("setup.useRecommended", host, code);
+    const st = (await view(code, host))!.settings;
+    g.deck = st.deck; g.center = st.centerCount; g.rules = { ...st.rules, ...g.rules };
+  } else {
+    await run("setup.setCenter", host, code, { count: g.center });
+    for (const role of (await view(code, host))!.settings.deck) await run("setup.removeRole", host, code, { role });
+    for (const role of g.deck) await run("setup.addRole", host, code, { role });
+  }
   const timers = g.timers ?? { dusk: 150, day: 420, vote: 60 };
   for (const [timer, seconds] of Object.entries(timers)) await run("setup.setTimer", host, code, { timer, seconds });
   for (const [rule, value] of Object.entries(g.rules ?? {})) await run("setup.setRule", host, code, { rule, value });
