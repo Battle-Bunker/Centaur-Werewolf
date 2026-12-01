@@ -13,7 +13,8 @@
   display: grid; place-items: center; padding: 0 5cqw; background: var(--title); color: #fff;
   font: 700 min(10.5cqw, calc(150cqw / var(--chars))) / 1 var(--font); letter-spacing: .01em; white-space: nowrap; overflow: hidden;
 }
-.rcard-art { position: relative; min-height: 0; background: var(--bg); }
+.rcard-art { position: relative; min-height: 0; background: var(--bg); background-image: var(--art); }
+@supports (background: linear-gradient(in oklab, red, blue)) { .rcard-art { background-image: var(--art-oklab); } }
 .rcard-art svg { position: absolute; inset: 7cqw 9cqw 5cqw; width: calc(100% - 18cqw); height: calc(100% - 12cqw); }
 .rcard-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); font: 800 50cqw/1 var(--font); }
 .rcard-band { display: flex; align-items: center; padding: 2.5cqw 25cqw 2.5cqw 5.5cqw; background: var(--band); color: #fff; }
@@ -48,3 +49,9 @@
 .sheet-thumbs figure { margin: 0; width: 132px; display: grid; grid-template-columns: auto auto auto; align-items: end; gap: 6px; }
 .sheet-thumbs img { border-radius: 3px; }
 .sheet-thumbs figcaption { grid-column: 1 / -1; font-size: 12px; }
+.sheet-group { display: flex; gap: 6px; padding: 8px; border: 1px dashed var(--line-strong); border-radius: 6px; }
+.cmp-flat .rcard-art { background-image: none !important; }
+.cmp-whole .rcard-in { background-image: var(--art-oklab); }
+.cmp-whole .rcard-art { background: none !important; }
+.cmp-whole .rcard-title { background: rgb(0 0 0 / .3); }
+.cmp-whole .rcard-band { background: rgb(0 0 0 / .45); }

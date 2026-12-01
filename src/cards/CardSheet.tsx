@@ -8,10 +8,15 @@ import { CardBackFace, CardFace, thumbSrc } from "./RoleArt";
 const TEAM_ORDER = ["centaur", "werewolf", "pyre", "loner"];
 const sorted = [...ROLES].sort((a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team));
 
+const TWIN_ROWS = [["sage", "moonsage", "hollowsage"], ["herder", "strayherder", "greyherder"], ["centaur", "duncentaur"], ["rustler", "duskrustler"], ["herald", "paleherald"], ["spooker", "drover"]];
+const COMPARE = ["sage", "werewolf", "phoenix", "lure"];
+
 export function CardSheet() {
   return (
     <main className="card-sheet">
       <h1>Role cards</h1>
+      <section><h2>Shadow twins beside their originals</h2><div className="sheet-row">{TWIN_ROWS.map((row, i) => <div key={i} className="sheet-group">{row.map(id => <CardFace key={id} role={id} width={150} />)}</div>)}</div></section>
+      <section><h2>Comparison: flat colour · gradient in the art (chosen) · gradient through the whole card</h2><div className="sheet-row">{(["cmp-flat", "cmp-art", "cmp-whole"] as const).map(v => <div key={v} className={`sheet-group ${v}`}>{COMPARE.map(id => <CardFace key={id} role={id} width={120} />)}</div>)}</div></section>
       <section><h2>Full (180 px wide)</h2><div className="sheet-row">{sorted.map(r => <CardFace key={r.id} role={r.id} width={180} />)}<CardBackFace width={180} /></div></section>
       <section><h2>Compact (96 px wide)</h2><div className="sheet-row">{sorted.map(r => <CardFace key={r.id} role={r.id} width={96} />)}<CardBackFace width={96} /></div></section>
       <section><h2>Thumbnails (48, 32 and 20 px)</h2><div className="sheet-row sheet-thumbs">{sorted.map(r => (

@@ -11,7 +11,7 @@ this system. Everything named here is in the repo:
 | Silhouettes (one black SVG path per role) | [`src/cards/silhouettes/`](../../src/cards/silhouettes/) |
 | Card descriptions | the `card` field of each role in [`shared/roles.ts`](../../shared/roles.ts) |
 | Generated source grids and the extractor | [`cards/source/`](cards/source/), [`cards/tools/extract.py`](cards/tools/extract.py) |
-| Palette proposal tool | [`cards/tools/propose-palette.ts`](cards/tools/propose-palette.ts) |
+| Gradient tuning tool | [`cards/tools/tune-gradients.ts`](cards/tools/tune-gradients.ts) |
 | Contact sheet and app screenshots | [`cards/contact-sheet-day.webp`](cards/contact-sheet-day.webp), [`-night`](cards/contact-sheet-night.webp), [`cards/shots/`](cards/shots/); made by [`cards/tools/sheet.mjs`](cards/tools/sheet.mjs) and [`shots.mjs`](cards/tools/shots.mjs) |
 
 ![every card at full, compact and thumbnail size](cards/contact-sheet-day.webp)
@@ -23,8 +23,10 @@ evidence for each: [library.md](library.md).
 
 The owner's direction: simple art, explicit key information. A clean title at the top, a succinct description at the
 bottom, a letter for the team in the bottom right, and a simple silhouette on a coloured field. Colours belong to
-teams: **Centaur purple C, Werewolf red W, Phoenix (code: Pyre) orange P.** Each role's field is a colour from its
-team's family, so a deck reads as colour families and siblings are still told apart.
+teams: **Centaur blue C, Werewolf red W, Phoenix (code: Pyre) orange-gold P.** The owner liked the simple cards but
+asked for roles to be easier to tell apart by colour, so each role's field is a smooth **two-colour gradient** from its
+team's family with its own orientation. The pair of colours plus the direction is the second cue after the
+silhouette, and a deck still reads as colour families.
 
 Nothing is baked into an image: the silhouette is the only image asset, colour comes from data, every word is real
 text. Changing a colour, a description or the layout never means regenerating art.
@@ -36,7 +38,7 @@ text. Changing a colour, a description or the layout never means regenerating ar
 │       Role name          │  title band   17% of width · white, bold sans (Alegreya Sans), shrinks for long names
 ├──────────────────────────┤
 │                          │
-│      ▄▄██▄               │  art          the role's field colour; the silhouette in a darker tone of it,
+│      ▄▄██▄               │  art          the role's two-colour gradient; the silhouette in one flat dark tone,
 │     ███████▄  silhouette │               fitted inside a 7-9% margin, never cropped
 │      ▀██▀                │
 ├──────────────────────────┤
@@ -45,13 +47,19 @@ text. Changing a colour, a description or the layout never means regenerating ar
           5 : 7
 ```
 
-- **Title band**: a deep tone of the field (OKLCH lightness 0.42), white type at contrast at least 4.5.
-- **Description band**: a darker tone (lightness 0.30), white type at contrast at least 7.
+- **Art**: a smooth two-stop gradient (`ROLE_ART`: colour A, colour B, orientation), drawn as a CSS gradient
+  interpolated in OKLab where the browser supports it, so the middle never goes grey or muddy. There is no texture
+  and no third stop.
+- **Title band**: a deep tone of colour A (OKLCH lightness 0.40), white type at contrast at least 4.5.
+- **Description band**: a deeper tone of colour B (lightness 0.29), white type at contrast at least 7.
 - **Team letter**: the team's colour on a light chip (`LETTER_CHIP`, cream) with a ring in the same colour. The chip
-  is what keeps it legible on any field and in both site themes; the letter is at least 3:1 on it (purple 7.3,
-  red 5.5, orange 3.9, slate 6.6).
-- **Silhouette**: same hue as the field, darkened until it reaches contrast 2.15 against it (the validator's floor
-  is 2.0). Tone on tone, like a printed card, but strong enough for 20 px.
+  is what keeps it legible on any field and in both site themes; the letter is at least 3:1 on it (blue 6.9,
+  red 5.5, orange-gold 4.0, slate 6.6).
+- **Silhouette**: one flat tone in the darker stop's hue, darkened until it reads against BOTH ends of the gradient
+  (contrast at least 1.9 on each; the tool aims for 1.98). It is tone on tone, like a printed card, but strong enough
+  for 20 px.
+- **Yellows**: a darkened yellow turns olive, so any darker tone of a yellow (silhouette, bands) takes an amber hue
+  instead (`warm()` in `palette.ts`). Pyre cards therefore get ember-brown silhouettes and bands.
 
 ### Size tiers
 
@@ -59,15 +67,19 @@ text. Changing a colour, a description or the layout never means regenerating ar
 |---|---|---|---|---|
 | **full** | portrait 5:7 | title, art, description, letter | 150 px and up | roles gallery and its detail pane, home page fan (desktop) |
 | **compact** | portrait 5:7 | title, art, letter over the art's corner | 80 to 149 px | your role card in the side panel, home fan on phones |
-| **thumb** | square | field, silhouette, letter chip | 28 px and up | deck builder (48), result page and centre cards, table seat cards, lobby fan, night order |
-| **mini** | square | field and silhouette only | 16 to 27 px | plan chips (20), journal, chat seals, pins |
+| **thumb** | square | gradient, silhouette, letter chip | 28 px and up | deck builder (48), result page and centre cards, table seat cards, lobby fan, night order |
+| **mini** | square | gradient and silhouette only | 16 to 27 px | plan chips (20), journal, chat seals, pins |
 
 The portrait card tiers itself: `cards.css` uses container queries on the card's own width, so the same component is
 full in the gallery and compact in the side panel. Below 80 px use a thumbnail, not a card.
 
-Thumbnails are images: `thumbSrc(role)` returns an SVG data URL (field, silhouette, letter), so they drop into every
+Thumbnails are images: `thumbSrc(role)` returns an SVG data URL (the same gradient as an SVG gradient, silhouette,
+letter), so they drop into every
 existing `<img>` and keep that place's size and shape (round chips crop to a circle; the silhouette has room for it).
-The letter is hidden by a media query inside the SVG when the image is drawn narrower than 28 px.
+The letter is hidden by a media query inside the SVG when the image is drawn narrower than 28 px. The gradient is
+kept at every size: the contact sheet shows it does not make 48, 32 or 20 px thumbnails noisier (a smooth two-stop
+field has no detail to alias), and at 20 px the direction is still a visible cue. If it ever did, the fallback is
+the gradient's middle colour (`tones.mid`), which the validator already keeps apart between roles.
 `thumbSrc(null)` is the card back. In components the old helper name still works: `art(role)` is `thumbSrc`.
 
 The 3D flipping `Card` (`src/components/bits.tsx`) shows thumbnails, or with `printed` the portrait card and back.
@@ -75,8 +87,8 @@ The 3D flipping `Card` (`src/components/bits.tsx`) shows thumbnails, or with `pr
 ### The card back
 
 The site's forest ink (`#22382c`) with a cream frame and a crescent and star (`silhouettes/_back.svg`). It is a
-neutral that belongs to the site, far from every role colour (the validator keeps every field at least 12 apart from
-it). The favicon is the same emblem (`public/favicon.svg`).
+neutral that belongs to the site, far from every role colour (the validator keeps both stops of every gradient at
+least 12 apart from it). The favicon is the same emblem (`public/favicon.svg`).
 
 ### Selected and not selected
 
@@ -93,39 +105,87 @@ count. In plan chips the chip's own fill and border carry the state; the thumbna
 lighter versions for text on dark). The site's `.team-*` classes (deck group headings, chips, badges, pins) use them,
 so the site and the cards agree. Text in a team colour uses `--team-text` (darkened in the day theme for contrast).
 
-| Team | Letter | Colour | Field family (OKLCH) |
+| Team | Letter | Colour | Gradient family (OKLCH; `TEAM_REGION`) |
 |---|---|---|---|
-| Centaur | C | purple `#6b2fb3` | hue 282-328 (blue-violet to plum), lightness 0.42-0.74 |
-| Werewolf | W | red `#c21f1f` | hue 0-38 (rose to rust), lightness 0.40-0.74 |
-| Pyre (the Phoenix's team) | P | orange `#c95a08` | hue 44-82 (orange to gold), lightness 0.60-0.84 |
-| Loners | L | slate `#4a5a63` | hue 190-230, low chroma (sea-glass greys) |
+| Centaur | C | indigo-blue `#3b44c4` | hue 242-304 (blue through indigo to blue-violet), lightness 0.40-0.88 |
+| Werewolf | W | red `#c21f1f` | hue 350-30 (crimson, scarlet, rose, magenta-red, wine), chroma at least 0.12 (never brown, tan or salmon), lightness 0.38-0.78 |
+| Pyre (the Phoenix's team) | P | orange-gold `#b86400` | hue 48-100 (orange, gold, yellow), chroma at least 0.12 (never beige), lightness 0.64-0.95 |
+| Loners | L | slate `#4a5a63` | hue 185-220, low chroma (sea-glass greys) |
 
-### Role colours
+### Role gradients
 
-Each role has one field colour (`ROLE_COLOURS`), chosen from its team's region so that no two roles in the whole set
-are closer than **5.5** (Euclidean distance in OKLab times 100; about 2 is just noticeable). The current set's
-nearest pair is 6.0. Within the Werewolf team, Werewolves proper (the `wolf` tag) have the deeper, hotter reds and
-their human allies the roses, corals and rusts. Everything else on the card (silhouette, bands) is derived from the
-field by `tonesOf()`, so a role has exactly one colour to choose.
+Each role has a gradient in `ROLE_ART`: `{ a, b, dir }`. The `dir` field is one of:
+- `down`: top to bottom;
+- `right`: left to right;
+- `diag`: top-left to bottom-right;
+- `anti`: bottom-left to top-right (rising);
+- `radial`: a glow just above the centre, spreading outwards.
 
-- **Shadow twins** take their TRUE team's family (Moonsage is red, the Drover purple): the card shows the team letter
-  anyway, and the twin's silhouette echoes its original (a Sage-like figure with wolf ears for the Hollow Sage).
+Both stops lie in the team's region. Everything else on the card (silhouette, bands, the middle colour) is derived by
+`tonesOf()`.
+
+How the gradients were chosen:
+- **Design first.** Each pair was picked by hand in OKLCH for its role:
+  - the Werewolf is scarlet into crimson, running down;
+  - the Sage is a violet glow into deep indigo (its lantern);
+  - the Phoenix rises from orange into yellow;
+  - the Lure is a yellow glow;
+  - the Echo is a mirror: two hues at equal lightness, left to right.
+- **Wolves and allies.** Werewolves proper (the `wolf` tag) take the hottest reds; their human allies the roses,
+  magenta-reds and wines.
+- **Twins echo their originals.** A shadow twin keeps its original's orientation in its own team's family, so the pair
+  reads as related:
+  - Sage, Moonsage and Hollow Sage are all radial;
+  - Herder, Stray Herder and Grey Herder all run down;
+  - Centaur and Dun Centaur run down;
+  - Rustler and Dusk Rustler run diagonally;
+  - Herald and Pale Herald run left to right;
+  - Spooker and Drover rise.
+  The contact sheet's first row shows every twin group.
+- **Then tuned apart.** `tools/tune-gradients.ts` nudged the stops, not the orientations, until no two roles look
+  alike. Each stop stays close to its designed colour, and pairs of primary-library roles get the widest separation.
+
+Distance between two roles is the mean OKLab distance (times 100; about 2 is just noticeable) between their gradients
+sampled on a 3x3 grid, so the same two colours in a different direction count as different. The validator requires:
+- whole gradients at least **8** apart (nearest pair now 8.1; nearest pair of primary-library roles 9.6, Phoenix and Ember-Carrier);
+- middle colours at least **4** apart, because the middle colour is what a card reads as from afar or at 20 px
+  (nearest now 5.0);
+- each gradient's own two stops between 6 and 38 apart: visible, but calm, with nothing that vibrates.
+
+Other rules:
+- **Shadow twins** take their TRUE team's family (Moonsage is red, the Drover blue) and echo their original's
+  orientation.
 - **Loners** get a neutral family and the letter L (proposed; see the open questions).
 - **Duplicates** in a deck are identical cards; the deck builder shows the count.
 - **Copiers** (Gleaner, Echo) are ordinary Centaur cards.
 
-### Adding a colour for a new role
+**Comparison.** The contact sheet's comparison row ([gradient-comparison.webp](cards/gradient-comparison.webp)) shows four cards three ways: a flat colour (the previous version),
+a gradient in the art only (chosen), and a gradient through the whole card with translucent bands. The whole-card
+version loses the solid title and description bands that frame every card and keep the text legible: white type over
+a yellow gradient fails contrast. It also makes neighbouring cards blur together. So the gradient stays in the art.
 
-1. `npx tsx docs/design/cards/tools/propose-palette.ts <team> 3` proposes three colours in the team's region, each
-   as far as possible from every colour already used, and prints its nearest distance.
-2. Pick one that suits the role (wolf or ally, light or dark subject), add it to `ROLE_COLOURS`.
-3. `npx tsx src/cards/validate.ts` prints problems and the nearest pairs; `npm test` runs the same checks. They fail
-   on: a role with no colour, a colour outside its team's region, two colours closer than 5.5, a colour within 12 of
-   the card back, silhouette contrast under 2.0, white type under 4.5 (title) or 7 (description), a letter under 3
-   on its chip, a role with no silhouette, a description outside 3-8 words or over 44 characters.
+### Adding a gradient for a new role
 
-If a team runs out of room (more roles than its region holds at 5.5 apart), widen its `TEAM_REGION` a little in
-lightness first, never into a neighbouring team's hues.
+1. Choose an orientation that fits the role's action and differs from its nearest siblings. For a twin, use its
+   original's orientation.
+2. Add `newrole: { a, b, dir }` to `ROLE_ART`, with two colours from the team's region (pick them in OKLCH:
+   `lchToHex` in `colour.ts`).
+3. `npx tsx docs/design/cards/tools/tune-gradients.ts newrole` nudges only that role's stops clear of the rest and
+   prints its line; paste it in.
+4. `npx tsx src/cards/validate.ts` prints problems and the nearest pairs (whole gradient and middle colour);
+   `npm test` runs the same checks. They fail on:
+   - a role with no gradient, or a stop outside its team's region;
+   - two gradients closer than 8, or middle colours closer than 4;
+   - a gradient's own stops less than 6 or more than 38 apart;
+   - a stop within 12 of the card back;
+   - silhouette contrast under 1.9 on either stop;
+   - white type under 4.5 (title) or 7 (description);
+   - a letter under 3:1 on its chip;
+   - a role with no silhouette;
+   - a description outside 3-8 words or over 44 characters.
+
+If a team runs out of room, widen its `TEAM_REGION` a little in lightness first, never into a neighbouring team's
+hues or toward brown.
 
 ## 4. Silhouettes
 
@@ -247,7 +307,7 @@ The longer `blurb` (tooltips, deck builder) and the full `rules` (detail view) a
 ## 6. Checklist for a new role
 
 1. Role in `shared/roles.ts` with a `card` description (section 5).
-2. A colour in `ROLE_COLOURS` from `propose-palette.ts` (section 3).
+2. A gradient in `ROLE_ART`, tuned with `tune-gradients.ts` (section 3).
 3. A silhouette: add it to a grid prompt with three other roles (or redraws), extract it (section 4). Until then the
    card shows the team letter as a placeholder.
 4. `npm test` (validator, silhouettes present, descriptions), `npm run typecheck`.
@@ -261,6 +321,8 @@ The longer `blurb` (tooltips, deck builder) and the full `rules` (detail view) a
 
 - **Woodcut scenes** (the first `public/art`, removed): detailed, multi-figure, all in the site's green and purple.
   Beautiful at 150 px, indistinguishable at 20 to 60 px.
+- **One flat colour per role** (the first version of this system): simple and clean, but roles in a team were too
+  hard to tell apart by colour, and some Werewolf cards drifted into brown and tan. Replaced by two-colour gradients.
 - **The four pilots** in [`avatar-pilot/`](avatar-pilot/) (flat silhouette, linocut, linocut with spot ink, full
   colour), each with hue by role and no team code: rejected by the owner. The pilot's lessons that still apply: test
   every role at the small sizes the game really uses; keep colour out of the generated art and map it in code; one
@@ -275,4 +337,4 @@ The longer `blurb` (tooltips, deck builder) and the full `rules` (detail view) a
 3. **Twins** are coloured by their true team and show that team's letter. A shadow twin that "passes" for a Sage still
    looks like a Werewolf card in the gallery (by design: the card in your hand is honest; only looks at it lie).
 4. **Site accents.** The site's team colours (deck headings, chips, badges) now follow the cards: Centaur moved from
-   green to purple and Werewolf from purple to red. Keep, or keep the old accents outside the cards?
+   green to blue and Werewolf from purple to red. Keep, or keep the old accents outside the cards?

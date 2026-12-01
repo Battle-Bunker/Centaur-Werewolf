@@ -56,3 +56,9 @@ export function distance(a: string, b: string) {
   const p = rgbToLab(hexToRgb(a)), q = rgbToLab(hexToRgb(b));
   return 100 * Math.hypot(p.l - q.l, p.a - q.a, p.b - q.b);
 }
+
+/** The colour a fraction `t` of the way from `a` to `b`, mixed in OKLab (as the cards' gradients are drawn). */
+export function mix(a: string, b: string, t: number): string {
+  const p = rgbToLab(hexToRgb(a)), q = rgbToLab(hexToRgb(b));
+  return rgbToHex(labToRgbRaw({ l: p.l + (q.l - p.l) * t, a: p.a + (q.a - p.a) * t, b: p.b + (q.b - p.b) * t }));
+}

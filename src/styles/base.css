@@ -46,9 +46,9 @@
   --shadow-3: 0 30px 80px -20px rgb(30 22 6 / .45);
   --focus: #5a2c8c;
   /* Team colours (the card letters; src/cards/palette.ts TEAM_COLOUR, kept equal by a unit test). */
-  --team-centaur: #6b2fb3;
+  --team-centaur: #3b44c4;
   --team-werewolf: #c21f1f;
-  --team-pyre: #c95a08;
+  --team-pyre: #b86400;
   --team-loner: #4a5a63;
   --grain-blend: multiply;
   --grain-opacity: .38;
@@ -84,9 +84,9 @@
   --shadow-2: 0 2px 4px rgb(0 0 0 / .25), 0 12px 30px -8px rgb(0 0 0 / .6);
   --shadow-3: 0 30px 80px -20px rgb(0 0 0 / .8);
   --focus: #e4b452;
-  --team-centaur: #bc98f4;
+  --team-centaur: #9fa8ff;
   --team-werewolf: #f28a80;
-  --team-pyre: #f3a35c;
+  --team-pyre: #f4b54a;
   --team-loner: #a9bec4;
   --grain-blend: screen;
   --grain-opacity: .07;
