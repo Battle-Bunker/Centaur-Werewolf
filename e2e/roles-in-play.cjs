@@ -132,6 +132,9 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   await phone.waitForSelector('.role-preview');
   check('phone: a tap on a picture shows the full card inside the screen', await phone.evaluate(() => { const b = document.querySelector('.role-preview').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }));
   await shot(phone, '08-night-390-card');
+  // On a phone the card is pinned (a small dialog over the list): close it by its own button.
+  await phone.locator('.role-preview-close').tap();
+  await phone.waitForSelector('.role-preview', { state: 'detached' });
   await phone.locator('.inplay-sheet .modal-close').tap();
   await phone.waitForSelector('.inplay-sheet', { state: 'detached' });
 
