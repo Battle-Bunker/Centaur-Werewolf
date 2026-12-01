@@ -3,8 +3,8 @@
 ## The game
 
 `players + centre` cards are dealt (3 to 6 centre cards, a room setting): one to each seat, the rest face down in the
-centre. The night runs as a fixed public timetable of equal-length turns: dusk, then every night role in the deck in
-wake order, whether a player holds it or not. Dawn publishes the proclamations and the egg and tells a bitten player or
+centre. The night runs as a fixed public timetable of equal-length turns: dusk, then every night action of the deck in
+the table's night order (the derived default, or the host's own), whether a player holds a card that performs it or not. Dawn publishes the proclamations and the egg and tells a bitten player or
 an Heir whose card became a Phoenix. Then the **discussion** (chat, ready toggles, a Moon-Thief may queue a swap, a Hush may cut a player off),
 then a separate timed **vote** phase, then the count. You win or lose by the card you **hold** at the count (unless you
 were bitten), which may not be the card you were dealt.
@@ -16,40 +16,43 @@ The rules come from [docs/design/synthesis.md](design/synthesis.md) ("Recommenda
 [docs/design/owner-directions.md](design/owner-directions.md) (duplicates and twins, stealers, distortion, forged
 seals, the vote phase, the Hush and presence). Any card may appear up to 12 times.
 
-### Roster and wake order
+### Roster and default turn
 
-| Wake | Role | Team | Tags | Night | Win / notes |
+"Turn" is the position of the card's turn in the default night order of the full roster (the order itself, with every
+action's id and phase, is section 8 of [rules-reference.md](rules-reference.md)); "(Sage)" means the Sage's turn.
+
+| Turn | Role | Team | Tags | Night | Win / notes |
 | --- | --- | --- | --- | --- | --- |
-| 10 | Werewolf (×3) | Werewolf | wolf pack | Pack + census; alone: scents a team | Team |
-| 11 | Stalking Horse | Werewolf | pack | Pack + census; alone: scents a team | Not a Werewolf. Eliminated: the Werewolf team wins (`decoy`) |
-| 12 | Glamour | Werewolf | wolf pack | Pack + census; one card shows a chosen deck role to every look until dawn | Team |
-| 13 | Moon-Thief | Werewolf | wolf pack | Pack + census | Under the `daySwap` rule (off by default): queues a swap of two other players' cards, made as the vote ends |
-| 15 | Tracker | Werewolf | wolf pack | Pack + census; one information role's seat | Team |
-| 20 | Whisperer | Werewolf | | Told one Werewolf's seat | Team |
-| 25 | Cuckoo | Loner | | Looks at a card; lays a public egg on a seat (random at dawn if unheld) | Holder wins if the egged seat falls and they do not |
-| 30 | Sage | Centaur | seer | Reads a player's card | Team |
-| 35 | Centaur (×4) | Centaur | | Looks at a centre card | Team |
-| 40 | Herald | Centaur | seer | Proclaims "at least one of these two centre cards is a <role>", published at dawn | Needs a Forger |
-| 42 | Forger | Werewolf | | Sees the Herald's proclamation; forges one of the same form, published with it | Needs a Herald and dawn proclamations |
-| 45 | Rustler | Centaur | | Peeks at a player; may trade (conditional) | Team |
-| 50 | Farrier | Centaur | | Peeks at a centre card; may give it to self or clockwise | Team |
-| 55 | Spooker | Werewolf | | Rotates three cards, unseen | Team |
-| 80 | Herder | Centaur | seer | Counts wolf cards in the centre (truth, never glamoured) | Team |
-| 85 | Oxpecker | Loner | | Looks at a player and bonds to that seat | Holder wins exactly when the bonded seat wins (after the curse) |
-| 90 | Sentry | Centaur | | Learns whether own/neighbours' cards moved | Team |
-| 93 | Eavesdropper | Werewolf | wolf pack | Pack + census; names a non-pack night role and copies its holder's night (or a ghost result) | Team |
-| 96 | Biter | Werewolf | wolf pack | Pack + census; looks at a true card, may bite (conditional): the seat joins the Werewolf team at dawn | Team |
+| 4 | Werewolf (×3) | Werewolf | wolf pack | Pack + census; alone: scents a team | Team |
+| 5 | Stalking Horse | Werewolf | pack | Pack + census; alone: scents a team | Not a Werewolf. Eliminated: the Werewolf team wins (`decoy`) |
+| 6 | Glamour | Werewolf | wolf pack | Pack + census; one card shows a chosen deck role to every look until dawn | Team |
+| 7 | Moon-Thief | Werewolf | wolf pack | Pack + census | Under the `daySwap` rule (off by default): queues a swap of two other players' cards, made as the vote ends |
+| 9 | Tracker | Werewolf | wolf pack | Pack + census; one information role's seat | Team |
+| 13 | Whisperer | Werewolf | | Told one Werewolf's seat | Team |
+| 14 | Cuckoo | Loner | | Looks at a card; lays a public egg on a seat (random at dawn if unheld) | Holder wins if the egged seat falls and they do not |
+| 15 | Sage | Centaur | seer | Reads a player's card | Team |
+| 17 | Centaur (×4) | Centaur | | Looks at a centre card | Team |
+| 18 | Herald | Centaur | seer | Proclaims "at least one of these two centre cards is a <role>", published at dawn | Needs a Forger |
+| 19 | Forger | Werewolf | | Sees the Herald's proclamation; forges one of the same form, published with it | Needs a Herald and dawn proclamations |
+| 21 | Rustler | Centaur | | Peeks at a player; may trade (conditional) | Team |
+| 25 | Farrier | Centaur | | Peeks at a centre card; may give it to self or clockwise | Team |
+| 26 | Spooker | Werewolf | | Rotates three cards, unseen | Team |
+| 27 | Herder | Centaur | seer | Counts wolf cards in the centre (truth, never glamoured) | Team |
+| 28 | Oxpecker | Loner | | Looks at a player and bonds to that seat | Holder wins exactly when the bonded seat wins (after the curse) |
+| 30 | Sentry | Centaur | | Learns whether own/neighbours' cards moved | Team |
+| 31 | Eavesdropper | Werewolf | wolf pack | Pack + census; names a non-pack night role and copies its holder's night (or a ghost result) | Team |
+| 32 | Biter | Werewolf | wolf pack | Pack + census; looks at a true card, may bite (conditional): the seat joins the Werewolf team at dawn | Team |
 | – | Chiron | Centaur | | – | Vote counts twice |
 | – | Signet | Centaur | | – | One nameless message sealed "the Signet" |
-| 2 / 3 | Gleaner / Echo | Centaur (until copying) | | Copies a centre card / a player's card (`adopt`), then acts in the copied role's turn | As the copied role |
-| 5 | Phoenix | Pyre | phoenix | (Only under `phoenixKnowsKindlers`: learns the Kindlers) | The Pyre wins if its holder is eliminated |
-| 5 | Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir | Pyre | kindler | Shared turn "The brood gathers": where the Phoenix was dealt, who the Kindlers are; Lure: a chosen card distortion | Pyre; per kind: Lure (card distortion), False Witness (forged seal), Ember-Carrier (blind night swap of two players' cards), Heavy Hand (double vote), Heir (becomes Phoenix if none is held at dawn) |
-| 14 | Will-o'-Wisp | Werewolf | | Distorts a card: a random wrong role to every look | Team |
-| 16 / 17 | Mistweaver / Fogbank | Werewolf | | Veils a player's centre looks: a chosen / random wrong role | Team |
-| 32 | Notary | Centaur | seer | Reads two players' cards | Day: one nameless sealed report "at least one of A's and B's cards was a <role>" (`chat: "report"`) |
-| 44 | Poacher | Werewolf | | Must swap with a player, then looks at the new card | Team (its card's team goes to the victim) |
-| 46 / 47 / 48 | Cutpurse / Pickpocket / Drifter | Centaur | | Must swap (then look) / swap blind / swap with a centre card (then look) | Team |
-| 88 | Latecomer | Centaur | | Must swap blind with a player, late | Team |
+| 1 / 2 | Gleaner / Echo | Centaur (until copying) | | Copies a centre card / a player's card (`adopt`), then acts in the copied role's turn | As the copied role |
+| 3 | Phoenix | Pyre | phoenix | (Only under `phoenixKnowsKindlers`: learns the Kindlers) | The Pyre wins if its holder is eliminated |
+| 3 | Kindler, Lure, False Witness, Ember-Carrier, Heavy Hand, Heir | Pyre | kindler | Shared turn "The brood gathers": where the Phoenix was dealt, who the Kindlers are; Lure: a chosen card distortion | Pyre; per kind: Lure (card distortion), False Witness (forged seal), Ember-Carrier (blind night swap of two players' cards), Heavy Hand (double vote), Heir (becomes Phoenix if none is held at dawn) |
+| 8 | Will-o'-Wisp | Werewolf | | Distorts a card: a random wrong role to every look | Team |
+| 10 / 11 | Mistweaver / Fogbank | Werewolf | | Veils a player's centre looks: a chosen / random wrong role | Team |
+| 16 | Notary | Centaur | seer | Reads two players' cards | Day: one nameless sealed report "at least one of A's and B's cards was a <role>" (`chat: "report"`) |
+| 20 | Poacher | Werewolf | | Must swap with a player, then looks at the new card | Team (its card's team goes to the victim) |
+| 22 / 23 / 24 | Cutpurse / Pickpocket / Drifter | Centaur | | Must swap (then look) / swap blind / swap with a centre card (then look) | Team |
+| 29 | Latecomer | Centaur | | Must swap blind with a player, late | Team |
 | (Sage) | Moonsage | Werewolf | | The Sage's action in the Sage's turn | Ally; looks show a Sage |
 | (Centaur) | Dun Centaur | Werewolf | wolf | The Centaur's action in its turn | A Werewolf outside the pack |
 | (Herald) | Pale Herald | Werewolf | | A Herald's proclamation in the Herald's turn | Ally; looks show a Herald |
@@ -83,6 +86,7 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `phoenixKnowsKindlers` | false | bool | The Phoenix learns the Kindlers' seats |
 | `burningDeniesWolves` | true | bool | A burning denies the Werewolf team; Centaurs keep only a Blood-Price win |
 | `pyreFallback` | `"kindler"` | kindler / none | With no Phoenix held, a Kindler's elimination is the burning, or the Pyre cannot win |
+| night order | derived | a list of night-action ids | Not a rule value but a setting of its own (`settings.nightOrder`): the order the night's turns are taken in. See "Night actions and the night order" |
 | `nightNoise` | 0 | 0–100 (%) | Roughly the chance that a night look at a card shows a random card of the deck instead: card views only, except a copied card (see "Night information") |
 
 Timers (`setup.setTimer`): dusk, each night turn, discussion, vote (default 20 s, 5–120).
@@ -99,7 +103,9 @@ Oxpecker) → one "why" sentence per seat. Copies are applied first: `resolveVot
 
 ## Roles are data
 
-A role's night action is a script of **steps**; a step may ask for targets (`pick`), name a role (`names: "deck" |
+What a role does at night is not written on the role: it references **night actions** (next section), and its script
+is the steps of those actions in order (`RoleDef.steps` is derived, never written). A night action is a script of
+**steps**; a step may ask for targets (`pick`), name a role (`names: "deck" |
 "nightNonPack"`), be optional, apply only when alone (`onlyIfAlone`), and applies **effects**:
 
 | Effect | Meaning |
@@ -117,7 +123,7 @@ A role's night action is a script of **steps**; a step may ask for targets (`pic
 | `bite` | The target seat joins the Werewolf team at dawn unless its card is already on it |
 | `mark` | Bind a seat to the actor's dealt card (public at dawn, or private): the egg, the bond |
 
-Twins (`twinOf`, `looksAs`) act in their original's turn (`turnKey`). Cards are instances (`inst`, `cinst`,
+Twins (`twinOf`, `looksAs`) reference their original's night actions, so they act in its turn (`turnKey`). Cards are instances (`inst`, `cinst`,
 `instRole`), so marks follow the physical card whatever the number of copies. Look order: twin disguise, latest card
 distortion, viewer veil; the Werewolf team's looks and counts see the truth.
 
@@ -153,10 +159,90 @@ Noise changes only what is told (journal, team-only looks, the branch a conditio
 with a card (bite, count, win) follows the truth. A look that noise changed keeps the truth in `LogEntry.hidden.noise`
 (per card: what the look would have shown without noise) beside `hidden.truth`; a draw that changed nothing leaves no mark.
 
-**To add a role:** add an entry to `ROLES` in `shared/roles.ts` and a `public/art/<id>.webp` (512×512). If it needs a
-new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
+**To add a role:** add an entry to `ROLES` in `shared/roles.ts`, with `night: [...]` naming the night actions it
+performs (existing ones, or new ones: see "To add a night action" below), and a `public/art/<id>.webp` (512×512). If it
+needs a new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
 A queued step that turns out not to happen logs a `void` entry, and a conditional decision records the branch it took
 (`LogEntry.cond`). What only the post-game log may show goes in `LogEntry.hidden` (views strip it until the end).
+
+## Night actions and the night order
+
+Night actions are entities of their own (`shared/nightActions.ts`), separate from the characters that perform them:
+
+```ts
+interface NightAction {
+  id: ActionId; name: string; description: string;   // the name and description are public: never who performs it
+  steps: StepDef[];                                  // the script, built from the effect primitives
+  phase: PhaseId;                                    // the first reason it sits where it does
+  after?: OrderLink[]; before?: OrderLink[];         // constraints against named actions, each with its consequence
+  rides?: true | ActionId;                           // no turn of its own (see below)
+}
+```
+
+A character references the actions it performs, in the order it performs them (`RoleDef.night`): none (Chiron), one
+(Sage: `["read"]`) or several (Glamour: `["pack", "glamour"]`); several characters may reference the same action, and
+then they share its turn (`read`: Sage, Moonsage, Hollow Sage). Who performs an action is always read from the roles
+(`performersOf`, `charactersOf` in `shared/nightOrder.ts`), so an action can be given to a new card without touching it.
+
+**Turns and riders.** Most actions have a turn of their own in the night order. An action with `rides` has none:
+`rides: true` is performed in the performer's own turn, next to its other actions (the pack meets as each pack card
+wakes: `pack`; a Lure dresses a card inside the brood's turn: `lure`); `rides: "<action>"` is performed in that action's
+turn (the Phoenix's `kin`, in `brood`). Riders are how several characters act in one public turn while doing different
+things, so the timetable does not tell them apart. `stepTurns(role)` gives the turn of every step of a script; the
+engine's `advance(..., { action })` runs only the steps of the turn being taken.
+
+**How the special cases map onto actions.**
+
+- *Copiers* perform a copy action (`glean`, `echo`), then the actions of the card they became, each in its own turn
+  (`actorsOf` returns `{ seat, as }` for them), with the plan queued for that role (`adoptPlans`).
+- *Shadow twins* reference the original's actions (`night: o.night`), so the shared turn needs no special rule.
+- *Bitten players* have no action of their own: the bite is the last step of `bite`, it takes effect at dawn, and a
+  bitten player performs the actions of the card they were dealt whatever the order.
+- *Conditional actions* (the lone wolf's scent `onlyIfAlone`, the Phoenix's `kin` under `ifRule`) keep their turn
+  whenever a card that performs them is in the deck; whether a step happens is decided per performer as the turn
+  comes (`stepVoid`), so the timetable gives nothing away.
+- *The pack* is a rider, not a turn: every pack card performs `pack` at the start of its own turn. That is the order
+  the game has always had, kept exactly (see the open question in the pull request that introduced this section).
+- *A character with several turns* (none today) performs each action in its own turn; if a table's order schedules a
+  later one first, it waits for the one before it.
+
+**The default order is derived** (`shared/nightOrder.ts` `defaultOrder`), not numbered. Every action declares a phase
+(`NIGHT_PHASES`, in order: copies; gathering and disguises; looks; steals and swaps; after the moves; late movers; last
+word) and constraints against named actions; `ORDER_RULES` adds the constraints that hold between whole classes of
+action, derived from their effects and performers (copies before everything; disguises before the looks they fool;
+looks before moves; moves before the reads of their aftermath, the late mover, the watch and the bite; everything
+before the overheard copy). The default is a stable topological sort of the deck's turns over all of these. Tie-break:
+the earliest phase, then the action declared first in `NIGHT_ACTIONS`; contradictory constraints fall back to the same
+tie-break, so the result is always deterministic. `shared/nightActions.test.ts` pins the order for the full roster,
+proves it equals the old wake numbers for the roster and for hundreds of random decks, and pins seeded nights and
+scenario fingerprints recorded before the change.
+
+**A table's own order** is the room setting `settings.nightOrder`: a list of action ids, set by the host in the lobby
+through the registry (`setup.setNightOrder { order }`, `setup.moveNightAction { action, position }`,
+`setup.resetNightOrder`), so the server, the lobby list, the palette and the MCP tools all have it. `nightSchedule(deck,
+custom)` gives the order in force: ids that are unknown or not in the deck are ignored, and an action the list leaves
+out (a card added to the deck later) goes just before the first listed action that follows it by default. The order is
+validated, not forbidden: `orderIssues` names the consequence of every broken constraint ("Read a card" would look
+before "Cast a glamour" casts its disguise…), shown on the row it concerns and returned to an MCP caller; only a
+`block` issue refuses the order (`nightOrderProblem`: a copy scheduled after another action, which the copier could
+then never perform), and `game.start` checks it again. At the deal the order in force is copied into
+`GameState.order`, the timetable `game.turns` is built from it, and it is part of the scenario fingerprint
+(`shared/fingerprint.ts`) whenever it is not the default, so earlier fingerprints stand. With the default order,
+behaviour and the seeded random stream are what they were.
+
+**What is public.** The order of the deck's actions, and which cards of the deck perform each, are public (the deck
+is). Who holds those cards is not: the order list, the turn track and the "current turn" display are all built from
+the deck and the order alone, the same for every player.
+
+**To add a night action:** add an entry to `NIGHT_ACTIONS` in `shared/nightActions.ts` (id, name, public description,
+steps) and reference it from the roles that perform it (`night: [...]`). To place it in the default order, give it the
+`phase` that says why it sits where it does, and declare what must hold against other named actions with `after` /
+`before` (each with a `level`, and a `why` that states the consequence for the host). Within a phase, actions run in
+the order they are declared, so put the entry where it belongs among its phase. If a whole class of action must
+relate to it (anything that looks, anything that moves), that is a rule in `ORDER_RULES`, written against effects,
+not ids. Add its id to the pinned order in `shared/nightActions.test.ts`, regenerate the rules reference
+(`npx tsx sim/make-rules-reference.ts`), and check `orderIssues(deck, defaultOrder(deck))` is empty (a test does). An
+action that should hide inside another turn is a rider: `rides: true` or `rides: "<action>"`, and no place in the order.
 
 ## Presence and the gate
 
@@ -192,7 +278,8 @@ stream gated the same way; nothing may read `seatEffects` directly.
 
 ## Night timing and plans
 
-At the deal the server fixes the whole timetable (`game.turns`) and schedules the end of the first turn. When a turn
+At the deal the server fixes the whole timetable (`game.turns`: dusk, then one turn per night action in the order in
+force) and schedules the end of the first turn. When a turn
 begins, each actor's script runs as far as their queued plan decides it (`advance`); when the turn's time is up,
 `advance(..., { force: true })` gives every undecided step a uniformly random legal decision. Then the next turn begins.
 
@@ -218,7 +305,8 @@ The game lives in one document (`rooms.game`). `convex/rooms.ts` `view` (the app
 are the only readers, both behind the presence gate, filtered for the caller: your dealt role, plan, progress and own log entries (with `hidden`
 stripped), dawn notices addressed to you (bitten, Heir), proclamations once published (without the forged flag or
 real turn), public marks after dawn, and your own queued day swap. Other roles, the centre, glamours, forgeries,
-the eavesdrop source, the day swap, the full log and who voted for whom are returned only once the phase is `ended`.
+the eavesdrop source, the day swap, the full log and who voted for whom are returned only once the phase is `ended`. The night order and each turn's action are public; a deck is always
+listed in roster order, never in the engine's own (which during a game is the deal).
 
 **Play-test tables** (`room.create { playtest: true }`, shown to everyone as a badge) let the host fix the next deal
 (`setup.fixDeal { seed?, seats?, cards? }`, `setup.clearDeal`), abandon a round (`game.abandon`), and see the deal in
@@ -260,7 +348,9 @@ run now answers with the reason. Every write goes through `dispatch`. Reads: `ro
 (`convex/agent.ts`: every top-level key always present, seats paired with names, caveats for the deck, a countdown to
 your own turn, per-seat `why` after the game), `room_wait { version, until: any|phase|chat|turn, seconds }` (versions
 are named parts that do not tick on the clock or others' turns; `versionKey` in `shared/commands.ts`), `rules_read`
-(rules text with the resolution order and this table's rule settings).
+(rules text with the resolution order, this table's rule settings and its night order). The night order in force is in
+`room_view.table.nightOrder` and `rules_read.thisTable.nightOrder`: every turn's action id, name, description and the
+cards of the deck that perform it, whether the host changed it, and its warnings.
 
 ## Layout
 
@@ -310,7 +400,10 @@ The app treats every failure as one thing: *no answer by the deadline*.
 `src/` is drawn from the data: teams, turns (shared and twin turns), steps, effects, rule settings and the registry.
 Nothing names a card id, so a new or changed card renders without UI changes; an unknown log event still reads as text.
 
-- **Lobby** (`Setup.tsx`): the deck by team with search, the table rules (one `setup.setRule` per control), timers,
+- **Lobby** (`Setup.tsx`): the deck by team with search, the night order (`NightOrder.tsx`: the deck's night actions
+  with their performers' art and descriptions, reordered by dragging a handle, by arrow keys on it, or by its earlier
+  and later buttons, with warnings on the rows they concern and a reset; read-only for everyone but the host), the
+  table rules (one `setup.setRule` per control), timers,
   and at a play-test table the host's fixed-deal editor (seating, cards per seat, deal and night seeds).
 - **Night** (`PlanBuilder.tsx`): one click queues an unconditional choice; a step after a look can branch on sets of
   cards; steps that name a role show the legal roles. Copiers get "If I become…": a tab per role they might become,

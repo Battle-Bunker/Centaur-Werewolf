@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
 import { actionName } from "../../shared/nightActions";
+import { describeOrder } from "../../shared/nightOrder";
 import { ROLE, ROLES, roleName, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
 import { actsAtNight, rolesInTurn, ROSTER_TURNS, teamShort, TEAMS } from "../app/teams";
 
@@ -62,6 +63,9 @@ export function RoleBook() {
     ...(deck.length ? [{ id: "deck" as Filter, label: "In this deck" }] : []),
   ];
   const kin = turn ? rolesInTurn(turn).filter(x => x !== r.id) : [];
+  // The order in force at this table (the game's, or the lobby's setting), stated beside the default.
+  const here = view ? describeOrder(deck, view.game?.order ?? view.settings.nightOrder) : null;
+  const hereAt = here && turn ? here.order.indexOf(turn) : -1;
   return (
     <Modal onClose={() => setDialog(null)} className="rolebook" labelledBy="rolebook-title">
       <header className="modal-head">
@@ -92,7 +96,7 @@ export function RoleBook() {
             <p className="rolebook-rule">{r.rules}</p>
             <dl>
               <dt>At night</dt>
-              <dd>{wakeAt >= 0 ? <><IconMoon size={14} /> By default, {ordinal(wakeAt + 1)} of the roster's {ROSTER_TURNS.length} night turns: “{actionName(turn!)}”{r.twinOf ? `, the ${roleName(r.twinOf)}'s turn (a shadow twin)` : ""}{kin.length ? `. Also in this turn: ${kin.map(roleName).join(", ")}` : ""}.</> : "Sleeps through the night."}</dd>
+              <dd>{wakeAt >= 0 ? <><IconMoon size={14} /> By default, {ordinal(wakeAt + 1)} of the roster's {ROSTER_TURNS.length} night turns: “{actionName(turn!)}”{r.twinOf ? `, the ${roleName(r.twinOf)}'s turn (a shadow twin)` : ""}{kin.length ? `. Also in this turn: ${kin.map(roleName).join(", ")}` : ""}.{hereAt >= 0 && <> At this table: <b>{ordinal(hereAt + 1)}</b> of {here!.order.length} turns{here!.isDefault ? "" : " (the host changed the night order)"}.</>}</> : "Sleeps through the night."}</dd>
               {r.steps && actsAtNight(r) && <><dt>Steps</dt><dd>{r.steps.map(s => `${s.title}${s.optional ? " (may decline)" : ""}`).join(" → ")}</dd></>}
               {r.looksAs && <><dt>When looked at</dt><dd>Shows as a {roleName(r.looksAs)} (except to the Werewolf team).</dd></>}
               {r.vote && <><dt>At the vote</dt><dd>{r.vote.weight ? `Whoever holds it votes ${r.vote.weight === 2 ? "twice" : `${r.vote.weight} times`}.` : r.vote.takesTargetDown ? "If eliminated, takes their vote target down too." : "Protects whoever they vote for."}</dd></>}

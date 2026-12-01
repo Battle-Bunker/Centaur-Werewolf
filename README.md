@@ -88,6 +88,6 @@ forced random moves.
 | `public/art/` | Character art |
 | `sim/` | Play-test harness: smoke test, baselines, deal check, AI tournaments (`arena.ts`) |
 
-See [docs/architecture.md](docs/architecture.md) for the roster and wake order, the primitives, the rule settings,
+See [docs/architecture.md](docs/architecture.md) for the roster, night actions and the night order, the primitives, the rule settings,
 the order in which a game is decided, how to add a role, and secrecy. The design rationale is in
 [docs/design/synthesis.md](docs/design/synthesis.md); the owner's binding requirements in [docs/design/owner-directions.md](docs/design/owner-directions.md).

@@ -218,7 +218,7 @@ To replay one scenario many times with only the day varying:
 3. Queue every seat's night decisions up front with each seat's own key (\`night.planStep\`, with \`as\` for copiers),
    during dusk. Dusk and night turns may be as short as 1 second at a play-test table (\`setup.setTimer\`).
 4. After the count, \`result.scenario.fingerprint\` (MCP) or \`game.final.fingerprint\` (app) is a canonical hash of the
-   deal, the night seed, the rules, every night event (with what random draws produced) and the order the dawn
+   deal, the night seed, the rules, the night order (when it is not the default), every night event (with what random draws produced) and the order the dawn
    proclamations were published in; runs with equal fingerprints differed only in the day.
 
 ## 8. Night actions and the night order
