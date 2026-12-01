@@ -26,23 +26,27 @@ export class Budget {
     this.data.cap = cap;
     this.save();
   }
-  get total() { return this.data.total; }
+  get total() { this.reload(); return this.data.total; }
   get cap() { return this.data.cap; }
   get left() { return this.data.cap - this.data.total; }
+  /** The file is the meter: re-read it before every change, so two processes (a runner, a tagger) add up. */
+  private reload() { if (existsSync(this.file)) { const cap = this.data.cap; this.data = JSON.parse(readFileSync(this.file, "utf8")); this.data.cap = cap; } }
   /** Records one model call. */
   spend(kind: string, usd: number) {
+    this.reload();
     this.data.total += usd; this.data.calls++;
     const k = (this.data.byKind[kind] ??= { calls: 0, usd: 0 });
     k.calls++; k.usd += usd;
     this.save();
   }
   /** May a game whose projected cost is `projected` start? */
-  allows(projected: number) { return this.data.total + projected <= this.data.cap; }
+  allows(projected: number) { return this.total + projected <= this.data.cap; }
   game(label: string, usd: number, calls: number, players: number, note?: string) {
+    this.reload();
     this.data.games.push({ label, at: new Date().toISOString(), usd: round(usd), calls, players, ...(note ? { note } : {}) });
     this.save();
   }
-  other(what: string, usd: number) { this.data.other.push({ at: new Date().toISOString(), what, usd: round(usd) }); this.save(); }
+  other(what: string, usd: number) { this.reload(); this.data.other.push({ at: new Date().toISOString(), what, usd: round(usd) }); this.save(); }
   line() { return `budget: $${this.data.total.toFixed(2)} of $${this.data.cap} spent (${this.data.calls} calls), $${this.left.toFixed(2)} left`; }
   private save() { mkdirSync(dirname(this.file), { recursive: true }); writeFileSync(this.file, JSON.stringify({ ...this.data, total: round(this.data.total) }, null, 1)); }
 }

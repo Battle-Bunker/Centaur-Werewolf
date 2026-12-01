@@ -1,0 +1,15 @@
+{ "defaults": { "timers": { "dusk": 150, "day": 420, "vote": 60 }, "center": 3, "project": 1.6,
+    "deck": ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"],
+    "scenario": { "cards": ["werewolf", "werewolf", "lure", "phoenix", "sage", "centaur", "sentry", "rustler"], "seed": 11,
+      "plans": { "0": [{ "step": "scent", "plan": { "branches": [], "otherwise": { "kind": "pick", "targets": [{ "k": "p", "i": 1 }] } } }],
+                 "1": [{ "step": "scent", "plan": { "branches": [], "otherwise": { "kind": "pick", "targets": [], "random": { "avoid": ["known"] } } } }],
+                 "2": [{ "step": "lure", "plan": { "branches": [], "otherwise": { "kind": "pick", "targets": [{ "k": "p", "i": 3 }], "role": "werewolf" } } }],
+                 "3": [],
+                 "4": [{ "step": "read", "plan": { "branches": [], "otherwise": { "kind": "pick", "targets": [{ "k": "p", "i": 0 }] } } }] } } },
+  "games": [
+    { "label": "ab-pack-A1", "note": "A/B pack-claims: control (prompt v1)" },
+    { "label": "ab-pack-B1", "heuristics": ["pack-claims"], "note": "A/B pack-claims: treatment" },
+    { "label": "ab-pack-A2", "note": "A/B pack-claims: control (prompt v1)" },
+    { "label": "ab-pack-B2", "heuristics": ["pack-claims"], "note": "A/B pack-claims: treatment" },
+    { "label": "ab-pack-A3", "note": "A/B pack-claims: control (prompt v1)" },
+    { "label": "ab-pack-B3", "heuristics": ["pack-claims"], "note": "A/B pack-claims: treatment" } ] }

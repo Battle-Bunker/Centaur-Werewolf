@@ -1,23 +1,23 @@
 {
  "cap": 220,
- "total": 5.1929,
- "calls": 112,
+ "total": 10.2894,
+ "calls": 259,
  "byKind": {
   "smoke": {
    "calls": 3,
    "usd": 0.29000000000000004
   },
   "player:plan": {
-   "calls": 18,
-   "usd": 0.9036666000000002
+   "calls": 45,
+   "usd": 1.3392314000000003
   },
   "player:speak": {
-   "calls": 73,
-   "usd": 3.2667999999999995
+   "calls": 175,
+   "usd": 7.3004608
   },
   "player:vote": {
-   "calls": 18,
-   "usd": 0.7324221999999999
+   "calls": 36,
+   "usd": 1.3596633999999996
   }
  },
  "games": [
@@ -44,6 +44,30 @@
    "calls": 42,
    "players": 7,
    "note": "calibration pilot"
+  },
+  {
+   "label": "i1-5p-a",
+   "at": "2026-12-01T10:07:03.220Z",
+   "usd": 1.1728,
+   "calls": 30,
+   "players": 5,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-6p-a",
+   "at": "2026-12-01T10:09:51.959Z",
+   "usd": 1.1474,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop baseline (prompt v1)"
+  },
+  {
+   "label": "i1-7p-a",
+   "at": "2026-12-01T10:12:41.298Z",
+   "usd": 1.2979,
+   "calls": 42,
+   "players": 7,
+   "note": "intelligence loop baseline (prompt v1)"
   }
  ],
  "other": [
