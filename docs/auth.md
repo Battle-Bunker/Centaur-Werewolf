@@ -198,6 +198,9 @@ npx tsx sim/smoke.ts                                # the harness signs its seat
 
   It cannot complete a real Google sign-in. `tests/sign-in.test.ts` (in `npm test`) covers the server's gate and the
   seat-to-person binding without a browser.
+- **The video check** (`npm run e2e:video`, `e2e/lib.cjs`) seats its browsers the same way, by `cw.token`, so it needs
+  the bypass on the local backend too. The call's token (`media.join`) is a command like any other: no signed-in
+  person, no token.
 - To sign in with Google locally, put the real client id and secret on the local backend instead of the placeholders;
   the redirect URI `http://127.0.0.1:3211/api/auth/callback/google` is in the owner steps.
 

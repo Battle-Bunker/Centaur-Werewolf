@@ -23,6 +23,8 @@ export default defineSchema({
     playtest: v.optional(v.boolean()),
     /** The game in progress (convex/game.ts `Game`). It holds hidden information: only convex/rooms.ts reads it out. */
     game: v.optional(v.any()),
+    /** When a video-call token was last issued for this room (convex/media.ts): rooms that never used video are never synced to LiveKit. */
+    mediaAt: v.optional(v.number()),
   }).index("code", ["code"]),
 
   players: defineTable({

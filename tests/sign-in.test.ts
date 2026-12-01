@@ -34,6 +34,8 @@ describe("the sign-in gate", () => {
     await expect(t.mutation(api.commands.run, { id: "chat.send", code, args: { text: "hello" } })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "presence.heartbeat", code, args: {} })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "connect.createKey", code, args: { permission: "act", label: "x" } })).rejects.toThrow(SIGNED_OUT);
+    // The video call's token is a command like any other: no signed-in person, no token.
+    await expect(t.mutation(api.commands.run, { id: "media.join", code, args: {} })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: { request: "cwq_x", permission: "act", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "connect.deny", code, args: { request: "cwq_x", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
     expect(await t.run(ctx => ctx.db.query("players").collect())).toHaveLength(1);

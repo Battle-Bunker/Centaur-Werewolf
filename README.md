@@ -16,6 +16,9 @@ What is different from a table-top night:
   cast in time is cast at random, and the results say so.
 - **One command registry.** Every action is declared once and reaches the server, the command palette (`Ctrl/⌘ K`),
   the buttons and the MCP tools from that one declaration.
+- **Video at the table.** With a LiveKit project configured, each seat's tile is that player's live camera, with
+  audio: closed at night, cameras only during the vote. A Hush's cut takes a player out of the call exactly as a
+  dropped connection would ([docs/design/video.md](docs/design/video.md)). Without it, tiles are avatars.
 - **Rule variants as room settings.** Blood Price, the Den Census, dawn proclamations and other table rules are set
   in the lobby and shown to every player (`setup.setRule`).
 
@@ -26,7 +29,8 @@ More: [the lobby and table rules](docs/screenshots/lobby.webp), [a copy acting l
 [the vote](docs/screenshots/vote.webp), [a player who dropped offline, as everyone sees it](docs/screenshots/interrupt-observer.webp),
 [the result](docs/screenshots/ended.webp), [the night log with what was seen and what was true](docs/screenshots/end-night-log.webp),
 [the Phoenix burning](docs/screenshots/ended-burning.webp), [the command palette](docs/screenshots/palette.webp),
-[eight players on a phone](docs/screenshots/phone-night-eight.webp).
+[eight players on a phone](docs/screenshots/phone-night-eight.webp), [video tiles in the lobby](docs/screenshots/video-lobby.webp),
+[a cut player's frozen picture, as the others see it](docs/screenshots/video-cut-observer.webp).
 
 ## Run it
 
@@ -53,6 +57,10 @@ npx convex env set AUTH_DEV_BYPASS 1
 ```
 
 Other scripts: `npm test` (engine, registry and sign-in tests), `npm run typecheck`, `npm run build`.
+
+Video is optional: set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` on the backend
+(`npx convex env set …`, see [docs/deploy.md](docs/deploy.md)). `npm run e2e:video` then checks the call end to end in
+three browsers with fake cameras.
 
 Every push to `develop` is deployed to the Convex development deployment, which also serves the web app:
 [docs/deploy.md](docs/deploy.md).

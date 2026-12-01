@@ -21,6 +21,7 @@ import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, type Scope } from "./scope";
 import { SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey } from "./mcpAuth";
+import { issueToken, syncMedia } from "./media";
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
 
 /** Commands that change something. Reads (room.view, room.wait, rules.read) are answered by convex/agent.ts. */
@@ -84,6 +85,7 @@ const HANDLERS: Record<ServerId, Handler> = {
       for (const p of players) if (p._id !== me!._id) await ctx.db.delete(p._id);
       await ctx.db.delete(room._id);
     } else if (room.host === me!._id) await ctx.db.patch(room._id, { host: humans[0]._id });
+    await syncMedia(ctx, room);
   },
   "room.addBot": async (ctx, s) => {
     const taken = new Set(s!.players.map(p => p.name));
@@ -95,6 +97,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     if (!target) return fail("That player is not in this room.");
     if (target._id === s!.me!._id) return fail("To go yourself, leave the room.");
     await ctx.db.delete(target._id);
+    await syncMedia(ctx, s!.room);
   },
   "setup.addRole": async (ctx, s, a) => {
     const { room } = s!;
@@ -207,6 +210,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     const round = room.round + 1;
     await ctx.db.patch(room._id, { phase: "night", round, game });
     await ctx.scheduler.runAt(turns[0].endsAt, internal.timers.turnEnds, { room: room._id, round, turn: 0 });
+    await syncMedia(ctx, room);
   },
   "night.planStep": async (ctx, s, a) => {
     const { room, seat } = s!;
@@ -281,11 +285,14 @@ const HANDLERS: Record<ServerId, Handler> = {
     const now = Date.now();
     (game.seatEffects ??= []).push({ seat: a.seat, kind: "blackout", from: now, until: now + rulesOf(room.settings.rules).cutSeconds * 1000, by: seat, source: "hush" });
     await ctx.db.patch(room._id, { game });
+    // Video and audio obey the cut: the seat is put out of the call now, and kept out while the cut lasts.
+    await syncMedia(ctx, room, { sweep: true });
   },
   "day.endDiscussion": (ctx, s) => startVote(ctx, s!.room),
   "presence.heartbeat": async (ctx, s) => { await ctx.db.patch(s!.me!._id, { lastSeenAt: Date.now() }); },
-  "game.abandon": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); },
-  "game.playAgain": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); },
+  "game.abandon": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
+  "game.playAgain": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
+  "media.join": (ctx, s, _a, _t, via) => issueToken(ctx, s!, via),
 };
 
 /** Why a fixed seating or deal does not fit the room's players and deck, or null. */

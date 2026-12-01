@@ -11,6 +11,7 @@ import { api } from "../../convex/_generated/api";
 import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type Grant } from "../../shared/commands";
 import type { RoleId, Slot } from "../../shared/roles";
 import { useAccount } from "./account";
+import { mediaBus } from "./mediaSession";
 import { readNumber, routeFromHash, saveNumber, TOKEN, type Route } from "./session";
 
 export type View = NonNullable<FunctionReturnType<typeof api.rooms.view>>;
@@ -20,7 +21,11 @@ export type Link = "ok" | "reconnecting";
 export const NOT_CONNECTED = "Not sent: you are not connected. Reconnecting to the table…";
 /** How long a heartbeat, and any command, may go without an answer before it counts as lost. */
 const BEAT_DEADLINE_MS = 8000, SEND_DEADLINE_MS = 10000, GRACE_MS = 2000;
+/** How far the presence clock may run past the last view received (one heartbeat interval). */
+const STALE_VIEW_MS = 5000;
 const isUnreachable = (e: unknown) => e instanceof ConvexError && typeof e.data === "string" && e.data.startsWith("UNREACHABLE");
+/** A command that got no answer, whatever the cause: what `request` and `exec` throw for a dead network and a silent server alike. */
+export const isUnanswered = (e: unknown) => e instanceof ConvexError && e.data === NOT_CONNECTED;
 export type Message = View["messages"][number];
 
 /** Targets on the table that can be clicked right now, and what clicking one does. `chosen` is in pick order. */
@@ -47,6 +52,13 @@ interface App {
   view: View | null | undefined;
   ctx: CommandContext;
   exec(id: CommandId, args?: Record<string, unknown>, opts?: ExecOptions): Promise<unknown>;
+  /**
+   * A server command sent for the page itself rather than by a click (the video call asking for a fresh token): the
+   * same dispatcher and the same rule that silence is one thing (refused locally while reconnecting; no answer within
+   * the deadline and a refusal as unreachable both reject, at the deadline, with NOT_CONNECTED), but no toast.
+   * `prompt`: for a caller that shows nothing either way (a background retry), a refusal rejects when it arrives.
+   */
+  request(id: CommandId, args?: Record<string, unknown>, opts?: { prompt?: boolean }): Promise<unknown>;
   go(code: string | null): void;
   ui: Ui;
   setUi(patch: Partial<Ui>): void;
@@ -128,7 +140,10 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   // While reconnecting, the clock for presence stops where the last data was received: nobody seems to change.
   if (link === "reconnecting") frozenAt.current ??= last.current.view ? last.current.view.serverNow : Date.now() + last.current.offset;
   else frozenAt.current = null;
-  const serverNow = useCallback(() => frozenAt.current ?? Date.now() + last.current.offset, []);
+  // Before that shows (the heartbeat's deadline and grace take some seconds), the clock may run only a little past the
+  // last view: a view arrives at least every heartbeat while the connection lives, so a longer silence is this page's
+  // own, and must not make every other seat look as if THEY had gone (their tiles would dim, then undim).
+  const serverNow = useCallback(() => frozenAt.current ?? Math.min(Date.now() + last.current.offset, (last.current.view?.serverNow ?? Infinity) + STALE_VIEW_MS), []);
 
   // The heartbeat the server expects (presence.heartbeat, every view.presence.heartbeatMs). One at a time; one that
   // fails or does not come back within a few seconds counts as trouble. Never a toast, never a log.
@@ -147,7 +162,9 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       mutate({ id: "presence.heartbeat", token: TOKEN, code, args: {} }).then(
         () => { clearTimeout(late); hbFailing.current = false; pending = false; },
         // Once already reconnecting, a refusal settles at once and the next probe follows within a second.
-        () => { setTimeout(() => { hbFailing.current = true; pending = false; }, hbFailing.current ? 0 : Math.max(0, BEAT_DEADLINE_MS - (Date.now() - sentAt))); },
+        // (Its own deadline timer is dropped: left running, it would mark trouble again seconds after a later heartbeat
+        // had been answered, which silence, with one heartbeat outstanding at a time, never does.)
+        () => { clearTimeout(late); setTimeout(() => { hbFailing.current = true; pending = false; }, hbFailing.current ? 0 : Math.max(0, BEAT_DEADLINE_MS - (Date.now() - sentAt))); },
       );
     };
     beat();
@@ -166,12 +183,18 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (id === "ui.toggleSidebar") setUiState(u => ({ ...u, sidebar: !u.sidebar }));
       if (id === "ui.showRoles") { closePalette(); setDialog({ kind: "roles" }); }
       if (id === "ui.goHome") go(null);
+      if (id === "ui.toggleMic") mediaBus.current?.toggleMic();
+      if (id === "ui.toggleCamera") mediaBus.current?.toggleCam();
+      if (id === "ui.leaveMedia") void mediaBus.current?.leave();
       if (id === "ui.copyInvite") {
         const link = `${location.origin}${location.pathname}#/${code ?? ""}`;
         await navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it to the others.", "ok"), () => toast(`Invite link: ${link}`));
       }
       return null;
     }
+    // Joining the call is more than its token: the camera prompt, then the connection (src/app/mediaSession.ts), which
+    // fetches the token itself through `request`.
+    if (id === "media.join") { closePalette(); await mediaBus.current?.join(); return null; }
     // Nothing is sent, and nothing is queued for later, while the connection is down: the same refusal for every cause.
     if (linkRef.current === "reconnecting" && cmd.contexts[0] !== "home") {
       if (!opts.quiet) toast(NOT_CONNECTED, "error");
@@ -196,8 +219,21 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
     }
   }, [mutate, code, go, toast, closePalette, resetConnection]);
 
-  const app = useMemo<App>(() => ({ route, code, view, ctx, exec, go, ui, setUi, picker, setPicker, palette, openPalette, closePalette, dialog, setDialog, tab, setTab, toasts, toast, link, serverNow }),
-    [route, code, view, ctx, exec, go, ui, setUi, picker, palette, openPalette, closePalette, dialog, tab, toasts, toast, link, serverNow]);
+  const request = useCallback(async (id: CommandId, args: Record<string, unknown> = {}, opts: { prompt?: boolean } = {}) => {
+    if (linkRef.current === "reconnecting") throw new ConvexError(NOT_CONNECTED);
+    const sentAt = Date.now();
+    try {
+      const timeout = new Promise<never>((_, no) => setTimeout(() => no(new ConvexError(NOT_CONNECTED)), SEND_DEADLINE_MS));
+      return await Promise.race([mutate({ id, token: TOKEN, code: code ?? undefined, args }), timeout]);
+    } catch (e) {
+      if (!isUnreachable(e)) throw e;
+      if (!opts.prompt) await new Promise(ok => setTimeout(ok, Math.max(0, SEND_DEADLINE_MS - (Date.now() - sentAt))));
+      throw new ConvexError(NOT_CONNECTED);
+    }
+  }, [mutate, code]);
+
+  const app = useMemo<App>(() => ({ route, code, view, ctx, exec, request, go, ui, setUi, picker, setPicker, palette, openPalette, closePalette, dialog, setDialog, tab, setTab, toasts, toast, link, serverNow }),
+    [route, code, view, ctx, exec, request, go, ui, setUi, picker, palette, openPalette, closePalette, dialog, tab, toasts, toast, link, serverNow]);
   return <Ctx.Provider value={app}>{children}</Ctx.Provider>;
 }
 

@@ -10,6 +10,7 @@ import "@fontsource/alegreya-sans/400-italic.css";
 import "@fontsource-variable/jetbrains-mono";
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { AccountProvider } from "./app/account";
+import { MediaProvider } from "./app/media";
 import { AppProvider } from "./app/store";
 import { authClient } from "./app/userAuthClient";
 import { Shell } from "./components/Shell";
@@ -35,7 +36,7 @@ function Root() {
   const reset = useCallback(() => setConvex(old => { void old.close(); return makeClient(); }), []);
   return (
     <ConvexBetterAuthProvider client={convex} authClient={authClient}>
-      <AccountProvider><AppProvider resetConnection={reset}><Shell /></AppProvider></AccountProvider>
+      <AccountProvider><AppProvider resetConnection={reset}><MediaProvider><Shell /></MediaProvider></AppProvider></AccountProvider>
     </ConvexBetterAuthProvider>
   );
 }

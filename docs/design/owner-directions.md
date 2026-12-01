@@ -92,7 +92,9 @@ the results; presence and every perceivable signal go through one central gate.
   from that one property, so future commands cannot forget.
 - The Hush: `day.cutLine { seat }`, once per game; rules `cutSeconds` (default 60) and `cutDuringVote` (default off since round 3: a vote forced at random after the talk is outcome noise).
   Revealed only in the results (`cutOff` per seat, a log line, `seatEffects`).
-- Contract for future real-time channels (video, audio): see docs/architecture.md, "Presence and the gate".
+- Video and audio obey it (docs/design/video.md, "The Hush"): the cut seat is removed from the call by the server and
+  kept out while the cut lasts, no token is minted for it, and every page shows a frozen picture and then "Offline",
+  as for a dropped connection. Contract for further real-time channels: docs/architecture.md, "Presence and the gate".
 
 ## 7. Round-1 fixes folded in
 

@@ -28,8 +28,10 @@ shows "Sign-in is not configured" and nobody can play.
 
 2. Set up Google sign-in: [auth.md](auth.md), "Owner steps" (a Google OAuth client, and three Convex environment
    variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`).
+3. For video (optional): the three `LIVEKIT_*` variables on the Convex deployment, see "Environment variables" below.
+   Without them the game runs as before, with avatars.
 
-Nothing else: no GitHub Pages, no GitHub variables. The first push to `develop`
+Nothing else: no GitHub Pages, no GitHub variables, and nothing about LiveKit or Google in GitHub. The first push to `develop`
 that contains `.github/workflows/deploy-develop.yml` runs the deploy; **Actions** → **Deploy develop** →
 **Run workflow** runs it by hand.
 
@@ -67,6 +69,32 @@ Backend (Convex dashboard → deployment → Settings → Environment variables,
 | `SITE_URL` | no | Where the web app lives: an assistant's OAuth request sends the browser to `SITE_URL/#/connect/…`, that origin may call `/mcp`, and it is the only origin Google sign-in returns to. Unset, it is `CONVEX_SITE_URL` on a cloud deployment and `http://localhost:5173` against a local backend. Set it only if the app moves to another host or a custom domain. |
 | `AUTH_DEV_BYPASS` | **never here** | Development users for local backends ([auth.md](auth.md)). It has no effect on a cloud deployment; do not set it anyway. |
 | `MCP_ALLOWED_ORIGINS` | no | Extra browser origins allowed to call `/mcp`, comma-separated. |
+| `LIVEKIT_URL` | for video | The LiveKit project's URL, `wss://<project>.livekit.cloud` (LiveKit Cloud → Settings → Project). Sent to browsers. |
+| `LIVEKIT_API_KEY` | for video | A LiveKit API key (LiveKit Cloud → Settings → Keys). Server only. |
+| `LIVEKIT_API_SECRET` | for video | That key's secret. Server only: it signs every access token and every call to LiveKit. Never in a `VITE_` variable, the repository or GitHub. |
+
+### Video (LiveKit)
+
+All three variables, or none. With any missing, the video controls are not shown and nothing calls LiveKit.
+
+```bash
+export CONVEX_DEPLOY_KEY='dev:…'            # the dev deployment's key
+npx convex env set LIVEKIT_URL 'wss://<project>.livekit.cloud'
+npx convex env set LIVEKIT_API_KEY '<key>'
+npx convex env set LIVEKIT_API_SECRET '<secret>'
+npx convex env list                           # names only when run by an agent
+```
+
+Or in the dashboard: deployment → Settings → Environment variables. They take effect at once, without a deploy; the
+code that reads them arrives with the next push to `develop`. To switch video off, remove any one of them.
+
+Nothing to configure in the LiveKit project itself: rooms are created when the first player joins the call and close
+when empty. A key can be rotated by setting the two key variables again; players already in a call stay in it, and new
+joins use the new key. Recording is planned, not built ([design/video.md](design/video.md)); it will need a storage
+bucket and its credentials here.
+
+Locally: `CONVEX_AGENT_MODE=anonymous npx convex dev`, then the same three `npx convex env set` commands against the
+local backend. `npm run e2e:video` checks the whole path against the real LiveKit project.
 
 ## By hand
 
