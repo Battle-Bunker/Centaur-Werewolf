@@ -83,8 +83,9 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
 .role-preview .role-detail-rule { font-size: 14.5px; line-height: 1.45; }
 .role-preview .role-detail dl { font-size: 13.5px; gap: 5px 10px; }
 @keyframes role-preview-in { from { opacity: 0; transform: translateY(4px) scale(.985); } }
-@media (max-width: 540px) {
-  .role-preview { padding: 14px; }
+/* Narrow (a phone, or squeezed beside its icon): the card above the words. */
+.role-preview { container-type: inline-size; }
+@container (max-width: 470px) {
   .role-preview .role-detail { flex-direction: column; align-items: stretch; gap: 12px; }
   .role-preview .role-detail-face { width: 150px; align-self: center; }
 }

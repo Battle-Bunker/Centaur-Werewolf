@@ -32,7 +32,7 @@ export const PREVIEW_ID = "role-preview";
 const ICON = `[${ICON_ATTR}]`;
 /** Things that act when pressed: an icon inside one previews on hover and long press, and never takes the press. */
 export const CONTROL = "button, a[href], summary, label, select, [role='button'], [role='option'], [role='tab'], [role='radio'], [role='menuitem']";
-const HOVER_DELAY = 380, WARM_DELAY = 90, WARM_FOR = 400, LONG_PRESS = 450, SLOP = 10, MARGIN = 8, GAP = 10;
+const HOVER_DELAY = 380, WARM_DELAY = 90, WARM_FOR = 400, LONG_PRESS = 450, SLOP = 10, MARGIN = 8, GAP = 10, NARROW = 340;
 
 type Mode = "hover" | "focus" | "pinned";
 interface Open { n: number; role: string; anchor: HTMLElement; described: HTMLElement | null; hadDescription: string | null; mode: Mode }
@@ -71,15 +71,21 @@ function place() {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   if (a.bottom < 0 || a.top > vh || a.right < 0 || a.left > vw) return close();
   box.style.maxHeight = `${vh - 2 * MARGIN}px`;
-  const w = box.offsetWidth, h = box.offsetHeight;
-  const midX = a.left + a.width / 2 - w / 2, midY = a.top + a.height / 2 - h / 2;
+  box.style.width = "";
+  const right = vw - MARGIN - GAP - a.right, left = a.left - GAP - MARGIN;
+  let w = box.offsetWidth, h = box.offsetHeight;
   let x: number, y: number, side: string;
-  if (a.right + GAP + w <= vw - MARGIN) { side = "right"; x = a.right + GAP; y = midY; }
-  else if (a.left - GAP - w >= MARGIN) { side = "left"; x = a.left - GAP - w; y = midY; }
-  else if (a.bottom + GAP + h <= vh - MARGIN) { side = "below"; x = midX; y = a.bottom + GAP; }
-  else if (a.top - GAP - h >= MARGIN) { side = "above"; x = midX; y = a.top - GAP - h; }
+  const beside = (room: number) => room >= w || (room >= NARROW && (box!.style.width = `${Math.floor(room)}px`, w = box!.offsetWidth, h = box!.offsetHeight, true));
+  const midX = () => a.left + a.width / 2 - w / 2, midY = () => a.top + a.height / 2 - h / 2;
+  // Beside the icon, at full width or (rather than cover what is above and below it) narrower; else below or above.
+  if (right >= w) { side = "right"; x = a.right + GAP; y = midY(); }
+  else if (left >= w) { side = "left"; x = a.left - GAP - w; y = midY(); }
+  else if (right >= left && beside(right)) { side = "right"; x = a.right + GAP; y = midY(); }
+  else if (beside(left)) { side = "left"; x = a.left - GAP - w; y = midY(); }
+  else if (a.bottom + GAP + h <= vh - MARGIN) { side = "below"; x = midX(); y = a.bottom + GAP; }
+  else if (a.top - GAP - h >= MARGIN) { side = "above"; x = midX(); y = a.top - GAP - h; }
   // Nowhere clear of the icon (a phone): the side with more room, as far from the icon as the screen allows.
-  else { side = "over"; x = midX; y = a.top + a.height / 2 < vh / 2 ? vh : 0; }
+  else { side = "over"; x = midX(); y = a.top + a.height / 2 < vh / 2 ? vh : 0; }
   box.style.left = `${Math.round(Math.max(MARGIN, Math.min(x, vw - MARGIN - w)))}px`;
   box.style.top = `${Math.round(Math.max(MARGIN, Math.min(y, vh - MARGIN - h)))}px`;
   box.dataset.side = side;
@@ -215,9 +221,8 @@ function onFocusIn(e: FocusEvent) {
   const icon = t.matches(ICON) ? t : t.matches(CONTROL) ? soleIcon(t) : null;
   if (icon && live(icon)) { clearTimeout(timer); pending = null; show(icon, "focus"); }
 }
-function onFocusOut(e: FocusEvent) {
+function onFocusOut() {
   if (open?.mode === "focus") close();
-  else if (open?.mode === "pinned" && inLayer(e.target) && e.relatedTarget && !inLayer(e.relatedTarget)) close();
 }
 const MOVES = ["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
 function onKeyDown(e: KeyboardEvent) {
@@ -227,6 +232,8 @@ function onKeyDown(e: KeyboardEvent) {
     e.preventDefault(); e.stopPropagation();
     return close(true);
   }
+  // Tabbing out of a pinned preview closes it. (Not any loss of focus: the tap that ends a long press moves focus too.)
+  if (e.key === "Tab" && open?.mode === "pinned") requestAnimationFrame(() => { if (open?.mode === "pinned" && !inLayer(document.activeElement)) close(); });
   const a = document.activeElement;
   if ((e.key === "Enter" || e.key === " ") && a instanceof HTMLElement && a.matches(ICON) && !controlOf(a)) { e.preventDefault(); return show(a, "pinned"); }
   if (a?.getAttribute("role") === "combobox") {
