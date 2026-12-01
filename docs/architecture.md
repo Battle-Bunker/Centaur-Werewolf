@@ -83,7 +83,7 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `phoenixKnowsKindlers` | false | bool | The Phoenix learns the Kindlers' seats |
 | `burningDeniesWolves` | true | bool | A burning denies the Werewolf team; Centaurs keep only a Blood-Price win |
 | `pyreFallback` | `"kindler"` | kindler / none | With no Phoenix held, a Kindler's elimination is the burning, or the Pyre cannot win |
-| `nightNoise` | 0 | 0–100 (%) | The chance that a card a night action shows a player is reported as a random other role of the deck (see "Night information") |
+| `nightNoise` | 0 | 0–100 (%) | The chance that a card a night action shows a player is reported as a random other role of the deck: card views only, except a copied card (see "Night information") |
 
 Timers (`setup.setTimer`): dusk, each night turn, discussion, vote (default 20 s, 5–120).
 
@@ -138,10 +138,19 @@ journal: each card of a `look` as `{ kind: "card", truth, shown }`, and every ot
 census, witness, overheard copy, proclamation, copy notice, dawn notices) as the journal event it becomes. The
 `nightNoise` rule lives there: a card view is, with that chance, reported as a role drawn uniformly from the deck's
 other distinct roles (never the true one), from the game's own generator, so seeded scenarios replay and at 0% nothing
-is drawn. Other kinds pass through unchanged until their noise semantics are decided; a new `LogEvent` that informs a
-player is added to `InfoEvent` and gets its case there. Noise changes only what is told (journal, team-only looks, the
-branch a conditional plan takes); what the game does with a card (copy, bite, count, win) follows the truth. The truth
-goes in `LogEntry.hidden.noise` (per card: what the look would have shown without noise) beside `hidden.truth`.
+is drawn. **Noise affects card views only** (the owner's decision): every other kind passes through unchanged. A new
+`LogEvent` that informs a player is added to `InfoEvent` and gets its case there.
+
+One kind of card view is exempt: a look that feeds an engine action on that same card which spares it. That is a
+property of the effect, declared in `actsOnCard` (`shared/roles.ts`), not a list of roles: `adopt` acts on the true card
+at its step's first pick and spares it (the copier then plays that card's script, so it is told the card it became);
+`bite` also acts on the true card but does not spare it. The engine marks such a view `spared`; `inform` then returns it
+untouched and draws nothing. A ghost result (the Eavesdropper's own look when nobody holds the role) copies nothing,
+so its looks are not spared.
+
+Noise changes only what is told (journal, team-only looks, the branch a conditional plan takes); what the game does
+with a card (bite, count, win) follows the truth. The truth goes in `LogEntry.hidden.noise` (per card: what the look
+would have shown without noise) beside `hidden.truth`.
 
 **To add a role:** add an entry to `ROLES` in `shared/roles.ts` and a `public/art/<id>.webp` (512×512). If it needs a
 new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.

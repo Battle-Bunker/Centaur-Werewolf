@@ -74,6 +74,22 @@ export type Effect =
    */
   | { kind: "adopt" };
 
+/**
+ * The card an effect ACTS on by its true identity: the engine reads the card itself there, whatever anyone was told
+ * about it. `ref` names that card from the effect's own step. A look at the same card in the same script "feeds" that
+ * action; `sparesNoise` says whether such a look is exempt from night noise (rule nightNoise, shared/engine.ts `inform`).
+ *  - adopt: the copier becomes the card and then plays that card's script, so it must be told the card it became. Exempt.
+ *  - bite: whether the bite takes depends on the card's true team. Not exempt: the Biter plays no script of the card,
+ *    and only a bite that fails on a card it was told was harmless hints at the noise.
+ * Effects that move or mark without reading the card (swap, rotate, mark) are not listed: their outcome is the same
+ * whatever the card is.
+ */
+export function actsOnCard(e: Effect): { ref: Ref; sparesNoise: boolean } | null {
+  if (e.kind === "adopt") return { ref: { pick: 0 }, sparesNoise: true };
+  if (e.kind === "bite") return { ref: e.target, sparesNoise: false };
+  return null;
+}
+
 export interface StepDef {
   id: string;
   /** Short imperative shown on the step card: "Peek at a centre card". */

@@ -200,12 +200,12 @@ export const RULE_DEFS: RuleDef[] = [
     id: "nightNoise", kind: "number", title: "Night noise", tooltip: "The chance, in percent, that a card seen at night is reported as a random other role.", min: 0, max: 100, unit: "%",
     means: n => (n === 0
       ? "No noise: a night look reports the card as that viewer sees it (distortion cards aside)."
-      : `Night noise is ${n}%: each time a night action shows a player a card, there is a ${n}% chance that they are told a different role, chosen at random from the other roles in the deck, instead of the true one. Every look is drawn separately, for every player on every team, and nobody is told when it happens. The card itself is unchanged; only the results show which looks were noisy.`),
+      : `Night noise is ${n}%: each time a night action shows a player a card, there is a ${n}% chance that they are told a different role, chosen at random from the other roles in the deck, instead of the true one. Every look is drawn separately, for every player on every team, and nobody is told when it happens. Only card looks are affected, with one exception: a copier (Gleaner, Echo) is always told the true card it copies. The card itself is unchanged; only the results show which looks were noisy.`),
   },
 ];
 /** The warning every reader of night information needs while noise is on (null with no noise). */
 export const noiseWarning = (rules: Pick<Rules, "nightNoise">): string | null => (rules.nightNoise > 0
-  ? `Night noise is ${rules.nightNoise}% at this table: each card a night action showed anyone (you included) had a ${rules.nightNoise}% chance of being reported as a random other role from the deck. Nobody is told when it happens, so an honest account of a look can be wrong.`
+  ? `Night noise is ${rules.nightNoise}% at this table: each card a night action showed anyone (you included) had a ${rules.nightNoise}% chance of being reported as a random other role from the deck (card looks only; a copier's look at the card it copies is always true). Nobody is told when it happens, so an honest account of a look can be wrong.`
   : null);
 
 export const RULE_DEF: Record<RuleId, RuleDef> = Object.fromEntries(RULE_DEFS.map(r => [r.id, r])) as Record<RuleId, RuleDef>;
