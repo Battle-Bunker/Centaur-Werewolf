@@ -1,7 +1,7 @@
 /** The role reference: every role with its art, team, rule and when it wakes, filterable by team or by this deck. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
-import { ROLE, ROLES, roleName, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
+import { ROLE, ROLES, roleName, type RoleId, type Team } from "../../shared/roles";
 import { actsAtNight, rolesInTurn, ROSTER_TURNS, teamShort, TEAMS } from "../app/teams";
 
 const CHAT_WORDS: Record<string, string> = {
@@ -17,6 +17,7 @@ const DAY_WORDS: Record<string, string> = {
 import { useApp } from "../app/store";
 import { ordinal, TeamBadge } from "./bits";
 import { IconMoon, IconX } from "./icons";
+import { CardFace } from "../cards/RoleArt";
 
 type Filter = "all" | Team | "deck";
 
@@ -74,16 +75,14 @@ export function RoleBook() {
           {list.map(x => (
             <li key={x.id}>
               <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
-                <img src={`/art/${x.id}.webp`} alt="" loading="lazy" />
-                <span className="rolebook-name">{x.name}</span>
-                <span className="team-pip" aria-label={TEAM_NAME[x.team]} />
+                <CardFace role={x.id} width="100%" />
                 {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
               </button>
             </li>
           ))}
         </ul>
         <article key={sel} className="rolebook-detail" aria-live="polite">
-          <img src={`/art/${sel}.webp`} alt={`${r.name}, woodcut illustration`} />
+          <CardFace role={sel} className="rolebook-face" />
           <div>
             <h3>{r.name}</h3>
             <TeamBadge team={r.team} />

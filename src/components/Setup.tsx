@@ -12,6 +12,7 @@ import { useApp, useCommand, useNow, type View } from "../app/store";
 import { actsAtNight, TEAM_NOTE, TEAMS } from "../app/teams";
 import { Avatar, CommandButton } from "./bits";
 import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconMoon, IconPlus, IconSearch, IconShuffle, IconSun } from "./icons";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 export function Setup() {
   const { view, ctx } = useApp();
@@ -158,7 +159,7 @@ function DeckRole({ r, count, host }: { r: RoleDef; count: number; host: boolean
   return (
     <li className={`deck-role${count ? " is-in" : ""}`}>
       <button type="button" className="deck-role-art" onClick={() => setDialog({ kind: "roles", role: r.id })} title={`${r.name}: ${r.blurb} (open the role reference)`}>
-        <img src={`/art/${r.id}.webp`} alt="" loading="lazy" />
+        <img src={art(r.id)} alt="" loading="lazy" />
         {count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}
       </button>
       <div className="deck-role-text">

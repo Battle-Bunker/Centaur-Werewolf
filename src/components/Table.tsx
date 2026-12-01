@@ -19,6 +19,7 @@ import { myNight } from "../app/night";
 import { heldInstances } from "./Result";
 import { Presence, usePresence } from "./Setup";
 import { Pin } from "./Pin";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 export function Table() {
   const { view, picker, exec } = useApp();
@@ -131,7 +132,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         {game && (
           <span className={`seat-card${fresh ? " is-dealt" : ""}`} title={finalTitle ?? (role ? `You were dealt the ${ROLE[role].name}. Your card may have been moved since.` : "A face-down card")}>
             <Card role={role} size={cardSize} reveal={fresh} flipDelay={final ? lead + 400 + dealIndex * 260 : fresh ? lead + 900 + dealIndex * 110 : 0} />
-            {final && final.dealt[p.seat] !== final.cards[p.seat] && <span className="seat-card-was" title={`Dealt ${roleName(final.dealt[p.seat])}`}><img src={`/art/${final.dealt[p.seat]}.webp`} alt="" /></span>}
+            {final && final.dealt[p.seat] !== final.cards[p.seat] && <span className="seat-card-was" title={`Dealt ${roleName(final.dealt[p.seat])}`}><img src={art(final.dealt[p.seat])} alt="" /></span>}
           </span>
         )}
         {!!marks.length && (
@@ -144,7 +145,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         {voted && <span className="seat-voted" title="Has voted (not for whom)"><IconCheck size={12} strokeWidth={2.6} /> voted</span>}
         {ready && <span className="seat-voted seat-ready" title="Ready to vote"><IconHand size={12} strokeWidth={2.2} /> ready</span>}
         {randomVote && <span className="seat-random" title="Did not vote in time: the game voted at random for them.">{L.tw < 120 ? "random" : "random vote"}</span>}
-        {dealtHere && <span className="seat-dealt" title={`Play-test: dealt ${roleName(dealtHere)}`}><img src={`/art/${dealtHere}.webp`} alt="" />{roleName(dealtHere)}</span>}
+        {dealtHere && <span className="seat-dealt" title={`Play-test: dealt ${roleName(dealtHere)}`}><img src={art(dealtHere)} alt="" />{roleName(dealtHere)}</span>}
         {myVote && <span className="seat-myvote">Your vote</span>}
         {chosen && <span className="pick-badge">{ordered ? order + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
         {dead && <span className="seat-stamp">Eliminated</span>}

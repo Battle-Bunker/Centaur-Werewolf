@@ -14,6 +14,7 @@ import { rolesInTurn, teamShort } from "../app/teams";
 import { Card, CommandButton, CountdownRing, ordinal } from "./bits";
 import { IconCheck, IconEye, IconHand, IconMoon, IconSun, IconVote } from "./icons";
 import { Pin } from "./Pin";
+import { thumbSrc as art } from "../cards/RoleArt";
 
 interface Props { w: number; h: number; pick: Picker | null; legal(s: Slot): boolean; order(s: Slot): number; markers: Record<string, Marker[]>; fresh: boolean; lead: number }
 
@@ -56,7 +57,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
             <>
               <span className={`centre-card-face${fresh ? " is-dealt" : ""}`} style={{ ["--deal" as string]: `${i * 70}ms` }}>
                 <Card role={role} size={cardSize} label={role ? `Centre ${i + 1}: ${ROLE[role].name}` : `Centre card ${i + 1}, face down`} flipDelay={final ? lead + 200 + i * 180 : 0} />
-                {!final && shown.length > 0 && <span className="shown-ghost" title={shownTitle(shown[shown.length - 1])}><img src={`/art/${shown[shown.length - 1].role}.webp`} alt="" /></span>}
+                {!final && shown.length > 0 && <span className="shown-ghost" title={shownTitle(shown[shown.length - 1])}><img src={art(shown[shown.length - 1].role)} alt="" /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
               </span>
               {!compact && cardSize >= 50 && (!final && shown.length
@@ -100,7 +101,7 @@ function NightNow({ size, compact }: { size: number; compact: boolean }) {
   return (
     <div key={game.turn} className={`now now-night${isMine ? " is-mine" : ""}${compact ? " is-compact" : ""}`}>
       <CountdownRing from={turn.startsAt} until={turn.endsAt} size={ring} label="Time left in this turn">
-        {turn.role ? <img src={`/art/${turn.role}.webp`} alt="" className="now-art" /> : <IconMoon size={ring * 0.42} strokeWidth={1.3} />}
+        {turn.role ? <img src={art(turn.role)} alt="" className="now-art" /> : <IconMoon size={ring * 0.42} strokeWidth={1.3} />}
       </CountdownRing>
       <div className="now-text">
         <span className="eyebrow">{turn.role ? `Turn ${game.turn} of ${nightTurns}` : "Night begins"} · <span className="mono">{Math.max(0, Math.ceil((turn.endsAt - now) / 1000))}s</span></span>
@@ -195,8 +196,8 @@ function LobbyCentre({ w, h }: { w: number; h: number }) {
   return (
     <div className={`lobby-centre${small ? " is-compact" : ""}`}>
       <div className="lobby-fan" style={{ ["--csz" as string]: `${c}px`, ["--n" as string]: fan.length, ["--spread" as string]: spread }} aria-label={`The deck: ${v.settings.deck.map(roleName).join(", ")}`}>
-        {fan.map((r, i) => <img key={`${r}${i}`} src={`/art/${r}.webp`} alt="" style={{ ["--i" as string]: i - (fan.length - 1) / 2 }} />)}
-        {!fan.length && <img src="/art/back.webp" alt="" style={{ ["--i" as string]: 0 }} />}
+        {fan.map((r, i) => <img key={`${r}${i}`} src={art(r)} alt="" style={{ ["--i" as string]: i - (fan.length - 1) / 2 }} />)}
+        {!fan.length && <img src={art(null)} alt="" style={{ ["--i" as string]: 0 }} />}
       </div>
       <div className="lobby-status">
         <span className="eyebrow">Deck {v.settings.deck.length} of {need}</span>

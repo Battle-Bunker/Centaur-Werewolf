@@ -130,7 +130,8 @@ seat clockwise from another slot), so one engine runs every role. Because steps 
 forced-random mover, the journal, the table's click targets and the post-game log need no role-specific code.
 `dawn()` runs after the last turn: random egg for an unheld Cuckoo, Heir conversions, the bite notice, shuffled proclamations.
 
-**To add a role:** add an entry to `ROLES` in `shared/roles.ts` and a `public/art/<id>.webp` (512×512). If it needs a
+**To add a role:** add an entry to `ROLES` in `shared/roles.ts` (with its `card` description), a colour in
+`src/cards/palette.ts` and a silhouette `src/cards/silhouettes/<id>.svg` (see [design/avatars.md](design/avatars.md)). If it needs a
 new primitive, add an `Effect` kind, its case in `applyEffect` (`shared/engine.ts`) and a sentence in `shared/text.ts`.
 A queued step that turns out not to happen logs a `void` entry, and a conditional decision records the branch it took
 (`LogEntry.cond`). What only the post-game log may show goes in `LogEntry.hidden` (views strip it until the end).

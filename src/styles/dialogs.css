@@ -47,16 +47,18 @@
 
 /* role reference */
 .rolebook-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); min-height: 0; flex: 1; }
-.rolebook-grid { list-style: none; margin: 0; padding: 16px 20px 20px 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; overflow-y: auto; align-content: start; }
+.rolebook-grid { list-style: none; margin: 0; padding: 16px 20px 20px 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; overflow-y: auto; align-content: start; }
 .rolebook-card { position: relative; width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 0 0 6px; border: 0; background: none; cursor: pointer; text-align: left; }
-.rolebook-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r2); box-shadow: var(--shadow-1); transition: transform var(--t) var(--ease-out), box-shadow var(--t); }
-.rolebook-card:hover img { transform: translateY(-3px) rotate(-1deg); box-shadow: var(--shadow-2); }
-.rolebook-card.is-on img { box-shadow: 0 0 0 3px var(--team), var(--shadow-2); transform: translateY(-3px); }
-.rolebook-name { font: 600 14px var(--display); padding-right: 14px; }
-.rolebook-card .team-pip { position: absolute; right: 2px; bottom: 11px; }
-.rolebook-in { position: absolute; top: 5px; left: 5px; font: 700 11px var(--font); background: var(--ink); color: var(--paper); padding: 1px 6px; border-radius: 9px; }
+.rolebook-card .rcard { transition: transform var(--t) var(--ease-out); }
+.rolebook-card .rcard-in { transition: box-shadow var(--t); }
+.rolebook-card:hover .rcard { transform: translateY(-3px) rotate(-1deg); }
+.rolebook-card:hover .rcard-in { box-shadow: var(--shadow-2); }
+.rolebook-card.is-on .rcard { transform: translateY(-3px); }
+.rolebook-card.is-on .rcard-in { box-shadow: 0 0 0 3px var(--paper-2), 0 0 0 6px var(--team), var(--shadow-2); }
+.rolebook-in { position: absolute; top: -6px; left: -6px; z-index: 1; font: 700 12px var(--font); background: var(--ink); color: var(--paper); padding: 2px 7px; border-radius: 10px; box-shadow: 0 0 0 2px var(--paper-2); }
 .rolebook-detail { border-left: 1px solid var(--line); padding: 20px 24px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; animation: fade-up .3s var(--ease-out); }
-.rolebook-detail > img { width: 100%; max-width: 300px; aspect-ratio: 1; object-fit: cover; border-radius: var(--r2); box-shadow: var(--shadow-2); }
+.rolebook-detail .rolebook-face { width: min(100%, 240px); }
+.rolebook-face .rcard-in { box-shadow: var(--shadow-2); }
 .rolebook-detail h3 { font-size: 28px; }
 .rolebook-detail > div { display: flex; flex-direction: column; gap: 8px; }
 .rolebook-rule { font-size: 15.5px; line-height: 1.5; }
@@ -136,9 +138,9 @@
 
 @media (max-width: 760px) {
   .rolebook-body { grid-template-columns: 1fr; overflow-y: auto; }
-  .rolebook-grid { overflow: visible; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); padding: 14px 16px; }
+  .rolebook-grid { overflow: visible; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 14px 16px; }
   .rolebook-detail { border-left: 0; border-top: 1px solid var(--line); overflow: visible; order: -1; flex-direction: row; flex-wrap: wrap; padding: 16px; }
-  .rolebook-detail > img { width: 120px; }
+  .rolebook-detail .rolebook-face { width: 150px; }
   .rolebook-detail > div { flex: 1 1 220px; }
   .modal { max-height: 100%; }
   .modal-head { padding: 18px 16px 12px; }
