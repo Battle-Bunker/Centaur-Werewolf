@@ -99,6 +99,7 @@ export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
   },
   {
     id: "noise-aware",
+    // Rejected 1 Dec: at 15% noise, no change in winners (W3 C1 in both arms) and fewer noise mentions (15 -> 9).
     on: false,
     text: "When the table has night noise (above 0%), every look anyone reports may be wrong, and everyone knows it. As a Centaur, a single look contradicted by another honest-looking claim may be noise: convict on two independent lines, not one look. As a liar, noise is cover: a fake look that later clashes can be defended as noise, and an honest seer's look against you can be called noisy. Say so explicitly when it matters; do not ignore noise just because it is rare.",
   },

@@ -1,27 +1,27 @@
 {
  "cap": 220,
- "total": 89.9535,
- "calls": 2593,
+ "total": 107.5143,
+ "calls": 3106,
  "byKind": {
   "smoke": {
    "calls": 3,
    "usd": 0.29000000000000004
   },
   "player:plan": {
-   "calls": 407,
-   "usd": 7.433410000000002
+   "calls": 482,
+   "usd": 8.632354000000007
   },
   "player:speak": {
-   "calls": 1733,
-   "usd": 67.78345179999998
+   "calls": 2057,
+   "usd": 80.95987779999999
   },
   "player:vote": {
-   "calls": 423,
-   "usd": 14.261855000000006
+   "calls": 503,
+   "usd": 17.211915600000008
   },
   "tagger": {
-   "calls": 27,
-   "usd": 0.18437475999999997
+   "calls": 61,
+   "usd": 0.4191193200000001
   }
  },
  "games": [
@@ -560,6 +560,94 @@
    "calls": 48,
    "players": 8,
    "note": "8p candidate: Hush + Hollow Sage + noise 3%"
+  },
+  {
+   "label": "r2-8p-pyre8-base-1",
+   "at": "2026-12-01T13:43:37.128Z",
+   "usd": 1.6323,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-2",
+   "at": "2026-12-01T13:47:30.254Z",
+   "usd": 1.85,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-3",
+   "at": "2026-12-01T13:51:08.557Z",
+   "usd": 1.8011,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-base-4",
+   "at": "2026-12-01T13:54:31.215Z",
+   "usd": 1.8168,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight with the base pack (no heuristics), to test whether pack v2 causes the wolf wins at 8"
+  },
+  {
+   "label": "r2-8p-pyre8-4",
+   "at": "2026-12-01T13:58:24.756Z",
+   "usd": 1.8141,
+   "calls": 50,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-5",
+   "at": "2026-12-01T14:02:16.723Z",
+   "usd": 1.828,
+   "calls": 49,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-8p-pyre8-6",
+   "at": "2026-12-01T14:07:01.074Z",
+   "usd": 2.0412,
+   "calls": 51,
+   "players": 8,
+   "note": "P8 follow-up: Pyre Eight, pack v2, more games"
+  },
+  {
+   "label": "r2-noise15-aware-6p-1",
+   "at": "2026-12-01T14:10:05.093Z",
+   "usd": 1.2059,
+   "calls": 37,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-2",
+   "at": "2026-12-01T14:13:04.506Z",
+   "usd": 1.2827,
+   "calls": 37,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-3",
+   "at": "2026-12-01T14:15:47.982Z",
+   "usd": 1.261,
+   "calls": 36,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
+  },
+  {
+   "label": "r2-noise15-aware-6p-4",
+   "at": "2026-12-01T14:18:04.819Z",
+   "usd": 1.0907,
+   "calls": 36,
+   "players": 6,
+   "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
   }
  ],
  "other": [
