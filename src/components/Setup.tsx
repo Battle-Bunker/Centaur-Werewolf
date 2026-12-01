@@ -199,6 +199,11 @@ function RuleRow({ def, value, means, isDefault }: { def: RuleDef; value: unknow
   const set = useCommand("setup.setRule");
   const go = (next: unknown) => { if (next !== value) void set.run({ rule: def.id, value: next }); };
   const why = set.can.ok ? def.tooltip : set.can.reason;
+  // A number rule: steppers, and (for a wide range, like a percentage) a field to type the value into.
+  const [text, setText] = useState<string | null>(null);
+  const wide = def.kind === "number" && def.max - def.min >= 50, jump = wide ? 5 : 1;
+  const clamp = (n: number) => (def.kind === "number" ? Math.max(def.min, Math.min(def.max, Math.round(n))) : n);
+  const commit = () => { const n = Number(text); if (text !== null && text !== "" && Number.isFinite(n)) go(clamp(n)); setText(null); };
   return (
     <li className={`rule-row${isDefault ? "" : " is-changed"}`}>
       <div className="rule-row-head">
@@ -212,9 +217,12 @@ function RuleRow({ def, value, means, isDefault }: { def: RuleDef; value: unknow
         )}
         {def.kind === "number" && (
           <span className="stepper" title={why}>
-            <button type="button" className="btn btn-quiet" disabled={!set.can.ok || (value as number) <= def.min} onClick={() => go((value as number) - 1)} aria-label={`Lower ${def.title}`}><IconMinus size={14} /></button>
-            <span className="stepper-n">{String(value)}</span>
-            <button type="button" className="btn btn-quiet" disabled={!set.can.ok || (value as number) >= def.max} onClick={() => go((value as number) + 1)} aria-label={`Raise ${def.title}`}><IconPlus size={14} /></button>
+            <button type="button" className="btn btn-quiet" disabled={!set.can.ok || (value as number) <= def.min} onClick={() => go(clamp((value as number) - jump))} aria-label={`Lower ${def.title}`}><IconMinus size={14} /></button>
+            {wide
+              ? <input className="input input-num" inputMode="numeric" aria-label={`${def.title}, ${def.min} to ${def.max}`} disabled={!set.can.ok} value={text ?? String(value)} onChange={e => setText(e.target.value.replace(/\D/g, ""))} onBlur={commit} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+              : <span className="stepper-n">{String(value)}</span>}
+            {def.unit && <span className="quiet small">{def.unit}</span>}
+            <button type="button" className="btn btn-quiet" disabled={!set.can.ok || (value as number) >= def.max} onClick={() => go(clamp((value as number) + jump))} aria-label={`Raise ${def.title}`}><IconPlus size={14} /></button>
           </span>
         )}
       </div>

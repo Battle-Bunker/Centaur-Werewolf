@@ -47,6 +47,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `phoenixKnowsKindlers` | Phoenix knows its kin | false | on / off | The Phoenix does not know who the Kindlers are; the Kindlers know where the Phoenix was dealt. |
 | `burningDeniesWolves` | A burning denies the wolves | true | on / off | When a Phoenix holder is eliminated (a burning), the Werewolf team cannot win, and the Centaurs win only if a Werewolf was eliminated too (with Blood Price deciding ties as usual). |
 | `pyreFallback` | When no Phoenix is held | "kindler" | kindler / none | If no player holds a Phoenix card at the count, the Pyre wins if any player holding a Kindler card is eliminated (that counts as a burning). |
+| `nightNoise` | Night noise | 0 | 0 to 100 | No noise: a night look reports the card as that viewer sees it (distortion cards aside). |
 
 ## 4. Information, looks and movement
 
@@ -62,6 +63,15 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
   role; Fogbank: a random wrong role at each look). **Werewolf-team looks and the Herder's count always see the truth.**
   Team-only looks show the team of the role seen. Proclamations publish what their maker saw. Conditional plans branch
   on what the actor saw. Distortions last until dawn.
+- **Night noise** (rule `nightNoise`, 0 to 100, default 0): each time a night action shows a player a card, with that
+  percentage chance the player is told a different role instead: one drawn uniformly from the other distinct roles of
+  the deck in play, never the card's true role. Each card of each look is a separate draw, taken from the game's random
+  source after any twin disguise or distortion (so a seeded scenario replays exactly, and at 0 nothing is drawn). It
+  strikes every viewer, the Werewolf team included, and the viewer is never told. Only what is TOLD changes: the journal,
+  a team-only look (the team of the role told) and a conditional plan's branch use it, while the card, and everything the
+  game does with it (a copy, a bite, a count, a win), follow the truth. Counts, the census, seat knowledge, movement
+  notices, proclamations and dawn notices pass the same gate (`inform` in shared/engine.ts) with no noise applied.
+  The results mark every noisy look: told X, was Y.
 - **The evidence amendment**: the game never publishes a pure, easy confirmation. Everything it vouches for in public is
   indirect (a pair, a relation), ambiguous, and fakeable: a defector card in the deck can produce the identical artefact,
   and the deck rules guarantee one is in the deck (it may lie in the centre). Private looks are unaffected.
@@ -120,7 +130,7 @@ To replay one scenario many times with only the day varying:
 1. Create the room with `room.create { playtest: true }` (everyone sees the play-test badge).
 2. As host (host grant only), fix the deal and every random draw: `setup.fixDeal { seats: [player ids, seat 0 first],
    cards: [seat 0, …, then centre card 1, …], nightSeed: n }`. The night seed drives every random draw of the night and
-   the count (random information, random distortions, forced moves, the unheld egg, random votes), each moment from its
+   the count (random information, random distortions, night noise, forced moves, the unheld egg, random votes), each moment from its
    own seeded stream, so identical decisions give identical results. If only `seed` is given, the night seed is
    derived from it, so `seed` alone already fixes the whole scenario.
 3. Queue every seat's night decisions up front with each seat's own key (`night.planStep`, with `as` for copiers),

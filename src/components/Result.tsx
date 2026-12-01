@@ -134,6 +134,7 @@ export function Result() {
 
       <section>
         <h2 className="section-title">What happened in the night</h2>
+        {final.rules.nightNoise > 0 && <p className="noise-note">Night noise was {final.rules.nightNoise}%. {((n: number) => (n ? `${n} look${n === 1 ? " was" : "s were"} misreported: each is tagged below with what the player was told and what the card was.` : "No look was misreported this game."))(final.log.filter(e => e.hidden?.noise || e.hidden?.copied).length)}</p>}
         <ol className="log">
           {game.turns.map((t, i) => {
             const entries = final.log.filter(e => e.turn === i);
@@ -165,15 +166,19 @@ function LogLines({ entries, v, viewer }: { entries: LogEntry[]; v: View; viewer
       {entries.map((e, k) => {
         const truth = e.hidden?.truth;
         const shown = e.ev.kind === "look" && e.ev.roles ? e.ev.roles : e.ev.kind === "announce" ? e.ev.roles : null;
-        const rest = e.hidden ? revealHidden({ ...e, hidden: { ...e.hidden, truth: shown && truth ? undefined : truth } }, v) : "";
+        // Night noise: every noisy look is tagged; a look at roles shows "told" beside "true", anything else says it in words.
+        const noise = e.hidden?.noise, noisy = !!noise || !!e.hidden?.copied;
+        const paired = !!(shown && truth);
+        const rest = e.hidden ? revealHidden({ ...e, hidden: { ...e.hidden, truth: paired ? undefined : truth, noise: paired ? undefined : noise } }, v) : "";
         return (
           <li key={k} className={truth ? "is-distorted" : ""}>
+            {noisy && <span className="noise-tag" title="Night noise: this player was told a random wrong role.">Night noise</span>}
             {safeDescribe(e, v, viewer)}{rest && <span className="log-hidden">{rest}</span>}{viaLabel(e) && <span className="via"> · {viaLabel(e)}</span>}
             {shown && truth && (
               <span className="seen-true">
                 {shown.map((r, i) => (
-                  <span key={i} className={`seen-pair${r !== truth[i] ? " is-false" : ""}`}>
-                    <span className="seen-side"><img src={`/art/${r}.webp`} alt="" /><span><i>seen</i> {roleName(r)}</span></span>
+                  <span key={i} className={`seen-pair${r !== truth[i] ? " is-false" : ""}${noise?.[i] != null ? " is-noise" : ""}`}>
+                    <span className="seen-side"><img src={`/art/${r}.webp`} alt="" /><span><i>{noise?.[i] != null ? "told (noise)" : "seen"}</i> {roleName(r)}</span></span>
                     <span className="seen-side is-true"><img src={`/art/${truth[i]}.webp`} alt="" /><span><i>true</i> {roleName(truth[i])}</span></span>
                   </span>
                 ))}
