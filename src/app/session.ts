@@ -1,10 +1,19 @@
-/** This browser's identity: a secret token (there are no accounts yet) and the last name used. */
+/**
+ * What this browser keeps for itself: the last name used, a few layout numbers, and where the address bar points.
+ * Identity is not kept here: a person signs in with Google (src/app/account.tsx).
+ *
+ * `cw.token` is the development bypass's identity only (convex/identity.ts): a random id the server accepts on a local
+ * backend that allows it, and ignores everywhere else. It is made by "sign in as a development user" (or put there by a
+ * test script), never by itself.
+ */
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: the session lasts for the tab */ } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts for the tab */ } };
 
-let token = read("cw.token");
-if (!token) { token = crypto.randomUUID() + crypto.randomUUID(); write("cw.token", token); }
-export const TOKEN = token;
+export const TOKEN: string | undefined = read("cw.token") || undefined;
+export const devIdentity = {
+  make: () => write("cw.token", crypto.randomUUID() + crypto.randomUUID()),
+  clear: () => { try { localStorage.removeItem("cw.token"); } catch { /* nothing to clear */ } },
+};
 
 export const savedName = () => read("cw.name") ?? "";
 export const saveName = (name: string) => write("cw.name", name);

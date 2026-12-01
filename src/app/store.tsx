@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from "../../convex/_generated/api";
 import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type Grant } from "../../shared/commands";
 import type { RoleId, Slot } from "../../shared/roles";
+import { useAccount } from "./account";
 import { readNumber, routeFromHash, saveNumber, TOKEN, type Route } from "./session";
 
 export type View = NonNullable<FunctionReturnType<typeof api.rooms.view>>;
@@ -77,7 +78,9 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
 
   // The room view. A failing view (the server refuses to serve this player, or anything else) is never shown as an
   // error: the last view received stays on screen and the page says it is reconnecting, exactly as on a lost network.
-  const queries = useMemo((): Parameters<typeof useQueries>[0] => (code ? { view: { query: api.rooms.view, args: { code, token: TOKEN } } } : {}), [code]);
+  // Nothing is asked of the server until someone is signed in: it would refuse (convex/rooms.ts).
+  const signedIn = useAccount().state === "in";
+  const queries = useMemo((): Parameters<typeof useQueries>[0] => (code && signedIn ? { view: { query: api.rooms.view, args: { code, ...(TOKEN ? { token: TOKEN } : {}) } } } : {}), [code, signedIn]);
   const res = useQueries(queries) as { view?: View | null | Error };
   const raw = res.view;
   const last = useRef<{ code: string | null; view: View | null | undefined; at: number; offset: number }>({ code: null, view: undefined, at: 0, offset: 0 });

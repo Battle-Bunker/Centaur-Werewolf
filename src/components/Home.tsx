@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { savedName, saveName, TOKEN } from "../app/session";
+import { useAccount } from "../app/account";
 import { useApp } from "../app/store";
 import { ROLES } from "../../shared/roles";
 import { CommandButton } from "./bits";
@@ -24,7 +25,9 @@ const PHASE_LABEL: Record<string, string> = { lobby: "in the lobby", night: "nig
 
 export function Home() {
   const { exec, go } = useApp();
-  const [name, setName] = useState(savedName);
+  const account = useAccount();
+  // The name is this table's to choose; it starts as the last one used here, or the account's.
+  const [name, setName] = useState(() => savedName() || account.name || "");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [playtest, setPlaytest] = useState(false);
@@ -103,7 +106,8 @@ export function Home() {
 /** Someone who opened an invite link and has no seat yet. */
 export function JoinGate() {
   const { view, exec } = useApp();
-  const [name, setName] = useState(savedName);
+  const account = useAccount();
+  const [name, setName] = useState(() => savedName() || account.name || "");
   const v = view!;
   const join = () => { if (name.trim()) { saveName(name.trim()); void exec("room.join", { code: v.code, name: name.trim() }).catch(() => {}); } };
   return (

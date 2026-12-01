@@ -1,7 +1,7 @@
 /**
  * The frame every screen sits in. Its regions are fixed now so later features slot in without a redesign:
  *
- *   header   brand · room · phase · connect · command palette trigger
+ *   header   brand · room · phase · connect · command palette trigger · account
  *   table    the circle of seats (most of the screen; each seat's tile is where a video stream will go)
  *   side     this player's own panel: setup, role and plan, journal, chat, results
  *   dock     the assistant panel along the bottom, height adjustable, collapsed by default
@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { COMMAND } from "../../shared/commands";
 import { ROLE } from "../../shared/roles";
+import { useAccount } from "../app/account";
 import { useApp } from "../app/store";
 import { Palette, PaletteTrigger } from "../palette/Palette";
 import { CommandButton } from "./bits";
@@ -21,11 +22,13 @@ import { Home, JoinGate } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { RoleBook } from "./RoleBook";
 import { SidePanel } from "./SidePanel";
+import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
 import { TurnTrack } from "./TurnTrack";
 
 export function Shell() {
   const { route, code, view, ui, toasts, go, link, dialog } = useApp();
+  const account = useAccount();
   const phase = view?.phase;
   const dusk = phase === "night" && view?.game?.turn === 0;
   const theme = phase === "night" ? "night" : "day";
@@ -39,7 +42,9 @@ export function Shell() {
       <Header />
       {link === "reconnecting" && code && <div className="offline" role="status"><span className="offline-spin" aria-hidden /><IconWarn size={16} /> Reconnecting to the table… Nothing you do is sent until the connection is back.</div>}
 
-      {route.kind === "connect" ? <ConnectPage request={route.request} />
+      {account.state === "loading" ? <Loading words="Checking who you are…" />
+        : account.state === "out" ? <SignIn route={route} />
+        : route.kind === "connect" ? <ConnectPage request={route.request} />
         : !code ? <Home />
         : view === undefined ? <Loading />
         : view === null ? (
@@ -73,11 +78,11 @@ export function Shell() {
   );
 }
 
-function Loading() {
+function Loading({ words = "Finding the table…" }: { words?: string }) {
   return (
     <div className="center-note" aria-busy="true">
       <div className="loading-deck" aria-hidden><span /><span /><span /></div>
-      <p className="quiet">Finding the table…</p>
+      <p className="quiet">{words}</p>
     </div>
   );
 }
@@ -112,6 +117,7 @@ function Header() {
       )}
       <PaletteTrigger />
       {inRoom && <CommandButton id="ui.toggleSidebar" variant="quiet" aria-pressed={ui.sidebar} aria-label={ui.sidebar ? "Hide the side panel" : "Show the side panel"} icon={<IconPanel />} className="top-panel"><span className="sr-only">Panel</span></CommandButton>}
+      <AccountMenu />
     </header>
   );
 }

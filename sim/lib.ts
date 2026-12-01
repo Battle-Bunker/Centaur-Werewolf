@@ -2,6 +2,9 @@
  * Shared pieces of the play-test harness. It drives a real server the way real clients do: table setup goes through
  * the app's `commands:run` mutation with browser-style tokens, and every player action goes through the MCP endpoint
  * with that player's own key. Nothing here reaches into the database or the engine.
+ *
+ * Seats are not Google accounts: each `token()` is a development user, which only a local backend with
+ * AUTH_DEV_BYPASS=1 accepts (docs/auth.md, "Development without Google"). Elsewhere every call here is refused.
  */
 import { ConvexHttpClient } from "convex/browser";
 import { readFileSync } from "node:fs";

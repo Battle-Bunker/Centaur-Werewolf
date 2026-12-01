@@ -1,4 +1,4 @@
-import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { ConvexReactClient } from "convex/react";
 import { StrictMode, useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/fraunces/opsz.css";
@@ -8,7 +8,10 @@ import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans/400-italic.css";
 import "@fontsource-variable/jetbrains-mono";
+import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
+import { AccountProvider } from "./app/account";
 import { AppProvider } from "./app/store";
+import { authClient } from "./app/userAuthClient";
 import { Shell } from "./components/Shell";
 import "./styles/base.css";
 import "./styles/shell.css";
@@ -31,9 +34,9 @@ function Root() {
   const [convex, setConvex] = useState(makeClient);
   const reset = useCallback(() => setConvex(old => { void old.close(); return makeClient(); }), []);
   return (
-    <ConvexProvider client={convex}>
-      <AppProvider resetConnection={reset}><Shell /></AppProvider>
-    </ConvexProvider>
+    <ConvexBetterAuthProvider client={convex} authClient={authClient}>
+      <AccountProvider><AppProvider resetConnection={reset}><Shell /></AppProvider></AccountProvider>
+    </ConvexBetterAuthProvider>
   );
 }
 

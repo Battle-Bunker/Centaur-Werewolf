@@ -45,12 +45,19 @@ deployment, and writes `VITE_CONVEX_URL` to `.env.local`. Without an account:
 CONVEX_AGENT_MODE=anonymous npx convex dev
 ```
 
-Other scripts: `npm test` (engine and registry tests), `npm run typecheck`, `npm run build`.
+Players sign in with Google ([docs/auth.md](docs/auth.md)). On a local backend, allow development users instead, then
+use "Continue as a development user" on the sign-in screen:
+
+```bash
+npx convex env set AUTH_DEV_BYPASS 1
+```
+
+Other scripts: `npm test` (engine, registry and sign-in tests), `npm run typecheck`, `npm run build`.
 
 Every push to `develop` is deployed to the Convex development deployment, which also serves the web app:
 [docs/deploy.md](docs/deploy.md).
 
-Play-testing against a running backend (`sim/`):
+Play-testing against a running local backend with `AUTH_DEV_BYPASS` set (`sim/`):
 
 ```bash
 npx tsx sim/smoke.ts                                   # a whole game over MCP, plus auth checks
@@ -71,6 +78,8 @@ forced random moves.
 | `shared/engine.ts` | Pure game logic: deal, plans, running a night script, forced moves, dawn, the vote, who wins and why |
 | `shared/commands.ts` | The command registry, `availability()`, and `toolDefinitions()` for MCP |
 | `convex/mcp.ts`, `convex/agent.ts` | The MCP server and what an assistant reads |
+| `convex/userAuth.ts`, `convex/identity.ts` | Google sign-in for people (Better Auth) and who is calling ([docs/auth.md](docs/auth.md)) |
+| `convex/mcpAuth.ts` | Assistants' credentials: keys and the app's own OAuth 2.1 server |
 | `convex/presence.ts` | Heartbeats, liveness and the gate every command, view and future media channel goes through |
 | `convex/commands.ts` | The single `run` mutation every change goes through |
 | `convex/rooms.ts` | The per-viewer room query: the only place hidden information leaves the server |

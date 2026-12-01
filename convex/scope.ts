@@ -18,12 +18,12 @@ export interface Scope {
   seat: number;
 }
 
-export async function loadScope(ctx: QueryCtx, caller: { token: string } | { player: Id<"players"> }, code: string | undefined): Promise<Scope | null> {
+export async function loadScope(ctx: QueryCtx, caller: { user: string | null } | { player: Id<"players"> }, code: string | undefined): Promise<Scope | null> {
   if (!code) return null;
   const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", code.toUpperCase())).unique();
   if (!room) return null;
   const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
-  const me = players.find(p => ("player" in caller ? p._id === caller.player : p.token === caller.token)) ?? null;
+  const me = players.find(p => ("player" in caller ? p._id === caller.player : caller.user !== null && p.user === caller.user)) ?? null;
   const game = room.game as Game | undefined;
   return { room, players, me, seat: me && game ? game.seats.indexOf(me._id) : -1 };
 }

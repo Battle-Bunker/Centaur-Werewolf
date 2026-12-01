@@ -213,7 +213,10 @@ the app view (`game.playtestDeal`, host only; never in the MCP view). Other play
 Deals draw seating and cards from independent generators (`secureRng`, or two streams of the seed);
 `sim/deal-uniformity.ts` checks uniformity through the real server.
 
-Identity is a random token kept in the browser's localStorage. There are no accounts yet.
+Identity is a Google account, signed in through Better Auth ([auth.md](auth.md)). `convex/identity.ts` resolves the
+caller, the dispatcher and the room queries refuse anyone signed out, and a `players` row is bound to its person by
+`players.user`. The name is chosen per room. The `token` argument of `commands:run` and the room queries is the
+development bypass's identity, accepted by a local backend only (auth.md, "Development without Google").
 
 ## Commands
 
@@ -231,7 +234,7 @@ group, a zod parameter schema, the phases it applies in, who may call it, whethe
   mutation)        explains)          available)
 ```
 
-- **Server.** `commands:run({ id, token, code, args })` validates `args` with the registry's schema, builds the
+- **Server.** `commands:run({ id, code, args })` refuses a caller who is not signed in, validates `args` with the registry's schema, builds the
   `CommandContext` from the room, checks `availability`, then calls the handler. Nothing else mutates the game except
   the two timers.
 - **Palette.** Lists the registry, hides what can never apply to this viewer, dims what cannot run now and says why.
@@ -242,7 +245,7 @@ group, a zod parameter schema, the phases it applies in, who may call it, whethe
 ### MCP
 
 `convex/mcp.ts` serves the registry as MCP tools over streamable HTTP (`POST /mcp`), authenticated by key or OAuth
-(`convex/auth.ts`) and narrowed by grant (read / act / host). The tool list is static per grant; a tool that cannot
+(`convex/mcpAuth.ts`; a person must be signed in to make or approve one) and narrowed by grant (read / act / host). The tool list is static per grant; a tool that cannot
 run now answers with the reason. Every write goes through `dispatch`. Reads: `room_view { compact?, chatSince? }`
 (`convex/agent.ts`: every top-level key always present, seats paired with names, caveats for the deck, a countdown to
 your own turn, per-seat `why` after the game), `room_wait { version, until: any|phase|chat|turn, seconds }` (versions
