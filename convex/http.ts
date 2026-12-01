@@ -1,7 +1,8 @@
 /**
  * HTTP routes: the MCP server, the OAuth 2.1 authorization server that guards it (for AI assistants:
- * convex/mcpAuth.ts), and Better Auth's routes for people signing in with Google (convex/userAuth.ts). The two auth
- * systems share no path: the assistants' server owns /oauth/* and /.well-known/oauth-*, Better Auth owns /api/auth/*
+ * convex/mcpAuth.ts). People sign in with Google through Convex Auth (convex/userAuth.ts), whose one HTTP route,
+ * Google's callback, is served by its Google component (convex/convex.config.ts), not from this file. The two auth
+ * systems share no path: the assistants' server owns /oauth/* and /.well-known/oauth-*, Convex Auth /api/auth/google/*
  * and /.well-known/openid-configuration.
  *
  *   POST /mcp                                    the MCP server (convex/mcp.ts)
@@ -12,8 +13,7 @@
  *   GET  /oauth/complete                         after they answer there: back to the client with a code
  *   POST /oauth/token                            authorization_code (PKCE S256) and refresh_token
  *   POST /oauth/revoke                           RFC 7009
- *   GET|POST /api/auth/*                         Better Auth: Google sign-in, sessions, the Convex JWT and its keys
- *   GET  /.well-known/openid-configuration       Better Auth: redirects to its metadata under /api/auth/convex/
+ *   GET  /api/auth/google/callback               Convex Auth's Google component: where Google sends the browser back
  *   GET  /*                                      everything else: the built web app (docs/deploy.md)
  */
 import { httpRouter } from "convex/server";
@@ -24,7 +24,6 @@ import { ACCESS_SECONDS, s256, secret, sha256 } from "./mcpAuth";
 import { appUrl, notAllowed, post, site } from "./mcp";
 import { GAME_RULES } from "./agent";
 import { buildRequest, type AiTurnKind } from "../shared/ai";
-import { authComponent, createAuth, trustedOrigins } from "./userAuth";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
@@ -171,11 +170,6 @@ http.route({
 
 const preflight = httpAction(async () => new Response(null, { status: 204, headers: CORS }));
 for (const path of ["/oauth/register", "/oauth/token", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server"]) http.route({ path, method: "OPTIONS", handler: preflight });
-
-// Sign-in for people (Better Auth). Lazy: Better Auth is not built while the routes are registered, so a deployment
-// that lacks its variables still deploys and the app can say "sign-in is not configured". CORS is for local
-// development, where the app (Vite) is on another origin; only the app's own origin is allowed.
-authComponent.registerRoutesLazy(http, createAuth, { cors: true, trustedOrigins: trustedOrigins() });
 
 // The web app itself, uploaded by `npx @convex-dev/static-hosting upload`. A catch-all: the exact routes above win.
 registerStaticRoutes(http, components.staticHosting);

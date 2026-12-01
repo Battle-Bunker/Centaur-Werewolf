@@ -36,10 +36,16 @@ const problems = page => page.evaluate(names => {
     if (!name) continue;
     const el = n.parentElement, r = el.getBoundingClientRect();
     if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
-    if (r.right > innerWidth + 1 || r.left < -1) out.push(`"${name.slice(0, 18)}…" in <${el.tagName.toLowerCase()} class="${el.className}"> runs off the page (${Math.round(r.left)}..${Math.round(r.right)})`);
+    const titled = !!el.closest('[title]')?.getAttribute('title')?.includes(name) || !!el.closest('[aria-label]')?.getAttribute('aria-label')?.includes(name);
+    // Cut off by an enclosing box that itself fits the page (a chip that ends in "…"): fine if the whole name is in a title.
+    let cutBy = null;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible' && a.getBoundingClientRect().right <= innerWidth + 1) { const ar = a.getBoundingClientRect(); if (r.right > ar.right + 1) cutBy = a; break; }
+    if (cutBy && !titled) out.push(`"${name.slice(0, 18)}…" is cut short by .${cutBy.className} with no title carrying the whole name`);
+    if (!cutBy && (r.right > innerWidth + 1 || r.left < -1)) out.push(`"${name.slice(0, 18)}…" in <${el.tagName.toLowerCase()} class="${el.className}"> runs off the page (${Math.round(r.left)}..${Math.round(r.right)}) inside .${el.parentElement.className}`);
     // Cut short with an ellipsis: the whole name must then be on the element or an ancestor as a title.
     const clipped = el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible';
-    if (clipped && !el.closest('[title]')?.getAttribute('title')?.includes(name) && !el.closest('[aria-label]')?.getAttribute('aria-label')?.includes(name)) out.push(`"${name.slice(0, 18)}…" is cut short in <${el.tagName.toLowerCase()} class="${el.className}"> with no title carrying the whole name`);
+    if (clipped && !titled) out.push(`"${name.slice(0, 18)}…" is cut short in <${el.tagName.toLowerCase()} class="${el.className}"> with no title carrying the whole name`);
+    if (cutBy) continue;
     // Not clipped and not wrapped inside its own box: it must not stick out of a clipping ancestor.
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a);

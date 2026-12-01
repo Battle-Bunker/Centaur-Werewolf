@@ -3,18 +3,16 @@
  * Table talk belongs to one game (convex/scope.ts `talkGame`): two games in one room, through the real server
  * functions. The app view (convex/rooms.ts) and the assistant view (convex/agent.ts) show the current game's talk only.
  */
-import { convexTest } from "convex-test";
+import { backend } from "./backend";
 import { expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
-import schema from "../convex/schema";
 import { versionKey } from "../shared/commands";
 
-const modules = import.meta.glob("../convex/**/*.ts");
 const ada = { subject: "user-ada", name: "Ada" }, bo = { subject: "user-bo", name: "Bo" }, cy = { subject: "user-cy", name: "Cy" };
 
 test("a new game starts with none of the previous game's talk, in the app and for an assistant", async () => {
   process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site";
-  const t = convexTest(schema, modules);
+  const t = backend();
   const as = (who: typeof ada) => t.withIdentity(who);
   const run = (who: typeof ada, id: string, args: Record<string, unknown> = {}) => as(who).mutation(api.commands.run, { id, code, args });
   const { code } = (await as(ada).mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };

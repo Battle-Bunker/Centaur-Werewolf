@@ -1,6 +1,6 @@
 /**
  * Assistants' credentials: how an AI assistant proves it may act as one player in one room over MCP. This is the
- * app's own OAuth 2.1 server and key store. People do not sign in here: they sign in with Google through Better Auth
+ * app's own OAuth 2.1 server and key store. People do not sign in here: they sign in with Google through Convex Auth
  * (convex/userAuth.ts, convex/identity.ts), and only a signed-in person can make or approve one of these credentials
  * (both go through the dispatcher, convex/commands.ts). A credential works only while its player belongs to a person.
  *
