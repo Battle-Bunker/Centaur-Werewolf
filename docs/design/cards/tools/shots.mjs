@@ -37,7 +37,7 @@ async function run(tag, viewport) {
   }
   const timers = page.locator('input[aria-label$=", seconds"]');
   for (const [i, v] of [[0, "1"], [1, "1"], [2, "30"], [3, "5"]]) { await timers.nth(i).fill(v); await timers.nth(i).press("Enter"); await page.waitForTimeout(150); }
-  await page.locator(".deck-group.team-loner summary").click();
+  await page.locator(".deck-group.team-loner summary").click({ timeout: 1500 }).catch(() => {}); // loners are extended: absent in the primary view
   await page.locator(".deck-builder").scrollIntoViewIfNeeded();
   await page.locator(".deck-group.team-werewolf").evaluate(el => el.scrollIntoView({ block: "start" }));
   await shot(page, `${tag}-deck-builder-day`);
@@ -48,9 +48,17 @@ async function run(tag, viewport) {
   await setTheme(page, "day");
   await shot(page, `${tag}-deck-builder-day-2`);
 
+  await page.locator(".deck-builder .library-toggle").click();
+  await page.waitForTimeout(300);
+  await page.locator(".deck-ext-head").first().evaluate(el => el.scrollIntoView({ block: "center" }));
+  await shot(page, `${tag}-deck-builder-full-library`);
+  await page.locator(".deck-builder .library-toggle").click();
+
   await page.locator(".deck-role-art").first().click();
   await page.waitForSelector(".rolebook");
   await shot(page, `${tag}-roles-gallery-day`);
+  await page.locator(".rolebook .library-toggle").click();
+  await page.waitForTimeout(300);
   await setTheme(page, "night");
   await shot(page, `${tag}-roles-gallery-night`);
   // every role: scroll the grid through

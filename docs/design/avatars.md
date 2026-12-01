@@ -16,6 +16,9 @@ this system. Everything named here is in the repo:
 
 ![every card at full, compact and thumbnail size](cards/contact-sheet-day.webp)
 
+Which cards the deck builder and gallery offer first (the primary set) and which sit in the extended library, with the
+evidence for each: [library.md](library.md).
+
 ## 1. The idea
 
 The owner's direction: simple art, explicit key information. A clean title at the top, a succinct description at the

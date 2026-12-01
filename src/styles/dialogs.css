@@ -152,3 +152,9 @@
   .room-option { grid-template-columns: auto 1fr; }
   .room-option .quiet { grid-column: 2; }
 }
+
+/* The extended library in the roles gallery (docs/design/library.md). */
+.rolebook-ext-head { grid-column: 1 / -1; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line-strong); font: 700 11px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.rolebook-ext-head span { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+.rolebook-ext { position: absolute; top: -7px; right: -6px; z-index: 1; padding: 1px 7px; border-radius: 10px; font: 700 10px var(--font); letter-spacing: .08em; text-transform: uppercase; background: var(--paper-2); color: var(--muted); border: 1px dashed var(--line-strong); }
+.rolebook .filters { align-items: center; }

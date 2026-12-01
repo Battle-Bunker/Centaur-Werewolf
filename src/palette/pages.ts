@@ -11,6 +11,7 @@ import { isCopier } from "../app/teams";
 import { decisionLabel, slotLabel } from "../../shared/text";
 import { savedName, saveName } from "../app/session";
 import type { FreshKey, View } from "../app/store";
+import { fullLibrary, hiddenCount, offered } from "../app/library";
 
 export interface PickOption {
   id: string; label: string; detail?: string; unavailable?: string;
@@ -47,15 +48,25 @@ function decisions(step: StepDef, seat: number, shape: Shape): Decision[] {
   return out;
 }
 
-const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv): Page => ({
-  kind: "pick", title: COMMAND[cmd].title,
-  options: ROLES.map(r => {
-    const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
-    const count = env.view?.settings.deck.filter(x => x === r.id).length ?? 0;
-    return { id: r.id, label: r.name, detail: `${TEAM_NAME[r.team]} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
-  }),
-  onPick: async role => { await env.exec(cmd, { role }); },
-});
+/** Pick a role: the primary set and the deck's cards first (as in the deck builder), the extended library behind one more row. */
+const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv, all = fullLibrary()): Page => {
+  const deck = env.view?.settings.deck ?? [];
+  const roles = ROLES.filter(r => offered(r, deck, all)).sort((a, b) => Number(a.library === "extended") - Number(b.library === "extended"));
+  const more = all ? 0 : hiddenCount(deck);
+  return {
+    kind: "pick", title: COMMAND[cmd].title,
+    options: [
+      ...roles.map(r => {
+        const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
+        const count = deck.filter(x => x === r.id).length;
+        return { id: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
+      }),
+      ...(more ? [{ id: MORE, label: `Show full library (${more} more)`, detail: "Every other card: playable, outside the lean primary set" }] : []),
+    ],
+    onPick: async role => { if (role === MORE) return rolePick(cmd, env, true); await env.exec(cmd, { role }); },
+  };
+};
+const MORE = "__library";
 
 const message = (id: "chat.send" | "chat.sendSigned", env: PageEnv, confirm?: string): Page => ({
   kind: "field", title: COMMAND[id].title, label: "Message", placeholder: "Up to 600 characters",

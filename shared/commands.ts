@@ -163,7 +163,7 @@ export const COMMANDS = [
   // ── setup ──
   define({
     id: "setup.addRole", perceivable: true, title: "Add a role to the deck", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
-    description: "Adds one copy of a role to the deck. Arguments: { \"role\": <role id> }. The deck must hold one card per player plus the centre cards.",
+    description: "Adds one copy of a role to the deck. Arguments: { \"role\": <role id> }. The deck must hold one card per player plus the centre cards. Any role may be added: the primary library is the lean set the app offers first, the extended library the rest (rules_read lists both).",
     tooltip: "Put one more copy of a role in the deck.", keywords: ["card", "include", "deck"],
     params: z.object({ role: roleId }).strict(),
     available: (ctx, args) => {
