@@ -1,7 +1,7 @@
 {
  "cap": 220,
- "total": 41.6794,
- "calls": 1183,
+ "total": 41.8156,
+ "calls": 1186,
  "byKind": {
   "smoke": {
    "calls": 3,
@@ -12,8 +12,8 @@
    "usd": 3.4848030000000016
   },
   "player:speak": {
-   "calls": 797,
-   "usd": 31.171394400000022
+   "calls": 800,
+   "usd": 31.30765160000002
   },
   "player:vote": {
    "calls": 191,

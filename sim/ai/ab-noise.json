@@ -1,4 +1,4 @@
-{ "defaults": { "timers": { "dusk": 150, "day": 420, "vote": 60 }, "deck": [], "center": 3, "recommended": 6, "rules": { "nightNoise": 3 }, "project": 1.7, "stopRule": "sequential" },
+{ "defaults": { "timers": { "dusk": 150, "day": 420, "vote": 60 }, "deck": [], "center": 3, "recommended": 6, "rules": { "nightNoise": 3 }, "project": 1.7 },
   "games": [
     { "label": "ab-noise-A", "heuristics": ["pack-claims", "vote-check", "weigh-evidence"], "replays": 3, "note": "A/B noise-aware: control (v2) at 3% noise" },
     { "label": "ab-noise-B", "heuristics": ["pack-claims", "vote-check", "weigh-evidence", "noise-aware"], "replays": 3, "note": "A/B noise-aware: treatment at 3% noise" } ] }
