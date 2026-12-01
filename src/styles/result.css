@@ -62,7 +62,7 @@
 .rs-face .avatar-sm .avatar-mono { font-size: calc(var(--tw, 186px) * .04 + 4px); }
 .rs-face .seat-video { border-radius: 50%; }
 .rseat .seat-name { font: 700 calc(var(--tw, 186px) * .058 + 4px) / 1.1 var(--font); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.rseat .seat-host, .rseat .seat-bot { flex: none; }
+.rseat .seat-host, .rseat .seat-bot, .rseat .seat-ai { flex: none; }
 .rs-role { font: 600 italic calc(var(--tw, 186px) * .06 + 3.5px) / 1.12 var(--display); color: var(--ink); overflow-wrap: anywhere; }
 .rs-team { display: flex; align-items: baseline; gap: 4px; font: 700 calc(var(--tw, 186px) * .044 + 4px) / 1.15 var(--font); color: var(--team-text); }
 .rs-team .team-pip { width: .6em; height: .6em; }

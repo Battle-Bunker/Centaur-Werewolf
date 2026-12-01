@@ -104,7 +104,7 @@ export function Result() {
             const cut = cuts.filter(c => c.seat === seat);
             return (
               <li key={p.id} className={`reveal-row${dead ? " is-dead" : ""}${w ? " is-won" : ""}`} style={{ ["--k" as string]: k }}>
-                <span className="reveal-who"><Avatar name={p.name} bot={p.bot} size="sm" /><b>{p.name}</b>{p.me && <span className="seat-you">you</span>}
+                <span className="reveal-who"><Avatar name={p.name} bot={p.bot} size="sm" /><b>{p.name}</b>{p.me && <span className="seat-you">you</span>}{p.ai && <span className="seat-ai" title="AI player">AI</span>}
                   <span className="top-space" />{w ? <span className="tag tag-win">won</span> : <span className="tag tag-lost">lost</span>}{dead && <span className="tag tag-dead">eliminated</span>}
                 </span>
                 <span className="reveal-cards">

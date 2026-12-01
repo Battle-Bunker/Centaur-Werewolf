@@ -208,3 +208,5 @@ button.centre-card { cursor: pointer; }
   .media-btn { width: 32px; height: 32px; }
   .media-note { display: none; }
 }
+/* AI players: marked at the table, never per-seat "thinking" (convex/ai.ts). */
+.seat-ai { display: inline-flex; align-items: center; gap: 2px; flex: none; font: 700 9.5px var(--font); letter-spacing: .08em; color: var(--secondary); background: var(--secondary-soft); padding: 0 5px 0 3px; border-radius: 8px; }

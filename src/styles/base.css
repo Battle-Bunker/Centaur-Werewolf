@@ -222,3 +222,4 @@ kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--line-strong); border
 }
 /* A player's account picture, over the monogram (which stays underneath if the picture fails to load). */
 .avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.tag-ai { color: var(--secondary); border-color: var(--secondary); }
