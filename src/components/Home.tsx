@@ -9,6 +9,7 @@ import { ROLES } from "../../shared/roles";
 import { CommandButton } from "./bits";
 import { IconArrowRight, IconBook, IconChat, IconMoon, IconSun, IconVote } from "./icons";
 import { SHORTCUT } from "../palette/Palette";
+import { CardFace, thumbSrc as art } from "../cards/RoleArt";
 
 function NameInput({ value, onChange, onEnter, autoFocus }: { value: string; onChange(v: string): void; onEnter(): void; autoFocus?: boolean }) {
   return (
@@ -20,7 +21,7 @@ function NameInput({ value, onChange, onEnter, autoFocus }: { value: string; onC
   );
 }
 
-const FAN = ["sage", "herald", "werewolf", "centaur", "spooker"];
+const FAN = ["sage", "phoenix", "werewolf", "centaur", "spooker"];
 const PHASE_LABEL: Record<string, string> = { lobby: "in the lobby", night: "night", day: "day", vote: "voting", ended: "game over" };
 
 export function Home() {
@@ -43,7 +44,7 @@ export function Home() {
     <div className="home" id="main">
       <section className="home-hero">
         <div className="home-fan" aria-hidden>
-          {FAN.map((r, i) => <img key={r} src={`/art/${r}.webp`} alt="" style={{ ["--i" as string]: i - 2 }} />)}
+          {FAN.map((r, i) => <CardFace key={r} role={r} style={{ ["--i" as string]: i - 2 }} />)}
         </div>
         <div className="home-title">
           <div className="eyebrow">A one-night game of hidden roles</div>
@@ -90,7 +91,7 @@ export function Home() {
       <section className="home-how" aria-label="How a game goes">
         <ol>
           <li><IconMoon /><b>Dusk</b><span>Look at your card. Queue your night move before your turn comes, so it plays by itself.</span></li>
-          <li><img src="/art/back.webp" alt="" width={22} height={22} /><b>Night</b><span>Every role in the deck takes a turn on one clock, held or not, so the timing gives nothing away.</span></li>
+          <li><img src={art(null)} alt="" width={22} height={22} /><b>Night</b><span>Every role in the deck takes a turn on one clock, held or not, so the timing gives nothing away.</span></li>
           <li><IconSun /><b>Day</b><span>Talk it through. Claim, accuse, bluff. When everyone is ready, or time is up, the talking stops.</span></li>
           <li><IconVote /><b>Vote</b><span>A short timed vote. The most-voted player is out; every card turns over, and you win by the card you hold.</span></li>
         </ol>

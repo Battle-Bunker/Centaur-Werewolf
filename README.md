@@ -94,7 +94,7 @@ forced random moves.
 | `convex/game.ts`, `convex/timers.ts` | Turn and day transitions, and their scheduled ends |
 | `src/palette/` | The command palette and its argument pages |
 | `src/components/` | Shell (layout), Table (the circle), PlanBuilder (conditional plans), SidePanel |
-| `public/art/` | Character art |
+| `src/cards/` | The role cards: palette, silhouettes, the card component and its validator ([guide](docs/design/avatars.md)) |
 | `sim/` | Play-test harness: smoke test, baselines, deal check, AI tournaments (`arena.ts`) |
 
 See [docs/architecture.md](docs/architecture.md) for the roster and wake order, the primitives, the rule settings,

@@ -1,5 +1,5 @@
 import { ConvexReactClient } from "convex/react";
-import { StrictMode, useCallback, useState } from "react";
+import { lazy, StrictMode, Suspense, useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
@@ -21,6 +21,7 @@ import "./styles/panel.css";
 import "./styles/chat.css";
 import "./styles/dialogs.css";
 import "./styles/game.css";
+import "./styles/cards.css";
 
 // No console output and no "unsaved changes" prompt from the client: a lost connection and a seat the server has gone
 // quiet for must look the same in every way (docs/architecture.md, "Presence and the gate").
@@ -41,8 +42,12 @@ function Root() {
   );
 }
 
+// Development only: a contact sheet of every role card (src/cards/CardSheet.tsx), left out of the production build.
+const CardSheet = import.meta.env.DEV && location.hash.startsWith("#card-sheet") ? lazy(() => import("./cards/CardSheet").then(m => ({ default: m.CardSheet }))) : null;
+if (CardSheet && location.hash.includes("night")) document.documentElement.dataset.theme = "night";
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Root />
+    {CardSheet ? <Suspense><CardSheet /></Suspense> : <Root />}
   </StrictMode>,
 );

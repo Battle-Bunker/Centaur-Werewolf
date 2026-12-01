@@ -1,7 +1,7 @@
 /** The role reference: every role with its art, team, rule and when it wakes, filterable by team or by this deck. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
-import { ROLE, ROLES, roleName, TEAM_NAME, type RoleId, type Team } from "../../shared/roles";
+import { ROLE, ROLES, roleName, type RoleId, type Team } from "../../shared/roles";
 import { actsAtNight, rolesInTurn, ROSTER_TURNS, teamShort, TEAMS } from "../app/teams";
 
 const CHAT_WORDS: Record<string, string> = {
@@ -17,6 +17,8 @@ const DAY_WORDS: Record<string, string> = {
 import { useApp } from "../app/store";
 import { ordinal, TeamBadge } from "./bits";
 import { IconMoon, IconX } from "./icons";
+import { CardFace } from "../cards/RoleArt";
+import { offered, useFullLibrary } from "../app/library";
 
 type Filter = "all" | Team | "deck";
 
@@ -52,11 +54,16 @@ export function RoleBook() {
   const deck = view?.settings.deck ?? [];
   const [filter, setFilter] = useState<Filter>("all");
   const [sel, setSel] = useState<RoleId>(dialog?.kind === "roles" && dialog.role ? dialog.role : ROLES[0].id);
-  const list = useMemo(() => ROLES.filter(r => filter === "all" || (filter === "deck" ? deck.includes(r.id) : r.team === filter)), [filter, deck]);
+  const [full, setFull] = useFullLibrary();
+  const byFilter = useMemo(() => ROLES.filter(r => filter === "all" || (filter === "deck" ? deck.includes(r.id) : r.team === filter)), [filter, deck]);
+  // The primary set (plus the deck's cards and the one asked about) first; the extended library when opened.
+  const shown = byFilter.filter(r => filter === "deck" || offered(r, deck, full) || r.id === sel);
+  const main = shown.filter(r => r.library === "primary" || deck.includes(r.id) || r.id === sel), extra = shown.filter(r => !main.includes(r));
+  const hidden = filter === "deck" ? 0 : byFilter.filter(r => !offered(r, deck, false) && r.id !== sel).length;
   const r = ROLE[sel];
   const wakeAt = r && actsAtNight(r) ? ROSTER_TURNS.indexOf(turnKey(r.id)) : -1;
   const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: `All ${ROLES.length}` }, ...TEAMS.map(t => ({ id: t as Filter, label: teamShort(t) })),
+    { id: "all", label: full ? `All ${ROLES.length}` : `All ${ROLES.filter(r => offered(r, deck, false)).length}` }, ...TEAMS.map(t => ({ id: t as Filter, label: teamShort(t) })),
     ...(deck.length ? [{ id: "deck" as Filter, label: "In this deck" }] : []),
   ];
   const kin = r ? rolesInTurn(turnKey(r.id)).filter(x => x !== r.id) : [];
@@ -67,23 +74,37 @@ export function RoleBook() {
         <h2 id="rolebook-title">The roles</h2>
         <div className="filters" role="tablist" aria-label="Show">
           {filters.map(f => <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={`filter${filter === f.id ? " is-on" : ""}`} onClick={() => setFilter(f.id)}>{f.label}</button>)}
+          {(hidden > 0 || full) && filter !== "deck" && (
+            <button type="button" className="btn btn-quiet library-toggle" aria-pressed={full} onClick={() => setFull(!full)} title="The primary set is the lean, tested core; the extended library holds every other card, all playable.">
+              {full ? "Primary set only" : `Show full library (${hidden} more)`}
+            </button>
+          )}
         </div>
       </header>
       <div className="rolebook-body">
         <ul className="rolebook-grid" aria-label="Roles">
-          {list.map(x => (
+          {main.map(x => (
             <li key={x.id}>
-              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}`} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
-                <img src={`/art/${x.id}.webp`} alt="" loading="lazy" />
-                <span className="rolebook-name">{x.name}</span>
-                <span className="team-pip" aria-label={TEAM_NAME[x.team]} />
+              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} title={x.library === "extended" ? `${x.name} (extended library)` : x.name} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
+                <CardFace role={x.id} width="100%" />
+                {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
+                {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
+              </button>
+            </li>
+          ))}
+          {extra.length > 0 && <li className="rolebook-ext-head" aria-hidden>Extended library <span>· every card here is playable; the primary set is the lean, tested core</span></li>}
+          {extra.map(x => (
+            <li key={x.id}>
+              <button type="button" className={`rolebook-card team-${x.team}${sel === x.id ? " is-on" : ""}${x.library === "extended" ? " is-extended" : ""}`} title={x.library === "extended" ? `${x.name} (extended library)` : x.name} aria-pressed={sel === x.id} onClick={() => setSel(x.id)}>
+                <CardFace role={x.id} width="100%" />
+                {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
                 {deck.includes(x.id) && <span className="rolebook-in" title="In this room's deck">×{deck.filter(d => d === x.id).length}</span>}
               </button>
             </li>
           ))}
         </ul>
         <article key={sel} className="rolebook-detail" aria-live="polite">
-          <img src={`/art/${sel}.webp`} alt={`${r.name}, woodcut illustration`} />
+          <CardFace role={sel} className="rolebook-face" />
           <div>
             <h3>{r.name}</h3>
             <TeamBadge team={r.team} />
