@@ -219,3 +219,8 @@
 .log-more { all: unset; cursor: pointer; padding: 0 7px; border-radius: 999px; background: var(--line); color: var(--ink-2); font-size: 12px; line-height: 18px; }
 .log-more:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .log ul, .log > li > p { margin: 0 0 0 36px; padding: 0; list-style: none; font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.ai-controls { display: grid; gap: 8px; margin-top: 8px; }
+.ai-controls .ai-tier { align-items: center; gap: 8px; }
+.ai-controls .ai-runner summary { cursor: pointer; }
+.ai-controls .ai-runner > * + * { margin-top: 6px; }
+.ai-thinking { font-style: italic; }

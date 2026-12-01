@@ -8,6 +8,7 @@ import { fnv, scenarioFingerprint } from "../shared/fingerprint";
 export { fnv };
 import type { SeatEffect } from "./presence";
 import { syncMedia } from "./media";
+import { castLeans, onDay, onEnded, onMessage, onVote } from "./ai";
 
 export interface Game {
   /** Seat → player, clockwise. */
@@ -29,7 +30,7 @@ export interface Game {
   log: LogEntry[];
   dayEndsAt?: number;
   /** Opening statements (rule openingStatements): held, unseen by others, until all are in or the window ends; then posted in seat order. */
-  opening?: { until: number; done: boolean; statements: ({ text: string; name: string; player: Id<"players">; via: "app" | "agent" } | null)[] };
+  opening?: { until: number; done: boolean; statements: ({ text: string; name: string; player: Id<"players">; via: "app" | "agent" | "ai" } | null)[] };
   voteEndsAt?: number;
   /** Discussion: seats that have said they are ready to vote. Public. */
   ready: boolean[];
@@ -53,6 +54,8 @@ export interface Game {
   /** A canonical fingerprint of the scenario (deal, night seed, the night as it happened), set at the count. */
   fingerprint?: string;
   outcome?: Outcome;
+  /** AI seats: the seat each would vote for now (their last stated lean). Never shown; cast for an AI seat whose vote turn came too late. */
+  aiLean?: (number | null)[];
 }
 
 export const VOTE_SECONDS_DEFAULT = 20;
@@ -93,6 +96,7 @@ export async function endNight(ctx: MutationCtx, room: Doc<"rooms">) {
   await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
   await ctx.db.patch(room._id, { phase: "day", game });
   await syncMedia(ctx, room);
+  await onDay(ctx, { ...room, phase: "day", game });
 }
 
 /** Is the opening-statement window open (statements held, free chat closed)? */
@@ -104,6 +108,7 @@ export async function revealOpening(ctx: MutationCtx, room: Doc<"rooms">, game: 
   for (const st of game.opening.statements) if (st) await ctx.db.insert("messages", { room: room._id, round: room.round, game: room.round, phase: "day", player: st.player, name: st.name, text: st.text, via: st.via });
   game.opening.done = true;
   await ctx.db.patch(room._id, { game });
+  await onMessage(ctx, { ...room, game });
 }
 
 /** The discussion ends (its timer, the host, or everyone ready): the vote phase begins. */
@@ -114,6 +119,7 @@ export async function startVote(ctx: MutationCtx, room: Doc<"rooms">) {
   await ctx.scheduler.runAt(game.voteEndsAt, internal.timers.voteEnds, { room: room._id, round: room.round });
   await ctx.db.patch(room._id, { phase: "vote", game });
   await syncMedia(ctx, room);
+  await onVote(ctx, { ...room, phase: "vote", game });
 }
 
 /** Seated humans still in the room: the players the early ends of the discussion and of the vote wait for. */
@@ -123,6 +129,7 @@ export const seatedHumans = (game: Game, players: Doc<"players">[]) =>
 /** The vote phase ends: a seat that has not voted votes for a random other seat; the Moon-Thief's swap happens; count. */
 export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
   const game = room.game as Game;
+  await castLeans(ctx, room, game);
   const n = game.seats.length, voteRng = rngFor(game, "votes");
   game.votes.forEach((v, seat) => {
     if (v !== null) return;
@@ -137,4 +144,5 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
   game.outcome = resolveVote(heldRoles(s), game.votes, { forced: game.forcedVotes, bitten: s.bitten, marks: s.marks, held: s.inst, phoenix: s.inst.map(i => isPhoenix(s, i)), rules: s.rules });
   await ctx.db.patch(room._id, { phase: "ended", game });
   await syncMedia(ctx, room);
+  await onEnded(ctx, room);
 }

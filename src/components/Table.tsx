@@ -17,7 +17,7 @@ import { layoutTable, type TableLayout } from "../app/layout";
 import { useApp, type Picker, type View } from "../app/store";
 import { Avatar, Card } from "./bits";
 import { CentreStage, Verdict } from "./CentreStage";
-import { IconBot, IconCheck, IconCrown, IconHand, IconWifiOff } from "./icons";
+import { IconBot, IconCheck, IconCrown, IconHand, IconSpark, IconWifiOff } from "./icons";
 import { myNight } from "../app/night";
 import { RESULT_ASPECT, ResultBoard, ResultSeat } from "./ResultSeat";
 import { Presence, usePresence } from "./Setup";
@@ -138,12 +138,12 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   const cardSize = Math.round(L.tw * 0.3);
   const style = { left: pos.x, top: pos.y, width: L.tw, ["--tw" as string]: `${L.tw}px`, ["--th" as string]: `${L.th}px`, ["--csz" as string]: `${cardSize}px`, ["--name-h" as string]: `${L.nameH}px`,
     ["--from-x" as string]: `${L.cx - pos.x}px`, ["--from-y" as string]: `${L.cy - pos.y}px`, ["--deal" as string]: `${dealIndex * 110}ms` } as CSSProperties;
-  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${offline ? ", offline" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
+  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${p.ai ? ", AI player" : ""}${offline ? ", offline" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
   const body = (
     <>
       <span className="seat-media">
         <Avatar name={p.name} bot={p.bot} image={p.image} />
-        {!p.bot && <SeatVideo p={p} />}
+        {!p.bot && !p.ai && <SeatVideo p={p} />}
         {game && (
           <span className={`seat-card${fresh ? " is-dealt" : ""}`}>
             <Card role={role} label={role ? `You were dealt the ${ROLE[role].name}; your card may have been moved since` : undefined} size={cardSize} reveal={fresh} flipDelay={fresh ? lead + 900 + dealIndex * 110 : 0} />
@@ -167,6 +167,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         {p.host && <IconCrown size={13} className="seat-host" aria-label="host" />}
         <span className="seat-name" title={p.name}>{p.name}</span>
         {p.me && <span className="seat-you">you</span>}
+        {p.ai && <span className="seat-ai" title="AI player"><IconSpark size={12} /> AI</span>}
         {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && <Presence p={p} compact />}
       </span>
     </>

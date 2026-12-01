@@ -13,6 +13,8 @@ import { TEAMS } from "../app/teams";
 import { DeckRoleRow, DeckTeamSection } from "./DeckByTeam";
 import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
+import { IconSpark } from "./icons";
+import { AiControls } from "./AiControls";
 import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
 import { PresetsControl } from "./Presets";
@@ -20,7 +22,8 @@ import { PresetsControl } from "./Presets";
 export function Setup() {
   const { view, ctx } = useApp();
   const v = view!;
-  const players = v.players.length, center = v.settings.centerCount;
+  // The seats the next deal fills: everyone but members sitting out to watch.
+  const players = ctx.players, center = v.settings.centerCount;
   const need = players + center, have = v.settings.deck.length;
   const problem = deckProblem(v.settings.deck, players, center, v.settings.rules);
   const gap = need - have;
@@ -34,7 +37,9 @@ export function Setup() {
             <span className="people-name" title={p.name}>{p.name}{p.me && <span className="seat-you">you</span>}</span>
             {p.host && <span className="tag"><IconCrown size={12} /> host</span>}
             {p.bot && <span className="tag"><IconBot size={12} /> bot</span>}
-            {!p.bot && !p.me && <Presence p={p} />}
+            {p.ai && <span className="tag tag-ai" title="An AI player: it plays for real, seeing only what its seat may see. The host is responsible for it."><IconSpark size={12} /> AI</span>}
+            {p.sittingOut && <span className="tag" title="Watches the next game instead of playing">watching</span>}
+            {!p.bot && !p.ai && !p.me && <Presence p={p} />}
             <span className="top-space" />
             {!p.me && <CommandButton id="room.remove" args={{ player: p.id }} variant="quiet" aria-label={`Remove ${p.name}`}>Remove</CommandButton>}
           </li>
@@ -44,6 +49,7 @@ export function Setup() {
         <CommandButton id="ui.copyInvite" variant="plain" icon={<IconLink size={16} />}>Copy invite link</CommandButton>
         <CommandButton id="room.addBot" variant="plain" icon={<IconBot size={16} />} />
       </div>
+      <AiControls />
       {players < 3 && <p className="hint">You need at least 3 players. Invite friends with the link, or add practice bots to try it alone.</p>}
     </section>
   );
@@ -111,6 +117,8 @@ export function usePresence(p: View["players"][number]): "online" | "offline" | 
   useNow(1000);
   if (p.bot) return "bot";
   if (p.me) return "online";
+  // An AI player is online until a game starts; in a game the server's pulse is its heartbeat.
+  if (p.ai && p.lastSeenAt === null) return "online";
   const limit = view?.presence.onlineTimeoutMs ?? 16000;
   return p.lastSeenAt !== null && serverNow() - p.lastSeenAt < limit ? "online" : "offline";
 }

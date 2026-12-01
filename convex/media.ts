@@ -52,7 +52,9 @@ export function accessOf(room: Pick<Doc<"rooms">, "phase" | "settings" | "game">
  * TOKEN_TTL_S seconds to connect with. Nothing is minted for a closed seat: it is refused in the words of an
  * unreachable server, like every other call (the dispatcher has refused it already; this is the second lock).
  */
-export async function issueToken(ctx: MutationCtx, scope: Scope, via: "app" | "agent") {
+export async function issueToken(ctx: MutationCtx, scope: Scope, via: "app" | "agent" | "ai") {
+  // AI players have no camera or microphone, and never join the call.
+  if (via === "ai") throw new ConvexError("AI players have no video or audio.");
   const cfg = config();
   if (!cfg) throw new ConvexError("Video is not set up on this server.");
   if (via === "agent") throw new ConvexError("An assistant has no camera or microphone: video is for the person at the app.");

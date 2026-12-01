@@ -23,7 +23,9 @@ import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, st
 import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, talkGame, type Scope } from "./scope";
 import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
-import { answerRequest, createKey } from "./mcpAuth";
+import { answerRequest, createKey, secret, sha256 } from "./mcpAuth";
+import { onMessage, onNight } from "./ai";
+import { aiName } from "../shared/ai";
 import { issueToken, syncMedia } from "./media";
 import * as presets from "./presets";
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
@@ -31,7 +33,9 @@ const OPENING_WAIT = "Opening statements are under way: sealed messages open onc
 /** Commands that change something. Reads (room.view, room.wait, rules.read) are answered by convex/agent.ts. */
 type ServerId = Exclude<CommandId, `ui.${string}` | "room.view" | "room.wait" | "rules.read">;
 // biome-ignore lint: handlers receive arguments already validated by the registry's schema.
-type Handler = (ctx: MutationCtx, scope: Scope | null, args: any, user: User | null, via: "app" | "agent") => Promise<unknown>;
+type Handler = (ctx: MutationCtx, scope: Scope | null, args: any, user: User | null, via: Via) => Promise<unknown>;
+/** How a command was sent: by the person at the app, by an assistant over MCP, or by an AI player (convex/ai.ts). */
+type Via = "app" | "agent" | "ai";
 
 const fail = (message: string): never => { throw new ConvexError(message); };
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -54,11 +58,12 @@ async function seat(ctx: MutationCtx, code: string, user: User) {
  * An authenticated message: the seal of `seal` (a role id). A real one and a forged one are the same artefact (same
  * text format, same seal); only the hidden `forged` flag differs, revealed after the game.
  */
-async function sealedPost(ctx: MutationCtx, s: Scope, text: string, seal: string, forged: boolean, via: "app" | "agent") {
+async function sealedPost(ctx: MutationCtx, s: Scope, text: string, seal: string, forged: boolean, via: Via) {
   const game = s.room.game as Game;
   game.chatUsed[s.seat] = true;
   await ctx.db.patch(s.room._id, { game });
   await ctx.db.insert("messages", { room: s.room._id, round: s.room.round, game: talkGame(s.room), phase: s.room.phase, player: s.me!._id, name: s.me!.name, text, via, seal, ...(forged ? { forged } : {}) });
+  await onMessage(ctx, { ...s.room, game });
 }
 /** The wording of a Notary's sealed report, shared by the real report and its forgery: a pair, never one card. */
 const reportText = (seats: number[], card: string, names: { players: { name: string }[] }) => {
@@ -83,7 +88,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   "room.leave": async (ctx, s) => {
     const { room, players, me } = s!;
     await ctx.db.delete(me!._id);
-    const humans = players.filter(p => !p.bot && p._id !== me!._id);
+    const humans = players.filter(p => !p.bot && !p.ai && p._id !== me!._id);
     if (!humans.length) {
       for (const p of players) if (p._id !== me!._id) await ctx.db.delete(p._id);
       await ctx.db.delete(room._id);
@@ -94,6 +99,20 @@ const HANDLERS: Record<ServerId, Handler> = {
     const taken = new Set(s!.players.map(p => p.name));
     const name = BOT_NAMES.find(n => !taken.has(n)) ?? `Bot ${s!.players.length}`;
     await ctx.db.insert("players", { room: s!.room._id, name, bot: true });
+  },
+  "room.addAI": async (ctx, s) => {
+    await ctx.db.insert("players", { room: s!.room._id, name: aiName(s!.players.map(p => p.name)), bot: false, ai: { addedBy: s!.me!._id } });
+  },
+  "room.setAITier": async (ctx, s, a) => {
+    await ctx.db.patch(s!.room._id, { ai: { ...(s!.room.ai ?? { driver: "server" }), tier: a.tier } });
+  },
+  "ai.connectRunner": async (ctx, s) => {
+    const key = secret("cwr");
+    await ctx.db.patch(s!.room._id, { ai: { tier: s!.room.ai?.tier ?? "strong", driver: "external", runnerKeyHash: await sha256(key) } });
+    return { key };
+  },
+  "room.sitOut": async (ctx, s, a) => {
+    await ctx.db.patch(s!.me!._id, { sitOut: a.out || undefined });
   },
   "room.remove": async (ctx, s, a) => {
     const target = s!.players.find(p => p._id === a.player);
@@ -142,7 +161,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   },
   "setup.fixDeal": async (ctx, s, a) => {
     const { room, players } = s!;
-    const problem = fixedDealProblem({ seats: a.seats, cards: a.cards }, players.map(p => p._id), room.settings.deck);
+    const problem = fixedDealProblem({ seats: a.seats, cards: a.cards }, players.filter(p => !p.sitOut).map(p => p._id), room.settings.deck);
     if (problem) return fail(problem);
     await ctx.db.patch(room._id, { settings: { ...room.settings, fixedDeal: { seed: a.seed, seats: a.seats, cards: a.cards, nightSeed: a.nightSeed } } });
   },
@@ -163,6 +182,7 @@ const HANDLERS: Record<ServerId, Handler> = {
       return;
     }
     await ctx.db.insert("messages", { room: room._id, round: room.round, game: talkGame(room), phase: room.phase, player: me!._id, name: me!.name, text: a.text, via });
+    await onMessage(ctx, room);
   },
   "chat.sendSigned": (ctx, s, a, _t, via) => (openingOpen(s!.room.game as Game) ? fail(OPENING_WAIT) : sealedPost(ctx, s!, a.text, "signet", false, via)),
   "chat.sendReport": async (ctx, s, a, _t, via) => {
@@ -207,12 +227,14 @@ const HANDLERS: Record<ServerId, Handler> = {
     // Seating and the shuffle draw from separate generators: the platform's cryptographic one, or two streams of the
     // play-test seed, so neither can echo the other (see sim/deal-uniformity.ts).
     const fixed = room.playtest ? room.settings.fixedDeal : undefined;
-    const problem = fixed && fixedDealProblem(fixed, players.map(p => p._id), deck);
+    const problem = fixed && fixedDealProblem(fixed, players.filter(p => !p.sitOut).map(p => p._id), deck);
     if (problem) return fail(`The fixed deal no longer fits the table: ${problem} Clear it or fix it again.`);
     // Every game has a seed (recorded, shown after the game): the fixed one, or one drawn from the secure generator.
     const dealSeed = fixed?.seed ?? Math.floor(secureRng() * 2 ** 31);
     const seatRng = seededRng(dealSeed), cardRng = seededRng(dealSeed ^ 0x5bd1e995);
-    const seats = fixed?.seats ?? shuffle(players, seatRng).map(p => p._id);
+    // Everyone in the room takes a seat, except members sitting out (a host watching a table of AI players).
+    const seated = players.filter(p => !p.sitOut);
+    const seats = fixed?.seats ?? shuffle(seated, seatRng).map(p => p._id);
     // The night order in force is fixed at the deal: the table's own order where it has one, else the default.
     const order = nightSchedule(deck, room.settings.nightOrder);
     // Which card is which copy of a stack is a draw of its own: it follows neither the seating nor the shuffle.
@@ -231,6 +253,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     await ctx.db.patch(room._id, { phase: "night", round, game });
     await ctx.scheduler.runAt(game.planEndsAt, internal.timers.nightEnds, { room: room._id, round });
     await syncMedia(ctx, room);
+    await onNight(ctx, { ...room, phase: "night", round, game });
   },
   "night.planStep": async (ctx, s, a) => {
     const { room, seat } = s!;
@@ -346,7 +369,7 @@ function fixedDealProblem(f: { seats?: string[]; cards?: string[] }, players: st
  * Who is calling: the app, for the person signed in there (null: nobody is), or an assistant already authenticated as
  * one player (convex/mcp.ts), whose credential a signed-in person made or approved through this same dispatcher.
  */
-export type Caller = { user: User | null } | { player: Id<"players"> };
+export type Caller = { user: User | null } | { player: Id<"players">; ai?: boolean };
 
 /** The single path every command takes, whoever sends it. */
 export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | undefined, id: string, args: unknown) {
@@ -382,7 +405,7 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   const can = availability(cmd, contextOf(scope), parsed.data as Record<string, unknown>);
   if (!can.ok) return fail(can.reason);
   if (outside && agent) return fail("An assistant acts inside the room it was connected to.");
-  return (await handler(ctx, scope, parsed.data, agent ? null : caller.user, agent ? "agent" : "app")) ?? null;
+  return (await handler(ctx, scope, parsed.data, agent ? null : caller.user, agent ? (caller.ai ? "ai" : "agent") : "app")) ?? null;
 }
 
 /** The app's way in: the palette and every button call this. */

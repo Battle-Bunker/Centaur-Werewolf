@@ -79,6 +79,7 @@ function Bubble({ m, cont, hide }: { m: Message; cont: boolean; hide: boolean })
             <b>{anon ? (m.name ? <>Unsigned <span className="msg-revealed">· it was {m.name}</span></> : "Unsigned") : sealed ? <>Sealed: the {roleName(m.seal!)} <span className="msg-revealed">· {m.mine && m.round === undefined ? "" : m.mine ? "posted by you" : `posted by ${m.name}`}</span></> : m.name}</b>
             {m.mine && !anon && <span className="msg-you">you</span>}
             {m.via === "agent" && <span className="msg-agent" title="Sent by this player's assistant"><IconSpark size={12} /> assistant</span>}
+            {m.via === "ai" && <span className="msg-agent msg-ai" title="An AI player"><IconSpark size={12} /> AI</span>}
             <time dateTime={new Date(m.at).toISOString()}>{time(m.at)}</time>
           </div>
         )}

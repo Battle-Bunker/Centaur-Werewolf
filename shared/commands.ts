@@ -13,6 +13,7 @@ import { z } from "zod";
 import { deckProblem } from "./engine";
 import { CENTER_DEFAULT, CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleId } from "./roles";
 import { PRESET_LIMITS } from "./presets";
+import { AI_MAX_SEATS } from "./ai";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
 import { TURN_ACTIONS, type ActionId } from "./nightActions";
 import { canUnpack, entryAction, moveInOrder, nightOrderProblem, nightSchedule, unpackInOrder } from "./nightOrder";
@@ -61,8 +62,14 @@ export interface CommandContext {
   nightOrder: ActionId[] | null;
   /** Video and audio are set up on this server (LiveKit). Without it the video commands are not offered at all. */
   media: boolean;
+  /** Who answers AI players' turns at this table: the server (an API key is set) or a connected runner; null: nobody can. */
+  aiDriver: "server" | "external" | null;
+  /** AI players seated in the room. */
+  aiSeats: number;
+  /** The viewer sits out the next games (watches instead of taking a seat). */
+  sittingOut: boolean;
 }
-export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, media: false };
+export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, aiDriver: null, aiSeats: 0, sittingOut: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, media: false };
 
 export type Availability = { ok: true } | { ok: false; reason: string; hidden?: boolean };
 const OK: Availability = { ok: true };
@@ -162,6 +169,33 @@ export const COMMANDS = [
     description: "Seats a bot that never decides anything, so every one of its night moves and its vote are the forced random ones. For trying the game alone.",
     tooltip: "Fill a seat with a bot that plays at random.", keywords: ["ai", "fill", "seat", "practice"], params: none,
     available: ctx => (ctx.players >= 12 ? no("The table is full (12 seats).") : OK),
+  }),
+  define({
+    id: "room.addAI", perceivable: true, title: "Add an AI player", group: "room", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Seats an AI player: it plans its night, talks and votes for its seat through the same commands as a person, seeing only what its seat may see. It is marked as AI at the table and in the result. You, the host, are responsible for it.",
+    tooltip: "Fill a seat with an AI player that plays for real.", keywords: ["ai", "fill", "seat", "robot", "computer", "model"], params: none,
+    surfaces: { except: ["mcp"], because: "consent" },
+    available: ctx => (!ctx.aiDriver ? no("AI players are not configured on this server: the deployment needs an Anthropic API key (ANTHROPIC_API_KEY), or the host connects an AI runner for local play.") : ctx.players + (ctx.sittingOut ? 1 : 0) >= 12 ? no("The table is full (12 seats).") : ctx.aiSeats >= AI_MAX_SEATS ? no(`At most ${AI_MAX_SEATS} AI players at a table.`) : OK),
+  }),
+  define({
+    id: "room.setAITier", perceivable: false, title: "Choose the AI players' model", group: "room", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Sets which model tier the server uses for this table's AI players: \"strong\" (slower, sharper) or \"fast\" (cheaper, quicker).",
+    tooltip: "Strong or fast AI players.", keywords: ["ai", "model", "tier", "strong", "fast"],
+    params: z.object({ tier: z.enum(["strong", "fast"]).describe("strong or fast.") }).strict(),
+    surfaces: { except: ["mcp"], because: "consent" },
+    available: ctx => (ctx.aiDriver === "server" ? OK : no("Only where the server plays the AI players.", true)),
+  }),
+  define({
+    id: "ai.connectRunner", perceivable: false, title: "Connect an AI runner", group: "room", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Creates a secret key with which a runner process on your own machine (sim/ai-runner.ts) answers this table's AI turns, instead of the server. Returns the key once. Creating a new one replaces the old.",
+    tooltip: "Play this table's AI players from your own machine.", keywords: ["ai", "runner", "local", "key"], params: none,
+    surfaces: { except: ["mcp"], because: "consent" },
+  }),
+  define({
+    id: "room.sitOut", perceivable: true, title: "Sit out the next game", group: "room", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby"],
+    description: "Watch the next games instead of taking a seat (for a host running a table of AI players), or take a seat again.",
+    tooltip: "Watch instead of playing, or play again.", keywords: ["watch", "spectate", "spectator", "ai"],
+    params: z.object({ out: z.boolean().describe("true: watch; false: take a seat.") }).strict(),
   }),
   define({
     id: "room.remove", perceivable: true, title: "Remove a player", group: "room", runs: "server", effect: "destructive", confirm: "inline", caller: "host", contexts: ["lobby"],

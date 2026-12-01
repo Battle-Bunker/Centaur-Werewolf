@@ -1,4 +1,5 @@
 /** Who is calling, in which room: loaded once and used by both the command dispatcher and the room view. */
+import { aiDriver } from "./ai";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { CommandContext } from "../shared/commands";
@@ -59,7 +60,8 @@ export function contextOf(scope: Scope | null): CommandContext {
     member: !!me,
     seated: seat >= 0,
     host: !!me && room.host === me._id,
-    players: players.length,
+    // The seats the next deal fills: everyone in the room but those sitting out (during a game, everyone).
+    players: players.filter(p => !p.sitOut).length,
     center: room.settings.centerCount,
     deck: room.settings.deck,
     openSteps: room.phase === "night" && game && seat >= 0 ? openSteps(game, seat) : [],
@@ -72,6 +74,9 @@ export function contextOf(scope: Scope | null): CommandContext {
     swapQueued: !!game?.daySwap && game.daySwap.by === seat,
     playtest: !!room.playtest,
     media: mediaConfigured(),
+    aiDriver: aiDriver(room),
+    aiSeats: players.filter(p => p.ai).length,
+    sittingOut: !!me?.sitOut,
     rules: rulesOf(room.settings.rules),
     nightOrder: room.settings.nightOrder?.length ? room.settings.nightOrder : null,
   };

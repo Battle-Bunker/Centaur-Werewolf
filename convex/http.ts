@@ -22,6 +22,8 @@ import { httpAction } from "./_generated/server";
 import { components, internal } from "./_generated/api";
 import { ACCESS_SECONDS, s256, secret, sha256 } from "./mcpAuth";
 import { appUrl, notAllowed, post, site } from "./mcp";
+import { GAME_RULES } from "./agent";
+import { buildRequest, type AiTurnKind } from "../shared/ai";
 import { authComponent, createAuth, trustedOrigins } from "./userAuth";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version" };
@@ -41,6 +43,38 @@ async function fields(req: Request): Promise<Record<string, string>> {
 
 const http = httpRouter();
 http.route({ path: "/mcp", method: "POST", handler: post });
+
+/**
+ * The external AI runner (sim/ai-runner.ts; convex/ai.ts): with a room's runner key it claims that room's pending AI
+ * turns, each with its request built from the seat's own view (shared/ai.ts), and answers them.
+ */
+async function runnerRooms(ctx: Parameters<Parameters<typeof httpAction>[0]>[0], req: Request) {
+  const key = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  return key ? ctx.runQuery(internal.ai.roomsForRunner, { keyHash: await sha256(key) }) : [];
+}
+http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, req) => {
+  const rooms = await runnerRooms(ctx, req);
+  if (!rooms.length) return json({ error: "unknown runner key" }, 401);
+  const body = (await req.json().catch(() => ({}))) as { max?: number; heuristics?: string[] };
+  const claimed = await ctx.runMutation(internal.ai.claim, { rooms, by: "runner", max: body.max });
+  const out = [];
+  for (const c of claimed) {
+    const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
+    if (!view) continue;
+    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics });
+    out.push({ turn: c.turn, kind: c.kind, code: c.code, seat: c.seat, deadline: c.deadline, tier: c.tier, request });
+  }
+  return json({ turns: out });
+}) });
+http.route({ path: "/ai/answer", method: "POST", handler: httpAction(async (ctx, req) => {
+  const rooms = await runnerRooms(ctx, req);
+  if (!rooms.length) return json({ error: "unknown runner key" }, 401);
+  const b = (await req.json().catch(() => null)) as { turn: string; answer: unknown; chatSeen: number; meta?: unknown; error?: string } | null;
+  if (!b?.turn) return json({ error: "no turn" }, 400);
+  const report = await ctx.runQuery(internal.ai.turnRoom, { turn: b.turn });
+  if (!report || !(rooms as string[]).includes(report)) return json({ error: "not a turn of your rooms" }, 403);
+  return json(await ctx.runMutation(internal.ai.answer, { turn: b.turn as never, answer: b.answer ?? null, chatSeen: b.chatSeen ?? 0, meta: b.meta, ...(b.error ? { error: b.error } : {}) }));
+}) });
 http.route({ path: "/mcp", method: "GET", handler: notAllowed });
 http.route({ path: "/mcp", method: "DELETE", handler: notAllowed });
 

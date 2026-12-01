@@ -15,7 +15,7 @@ import { useMedia } from "../app/media";
 import type { View } from "../app/store";
 import { RoleIcon, TeamLetter } from "../cards/RoleIcon";
 import { Avatar, Card } from "./bits";
-import { IconBot, IconCrown } from "./icons";
+import { IconBot, IconCrown, IconSpark } from "./icons";
 import { SeatVideo } from "./SeatVideo";
 
 type Player = View["players"][number];
@@ -65,7 +65,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   return (
     <div className={cls} style={css} role="group" aria-label={label} data-result={e.won ? "won" : "lost"} data-team={e.team} data-role={e.role}>
       <span className="rs-banner">
-        <span className="rs-face"><Avatar name={p.name} bot={p.bot} image={p.image} size="sm" />{!p.bot && <SeatVideo p={p} />}</span>
+        <span className="rs-face"><Avatar name={p.name} bot={p.bot} image={p.image} size="sm" />{!p.bot && !p.ai && <SeatVideo p={p} />}</span>
         {p.me ? (e.won ? "You won" : "You lost") : e.won ? "Won" : "Lost"}
         {e.tally > 0 && <span className="rs-tally">{e.tally} vote{e.tally === 1 ? "" : "s"}</span>}
       </span>
@@ -80,6 +80,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
             <span className="seat-name" title={p.name}>{p.name}</span>
             {p.host && <IconCrown size={12} className="seat-host" aria-label="host" />}
             {p.bot && <IconBot size={12} className="seat-bot" aria-label="bot" />}
+            {p.ai && <span className="seat-ai" title="AI player"><IconSpark size={11} /> AI</span>}
           </span>
           <span className="rs-role">{endingRole(e)}</span>
           <span className="rs-team"><span className="team-pip" aria-hidden />{teamLabel(e.team)}</span>

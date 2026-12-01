@@ -9,6 +9,9 @@
  */
 
 import type * as agent from "../agent.js";
+import type * as ai from "../ai.js";
+import type * as aiModel from "../aiModel.js";
+import type * as aiServer from "../aiServer.js";
 import type * as build from "../build.js";
 import type * as commands from "../commands.js";
 import type * as game from "../game.js";
@@ -32,6 +35,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agent: typeof agent;
+  ai: typeof ai;
+  aiModel: typeof aiModel;
+  aiServer: typeof aiServer;
   build: typeof build;
   commands: typeof commands;
   game: typeof game;

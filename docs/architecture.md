@@ -337,6 +337,12 @@ performs together is `group: true`; an action that copies belongs to the `copy` 
 in `shared/nightActions.test.ts`, regenerate the rules reference (`npx tsx sim/make-rules-reference.ts`), and check
 `orderIssues(deck, defaultOrder(deck))` is empty (a test does).
 
+## AI players
+
+A host can seat AI players (`room.addAI`) that play through the same dispatcher as everyone, seeing only their own
+seat's view; the server decides when they have a turn (night plan, speaking rounds, vote) and releases each round's
+words together so no timing reaches the table. Design, drivers, costs and the owner step: [ai-players.md](ai-players.md).
+
 ## Presence and the gate
 
 `convex/presence.ts` holds the only two functions that decide liveness and silence:

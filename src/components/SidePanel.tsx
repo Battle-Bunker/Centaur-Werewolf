@@ -169,6 +169,7 @@ function Day({ v }: { v: View }) {
           <ul className="ready-list" aria-label="Who is ready">
             {humans.map(p => <li key={p.id} className={game.ready[p.seat] ? "is-on" : ""} title={game.ready[p.seat] ? `${p.name} is ready to vote` : `${p.name} is still talking`}><Avatar name={p.name} bot={p.bot} size="sm" /><span>{p.me ? "you" : p.name}</span>{game.ready[p.seat] && <IconCheck size={12} strokeWidth={2.6} />}</li>)}
           </ul>
+          {v.ai.thinking && <p className="quiet small ai-thinking" aria-live="polite">AI players are thinking…</p>}
           {v.context.host && <div className="row"><CommandButton id="day.endDiscussion" variant="quiet" /></div>}
         </section>
       ) : (
