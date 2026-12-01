@@ -1,23 +1,23 @@
 {
  "cap": 220,
- "total": 24.0145,
- "calls": 678,
+ "total": 28.3041,
+ "calls": 801,
  "byKind": {
   "smoke": {
    "calls": 3,
    "usd": 0.29000000000000004
   },
   "player:plan": {
-   "calls": 88,
-   "usd": 2.0440326000000004
+   "calls": 109,
+   "usd": 2.413822200000001
   },
   "player:speak": {
-   "calls": 462,
-   "usd": 17.842930799999998
+   "calls": 546,
+   "usd": 21.13773800000002
   },
   "player:vote": {
-   "calls": 112,
-   "usd": 3.7614009999999993
+   "calls": 130,
+   "usd": 4.3862972
   },
   "tagger": {
    "calls": 13,
@@ -176,6 +176,30 @@
    "calls": 26,
    "players": 5,
    "note": "A/B pack-claims: treatment"
+  },
+  {
+   "label": "i2-5p-a",
+   "at": "2026-12-01T11:02:46.507Z",
+   "usd": 1.1354,
+   "calls": 31,
+   "players": 5,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-a",
+   "at": "2026-12-01T11:05:42.672Z",
+   "usd": 1.3019,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-7p-a",
+   "at": "2026-12-01T11:08:48.403Z",
+   "usd": 1.4095,
+   "calls": 43,
+   "players": 7,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
   }
  ],
  "other": [
