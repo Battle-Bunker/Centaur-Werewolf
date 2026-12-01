@@ -2,7 +2,7 @@
  * The pure game engine: no Convex, no React, no clock. The server (convex/) calls it inside mutations and the client
  * uses the same functions to show legal targets and plan coverage, so the two can never disagree.
  */
-import { CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
+import { actsOnCard, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 
 export type Rng = () => number;
@@ -363,7 +363,7 @@ export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | 
  * carried as the journal event it will become.
  */
 export type NightInfo =
-  | { kind: "card"; truth: RoleId; shown: RoleId; /** Set by `inform` when noise struck: what the view would have shown without it. */ unnoised?: RoleId }
+  | { kind: "card"; truth: RoleId; shown: RoleId; /** The view feeds an engine action on this same card that spares it noise (shared/roles.ts `actsOnCard`: a copied card). */ spared?: boolean; /** A team-only look: the viewer is told only the team of `shown`. */ team?: boolean; /** Set by `inform` when noise struck: what the view would have shown without it. */ unnoised?: RoleId }
   | { kind: "event"; ev: InfoEvent };
 
 /**
@@ -371,20 +371,24 @@ export type NightInfo =
  * dawn) passes through here on its way to their journal, so the table's night noise (rule `nightNoise`) is applied in
  * one place and a new kind of information gets a decision here instead of new plumbing.
  *
- * Card views: with probability nightNoise% the viewer is told a role drawn uniformly from the other distinct roles of
- * the deck in play, never the card's true role. The card is untouched; each view is its own draw, from the game's
- * random source. With no noise nothing is drawn, so the random stream is exactly what it was without the rule.
+ * Card views: with probability nightNoise% the viewer is told the role of a card drawn uniformly from the deck in play
+ * (every card instance alike, so a role with several copies weighs more). Nothing is excluded: the draw may be the true
+ * card or what the view would have shown anyway, so the chance of wrong information is a little under the setting. The
+ * card is untouched; each view is its own draw, from the game's random source. With no noise nothing is drawn, so the
+ * random stream is exactly what it was without the rule. A team-only look (`team`) is told the drawn card's team.
+ * `unnoised` is set only when the draw changed what the viewer is told (the role, or for a team-only look the team).
+ * Exception: a view marked `spared` (the card a copier is copying) is never noisy and draws nothing either.
  *
- * Every other kind passes through unchanged for now (what "randomly wrong" means for each is an open design decision).
+ * Every other kind passes through unchanged: by the owner's decision, noise affects card views only.
  * What the game DOES with a card (a copy, a bite, a count) always follows the truth: noise only changes what is told.
  */
 export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T): T {
   const chance = state.rules.nightNoise ?? 0;
   if (info.kind === "card") {
-    if (!(chance > 0) || rng() * 100 >= chance) return info;
-    const pool = [...new Set(state.instRole)].filter(r => r !== info.truth);
-    if (!pool.length) return info;
-    return { ...info, shown: pool[Math.floor(rng() * pool.length)], unnoised: info.shown };
+    if (!(chance > 0) || info.spared || rng() * 100 >= chance) return info;
+    const drawn = state.instRole[Math.floor(rng() * state.instRole.length)];
+    const changed = info.team ? ROLE[drawn].team !== ROLE[info.shown].team : drawn !== info.shown;
+    return changed ? { ...info, shown: drawn, unnoised: info.shown } : info;
   }
   switch (info.ev.kind) {
     case "seats":    // who was dealt what (the pack, a Whisperer's wolf, the brood)
@@ -411,7 +415,18 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
 const INFORMATION: Effect["kind"][] = ["look", "learnSeats", "learnMoved", "count", "census", "witness"];
 
-interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[] }
+interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
+
+/** A ref of step `of`, resolved while step `c.stepId` runs; null if it needs picks not made yet. */
+function refNow(ref: Ref, of: string, c: Ctx): Slot | null {
+  const own = of === c.stepId ? c.picks : c.progress.picks[of];
+  const known = (r: Ref): boolean => r === "self" || ("cw" in r ? known(r.cw) : "from" in r ? !!c.progress.picks[r.from]?.[r.pick] : !!own?.[r.pick]);
+  return known(ref) ? resolveRef(ref, c.seat, c.state.dealt.length, own ?? [], c.progress) : null;
+}
+/** Whether a look at `slot` feeds an action of this script that spares it night noise: the card a copier copies. */
+function sparedNoise(slot: Slot, c: Ctx): boolean {
+  return !!c.script?.some(step => step.effects.some(e => { const a = actsOnCard(e); const s = a?.sparesNoise ? refNow(a.ref, step.id, c) : null; return !!s && sameSlot(s, slot); }));
+}
 
 function applyEffect(e: Effect, c: Ctx): Applied {
   const { state, seat, picks, progress } = c;
@@ -426,10 +441,10 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       const views = slots.map(s => seenAt(state, s, seat, c.rng));
       // Each card seen goes through the gate on its own. Everything after this line (the journal, the plan's branches,
       // a team-only look) uses what the viewer was TOLD.
-      const seen = views.map(x => inform<Extract<NightInfo, { kind: "card" }>>(state, c.rng, { kind: "card", truth: x.truth, shown: x.role }));
+      const seen = views.map((x, i) => inform<Extract<NightInfo, { kind: "card" }>>(state, c.rng, { kind: "card", truth: x.truth, shown: x.role, ...(e.reveal === "team" ? { team: true } : {}), ...(sparedNoise(slots[i], c) ? { spared: true } : {}) }));
       const roles = seen.map(x => x.shown);
       const noisy = seen.some(x => x.unnoised !== undefined);
-      const hidden = seen.some(x => x.shown !== x.truth) ? { truth: seen.map(x => x.truth), ...(noisy ? { noise: seen.map(x => x.unnoised ?? null) } : {}) } : undefined;
+      const hidden = noisy || seen.some(x => x.shown !== x.truth) ? { truth: seen.map(x => x.truth), ...(noisy ? { noise: seen.map(x => x.unnoised ?? null) } : {}) } : undefined;
       if (e.reveal === "role") { progress.seen[c.stepId] = roles; return { ev: { kind: "look", slots, roles }, hidden }; }
       return { ev: { kind: "look", slots, teams: roles.map(r => ROLE[r].team) }, hidden };
     }
@@ -601,7 +616,7 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
       progress.picks[step.id] = picks;
       const history = [...(opts.history ?? []), ...log];
       for (const e of step.effects) {
-        const r = applyEffect(e, { state, seat, picks, named, progress, stepId: step.id, turn, rng, history });
+        const r = applyEffect(e, { state, seat, picks, named, progress, stepId: step.id, turn, rng, history, script: steps });
         if (r) log.push(entry(r.ev, via, { ...extra, ...(r.hidden ? { hidden: r.hidden } : {}) }));
       }
     }
