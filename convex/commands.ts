@@ -214,14 +214,16 @@ const HANDLERS: Record<ServerId, Handler> = {
     // The night order in force is fixed at the deal: the table's own order where it has one, else the default.
     const order = nightSchedule(deck, room.settings.nightOrder);
     // Which card is which copy of a stack is a draw of its own: it follows neither the seating nor the shuffle.
-    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order, seededRng(dealSeed ^ 0x3c6ef372));
+    // A play-test night seed fixes it too, so a scenario replays exactly.
+    const nightSeed = fixed?.nightSeed !== undefined || fixed?.seed !== undefined ? fixed.nightSeed ?? (fixed.seed! ^ 0x2545f491) >>> 0 : undefined;
+    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order, seededRng(((nightSeed ?? dealSeed) ^ 0x3c6ef372) >>> 0));
     const now = Date.now();
     const game: Game = {
       seats, state, planStartsAt: now, planEndsAt: now + duskSeconds * 1000, planReady: seats.map(() => false), log: [],
       plans: seats.map(() => ({})), adoptPlans: seats.map(() => ({})), adoptProgress: seats.map(() => null),
       progress: state.dealt.map(r => ({ ...freshProgress(), done: !ROLE[r].steps })),
       votes: seats.map(() => null), forcedVotes: [], chatUsed: seats.map(() => false), powerUsed: seats.map(() => false), ready: seats.map(() => false), seatEffects: [],
-      daySwap: null, fixed: !!fixed, dealSeed, ...(fixed?.nightSeed !== undefined || fixed?.seed !== undefined ? { nightSeed: fixed.nightSeed ?? (fixed.seed! ^ 0x2545f491) >>> 0 } : {}),
+      daySwap: null, fixed: !!fixed, dealSeed, ...(nightSeed !== undefined ? { nightSeed } : {}),
     };
     const round = room.round + 1;
     await ctx.db.patch(room._id, { phase: "night", round, game });

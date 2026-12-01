@@ -708,7 +708,9 @@ export function actorsOf(state: GameState, entry: Entry): Actor[] {
   const out: Actor[] = [];
   bind.forEach((inst, k) => { if ((copy === null || copy === k + 1) && inst < players) out.push({ seat: inst, n: k + 1, of: total }); });
   copiers.forEach((c, j) => out.push({ ...c, n: bind.length + j + 1, of: total }));
-  return out;
+  // An action that only looks (and any group, and the copy phase, which reads the table as dealt) has no order among
+  // its actors: they are listed by seat, so not even the log holds one.
+  return isMutating(act) && !isCopy(act) ? out : out.sort((a, b) => a.seat - b.seat || Number(!!a.as) - Number(!!b.as));
 }
 
 /** Whether an actor's place within an entry is something to record: a mutating stack (never a group, never the copy phase) of more than one. */

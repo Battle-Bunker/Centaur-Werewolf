@@ -350,7 +350,7 @@ describe("the copy phase", () => {
     const rest = resolveNight(s, seats, streams(2), log);
     expect(rest.filter(e => e.seat === 0).map(e => [e.turn, e.role, e.step, e.via])).toEqual([[4, "sage", "read", "queued"]]); // not copied again; reads in the Sage's entry
     expect(orderOf(s)[3]).toBe("read");
-    expect(actorsOf(s, "read")).toEqual([{ seat: 1, n: 1, of: 2 }, { seat: 0, as: "sage", n: 2, of: 2 }]);
+    expect(actorsOf(s, "read")).toEqual([{ seat: 0, as: "sage", n: 2, of: 2 }, { seat: 1, n: 1, of: 2 }]); // a stack that only looks: listed by seat, no order
   });
   it("a copier that became a pack card joins the pack's one awakening, and acts on its own right after the original", () => {
     const cards = ["gleaner", "werewolf", "sage", "glamour", "centaur", "herder"];

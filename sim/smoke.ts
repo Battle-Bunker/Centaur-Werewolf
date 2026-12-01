@@ -90,7 +90,7 @@ interface Step { step: string; status: string; legalRoles: { id: string }[] | nu
 interface V {
   version: string; phase: string; chatCount: number; table: unknown; you: { seat: number; dealt?: { id: string; name: string }; status?: { bitten?: { by: string }; winsBy: string } };
   yourNightSteps: Step[] | null; learned: string[] | null; players: { seat: number; you: boolean; name: string; label: string }[]; chat: { n: number; text: string; from: string }[];
-  proclamations: unknown[] | null; marks: { what: string; seat: number }[] | null; night: { now: unknown; yourTurn: { state: string; startsInSeconds?: number } } | null;
+  proclamations: unknown[] | null; marks: { what: string; seat: number }[] | null; night: { planning: { secondsLeft: number }; youAreReady: boolean | null } | null; nightTimeline: { position: number; action: string; name: string; cards: number; yourEvents: string[]; yourPlaceInThisStack?: string }[] | null;
   day: { yourSwap: unknown; warning: string | null } | null;
   result: { headline: string; nightLog: string[]; daySwap: { swapped: string[] } | null; seats: { name: string; dealt: string; endedHolding: string; endedOnTeam: string; won: boolean; why: string; bitten: boolean }[] } | null;
 }
@@ -106,8 +106,9 @@ check("the day swap is refused at night, with the reason", /Only during the day/
 const keys = Object.fromEntries((await Promise.all(table.seats.map(async s => [s.name, await tool<V>(s.key, "room_view")] as const))));
 const listed = ((keys.Bo as unknown as { table: { deck: { id: string }[] } }).table.deck).map(d => d.id);
 check("a player's deck list is in roster order, never the order of the deal (seat 0's card first)", listed.join() === "glamour,moonthief,forger,eavesdropper,biter,sage,herald,phoenix,cuckoo,oxpecker" && listed.join() !== DECK.join());
-check("every top-level key is present in every phase", ["learned", "yourNightSteps", "night", "proclamations", "marks", "day", "result"].every(k => k in keys.Bo));
-check("the night counts down to your own turn", keys.Cy.night?.yourTurn.state === "upcoming" && (keys.Cy.night?.yourTurn.startsInSeconds ?? 0) > 0);
+check("every top-level key is present in every phase", ["learned", "nightTimeline", "yourNightSteps", "night", "proclamations", "marks", "day", "result"].every(k => k in keys.Bo));
+check("the night is one planning phase with a countdown; nothing has happened yet", (keys.Cy.night?.planning.secondsLeft ?? 0) > 0 && keys.Cy.night?.youAreReady === false && keys.Cy.learned!.length === 0 && keys.Cy.nightTimeline === null);
+check("a turn timer no longer exists", /timer/.test((await refused(tool(host.key, "setup_setTimer", { timer: "turn", seconds: 5 }))) ?? ""));
 const glam = keys.Bo.yourNightSteps!.find(s => s.step === "glamour")!, listen = keys.Ed.yourNightSteps!.find(s => s.step === "listen")!;
 check("a naming step lists its legal roles", glam.legalRoles!.some(r => r.id === "sage") && listen.legalRoles!.every(r => !["glamour", "biter", "moonthief", "eavesdropper"].includes(r.id)) && listen.choices![0].kind === "name");
 check("a role the step cannot name is refused with the legal ones", /cannot name/.test((await refused(tool(bo.key, "night_planStep", { step: "glamour", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 1 }], role: "notary" } } }))) ?? ""));
@@ -116,7 +117,16 @@ await tool(cy.key, "night_planStep", { step: "read", plan: { branches: [], other
 await tool(di.key, "night_planStep", { step: "sniff", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 2 }] } } });
 await tool(di.key, "night_planStep", { step: "bite", plan: { branches: [{ roles: ["sage", "herald"], decision: { kind: "do" } }], otherwise: { kind: "skip" } } });
 let v = await tool<V>(host.key, "room_view", { compact: true }), waits = 0;
-check("compact view leaves out the deck, rules and timetable", v.table === null);
+check("compact view leaves out the deck, rules and night order", v.table === null);
+check("nothing resolves during planning: a rule is only written down", (await tool<V>(cy.key, "room_view")).learned!.length === 0);
+// A target rule: Di (the Biter) could also have said "anyone at random who is not in my pack".
+check("a target rule is accepted in place of fixed targets", (await refused(tool(di.key, "night_planStep", { step: "sniff", plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: ["known"] } } } }))) === null);
+await tool(di.key, "night_planStep", { step: "sniff", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 2 }] } } });
+for (const s of [ada, bo, cy, di]) await tool(s.key, "night_ready", { ready: true });
+const waitingFor = await tool<V & { players: Record<string, unknown>[] }>(bo.key, "room_view");
+check("the night waits for the last player; nobody sees who is ready", waitingFor.phase === "night" && waitingFor.night?.youAreReady === true && !/planReady|nightReady/.test(JSON.stringify(waitingFor.players)));
+await tool(ed.key, "night_ready", { ready: true });
+check("the whole night resolves the moment every player is ready", (await tool<V>(host.key, "room_view", { compact: true })).phase === "day");
 while (v.phase === "night") { const w = await tool<{ version: string; changed: boolean }>(host.key, "room_wait", { version: v.version, until: "phase", seconds: 25 }); waits++; v = await tool<V>(host.key, "room_view", { compact: true }); if (!w.changed && waits > 30) break; }
 check(`room_wait { until: "phase" } carried the host to the day (${waits} waits)`, v.phase === "day");
 const views = Object.fromEntries((await Promise.all(table.seats.map(async s => [s.name, await tool<V>(s.key, "room_view")] as const))));
@@ -124,7 +134,12 @@ for (const s of table.seats) console.log(`       ${s.name} (${views[s.name].you.
 check("the glamour fooled the Sage's read", views.Cy.learned!.some(l => /looked at Bo \(seat 1\)'s card: Sage/.test(l)));
 check("the Biter's conditional bite took, and the Sage is told at dawn by whom", views.Cy.learned!.some(l => /you were bitten by Di \(seat 3\)/.test(l)) && !!views.Cy.you.status?.bitten && /Werewolf team/.test(views.Cy.you.status!.winsBy));
 check("the plan's branch is confirmed in the Biter's journal", views.Di.learned!.some(l => /plan for having seen Sage: the branch for Sage/.test(l)));
-check("the Eavesdropper's forced choice ran", views.Ed.learned!.some(l => /overheard|listened/.test(l)));
+check("the Eavesdropper left no rule: its choice was random, and marked so in its timeline", views.Ed.learned!.some(l => /overheard|listened/.test(l)) && views.Ed.nightTimeline!.some(r => r.yourEvents.some(l => /overheard|listened/.test(l) && /random: you left no rule/.test(l))));
+const cyLine = views.Cy.nightTimeline!.find(r => r.yourEvents.length)!, pack = views.Ada.nightTimeline!.find(r => r.action === "pack")!;
+check("each player has a personal timeline: the public entries, with their own events placed in it", views.Cy.nightTimeline!.map(r => r.action).join() === "kin,pack,glamour,egg,read,proclaim,forge,bond,listen,bite" && cyLine.name === "Read a card" && /looked at Bo \(seat 1\)'s card: Sage/.test(cyLine.yourEvents[0]) && views.Cy.nightTimeline!.filter(r => r.yourEvents.length).length === 1);
+check("the pack woke once, together: every pack card's pack knowledge sits at that one entry", pack.cards === 4 && /The pack: Bo \(seat 1\), Di \(seat 3\), Ed \(seat 4\)/.test(pack.yourEvents.join(" ")) && [views.Bo, views.Di, views.Ed].every(x => x.nightTimeline!.find(r => r.action === "pack")!.yourEvents.length > 0));
+check("the Biter acted twice, at two places of the night: with the pack, and at its own entry", views.Di.nightTimeline!.filter(r => r.yourEvents.length).map(r => r.action).join() === "pack,bite");
+check("no timeline carries a place within a stack (the rule is off)", !/yourPlaceInThisStack/.test(JSON.stringify(Object.values(views).map(x => x.nightTimeline))));
 check("the unheld Cuckoo's egg is public at dawn", views.Bo.marks?.length === 1 && views.Bo.marks[0].what === "The egg");
 check("nobody else learns of the glamour or the bite", !views.Ada.learned!.some(l => /glamour|bit/i.test(l)) && !views.Ed.learned!.some(l => /truly/.test(l)));
 check("the deck's caveats warn about the Pyre", ((views.Bo.table as { caveats: string[] }).caveats ?? []).some(c => /Pyre/.test(c)));
@@ -215,26 +230,37 @@ for (const role of (await view(table.code, host.token))!.settings.deck) await ru
 for (const role of DECK3) await run("setup.addRole", host.token, table.code, { role });
 await run("setup.fixDeal", host.token, table.code, { seats: table.seats.map(s => s.id), cards: DECK3, nightSeed: 12345 });
 await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 6 });
-check("a play-test table may run night turns of 1 second", (await run("setup.setTimer", host.token, table.code, { timer: "turn", seconds: 1 }).then(() => true, () => false)));
+await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 30 });
+check("a play-test table may plan a night in 1 second", (await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 1 }).then(() => true, () => false)));
+await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 30 });
 interface R3 { headline: string; pyreWon: boolean; seats: { summary: string; won: boolean }[]; scenario: { fingerprint: string; nightSeed: number }; nightLog: string[] }
 async function scenario3(first: boolean, atDay?: () => Promise<void>, atDusk?: () => Promise<void>): Promise<R3> {
   await tool(host.key, "game_start");
   await atDusk?.();
   if (first) {
-    const ada3 = await tool<{ copier: { stepsIfYouBecome: Record<string, unknown> } }>(ada.key, "room_view");
-    check("a copier sees the steps of every role it may become, to plan them with \"as\"", !!ada3.copier && "werewolf" in ada3.copier.stepsIfYouBecome && "sage" in ada3.copier.stepsIfYouBecome);
+    const ada3 = await tool<{ copier: { became: string | null; mayBecome: string[]; note: string } }>(ada.key, "room_view");
+    check("a copier is told to copy first, and which cards the deck holds", ada3.copier.became === null && /COPY FIRST/.test(ada3.copier.note) && ada3.copier.mayBecome.includes("Werewolf") && ada3.copier.mayBecome.includes("Sage"));
+    check("a copier cannot write rules for a card before it has copied", /Make your copy first/.test((await refused(tool(ada.key, "night_planStep", { step: "scent", as: "werewolf", plan: { branches: [], otherwise: { kind: "skip" } } }))) ?? ""));
   }
   // Every night decision queued during dusk; Di (a plain Kindler) has nothing to decide.
   await tool(ada.key, "night_planStep", { step: "echo", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 4 }] } } });
+  if (first) {
+    const copied = await tool<V & { copier: { became: string | null }; yourNightSteps: { step: string; as?: string; status: string }[] }>(ada.key, "room_view");
+    check("the copy is made at once, during planning: the Echo is told the card and gets its steps to write rules for", copied.copier.became === "Werewolf" && copied.learned!.some(l => /became a copy of the Werewolf/.test(l)) && copied.yourNightSteps.some(st => st.as === "werewolf" && st.step === "scent") && copied.phase === "night");
+    check("a copy cannot be made twice", /Your copy is made/.test((await refused(tool(ada.key, "night_planStep", { step: "echo", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 1 }] } } }))) ?? ""));
+    const others = await tool<V>(bo.key, "room_view");
+    check("nobody else can see that a copy was made", !/cop(y|ied)/i.test(JSON.stringify([others.learned, others.night, others.players])));
+  }
   await tool(ada.key, "night_planStep", { step: "scent", as: "werewolf", plan: { branches: [], otherwise: { kind: "skip" } } });
   await tool(cy.key, "night_planStep", { step: "carry", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 1 }, { k: "p", i: 4 }] } } });
   await tool(ed.key, "night_planStep", { step: "scent", plan: { branches: [], otherwise: { kind: "pick", targets: [{ k: "p", i: 2 }] } } });
+  for (const s of table.seats) await tool(s.key, "night_ready", { ready: true });
   let w = await tool<V>(host.key, "room_view", { compact: true });
   for (let i = 0; i < 20 && w.phase === "night"; i++) { await tool(host.key, "room_wait", { version: w.version, until: "phase" }); w = await tool<V>(host.key, "room_view", { compact: true }); }
   if (first) {
     const adaL = (await tool<V>(ada.key, "room_view")).learned!, diL = (await tool<V>(di.key, "room_view")).learned!;
     console.log(`       Ada: ${adaL.join(" | ")}\n       Di: ${diL.join(" | ")}`);
-    check("the Echo became a copy of the Werewolf and acted in its turn", adaL.some(l => /became a copy of the Werewolf/.test(l)) && adaL.some(l => /The pack: Ed \(seat 4\)/.test(l)));
+    check("the Echo became a copy of the Werewolf and woke with the pack", adaL.some(l => /became a copy of the Werewolf/.test(l)) && adaL.some(l => /The pack: Ed \(seat 4\)/.test(l)));
     check("the brood gathered: a Kindler knows where the Phoenix was dealt", diL.some(l => /The Phoenix \(as dealt\): Bo \(seat 1\)/.test(l)));
   }
   await atDay?.();
@@ -271,7 +297,7 @@ const noisy = await scenario3(false, async () => {
   check("before the result nothing marks a look as noisy, in any player's MCP or app view", !/NIGHT NOISE|"noise"|"truth"|"hidden"/.test(JSON.stringify([adaV, edV, appViews])));
 });
 // At 100% a random card is drawn for the lone Werewolf's scent; it is marked only if the team told changed.
-const scentLine = noisy.nightLog.find(l => /^\[The Werewolves wake\] Ed \(seat 4\) learned the team of/.test(l)) ?? "";
+const scentLine = noisy.nightLog.find(l => /^\[The lone wolf's scent\] Ed \(seat 4\) learned the team of/.test(l)) ?? "";
 const noisyLooks = noisy.nightLog.filter(l => /NIGHT NOISE: told/.test(l));
 console.log(`       ${scentLine}`);
 check("the result log marks a look only where noise changed what was told, with the truth beside it, and never the copier's spared look", scentLine !== "" && noisyLooks.every(l => l === scentLine && /was Ember-Carrier/.test(l)) && /of the Pyre/.test(scentLine) !== noisyLooks.includes(scentLine));
@@ -283,32 +309,37 @@ const quiet = await scenario3(false);
 check("back at 0% the scenario has the fingerprint it had before noise was ever set", quiet.scenario.fingerprint === r3.scenario.fingerprint);
 
 console.log("\nnight order: the same scenario in the host's own order");
-interface NightOrderView { isDefault: boolean; inForce: string; turns: { position: number; action: string; name: string; performedBy: string[]; alsoInThisTurn?: string[] }[]; warnings: string[] }
+interface NightOrderView { isDefault: boolean; inForce: string; entries: { position: number; entry: string; action: string; name: string; performedBy: string[]; cards: number; kind: string }[]; warnings: string[] }
+const NAMES: Record<string, string> = { echo: "Echo a role", brood: "The brood gathers", kin: "Know your kin", lure: "Dress a card for the pyre", carry: "Carry the ember", pack: "The pack wakes", scent: "The lone wolf's scent", read: "Read a card", glance: "Look at the centre", shoe: "Shoe a horse", watch: "Check the watch" };
+const inGameName = (a: string) => NAMES[a] ?? a;
 const orderOf = async (key: string) => (await tool<{ table: { nightOrder: NightOrderView } }>(key, "room_view")).table.nightOrder;
 const byDefault = await orderOf(cy.key);
-console.log(`       default: ${byDefault.turns.map(t => t.action).join(" → ")}`);
-check("room_view states the night order: the default, as night actions with the cards of the deck that perform them", byDefault.isDefault && byDefault.turns.map(t => t.action).join() === "echo,brood,wolves,read,glance,shoe,watch" && byDefault.turns[1].performedBy.join() === "Phoenix,Kindler,Lure,Ember-Carrier" && byDefault.warnings.length === 0);
+console.log(`       default: ${byDefault.entries.map(t => t.action).join(" → ")}`);
+check("room_view states the night order: the default, as night actions with the cards of the deck that perform them", byDefault.isDefault && byDefault.entries.map(t => t.action).join() === "echo,brood,kin,lure,carry,pack,scent,read,glance,shoe,watch" && byDefault.entries[1].performedBy.join() === "Kindler,Lure,Ember-Carrier" && /group action/.test(byDefault.entries[1].kind) && /copy phase/.test(byDefault.entries[0].kind) && byDefault.warnings.length === 0);
 check("the order view names cards of the deck, never a player or a seat", !/Ada|Bo\b|Cy\b|Di\b|Ed\b|seat \d/.test(JSON.stringify(byDefault)));
 check("a player who is not the host cannot change the night order", /host/.test((await refused(tool(cy.key, "setup_resetNightOrder"))) ?? "host permission"));
-const mine = ["echo", "brood", "wolves", "glance", "watch", "read", "shoe"];
+const mine = ["echo", "brood", "kin", "lure", "carry", "pack", "scent", "glance", "watch", "read", "shoe"];
 const set = await tool<{ order: string[]; isDefault: boolean; warnings: string[] }>(host.key, "setup_setNightOrder", { order: mine });
 console.log(`       set: ${set.order.join(" → ")}\n       warning: ${set.warnings.join(" | ")}`);
 check("the host sets an order over MCP; breaking a convention is accepted and answered with the consequence", set.order.join() === mine.join() && !set.isDefault && set.warnings.some(w => /"Check the watch" would come before "Shoe a horse", and would not notice/.test(w)));
-check("an order the engine cannot run is refused with the reason", /cannot be played: "Echo a role" would come after "The brood gathers"/.test((await refused(tool(host.key, "setup_setNightOrder", { order: ["brood", "echo", "wolves", "read", "glance", "shoe", "watch"] }))) ?? ""));
+check("an order the engine cannot run is refused with the reason", /cannot be played: "Echo a role" would come after "The brood gathers"/.test((await refused(tool(host.key, "setup_setNightOrder", { order: ["brood", "echo", "kin", "lure", "carry", "pack", "scent", "read", "glance", "shoe", "watch"] }))) ?? ""));
 const custom = await orderOf(di.key);
 const rulesOrder = await tool<{ rules: string; thisTable: { nightOrder: NightOrderView } }>(di.key, "rules_read");
-check("every player's view and rules text state the order in force and its warning", !custom.isDefault && /HOST'S OWN ORDER/.test(custom.inForce) && custom.turns.map(t => t.action).join() === mine.join() && custom.warnings.length === 1 && rulesOrder.thisTable.nightOrder.turns.map(t => t.action).join() === mine.join() && /NIGHT ORDER\. The turns are taken in the table's night order/.test(rulesOrder.rules));
+check("every player's view and rules text state the order in force and its warning", !custom.isDefault && /HOST'S OWN ORDER/.test(custom.inForce) && custom.entries.map(t => t.action).join() === mine.join() && custom.warnings.length === 1 && rulesOrder.thisTable.nightOrder.entries.map(t => t.action).join() === mine.join() && /NIGHT ORDER\. The night resolves in the table's night order/.test(rulesOrder.rules));
 check("the app view carries the same order to every player", JSON.stringify((await view(table.code, di.token))!.settings.nightOrder) === JSON.stringify(mine));
 const moved = await tool<{ order: string[] }>(host.key, "setup_moveNightAction", { action: "watch", position: 4 });
-check("one action can be moved by position", moved.order.join() === "echo,brood,wolves,watch,glance,read,shoe");
+check("one action can be moved by position", moved.order[3] === "watch" && moved.order.length === mine.length);
+check("an action only one card performs is not a stack to unpack, and a group never is", /forms a stack/.test((await refused(tool(host.key, "setup_unpackNightAction", { action: "read", unpack: true }))) ?? "") && /forms a stack/.test((await refused(tool(host.key, "setup_unpackNightAction", { action: "brood", unpack: true }))) ?? ""));
 await tool(host.key, "setup_setNightOrder", { order: mine });
-let timetable: string[] = [], appOrder: string[] = [];
+let inGame: string[] = [], appOrder: string[] = [];
 const ordered = await scenario3(false, undefined, async () => {
-  timetable = (await tool<{ night: { timetable: { name: string }[] } }>(di.key, "room_view")).night.timetable.map(t => t.name);
+  inGame = (await tool<{ table: { nightOrder: NightOrderView } }>(di.key, "room_view")).table.nightOrder.entries.map(t => t.entry);
   appOrder = (await view(table.code, di.token))!.game!.order;
 });
-console.log(`       timetable: ${timetable.join(" → ")}`);
-check("the night ran in the host's order: every player's timetable follows it, held or not", timetable.join() === "Dusk,Echo a role,The brood gathers,The Werewolves wake,Look at the centre,Check the watch,Read a card,Shoe a horse" && appOrder.join() === mine.join());
+console.log(`       order in the game: ${appOrder.join(" → ")}`);
+check("the game is dealt in the host's order: every player's view shows it, held or not", inGame.join() === mine.join() && appOrder.join() === mine.join());
+const watchAt = ordered.nightLog.findIndex(l => /^\[Check the watch\]/.test(l)), readAt = ordered.nightLog.findIndex(l => /^\[Read a card\]/.test(l));
+check("and the night resolved in it (the log follows the order)", ordered.nightLog.filter(l => !/^\[(Day|Dawn)\]/.test(l)).map(l => l.slice(1, l.indexOf("]"))).every((name, i, all) => i === 0 || mine.findIndex(a => inGameName(a) === name) >= mine.findIndex(a => inGameName(a) === all[i - 1])) && (watchAt < 0 || readAt < 0 || watchAt < readAt));
 check("the order in force is part of the scenario fingerprint", ordered.scenario.fingerprint !== r3.scenario.fingerprint);
 const orderedAgain = await scenario3(false);
 console.log(`       fingerprints: ${ordered.scenario.fingerprint} / ${orderedAgain.scenario.fingerprint}`);
