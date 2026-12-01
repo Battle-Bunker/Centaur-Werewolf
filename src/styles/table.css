@@ -92,9 +92,16 @@ button.seat { cursor: pointer; }
 
 /* ── vote arrows ── */
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
-.arrow { fill: none; stroke: var(--secondary); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .8s var(--ease-out) forwards; opacity: .85; }
-.arrow.is-mine { stroke: var(--secondary); stroke-width: 3; opacity: 1; }
-.arrow.is-forced { stroke-dasharray: .02 .025; stroke-dashoffset: 0; animation: fade-in .6s both; opacity: 0; }
+.arrow { fill: none; stroke: var(--secondary); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: draw .8s var(--ease-out) forwards, arrow-in .25s both; }
+/* The heads are a layer of their own, above the centre of the table (the lines pass beneath it), and always solid. */
+.arrows.is-heads { z-index: 2; }
+.arrow-head { fill: var(--secondary); opacity: 0; animation: arrow-in .3s .5s both; }
+.arrows .is-mine { --o: 1; }
+.arrow.is-mine { stroke-width: 3; }
+.arrow.is-forced { stroke-dasharray: .02 .025; stroke-dashoffset: 0; animation: arrow-in .6s both; }
+.arrow-head.is-forced { animation-delay: .3s; }
+.arrows.is-reveal .arrow-head { animation-delay: calc(var(--lead, 0ms) + 2.9s + var(--k) * 140ms); }
+@keyframes arrow-in { to { opacity: var(--o, .9); } }
 .arrows.is-reveal .arrow, .arrows.is-reveal .arrow.is-forced { animation-delay: calc(var(--lead, 0ms) + 2.4s + var(--k) * 140ms); }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 

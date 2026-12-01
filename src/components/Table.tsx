@@ -191,26 +191,59 @@ function useBubbles(v: View) {
   return bubbles;
 }
 
-/** Who voted for whom, drawn across the table: your own vote during the day, everyone's at the end. */
+/**
+ * Who voted for whom, drawn across the table: your own vote during the day, everyone's at the end. An arrow leaves the
+ * edge of the voter's tile and its head stops just short of the edge of the tile voted for; the ends that share a
+ * tile are spread along its edge.
+ */
 function VoteArrows({ L, arrows, reveal }: { L: TableLayout; arrows: { from: number; to: number; mine: boolean; forced: boolean }[]; reveal: boolean }) {
-  const mid = (i: number) => ({ x: L.seats[i].x, y: L.seats[i].y - L.nameH / 2 });
-  return (
-    <svg className={`arrows${reveal ? " is-reveal" : ""}`} aria-hidden>
-      <defs>
-        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10 3 5z" fill="context-stroke" /></marker>
-      </defs>
+  // A seat's box is centred on its position: the tile, then the name, then (at the end) the line naming the card.
+  const under = L.nameH + (reveal ? 16 : 0), gap = 5, head = Math.max(11, Math.min(16, 8 + L.tw * 0.03));
+  const mid = (i: number) => ({ x: L.seats[i].x, y: L.seats[i].y - under / 2 });
+  // Where a ray from a tile's middle leaves what the seat covers: the tile, the card on its corner, the text beneath.
+  const edge = (i: number, t: number) => {
+    const P = mid(i), dx = Math.cos(t), dy = Math.sin(t);
+    const r = (card: number) => Math.min((L.tw / 2 + gap + (dx > 0 ? card : 0)) / Math.abs(dx || 1e-6), (L.th / 2 + gap + (dy > 0 ? under : card)) / Math.abs(dy || 1e-6));
+    const d = r(dx > 0 && P.y + dy * r(0) < P.y + L.th * 0.1 ? L.tw * 0.08 : 0);
+    return { x: P.x + dx * d, y: P.y + dy * d, dx, dy };
+  };
+  const bends = arrows.map(a => {
+    const A = mid(a.from), B = mid(a.to);
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    // Bend toward the middle of the table, and to one side so A→B and B→A do not overlap.
+    const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+    return { x: mx + (L.cx - mx) * 0.28 + (-dy / len) * 26, y: my + (L.cy - my) * 0.28 + (dx / len) * 26 };
+  });
+  // Each end meets its tile on the side facing the bend. Ends at one tile closer together than an arrowhead are fanned apart.
+  const ends = arrows.flatMap((a, k) => [a.from, a.to].map((seat, e) => {
+    const P = mid(seat), inward = Math.atan2(L.cy - P.y, L.cx - P.x);
+    const t = Math.atan2(bends[k].y - P.y, bends[k].x - P.x) - inward;
+    return { k, e, seat, inward, t: Math.atan2(Math.sin(t), Math.cos(t)) };
+  }));
+  const sep = (head * 1.5) / (Math.min(L.tw, L.th) / 2);
+  const at: ReturnType<typeof edge>[][] = arrows.map(() => []);
+  for (const seat of new Set(ends.map(p => p.seat))) {
+    const here = ends.filter(p => p.seat === seat).sort((p, q) => p.t - q.t);
+    const was = here.reduce((s, p) => s + p.t, 0);
+    for (let i = 1; i < here.length; i++) here[i].t = Math.max(here[i].t, here[i - 1].t + sep);
+    const shift = (here.reduce((s, p) => s + p.t, 0) - was) / here.length;
+    for (const p of here) at[p.k][p.e] = edge(seat, p.inward + p.t - shift);
+  }
+  // The lines run beneath the centre of the table; the heads, each beside the tile voted for, are drawn above it.
+  const layer = (heads: boolean) => (
+    <svg className={`arrows${heads ? " is-heads" : ""}${reveal ? " is-reveal" : ""}`} aria-hidden>
       {arrows.map((a, k) => {
-        const A = mid(a.from), B = mid(a.to);
-        const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-        // Bend toward the middle of the table, and to one side so A→B and B→A do not overlap.
-        const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len, ny = dx / len;
-        const C = { x: mx + (L.cx - mx) * 0.28 + nx * 26, y: my + (L.cy - my) * 0.28 + ny * 26 };
-        const trim = (P: { x: number; y: number }) => { const ex = C.x - P.x, ey = C.y - P.y, el = Math.hypot(ex, ey) || 1, r = Math.min(L.tw, L.th) * 0.42; return { x: P.x + (ex / el) * r, y: P.y + (ey / el) * r }; };
-        const S = trim(A), E = trim(B);
-        return <path key={k} className={`arrow${a.mine ? " is-mine" : ""}${a.forced ? " is-forced" : ""}`} style={{ ["--k" as string]: k }} d={`M${S.x} ${S.y} Q${C.x} ${C.y} ${E.x} ${E.y}`} markerEnd="url(#arrowhead)" pathLength={1} />;
+        // A curve that leaves and arrives square to the tiles, so a head always points into the tile it is beside.
+        const [S, T] = at[k], reach = Math.hypot(T.x - S.x, T.y - S.y) * 0.36;
+        // The point of the head is the end of the arrow: its line stops inside the head.
+        const back = (along: number, across: number) => `${T.x + T.dx * head * along + T.dy * head * across} ${T.y + T.dy * head * along - T.dx * head * across}`;
+        const cls = `${a.mine ? " is-mine" : ""}${a.forced ? " is-forced" : ""}`, style = { ["--k" as string]: k };
+        return heads
+          ? <path key={k} className={`arrow-head${cls}`} style={style} d={`M${T.x} ${T.y}L${back(1, 0.44)} ${back(0.74, 0)} ${back(1, -0.44)}z`} />
+          : <path key={k} className={`arrow${cls}`} style={style} d={`M${S.x} ${S.y} C${S.x + S.dx * reach} ${S.y + S.dy * reach} ${T.x + T.dx * reach} ${T.y + T.dy * reach} ${back(0.8, 0)}`} pathLength={1} />;
       })}
     </svg>
   );
+  return <>{layer(false)}{layer(true)}</>;
 }
 
