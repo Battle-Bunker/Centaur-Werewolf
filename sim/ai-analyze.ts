@@ -65,6 +65,29 @@ if (mode === "cost") {
     console.log(`${s.label}: ${s.winningTeam ?? s.winner} | ${flags.join(" ") || "-"}`);
   }
   console.log(`\n${n} games; flag counts:`, total);
+} else if (mode === "claims") {
+  // The role each seat claims (first match in its messages of "I'm the X", "I am the X", "X here"), and collisions:
+  // two seats of the Werewolf team claiming the same role.
+  const names = Object.values(ROLE).map(r => r.name).sort((x, y) => y.length - x.length);
+  const alt = names.map(n => n.replace(/[-']/g, ".")).join("|");
+  const re = new RegExp(`(?:\\bI'?m (?:the |a |an )?|\\bI am (?:the |a |an )?|^)(${alt})(?: here\\b|[.,:!]| \\(seat)`, "i");
+  let collisions = 0, games_ = 0;
+  for (const d of dirs) for (const g of games(d)) {
+    games_++;
+    const s = J(join(g, "game.json")), r = J(join(g, "result.json"));
+    const seats = (r.result?.seats ?? []) as { seat: number; name: string; dealt: string; endedOnTeam: string }[];
+    const claims = new Map<number, string>();
+    for (const m of (r.chat ?? []).filter((m: { phase: string }) => m.phase === "day") as { seat: number | null; text: string }[]) {
+      if (m.seat === null || claims.has(m.seat)) continue;
+      const x = m.text.match(re); if (x) claims.set(m.seat, x[1].toLowerCase());
+    }
+    const wolfTeam = seats.filter(x => ROLE[Object.keys(ROLE).find(k => ROLE[k].name === x.dealt) ?? ""]?.team === "werewolf");
+    const wc = wolfTeam.map(x => claims.get(x.seat)).filter(Boolean) as string[];
+    const col = wc.length !== new Set(wc).size;
+    if (col) collisions++;
+    console.log(`${s.label}: ${col ? "COLLISION " : ""}${seats.map(x => `${x.seat}:${x.dealt}=>${claims.get(x.seat) ?? "-"}`).join("  ")}  | ${s.winningTeam ?? s.winner}`);
+  }
+  console.log(`${collisions} of ${games_} games with a Werewolf-team claim collision`);
 } else {
   console.error("usage: tsx sim/ai-analyze.ts cost|game|flags <dirs>");
   process.exit(2);

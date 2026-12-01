@@ -5,7 +5,7 @@
  * would pass the cap; the total is printed after every game. One meter, one file: never run two runners with
  * separate budgets.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export interface BudgetFile {
@@ -30,7 +30,12 @@ export class Budget {
   get cap() { return this.data.cap; }
   get left() { return this.data.cap - this.data.total; }
   /** The file is the meter: re-read it before every change, so two processes (a runner, a tagger) add up. */
-  private reload() { if (existsSync(this.file)) { const cap = this.data.cap; this.data = JSON.parse(readFileSync(this.file, "utf8")); this.data.cap = cap; } }
+  private reload() {
+    if (!existsSync(this.file)) return;
+    for (let i = 0; ; i++) {
+      try { const cap = this.data.cap; this.data = JSON.parse(readFileSync(this.file, "utf8")); this.data.cap = cap; return; } catch (e) { if (i > 50) throw e; }
+    }
+  }
   /** Records one model call. */
   spend(kind: string, usd: number) {
     this.reload();
@@ -48,6 +53,12 @@ export class Budget {
   }
   other(what: string, usd: number) { this.reload(); this.data.other.push({ at: new Date().toISOString(), what, usd: round(usd) }); this.save(); }
   line() { return `budget: $${this.data.total.toFixed(2)} of $${this.data.cap} spent (${this.data.calls} calls), $${this.left.toFixed(2)} left`; }
-  private save() { mkdirSync(dirname(this.file), { recursive: true }); writeFileSync(this.file, JSON.stringify({ ...this.data, total: round(this.data.total) }, null, 1)); }
+  /** Atomic: written beside the file and renamed over it, so a reader never sees half a file. */
+  private save() {
+    mkdirSync(dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify({ ...this.data, total: round(this.data.total) }, null, 1));
+    renameSync(tmp, this.file);
+  }
 }
 const round = (x: number) => Math.round(x * 10000) / 10000;

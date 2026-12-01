@@ -86,6 +86,16 @@ export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
     on: false,
     text: "Your message allowance is a ceiling, not a quota. Pass (say \"\") whenever your message would only restate your claim, repeat someone else's point or re-ask a question already asked; speak when you add a fact, a new deduction, a direct answer to a question put to you, or a vote proposal.",
   },
+  {
+    id: "vote-check",
+    on: false,
+    text: "Before every vote (and every lean), check it against YOUR team as it is now: the team of the card you hold, or the one you copied, or the Werewolf team if you were bitten. On the Werewolf team, eliminating ANY card that counts as a Werewolf (the list under \"Count as Werewolves\", e.g. a Hollow Sage or Dun Centaur) or your packmate loses the game: never vote one, even to look honest; push a Centaur-team target instead. On the Centaur team, eliminating a Phoenix holder hands the Pyre the win. Then make sure the votes concentrate: a split usually means nobody, or a tie that costs your team.",
+  },
+  {
+    id: "weigh-evidence",
+    on: false,
+    text: "Weigh evidence by whether YOU can check it. What you know first-hand (your own card, your own night results) and a contradiction you can verify outweigh any number of claimed looks you cannot check. Two claimed looks that agree are worth little when both claimers could be on the same team, or when one spoke after the other. Do not abandon a seat you caught lying for a seat accused only by uncheckable claims.",
+  },
 ];
 
 /** The prompt pack for a set of heuristic ids (default: those marked `on`), and its version (a short hash of the text). */
