@@ -1,27 +1,27 @@
 {
  "cap": 220,
- "total": 28.3041,
- "calls": 801,
+ "total": 41.6794,
+ "calls": 1183,
  "byKind": {
   "smoke": {
    "calls": 3,
    "usd": 0.29000000000000004
   },
   "player:plan": {
-   "calls": 109,
-   "usd": 2.413822200000001
+   "calls": 169,
+   "usd": 3.4848030000000016
   },
   "player:speak": {
-   "calls": 546,
-   "usd": 21.13773800000002
+   "calls": 797,
+   "usd": 31.171394400000022
   },
   "player:vote": {
-   "calls": 130,
-   "usd": 4.3862972
+   "calls": 191,
+   "usd": 6.5922948
   },
   "tagger": {
-   "calls": 13,
-   "usd": 0.076393905
+   "calls": 23,
+   "usd": 0.140412915
   }
  },
  "games": [
@@ -200,6 +200,86 @@
    "calls": 43,
    "players": 7,
    "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-8p-a",
+   "at": "2026-12-01T11:12:38.591Z",
+   "usd": 1.8388,
+   "calls": 48,
+   "players": 8,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-5p-b",
+   "at": "2026-12-01T11:15:38.785Z",
+   "usd": 1.0496,
+   "calls": 30,
+   "players": 5,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-b",
+   "at": "2026-12-01T11:18:08.234Z",
+   "usd": 1.0281,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-7p-b",
+   "at": "2026-12-01T11:22:05.538Z",
+   "usd": 1.9213,
+   "calls": 42,
+   "players": 7,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-noise3-a",
+   "at": "2026-12-01T11:25:24.785Z",
+   "usd": 1.4711,
+   "calls": 37,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-6p-noise3-b",
+   "at": "2026-12-01T11:28:23.593Z",
+   "usd": 1.2622,
+   "calls": 36,
+   "players": 6,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "i2-8p-b",
+   "at": "2026-12-01T11:31:46.228Z",
+   "usd": 1.7985,
+   "calls": 50,
+   "players": 8,
+   "note": "intelligence loop: prompt v2 (four heuristics)"
+  },
+  {
+   "label": "r-noise3-5p-1",
+   "at": "2026-12-01T11:35:12.614Z",
+   "usd": 1.1683,
+   "calls": 31,
+   "players": 5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-2",
+   "at": "2026-12-01T11:37:35.774Z",
+   "usd": 0.8752,
+   "calls": 30,
+   "players": 5,
+   "note": "P1 noise 3%"
+  },
+  {
+   "label": "r-noise3-5p-3",
+   "at": "2026-12-01T11:39:52.790Z",
+   "usd": 0.8186,
+   "calls": 30,
+   "players": 5,
+   "note": "P1 noise 3%"
   }
  ],
  "other": [
