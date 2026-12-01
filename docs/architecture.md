@@ -264,7 +264,8 @@ engine's `advance(..., { action })` runs only the steps of the turn being taken.
   whenever a card that performs them is in the deck; whether a step happens is decided per performer as the turn
   comes (`stepVoid`), so the timetable gives nothing away.
 - *The pack* is a rider, not a turn: every pack card performs `pack` at the start of its own turn. That is the order
-  the game has always had, kept exactly (see the open question in the pull request that introduced this section).
+  the game has always had, kept exactly. (Making the pack meet once, in one shared turn, would be a change of data
+  only, `pack` without `rides`, since a character may act in several turns; it would change the timetable.)
 - *A character with several turns* (none today) performs each action in its own turn; if a table's order schedules a
   later one first, it waits for the one before it.
 
