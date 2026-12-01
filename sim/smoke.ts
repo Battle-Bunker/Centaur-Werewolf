@@ -215,8 +215,9 @@ await run("setup.fixDeal", host.token, table.code, { seats: table.seats.map(s =>
 await run("setup.setTimer", host.token, table.code, { timer: "dusk", seconds: 6 });
 check("a play-test table may run night turns of 1 second", (await run("setup.setTimer", host.token, table.code, { timer: "turn", seconds: 1 }).then(() => true, () => false)));
 interface R3 { headline: string; pyreWon: boolean; seats: { summary: string; won: boolean }[]; scenario: { fingerprint: string; nightSeed: number }; nightLog: string[] }
-async function scenario3(first: boolean, atDay?: () => Promise<void>): Promise<R3> {
+async function scenario3(first: boolean, atDay?: () => Promise<void>, atDusk?: () => Promise<void>): Promise<R3> {
   await tool(host.key, "game_start");
+  await atDusk?.();
   if (first) {
     const ada3 = await tool<{ copier: { stepsIfYouBecome: Record<string, unknown> } }>(ada.key, "room_view");
     check("a copier sees the steps of every role it may become, to plan them with \"as\"", !!ada3.copier && "werewolf" in ada3.copier.stepsIfYouBecome && "sage" in ada3.copier.stepsIfYouBecome);
@@ -268,7 +269,7 @@ const noisy = await scenario3(false, async () => {
   check("before the result nothing marks a look as noisy, in any player's MCP or app view", !/NIGHT NOISE|"noise"|"truth"|"hidden"/.test(JSON.stringify([adaV, edV, appViews])));
 });
 // At 100% a random card is drawn for the lone Werewolf's scent; it is marked only if the team told changed.
-const scentLine = noisy.nightLog.find(l => /^\[Werewolf\] Ed \(seat 4\) learned the team of/.test(l)) ?? "";
+const scentLine = noisy.nightLog.find(l => /^\[The Werewolves wake\] Ed \(seat 4\) learned the team of/.test(l)) ?? "";
 const noisyLooks = noisy.nightLog.filter(l => /NIGHT NOISE: told/.test(l));
 console.log(`       ${scentLine}`);
 check("the result log marks a look only where noise changed what was told, with the truth beside it, and never the copier's spared look", scentLine !== "" && noisyLooks.every(l => l === scentLine && /was Ember-Carrier/.test(l)) && /of the Pyre/.test(scentLine) !== noisyLooks.includes(scentLine));
@@ -278,6 +279,43 @@ check("a noisy scenario replays exactly under its night seed, and differs from t
 await tool(host.key, "setup_setRule", { rule: "nightNoise", value: 0 });
 const quiet = await scenario3(false);
 check("back at 0% the scenario has the fingerprint it had before noise was ever set", quiet.scenario.fingerprint === r3.scenario.fingerprint);
+
+console.log("\nnight order: the same scenario in the host's own order");
+interface NightOrderView { isDefault: boolean; inForce: string; turns: { position: number; action: string; name: string; performedBy: string[]; alsoInThisTurn?: string[] }[]; warnings: string[] }
+const orderOf = async (key: string) => (await tool<{ table: { nightOrder: NightOrderView } }>(key, "room_view")).table.nightOrder;
+const byDefault = await orderOf(cy.key);
+console.log(`       default: ${byDefault.turns.map(t => t.action).join(" → ")}`);
+check("room_view states the night order: the default, as night actions with the cards of the deck that perform them", byDefault.isDefault && byDefault.turns.map(t => t.action).join() === "echo,brood,wolves,read,glance,shoe,watch" && byDefault.turns[1].performedBy.join() === "Phoenix,Kindler,Lure,Ember-Carrier" && byDefault.warnings.length === 0);
+check("the order view names cards of the deck, never a player or a seat", !/Ada|Bo\b|Cy\b|Di\b|Ed\b|seat \d/.test(JSON.stringify(byDefault)));
+check("a player who is not the host cannot change the night order", /host/.test((await refused(tool(cy.key, "setup_resetNightOrder"))) ?? "host permission"));
+const mine = ["echo", "brood", "wolves", "glance", "watch", "read", "shoe"];
+const set = await tool<{ order: string[]; isDefault: boolean; warnings: string[] }>(host.key, "setup_setNightOrder", { order: mine });
+console.log(`       set: ${set.order.join(" → ")}\n       warning: ${set.warnings.join(" | ")}`);
+check("the host sets an order over MCP; breaking a convention is accepted and answered with the consequence", set.order.join() === mine.join() && !set.isDefault && set.warnings.some(w => /"Check the watch" would come before "Shoe a horse", and would not notice/.test(w)));
+check("an order the engine cannot run is refused with the reason", /cannot be played: "Echo a role" would come after "The brood gathers"/.test((await refused(tool(host.key, "setup_setNightOrder", { order: ["brood", "echo", "wolves", "read", "glance", "shoe", "watch"] }))) ?? ""));
+const custom = await orderOf(di.key);
+const rulesOrder = await tool<{ rules: string; thisTable: { nightOrder: NightOrderView } }>(di.key, "rules_read");
+check("every player's view and rules text state the order in force and its warning", !custom.isDefault && /HOST'S OWN ORDER/.test(custom.inForce) && custom.turns.map(t => t.action).join() === mine.join() && custom.warnings.length === 1 && rulesOrder.thisTable.nightOrder.turns.map(t => t.action).join() === mine.join() && /NIGHT ORDER\. The turns are taken in the table's night order/.test(rulesOrder.rules));
+check("the app view carries the same order to every player", JSON.stringify((await view(table.code, di.token))!.settings.nightOrder) === JSON.stringify(mine));
+const moved = await tool<{ order: string[] }>(host.key, "setup_moveNightAction", { action: "watch", position: 4 });
+check("one action can be moved by position", moved.order.join() === "echo,brood,wolves,watch,glance,read,shoe");
+await tool(host.key, "setup_setNightOrder", { order: mine });
+let timetable: string[] = [], appOrder: string[] = [];
+const ordered = await scenario3(false, undefined, async () => {
+  timetable = (await tool<{ night: { timetable: { name: string }[] } }>(di.key, "room_view")).night.timetable.map(t => t.name);
+  appOrder = (await view(table.code, di.token))!.game!.order;
+});
+console.log(`       timetable: ${timetable.join(" → ")}`);
+check("the night ran in the host's order: every player's timetable follows it, held or not", timetable.join() === "Dusk,Echo a role,The brood gathers,The Werewolves wake,Look at the centre,Check the watch,Read a card,Shoe a horse" && appOrder.join() === mine.join());
+check("the order in force is part of the scenario fingerprint", ordered.scenario.fingerprint !== r3.scenario.fingerprint);
+const orderedAgain = await scenario3(false);
+console.log(`       fingerprints: ${ordered.scenario.fingerprint} / ${orderedAgain.scenario.fingerprint}`);
+check("a scenario in a custom order replays exactly under its night seed", orderedAgain.scenario.fingerprint === ordered.scenario.fingerprint && JSON.stringify(orderedAgain.nightLog.filter(l => !l.startsWith("[Day]"))) === JSON.stringify(ordered.nightLog.filter(l => !l.startsWith("[Day]"))));
+await tool(host.key, "setup_resetNightOrder");
+check("reset returns the table to the default order", (await orderOf(cy.key)).isDefault && (await view(table.code, cy.token))!.settings.nightOrder === undefined);
+check("with nothing to reset, the reset says so", /already runs in the default order/.test((await refused(tool(host.key, "setup_resetNightOrder"))) ?? ""));
+const restored = await scenario3(false);
+check("back in the default order the scenario has the fingerprint it had before the order was ever set", restored.scenario.fingerprint === r3.scenario.fingerprint);
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

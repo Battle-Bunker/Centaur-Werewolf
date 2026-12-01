@@ -287,7 +287,7 @@ describe("the engine runs the order in force", () => {
     const cards = ["gleaner", "werewolf", "centaur", "sentry", "sage", "herder"];
     const order = ["glean", "wolves", "watch", "glance", "read", "count"];
     const s = dealFixed(cards, 3, {}, order);
-    const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: i === 0 ? { glean: always({ k: "c", i: 0 }) } : {}, progress: freshProgress(), adoptPlans: {} }));
+    const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: (i === 0 ? { glean: always({ k: "c", i: 0 }) } : {}) as Plan, progress: freshProgress(), adoptPlans: {} }));
     const log: LogEntry[] = [];
     orderOf(s).forEach((a, i) => log.push(...runTurn(s, a, seats, i + 1, seededRng(9 + i), log, { force: true })));
     expect(s.adopted).toEqual({ 0: "sentry" });
@@ -305,7 +305,7 @@ describe("the engine runs the order in force", () => {
       const cards = ["testtwice", "werewolf", "spooker", "centaur", "chiron", "signet"];
       const go = (order?: string[]) => {
         const s = dealFixed(cards, 3, {}, order);
-        const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: i === 0 ? { read: always(P(1)) } : i === 2 ? { stampede: always(P(0), P(1), { k: "c", i: 0 }) } : {}, progress: freshProgress() }));
+        const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: (i === 0 ? { read: always(P(1)) } : i === 2 ? { stampede: always(P(0), P(1), { k: "c", i: 0 }) } : {}) as Plan, progress: freshProgress() }));
         const log: LogEntry[] = [];
         orderOf(s).forEach((a, i) => log.push(...runTurn(s, a, seats, i + 1, seededRng(3 + i), log, { force: true })));
         return { s, seats, mine: log.filter(e => e.seat === 0).map(e => [e.turn, e.step, e.ev.kind]) };
