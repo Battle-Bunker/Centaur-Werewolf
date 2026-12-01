@@ -23,6 +23,7 @@ import { Home, JoinGate, noteSeated } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
 import { RoleBook } from "./RoleBook";
+import { RolesInPlay, RolesInPlayDialog } from "./RolesInPlay";
 import { SidePanel } from "./SidePanel";
 import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
@@ -68,6 +69,7 @@ export function Shell() {
               <TurnTrack />
               <MediaBar />
               <Table />
+              <RolesInPlay />
             </main>
             {ui.sidebar && <SidePanel />}
           </div>
@@ -80,6 +82,7 @@ export function Shell() {
       {dialog?.kind === "connect" && <ConnectDialog />}
       {dialog?.kind === "presets" && <PresetsDialog />}
       {dialog?.kind === "advanced" && <AdvancedDialog />}
+      {dialog?.kind === "inplay" && <RolesInPlayDialog />}
       <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast${t.tone ? ` toast-${t.tone}` : ""}`}>{t.text}</div>)}</div>
     </div>
   );
