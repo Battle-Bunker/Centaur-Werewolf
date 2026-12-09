@@ -123,7 +123,7 @@ trip median 0.13 s, p90 0.20-0.22 s for every team. The first `chat_send` is ISS
 13.8 s after day start for Centaur-team players, 19.2 s Werewolf team, 22.4 s Pyre). The gap is the model composing
 (and choosing to wait), not transport.
 
-## CR-15. "A Kindler's death is not a free wolf win" [proposal, untested]
+## CR-15. "A Kindler's death is not a free wolf win" [built, tested 9 Dec: wolves 0 of 8, but voids not Centaur wins]
 With the Phoenix held, eliminating a Kindler is neither a burning nor a Werewolf death, so under Blood Price it is a wolf
 win: every Kindler is a free decoy for the wolves (S5c: wolves 4 of 5 once the Lure fix exposed the Lure; PY6-S1#3:
 the wolf talked the table into eliminating the Lure). This default, not the Lure, is what turns the Lure fix into a
@@ -132,3 +132,6 @@ eliminated while a Phoenix is held, and no Werewolf is eliminated, no main team 
 with a Werewolf also eliminated the Blood Price applies as usual. Effect on incentives: the wolves no longer gain from a
 Kindler's elimination, the Centaurs still lose by it (no main win), so the table must find the wolf; the Pyre is not
 helped. Prediction on S5c (Lure fix, openings off): from wolves 4 / Centaurs 1 to Centaurs 3-4 / wolves 1-2, path >= 2.5.
+**Result (9 Dec, docs/research/results/cr15-hush-2026-12-09.md):** rule on, 8 games: Centaurs 3, wolves 0, void 3, Pyre 2;
+control rule off, 6 games: wolves 4, Centaurs 2. Wolves part confirmed, Centaurs part falsified: the table still votes
+out the Lure as often, and those games become voids. Owner decision needed on whether a void is acceptable.
