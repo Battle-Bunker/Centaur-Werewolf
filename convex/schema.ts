@@ -169,14 +169,23 @@ export default defineSchema({
   }).index("room", ["room"]),
 
   /**
-   * An assistant's permission to act as one player in one room. Only SHA-256 hashes of secrets are stored.
-   * kind "key": a pasted bearer key. kind "oauth": an access token with a rotating refresh token.
+   * An assistant's connection to a person's ACCOUNT (docs/auth.md, "Assistants"): what it may do outside any room
+   * (`scopes`, shared/commands.ts AccountScope). It acts in a room only with a grant (`grants`). Only SHA-256 hashes of
+   * secrets are stored. kind "key": a pasted bearer key. kind "oauth": an access token with a rotating refresh token.
+   *
+   * Rows from before account connections carry `player`, `room` and `permission` and no `user`: they no longer work
+   * (convex/mcpAuth.ts `resolve`), and are kept only so they still validate.
    */
   credentials: defineTable({
     tokenHash: v.string(),
-    player: v.id("players"),
-    room: v.id("rooms"),
-    permission: grant,
+    /** The person it acts for (`players.user`), and their name and picture when they connected it (seats it opens take them). */
+    user: v.optional(v.string()),
+    userName: v.optional(v.string()),
+    userImage: v.optional(v.string()),
+    scopes: v.optional(v.array(v.string())),
+    player: v.optional(v.id("players")),
+    room: v.optional(v.id("rooms")),
+    permission: v.optional(grant),
     label: v.string(),
     kind: v.union(v.literal("key"), v.literal("oauth")),
     clientId: v.optional(v.string()),
@@ -187,7 +196,34 @@ export default defineSchema({
     refreshExpiresAt: v.optional(v.number()),
     /** The refresh token this one replaced, kept briefly so a replay revokes the grant. */
     retiredRefreshHash: v.optional(v.string()),
-  }).index("token", ["tokenHash"]).index("player", ["player"]).index("refresh", ["refreshHash"]).index("retired", ["retiredRefreshHash"]),
+  }).index("token", ["tokenHash"]).index("player", ["player"]).index("user", ["user"]).index("refresh", ["refreshHash"]).index("retired", ["retiredRefreshHash"]),
+
+  /**
+   * A grant: one connection's access to one room, as one seat, with chosen room permissions (shared/commands.ts
+   * RoomPermission), until it expires. It starts as a request the assistant makes (grant_request) and the person answers
+   * on the site's grant page; the assistant collects the code once (grant_await). Only the code's hash is stored, and a
+   * code works only when presented by the connection that asked for it (convex/grants.ts).
+   */
+  grants: defineTable({
+    /** Hash of the request id: in the grant page's address, and what the assistant collects the code with. */
+    requestHash: v.string(),
+    credential: v.id("credentials"),
+    user: v.string(),
+    room: v.id("rooms"),
+    asked: v.array(v.string()),
+    /** The assistant's own words to the person. Untrusted: shown as such. */
+    reason: v.optional(v.string()),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("denied"), v.literal("issued")),
+    /** Until when the request can be answered and its code collected. */
+    requestExpiresAt: v.number(),
+    /** Set on approval: the seat it acts as, what was granted, and until when. */
+    player: v.optional(v.id("players")),
+    permissions: v.optional(v.array(v.string())),
+    expiresAt: v.optional(v.number()),
+    codeHash: v.optional(v.string()),
+    revokedAt: v.optional(v.number()),
+    lastUsedAt: v.optional(v.number()),
+  }).index("request", ["requestHash"]).index("code", ["codeHash"]).index("credential", ["credential"]).index("player", ["player"]).index("user", ["user"]),
 
   /** OAuth clients registered by dynamic client registration (RFC 7591). Public clients only. */
   oauthClients: defineTable({
@@ -206,10 +242,17 @@ export default defineSchema({
     redirectUri: v.string(),
     state: v.optional(v.string()),
     challenge: v.string(),
-    scope: grant,
+    /** Before account connections: the seat permission asked for. */
+    scope: v.optional(grant),
+    /** The account permissions asked for (from the `scope` parameter; all of them when it names none we know). */
+    scopes: v.optional(v.array(v.string())),
     expiresAt: v.number(),
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("denied"), v.literal("released"), v.literal("used")),
-    /** Set on approval. */
+    /** Set on approval: the account, and the account permissions granted. (`player`, `room`, `permission`: before account connections.) */
+    user: v.optional(v.string()),
+    userName: v.optional(v.string()),
+    userImage: v.optional(v.string()),
+    granted: v.optional(v.array(v.string())),
     player: v.optional(v.id("players")),
     room: v.optional(v.id("rooms")),
     permission: v.optional(grant),

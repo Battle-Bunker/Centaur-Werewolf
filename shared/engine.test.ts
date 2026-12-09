@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, COMMAND, COMMANDS, grantAllows, HOME_CONTEXT, toolDefinitions } from "./commands";
+import { availability, COMMAND, COMMANDS, HOME_CONTEXT, mcpAccess, toolDefinitions } from "./commands";
 import { actingRole, advance, cardAt, copierOptions, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, inform, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightInfo, type NightSeat, type Plan, type StepPlan } from "./engine";
 import { actsOnCard, CENTER_MAX, CENTER_MIN, legalRoles, recommendedDeck, ROLE, ROLES, type RoleId, type Slot } from "./roles";
 import { DEFAULT_RULES, describeRules, LEGACY_RULES, RULE_DEFS, ruleValueProblem, rulesOf, type Rules } from "./settings";
@@ -898,21 +898,38 @@ describe("commands", () => {
     expect(availability(COMMAND["day.cutLine"], { ...day, dayPower: "cut" })).toEqual({ ok: true });
     expect(availability(COMMAND["day.cutLine"], { ...day, phase: "vote", dayPower: "cut", rules: { ...DEFAULT_RULES, cutDuringVote: false } })).toMatchObject({ ok: false });
     expect(availability(COMMAND["day.cutLine"], day)).toMatchObject({ ok: false, hidden: true });
-    expect(toolDefinitions("act").find(t => t.name === "chat_forgeSeal")?.inputSchema).toMatchObject({ type: "object" });
-    expect(toolDefinitions("host").some(t => t.name === "presence_heartbeat")).toBe(false);
+    expect(toolDefinitions().find(t => t.name === "chat_forgeSeal")?.inputSchema).toMatchObject({ type: "object" });
+    expect(toolDefinitions().some(t => t.name === "presence_heartbeat")).toBe(false);
   });
-  it("narrows the MCP tools by grant and never exposes consent commands", () => {
-    const names = (g: "read" | "act" | "host") => toolDefinitions(g).map(t => t.name);
-    expect(names("read").sort()).toEqual(["preset_export", "preset_list", "room_view", "room_wait", "rules_read"]);
-    expect(names("act")).toEqual(expect.arrayContaining(["night_planStep", "day_vote", "chat_send", "room_view", "day_queueSwap", "day_clearSwap"]));
-    expect(names("act")).not.toContain("game_start");
-    expect(names("act")).not.toContain("setup_fixDeal");
-    expect(names("host")).toEqual(expect.arrayContaining(["game_start", "setup_setRule", "setup_fixDeal", "game_abandon"]));
-    for (const g of ["read", "act", "host"] as const) expect(names(g).some(n => n.startsWith("connect_") || n.startsWith("ui_"))).toBe(false);
-    expect(COMMANDS.filter(c => c.id.startsWith("connect.")).every(c => !grantAllows(c, "host"))).toBe(true);
-    expect(toolDefinitions("act").find(t => t.name === "day_vote")?.inputSchema).toMatchObject({ type: "object", required: ["seat"] });
-    expect(toolDefinitions("act").find(t => t.name === "day_vote")?.description).toMatch(/\{ "seat": <seat number/);
-    expect(toolDefinitions("act").find(t => t.name === "room_wait")?.inputSchema).toMatchObject({ properties: { until: { enum: ["any", "phase", "chat", "turn"] } } });
+  it("lists account tools by account permission, and room tools (each needing a grant) only to a connection that can ask for grants", () => {
+    const names = (scopes: Parameters<typeof toolDefinitions>[0]) => toolDefinitions(scopes).map(t => t.name).sort();
+    // No account permission at all: what needs none.
+    expect(names([])).toEqual(["account_view", "rules_read"]);
+    expect(names(["rooms:create"])).toEqual(["account_view", "room_create", "rules_read"]);
+    expect(names(["presets:read"])).toEqual(["account_view", "preset_export", "preset_list", "rules_read"]);
+    expect(names(["presets:write"])).toEqual(["account_view", "preset_delete", "preset_duplicate", "preset_import", "preset_rename", "rules_read"]);
+    const all = names(undefined);
+    expect(all).toEqual(expect.arrayContaining(["grant_request", "grant_await", "grant_release", "rooms_list", "room_join", "night_planStep", "day_vote", "chat_send", "room_view", "game_start", "setup_setRule", "preset_save", "preset_load"]));
+    expect(all.some(n => n.startsWith("connect_") || n.startsWith("ui_") || n.startsWith("media_") || n === "grant_approve" || n === "grant_revoke")).toBe(false);
+    // Every room tool takes the grant code; it is required except where the tool also answers for the account.
+    const tool = (n: string) => toolDefinitions().find(t => t.name === n)!;
+    expect(tool("day_vote").inputSchema).toMatchObject({ type: "object", required: ["seat", "grant"] });
+    expect(tool("room_view").inputSchema).toMatchObject({ required: ["grant"] });
+    expect(tool("rules_read").inputSchema.required).toBeUndefined();
+    expect(tool("day_vote").description).toMatch(/\{ "seat": <seat number/);
+    expect(tool("day_vote").description).toMatch(/grant code for the room with the "play" permission/);
+    expect(tool("room_wait").inputSchema).toMatchObject({ properties: { until: { enum: ["any", "phase", "chat", "turn"] } } });
+    // Without grants:request a room tool is useless, so it is not listed.
+    expect(names(["rooms:list", "rooms:create", "rooms:join", "presets:read", "presets:write"])).not.toContain("day_vote");
+  });
+  it("maps each room command to the one room permission it needs", () => {
+    const perm = (n: string) => { const a = mcpAccess(n); return a?.kind === "room" ? a.permission : a?.kind; };
+    expect([perm("room_view"), perm("room_wait"), perm("rules_read"), perm("preset_list")]).toEqual(["view", "view", "view", "view"]);
+    expect([perm("night_planStep"), perm("day_vote"), perm("day_queueSwap"), perm("room_leave"), perm("room_sitOut")]).toEqual(["play", "play", "play", "play", "play"]);
+    expect([perm("chat_send"), perm("chat_sendSigned"), perm("chat_forgeSeal")]).toEqual(["chat", "chat", "chat"]);
+    expect([perm("game_start"), perm("setup_fixDeal"), perm("preset_load"), perm("day_endDiscussion")]).toEqual(["host", "host", "host", "host"]);
+    expect([perm("room_create"), perm("room_join"), perm("grant_request"), perm("preset_rename")]).toEqual(["account", "account", "tool", "tool"]);
+    expect(COMMANDS.filter(c => c.id.startsWith("connect.") || c.id.startsWith("grant.")).every(c => !mcpAccess(c.id.replace(".", "_")) || mcpAccess(c.id.replace(".", "_"))!.kind === "tool")).toBe(true);
   });
 });
 
@@ -946,7 +963,7 @@ describe("night noise (rule nightNoise)", () => {
     expect(availability(COMMAND["setup.setRule"], lobby, { rule: "nightNoise", value: 3 })).toEqual({ ok: true });
     expect(availability(COMMAND["setup.setRule"], lobby, { rule: "nightNoise", value: 101 })).toMatchObject({ ok: false });
     expect(COMMAND["setup.setRule"].description).toMatch(/nightNoise \(0 to 100, default 0\)/);
-    expect(toolDefinitions("host").find(t => t.name === "setup_setRule")!.description).toMatch(/nightNoise/);
+    expect(toolDefinitions().find(t => t.name === "setup_setRule")!.description).toMatch(/nightNoise/);
     const means = (n: number) => describeRules({ ...DEFAULT_RULES, nightNoise: n }).find(r => r.rule === "nightNoise")!;
     expect(means(0)).toMatchObject({ isDefault: true, means: expect.stringMatching(/^No noise/) });
     expect(means(3)).toMatchObject({ isDefault: false, means: expect.stringMatching(/about 3% of night looks at a card show a random card from the deck/) });

@@ -3,7 +3,7 @@
  * A command with no entry here and no parameters runs on Enter. The registry says WHAT can be done; this file only
  * says how a person at a keyboard supplies the arguments.
  */
-import { availability, COMMAND, GRANTS, TIMERS, type CommandId, type Grant } from "../../shared/commands";
+import { availability, COMMAND, SCOPE_ORDER, TIMERS, type AccountScope, type CommandId } from "../../shared/commands";
 import { isAuto, legalTargets, type Decision } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
@@ -236,24 +236,25 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     onPick: a => ({ kind: "pick", title: "Swap: the second player", options: seatOptions(env.view).filter(o => o.id !== a), onPick: async b => { await env.exec("day.queueSwap", { a: Number(a), b: Number(b) }); } }),
   }),
   "connect.createKey": env => ({
-    kind: "pick", title: "What may it do?",
-    options: (Object.keys(GRANTS) as Grant[]).map(g => {
-      const can = env.view ? availability(COMMAND["connect.createKey"], env.view.context, { permission: g }) : { ok: true as const };
-      return { id: g, label: GRANTS[g], detail: g === "read" ? "See what you see, nothing more" : g === "act" ? "Plan, chat and vote for you" : "Also run the table as host", unavailable: can.ok ? undefined : can.reason };
-    }),
-    onPick: g => ({
+    kind: "pick", title: "What may it do for your account?",
+    options: [
+      { id: "all", label: "Everything it may ask for", detail: "Ask you for grants to your tables, see and open tables, and use your presets" },
+      { id: "grants", label: "Only ask for grants to tables", detail: "It can do nothing until you grant it a table" },
+    ],
+    onPick: which => ({
       kind: "field", title: "Name the key", label: "Label", initial: "My assistant", placeholder: "So you recognise it later",
       validate: t => (!t.trim() ? "Give it a name." : t.trim().length > 40 ? "40 characters at most." : null),
       onSubmit: async t => {
-        const r = await env.exec("connect.createKey", { permission: g, label: t.trim() }) as { key: string };
-        env.showKey({ key: r.key, permission: g as Grant, label: t.trim() });
+        const scopes: AccountScope[] = which === "all" ? [...SCOPE_ORDER] : ["grants:request"];
+        const r = await env.exec("connect.createKey", { scopes, label: t.trim() }) as { key: string };
+        env.showKey({ key: r.key, scopes, label: t.trim() });
       },
     }),
   }),
-  "connect.revoke": env => ({
-    kind: "pick", title: "Disconnect an assistant", empty: "Nothing is connected to your seat.",
-    options: (env.view?.connections ?? []).map(c => ({ id: c.id, label: c.label, detail: `${GRANTS[c.permission as Grant]} · ${c.kind === "oauth" ? "signed in" : "key"}`, confirm: `Press ↵ again to disconnect ${c.label}.` })),
-    onPick: async connection => { await env.exec("connect.revoke", { connection }); },
+  "grant.revoke": env => ({
+    kind: "pick", title: "Revoke an assistant's grant to this table", empty: "No assistant has a grant to this table.",
+    options: (env.view?.connections ?? []).map(g => ({ id: g.id, label: g.label, detail: g.permissions.join(", "), confirm: `Press ↵ again to revoke ${g.label}'s grant.` })),
+    onPick: async grant => { await env.exec("grant.revoke", { grant }); },
   }),
   "night.planStep": env => {
     const v = env.view!, mine = v.game!.mine!, shape = shapeOf(v);

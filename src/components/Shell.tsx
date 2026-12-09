@@ -19,6 +19,7 @@ import { ConnectDialog } from "./ConnectDialog";
 import { PresetsDialog } from "./Presets";
 import { AdvancedDialog } from "./NightOrder";
 import { ConnectPage } from "./ConnectPage";
+import { GrantPage } from "./GrantPage";
 import { Home, JoinGate, noteSeated } from "./Home";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
@@ -50,6 +51,7 @@ export function Shell() {
       {account.state === "loading" ? <Loading words="Checking who you are…" />
         : account.state === "out" ? <SignIn route={route} />
         : route.kind === "connect" ? <ConnectPage request={route.request} />
+        : route.kind === "grant" ? <GrantPage request={route.request} />
         : !code ? <Home />
         : view === undefined ? <Loading />
         : view === null ? (
@@ -99,6 +101,7 @@ function Loading({ words = "Finding the table…" }: { words?: string }) {
 
 function Header() {
   const { view, ui, go, setDialog, route, exec } = useApp();
+  const signedIn = useAccount().state === "in";
   const phaseWords = !view ? null
     : view.phase === "lobby" ? "Lobby"
     : view.phase === "night" ? "Night · planning"
@@ -118,9 +121,13 @@ function Header() {
       {phaseWords && <span className={`phase-chip phase-${view!.phase}`}>{phaseWords}</span>}
       {view?.playtest && <span className="playtest-badge" title="A play-test table, chosen when the room was created. Its host may fix the deal and sees every card. Everyone at the table sees this badge."><IconFlask size={14} /> Play-test table</span>}
       <span className="top-space" />
-      {inRoom && (
-        <button type="button" className={`btn btn-quiet top-connect${view!.connections.length ? " is-on" : ""}`} onClick={() => setDialog({ kind: "connect" })} title="Let an AI assistant look at or play your seat">
-          <IconPlug /><span className="hide-sm">{view!.connections.length ? `${view!.connections.length} assistant${view!.connections.length > 1 ? "s" : ""}` : "Connect assistant"}</span>
+      {inRoom ? (
+        <button type="button" className={`btn btn-quiet top-connect${view!.connections.length ? " is-on" : ""}`} onClick={() => setDialog({ kind: "connect" })} title="Connect an AI assistant to your account, and see what it may do at this table">
+          <IconPlug /><span className="hide-sm">{view!.connections.length ? `${view!.connections.length} assistant${view!.connections.length > 1 ? "s" : ""} here` : "Connect assistant"}</span>
+        </button>
+      ) : route.kind === "home" && signedIn && (
+        <button type="button" className="btn btn-quiet top-connect" onClick={() => setDialog({ kind: "connect" })} title="Connect an AI assistant to your account">
+          <IconPlug /><span className="hide-sm">Assistants</span>
         </button>
       )}
       <PaletteTrigger />

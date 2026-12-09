@@ -8,7 +8,8 @@
  *   GET  /.well-known/oauth-protected-resource   RFC 9728: where to get a token for /mcp
  *   GET  /.well-known/oauth-authorization-server RFC 8414: this server's endpoints
  *   POST /oauth/register                         RFC 7591: dynamic client registration (public clients)
- *   GET  /oauth/authorize                        starts a request, sends the person to the app's Connect page
+ *   GET  /oauth/authorize                        starts a request, sends the person to the app's Connect page, where
+ *                                                they connect the assistant to their account (no room: rooms take grants)
  *   GET  /oauth/complete                         after they answer there: back to the client with a code
  *   POST /oauth/token                            authorization_code (PKCE S256) and refresh_token
  *   POST /oauth/revoke                           RFC 7009
@@ -20,7 +21,8 @@ import { httpRouter } from "convex/server";
 import { registerStaticRoutes } from "@convex-dev/static-hosting";
 import { httpAction } from "./_generated/server";
 import { components, internal } from "./_generated/api";
-import { ACCESS_SECONDS, s256, secret, sha256 } from "./mcpAuth";
+import { ACCESS_SECONDS, askedScopes, s256, secret, sha256 } from "./mcpAuth";
+import { SCOPE_ORDER } from "../shared/commands";
 import { appUrl, notAllowed, post, site } from "./mcp";
 import { GAME_RULES } from "./agent";
 import { buildRequest, type AiTurnKind } from "../shared/ai";
@@ -30,7 +32,8 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
 const oauthError = (error: string, description: string, status = 400) => json({ error, error_description: description }, status);
 const redirect = (to: string) => new Response(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store" } });
-const SCOPES = ["read", "act", "host"] as const;
+/** The account permissions an assistant may ask for (shared/commands.ts AccountScope). Room access is never a scope: it is a grant. */
+const SCOPES = SCOPE_ORDER;
 
 /** https anywhere, or http on the loopback interface (native clients). */
 const redirectOk = (uri: string) => { try { const u = new URL(uri); return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)); } catch { return false; } };
@@ -118,10 +121,8 @@ http.route({
     if (q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return back("invalid_request", "PKCE with S256 is required.");
     const resourceAsked = q.get("resource");
     if (resourceAsked && ![site(), `${site()}/mcp`].includes(resourceAsked.replace(/\/$/, ""))) return back("invalid_target", "This server issues tokens for its own /mcp only.");
-    const asked = (q.get("scope") ?? "").split(/\s+/);
-    const scope = ([...SCOPES].reverse().find(s => asked.includes(s)) ?? "act");
     const key = secret("cwq");
-    await ctx.runMutation(internal.mcpAuth.startRequest, { keyHash: await sha256(key), clientId: client.clientId, clientName: client.name, redirectUri, state: q.get("state") ?? undefined, challenge, scope });
+    await ctx.runMutation(internal.mcpAuth.startRequest, { keyHash: await sha256(key), clientId: client.clientId, clientName: client.name, redirectUri, state: q.get("state") ?? undefined, challenge, scopes: askedScopes(q.get("scope")) });
     return redirect(`${appUrl()}/#/connect/${key}`);
   }),
 });
@@ -147,7 +148,7 @@ http.route({
     const f = await fields(req);
     const access = secret("cwa"), refresh = secret("cwr");
     const hashes = { accessHash: await sha256(access), refreshHash: await sha256(refresh) };
-    let r: { error: string } | { scope: string; roomCode: string };
+    let r: { error: string } | { scope: string };
     if (f.grant_type === "authorization_code") {
       if (!f.code || !f.code_verifier || !f.client_id || !f.redirect_uri) return oauthError("invalid_request", "code, code_verifier, client_id and redirect_uri are required.");
       r = await ctx.runMutation(internal.mcpAuth.exchangeCode, { codeHash: await sha256(f.code), clientId: f.client_id, redirectUri: f.redirect_uri, challenge: await s256(f.code_verifier), ...hashes });
@@ -156,7 +157,7 @@ http.route({
       r = await ctx.runMutation(internal.mcpAuth.refresh, { refreshHash: await sha256(f.refresh_token), clientId: f.client_id, accessHash: hashes.accessHash, newRefreshHash: hashes.refreshHash });
     } else return oauthError("unsupported_grant_type", "Use authorization_code or refresh_token.");
     if ("error" in r) return oauthError(r.error, "The code or refresh token is invalid, expired or already used.");
-    return json({ access_token: access, token_type: "Bearer", expires_in: ACCESS_SECONDS, refresh_token: refresh, scope: r.scope, room_code: r.roomCode });
+    return json({ access_token: access, token_type: "Bearer", expires_in: ACCESS_SECONDS, refresh_token: refresh, scope: r.scope });
   }),
 });
 

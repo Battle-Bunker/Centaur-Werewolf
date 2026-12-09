@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as account from "../account.js";
 import type * as agent from "../agent.js";
 import type * as ai from "../ai.js";
 import type * as aiModel from "../aiModel.js";
@@ -15,6 +16,7 @@ import type * as aiServer from "../aiServer.js";
 import type * as build from "../build.js";
 import type * as commands from "../commands.js";
 import type * as game from "../game.js";
+import type * as grants from "../grants.js";
 import type * as http from "../http.js";
 import type * as identity from "../identity.js";
 import type * as mcp from "../mcp.js";
@@ -34,6 +36,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
   agent: typeof agent;
   ai: typeof ai;
   aiModel: typeof aiModel;
@@ -41,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   build: typeof build;
   commands: typeof commands;
   game: typeof game;
+  grants: typeof grants;
   http: typeof http;
   identity: typeof identity;
   mcp: typeof mcp;

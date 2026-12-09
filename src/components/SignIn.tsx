@@ -15,7 +15,8 @@ export function SignIn({ route }: { route: Route }) {
   const [busy, setBusy] = useState(false);
   const go = () => { setBusy(true); void account.signIn().finally(() => setBusy(false)); };
   const why = route.kind === "room" ? <>You are invited to room <b className="mono">{route.code}</b>. Sign in and you will land at that table.</>
-    : route.kind === "connect" ? <>An assistant is asking to connect to your seat. Sign in first: only you can approve it.</>
+    : route.kind === "connect" ? <>An assistant is asking to connect to your account. Sign in first: only you can approve it.</>
+    : route.kind === "grant" ? <>An assistant connected to your account is asking for access to one of your tables. Sign in first: only you can grant it.</>
     : <>Every seat belongs to a signed-in player. You sit under your Google name and picture; nothing else is asked. Your email address is never shown to anyone.</>;
   return (
     <div className="center-note" id="main">
