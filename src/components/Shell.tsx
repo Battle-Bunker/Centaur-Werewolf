@@ -3,7 +3,8 @@
  *
  *   header   brand · room · phase · connect · command palette trigger · account
  *   table    the circle of seats (most of the screen; each seat's tile is where a video stream will go)
- *   side     this player's own panel: setup, role and plan, journal, chat, results
+ *   side     this player's own panel in a game: role and plan, journal, chat, results
+ *   (lobby)  in the lobby the stage is one page instead (Lobby.tsx): the setup, the table talk and the table as tabs
  *   dock     the assistant panel along the bottom, height adjustable, collapsed by default
  *
  * On a phone the side panel becomes a sheet under the table.
@@ -20,6 +21,7 @@ import { PresetsDialog } from "./Presets";
 import { AdvancedDialog } from "./NightOrder";
 import { ConnectPage } from "./ConnectPage";
 import { Home, JoinGate, noteSeated } from "./Home";
+import { Lobby } from "./Lobby";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
 import { RoleBook } from "./RoleBook";
@@ -63,6 +65,7 @@ export function Shell() {
           </div>
         )
         : !view.me ? <JoinGate />
+        : view.phase === "lobby" ? <Lobby />
         : (
           <div className={`stage${ui.sidebar ? "" : " no-side"}`}>
             <main className="table-area" id="main" tabIndex={-1}>
@@ -124,7 +127,7 @@ function Header() {
         </button>
       )}
       <PaletteTrigger />
-      {inRoom && <CommandButton id="ui.toggleSidebar" variant="quiet" aria-pressed={ui.sidebar} aria-label={ui.sidebar ? "Hide the side panel" : "Show the side panel"} icon={<IconPanel />} className="top-panel"><span className="sr-only">Panel</span></CommandButton>}
+      {inRoom && view!.phase !== "lobby" && <CommandButton id="ui.toggleSidebar" variant="quiet" aria-pressed={ui.sidebar} aria-label={ui.sidebar ? "Hide the side panel" : "Show the side panel"} icon={<IconPanel />} className="top-panel"><span className="sr-only">Panel</span></CommandButton>}
       <AccountMenu />
     </header>
   );
