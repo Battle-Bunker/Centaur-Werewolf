@@ -55,7 +55,7 @@ export interface MediaDeps {
   unanswered(e: unknown): boolean;
   toast(text: string, tone?: "error" | "ok"): void;
   /** Sends what the call looked like from here to the server (`media.report`), for the people fixing it. Never shown. */
-  report?(r: MediaReport): Promise<unknown>;
+  report?(r: MediaReport, cam?: unknown): Promise<unknown>;
   /** This table's code: a page reloaded while in its call (a deploy reloads every tab) comes back into it. */
   room?: string;
 }
@@ -93,9 +93,9 @@ export class MediaSession {
   readonly diag: MediaDiag;
 
   constructor(private deps: MediaDeps) {
-    this.diag = new MediaDiag(() => this.room, () => this.state, r => this.deps.report?.(r), problem => {
+    this.diag = new MediaDiag(() => this.room, () => this.state, r => this.deps.report?.(r, this.camState()), problem => {
       if (problem === SLOW_JOIN) this.deps.toast("The video call is taking a long time to connect. The network here may be blocking video calls (some venue and office Wi-Fi does): a phone's hotspot usually works.", "error");
-      if (problem === OWN_BLACK && this.state.cam) this.deps.toast("Your camera is sending a black picture. If it has a cover or a privacy switch, open it; or pick another camera with the gear button.", "error");
+      if (problem === OWN_BLACK && this.state.cam) this.deps.toast("Your camera is sending a black picture. If it has a cover or a privacy switch, open it; or pick another camera with the settings button (the sliders).", "error");
     });
   }
 
@@ -167,6 +167,7 @@ export class MediaSession {
       const got = await this.capture(lk);
       if (gen !== this.gen) return this.stopTracks();
       this.set({ mic: got.mic, cam: got.cam });
+      this.checkNext = true;
       // The person sees themselves the moment the camera is theirs, not once the call has connected: a slow or
       // failing connection must not look like a broken camera.
       this.syncPreview();
@@ -218,8 +219,27 @@ export class MediaSession {
     this.camTrack?.off("restarted", this.onCamRestarted).off("ended", this.onCamEnded);
     this.camTrack = t;
     t?.on("restarted", this.onCamRestarted).on("ended", this.onCamEnded);
+    this.watchSource();
   }
-  private onCamRestarted = () => { this.diag.event("cam-restarted", this.camTrack?.mediaStreamTrack.label); this.syncPreview(); };
+  /** The browser track's own signals (no frames coming from the camera, and back), for the diagnostics. */
+  private watched: MediaStreamTrack | null = null;
+  private watchSource() {
+    const m = this.camTrack?.mediaStreamTrack ?? null;
+    if (m === this.watched) return;
+    this.watched?.removeEventListener("mute", this.onSourceMute);
+    this.watched?.removeEventListener("unmute", this.onSourceUnmute);
+    this.watched = m;
+    m?.addEventListener("mute", this.onSourceMute);
+    m?.addEventListener("unmute", this.onSourceUnmute);
+  }
+  private onSourceMute = () => this.diag.event("cam-no-frames", this.watched?.label);
+  private onSourceUnmute = () => this.diag.event("cam-frames-again", this.watched?.label);
+  /** What our camera track is doing now, for the diagnostics. */
+  camState() {
+    const t = this.camTrack, m = t?.mediaStreamTrack, st = m?.getSettings?.();
+    return t ? { lkMuted: t.isMuted, state: m?.readyState, sourceMuted: m?.muted, enabled: m?.enabled, label: m?.label, size: st ? `${st.width}x${st.height}@${st.frameRate}` : undefined, published: !!this.room?.localParticipant.getTrackPublications().some(p => p.track === t) } : null;
+  }
+  private onCamRestarted = () => { this.diag.event("cam-restarted", this.camTrack?.mediaStreamTrack.label); this.watchSource(); this.syncPreview(); };
   /** The camera stopped by itself (unplugged, taken by another app, the system revoked it). */
   private onCamEnded = () => {
     this.diag.event("cam-ended", this.camTrack?.mediaStreamTrack.label);
@@ -231,11 +251,18 @@ export class MediaSession {
     void this.apply();
     this.deps.toast("Your camera stopped (unplugged, or taken by another app). Turn it on again, or pick another camera.", "error");
   };
+  /** Camera tracks whose picture is to be checked for black: the one taken at joining, and one the person chose. */
+  private toCheck = new WeakSet<MediaStreamTrack>();
+  private checkNext = false;
+  checkPicture(t: MediaStreamTrack) { if (this.checkNext) { this.checkNext = false; this.toCheck.add(t); } return this.toCheck.has(t); }
+
   /** Our own picture is whatever the camera track holds now, while it is on and live. */
   private syncPreview() {
     const t = this.camTrack?.mediaStreamTrack;
     const preview = this.camTrack && !this.camTrack.isMuted && t?.readyState === "live" ? t : null;
-    if (preview !== this.state.preview) this.set({ preview });
+    if (preview === this.state.preview) return;
+    if (!preview && this.camTrack) this.diag.event("preview-off", `lkMuted=${this.camTrack.isMuted} state=${t?.readyState}`);
+    this.set({ preview });
   }
 
   private makeRoom(lk: typeof import("livekit-client")): Room {
@@ -375,6 +402,7 @@ export class MediaSession {
     write(kind === "mic" ? "cw.mic" : "cw.cam", id);
     this.set(kind === "mic" ? { micId: id } : { camId: id });
     const track = kind === "mic" ? this.micTrack : this.camTrack;
+    if (kind === "cam") this.checkNext = true;
     try { await track?.setDeviceId(id); } catch (e) { this.diag.event("set-device-failed", `${kind} ${errText(e)}`); this.deps.toast("That device could not be used.", "error"); }
     this.syncPreview();
     await this.apply();
