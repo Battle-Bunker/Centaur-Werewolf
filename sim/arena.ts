@@ -118,6 +118,7 @@ function agentSpec(cfg: AgentsConfig | undefined, name: string, team?: string): 
 
 /** Runs one agent segment (a fresh session, or a resume); resolves when the process exits. */
 function launch(dir: string, sr: SeatRun, key: string, prompt: string, deadline: () => number, fixedNight = false): Promise<number | null> {
+  if (EXTERNAL) return launchExternal(dir, sr, key, prompt, deadline, fixedNight);
   const box = resolve(SANDBOX, basename(dir), sr.name);
   mkdirSync(`${box}/home`, { recursive: true }); mkdirSync(`${box}/work`, { recursive: true });
   const env: Record<string, string> = { HOME: `${box}/home` };
@@ -157,6 +158,28 @@ function launch(dir: string, sr: SeatRun, key: string, prompt: string, deadline:
   child.stderr!.pipe(err);
   const timer = setInterval(() => { if (now() > deadline()) { sr.killed = true; log(basename(dir), `${sr.name} timed out: killing`); try { process.kill(-child.pid!, "SIGTERM"); } catch { /* */ } setTimeout(() => { try { process.kill(-child.pid!, "SIGKILL"); } catch { /* */ } }, 5000); } }, 2000);
   return new Promise(res => child.on("exit", code => { clearInterval(timer); live.delete(child); out.end(); err.end(); res(code); }));
+}
+
+/**
+ * --external <dir>: no `claude` process. The runner writes one seat file per agent (<dir>/<table>/<seat>.seat.json:
+ * key, shim URL, first message) and waits; an outside driver (e.g. one Claude Code subagent per seat) plays that seat
+ * through sim/ext/cw.mjs, which calls the same MCP tools through the same shim and logs every call beside the seat
+ * file. The debrief is the JSON the driver passes to `cw.mjs ... debrief`. Used where the CLI cannot sign in.
+ */
+function launchExternal(dir: string, sr: SeatRun, key: string, prompt: string, deadline: () => number, fixedNight: boolean): Promise<number | null> {
+  const box = resolve(EXTERNAL!, basename(dir));
+  mkdirSync(box, { recursive: true });
+  const seatFile = `${box}/${sr.name}.seat.json`, debriefFile = `${box}/${sr.name}.debrief.json`;
+  const denied = [...DENIED, ...(fixedNight ? NIGHT_TOOLS : [])].map(t => t.replace("mcp__werewolf__", ""));
+  writeFileSync(seatFile, JSON.stringify({ name: sr.name, table: basename(dir), key, mcpUrl: AGENT_MCP_URL, prompt, denied, debriefFile, log: `${box}/${sr.name}.calls.jsonl`, at: now() }, null, 1));
+  sr.segments++; sr.isolationOk = undefined;
+  log(basename(dir), `external seat file ready: ${seatFile}`);
+  return new Promise(res => {
+    const timer = setInterval(() => {
+      if (existsSync(debriefFile)) { try { sr.debrief = JSON.parse(readFileSync(debriefFile, "utf8")); } catch { sr.debrief = readFileSync(debriefFile, "utf8"); } clearInterval(timer); res(0); }
+      else if (now() > deadline()) { sr.killed = true; clearInterval(timer); res(null); }
+    }, 2000);
+  });
 }
 
 interface View { version: string; phase: string; you: { seat: number | null; dealt?: { id: string; team: string } }; players: { seat: number; name: string }[]; chat: { from: string; text: string; phase: string }[]; yourNightSteps?: { step: string; status: string }[]; night?: { now: { role: string } | null }; day?: { ready: string[] } | null; vote?: { haveVoted: string[] } | null; result?: { nightLog: string[]; seats: { dealt: string }[]; dealtCentre: string[]; scenario?: { fingerprint: string } } | null }
@@ -204,6 +227,7 @@ async function playTable(t: TableSpec) {
       for (let i = 0; i <= RELAUNCHES; i++) {
         const code = await launch(dir, sr, seat.key, prompt, deadline, fixedNight);
         sr.exits.push(code);
+        if (EXTERNAL) break; // the outside driver handles its own retries
         if (sr.killed || !sr.isolationOk && sr.tools) break;
         const phase = (await tool<View>(host.key, "room_view").catch(() => null))?.phase;
         if (phase === "ended" && sr.debrief) break;
@@ -301,6 +325,7 @@ function registerTable(t: Table) { const i = opened.findIndex(o => o.config.labe
 mkdirSync(OUT, { recursive: true });
 // Agents reach the server through the room_wait shim (see mcp-shim.ts) unless --direct.
 const DIRECT = argv.includes("--direct");
+const EXTERNAL = flag("external") ? resolve(flag("external")!) : undefined;
 const shim = DIRECT ? null : await startShim(MCP_URL);
 const AGENT_MCP_URL = shim?.url ?? MCP_URL;
 spec.tables = spec.tables.flatMap(t => (t.replays ? Array.from({ length: t.replays }, (_, k) => ({ ...t, label: `${t.label}#${k + 1}` })) : [t]));

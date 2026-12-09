@@ -650,8 +650,11 @@ export const toolName = (id: string) => id.replace(".", "_");
  * answer room_wait exactly as the server does.
  */
 export const WAIT_PARTS: Record<string, string[]> = { any: ["r", "ph", "t", "c", "v", "j", "s", "d", "w"], phase: ["r", "ph"], chat: ["r", "ph", "c"], turn: ["r", "ph", "t"] };
+const VERSION_PART = /^(ph|r|t|c|v|j|s|d|w)(.*)$/;
 export function versionKey(version: string, until: string): string {
-  const parts = Object.fromEntries(version.split(".").map(x => { const m = /^([a-z]+)(.*)$/.exec(x); return m ? [m[1], m[2]] : [x, ""]; }));
+  // Parts are named by a known prefix: a greedy /^[a-z]+/ would swallow alphabetic values ("phnight", "tplan") into the
+  // name, so a phase or turn change never registered for until "phase" or "turn".
+  const parts = Object.fromEntries(version.split(".").map(x => { const m = VERSION_PART.exec(x); return m ? [m[1], m[2]] : [x, ""]; }));
   return (WAIT_PARTS[until] ?? WAIT_PARTS.any).map(k => `${k}${parts[k] ?? ""}`).join(".");
 }
 
