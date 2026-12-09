@@ -1,0 +1,15 @@
+{
+ "id": "ledger",
+ "rev": 0,
+ "parent": null,
+ "core": "pack-v2",
+ "scaffold": {
+  "format": "oneshot",
+  "aids": []
+ },
+ "born": "g0",
+ "niche": "open-mixed",
+ "doctrine": null,
+ "voice": null,
+ "notes": "Anchor: prompt pack v2 exactly as it is, no individual layer."
+}

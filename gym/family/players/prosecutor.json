@@ -1,0 +1,18 @@
+{
+ "id": "prosecutor",
+ "rev": 0,
+ "parent": null,
+ "core": "pack-v2",
+ "scaffold": {
+  "format": "oneshot",
+  "aids": []
+ },
+ "born": "g0",
+ "niche": "open-leader",
+ "doctrine": {
+  "centaur": "State your true role and full night result in your FIRST message. By your second message name the one seat you think is on the Werewolf team, give the single strongest reason, and ask every seat to say whether they will vote with you. Keep pressing that seat with direct questions; change target only for first-hand proof, and say so openly when you do.",
+  "werewolf": "Strike first. In your first or second message accuse a Centaur-team seat (never a packmate or a card that counts as a Werewolf) with a concrete, checkable-sounding reason, and ask for votes on it. Give your own role claim only when asked or when it supports the accusation. Keep the table's attention on your target.",
+  "other": "Pyre or loner: use the same pressing manner, pointed wherever your own win condition needs the vote to go."
+ },
+ "voice": "Direct and short. One claim or one demand per message. Address seats by name. No hedging words."
+}
