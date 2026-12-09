@@ -228,7 +228,7 @@ describe("imported text is untrusted", () => {
 
 describe("built-in presets", () => {
   it("are the research decks with their recommended rules, and no timers", () => {
-    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Little Pyre"], [6, "Pyre Six"], [7, "Shadow Court"], [8, "Pyre Eight"]]);
+    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Little Pyre"], [6, "Pyre Six"], [7, "Pyre Seven"], [8, "Pyre Eight"]]);
     for (const b of BUILT_IN) {
       expect(b.config.deck).toEqual(RESEARCH_DECKS[b.players]);
       expect(Object.keys(b.config).sort()).toEqual(["centerCount", "deck", "rules"]);
@@ -241,7 +241,7 @@ describe("built-in presets", () => {
   });
   it("loading one resets the rules and leaves the table's timers alone", () => {
     const room = snapshotConfig(ROOM);
-    const { config, dropped } = load(builtIn("builtin:shadow-court", 7, 3)!.config, { base: room });
+    const { config, dropped } = load(builtIn("builtin:pyre-seven", 7, 3)!.config, { base: room });
     expect(dropped).toEqual([]);
     expect(config).toMatchObject({ deck: RESEARCH_DECKS[7], centerCount: 3, duskSeconds: 15, daySeconds: 240, voteSeconds: 30 });
     expect(config.rules).toEqual(DEFAULT_RULES);

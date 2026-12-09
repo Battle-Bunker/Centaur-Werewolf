@@ -203,7 +203,7 @@ const RESEARCH_RULES: Record<number, Partial<Rules>> = { 5: {}, 6: { bloodPriceC
 const RESEARCH_NAMES: Record<number, [slug: string, name: string, about: string]> = {
   5: ["little-pyre", "Little Pyre", "Three teams at five: two Werewolves, a Phoenix and its Lure. The research's best five-player deck."],
   6: ["pyre-six", "Pyre Six", "Three teams at six, with a Moonsage to contest the Sage and a Pickpocket to move cards."],
-  7: ["shadow-court", "Shadow Court", "Two teams at seven: every Centaur reader has a shadow twin on the Werewolf team."],
+  7: ["pyre-seven", "Pyre Seven", "Three teams at seven, with an Ember-Carrier and a Pickpocket. Replaced Shadow Court, which the Centaurs won every time in testing."],
   8: ["pyre-eight", "Pyre Eight", "Three teams at eight, with an Ember-Carrier, a Hollow Sage and an Echo. The best candidate; not yet tested as it stands."],
 };
 const researchRules = (n: number): Rules => ({ ...DEFAULT_RULES, ...RESEARCH_RULES[n] });

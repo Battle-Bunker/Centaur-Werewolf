@@ -91,7 +91,7 @@ console.log("\nrename, duplicate, overwrite, delete");
 await run("preset.rename", ada, code, { preset: saved.id, name: "Saturday" });
 check("renamed, here and on the table that shows it", (await list(code, ada))!.mine[0].name === "Saturday" && (await view(code, ada))!.preset?.name === "Saturday");
 const copy = (await run("preset.duplicate", ada, code, { preset: saved.id })) as { id: string; name: string };
-const copy2 = (await run("preset.duplicate", ada, code, { preset: "builtin:shadow-court", name: "Saturday" })) as { id: string; name: string };
+const copy2 = (await run("preset.duplicate", ada, code, { preset: "builtin:pyre-seven", name: "Saturday" })) as { id: string; name: string };
 check("duplicates get free names", copy.name === "Saturday copy" && copy2.name === "Saturday 2", [copy, copy2]);
 await run("setup.setRule", ada, code, { rule: "nightNoise", value: 5 });
 check("a change marks the table modified", (await view(code, ada))!.preset?.modified === true);

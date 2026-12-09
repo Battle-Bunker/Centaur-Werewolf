@@ -27,7 +27,7 @@ describe("card library", () => {
     const decks = [
       ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"], // Little Pyre, 5
       ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6, 6
-      ["werewolf", "werewolf", "moonsage", "strayherder", "sage", "herder", "rustler", "sentry", "centaur", "centaur"], // K7, 7
+      ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // P7 ember, 7
       ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage), 8
     ];
     for (const d of decks) for (const id of d) expect(ROLE[id]?.library, id).toBe("primary");

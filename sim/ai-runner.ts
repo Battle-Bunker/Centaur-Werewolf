@@ -4,10 +4,10 @@
  * or with a scripted fake brain for tests. Every model call goes through the one budget meter (sim/budget.ts).
  *
  *   Serve one room you host in the browser (lobby: "Connect an AI runner" gives the key):
- *     npx tsx sim/ai-runner.ts serve --key cwr_... [--brain claude|fake] [--model opus] [--effort medium]
+ *     npx tsx sim/ai-runner.ts serve --key cwr_... [--brain claude|fake|file|seat] [--model opus] [--effort medium]
  *
  *   Play all-AI games through the real server (local backend with AUTH_DEV_BYPASS=1); the host sits out and watches:
- *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake|file|files|queue] [--cap 220]
+ *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake|file|files|queue|seat] [--cap 220]
  *                                  [--budget docs/research/ai-players/budget.json] [--only label,label] [--project 1.5]
  *
  * A spec is { "defaults"?: {...}, "games": [ { "label", "deck": [...], "center": 3, "rules"?: {...},
@@ -192,6 +192,30 @@ function seatFilesBrain(dir: string) {
   };
 }
 
+/**
+ * A SEAT brain (`--brain seat`, used for docs/research/results/confirm2.md): each turn is written to <queue>/<game label>/seat-<n>/<turn>.req.json and answered by whoever writes
+ * <turn>.ans (one model per seat, e.g. a subagent driven by sim/ai-seat.mjs, which sees only its own seat's files).
+ * Cost is not metered here (the seat's own session pays it).
+ */
+function seatBrain(queue: string, label: string) {
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const dir = resolve(queue, label, `seat-${t.seat}`);
+    mkdirSync(dir, { recursive: true });
+    const id = `${Date.now()}-${t.kind}-${t.turn}`;
+    writeFileSync(`${dir}/${id}.req.json`, JSON.stringify({ turn: t.turn, kind: t.kind, seat: t.seat, deadline: t.deadline, system: t.request.system, user: t.request.user }));
+    const started = Date.now();
+    while (Date.now() < t.deadline + 2_000) {
+      if (existsSync(`${dir}/${id}.ans`)) {
+        const text = readFileSync(`${dir}/${id}.ans`, "utf8").trim();
+        return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text };
+      }
+      await sleep(400);
+    }
+    writeFileSync(`${dir}/${id}.late`, "");
+    return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "seat did not answer before the deadline" };
+  };
+}
+
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
@@ -219,7 +243,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         const fixed = opts.scripted?.(t);
         if (fixed !== undefined) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: JSON.stringify(fixed), scripted: true };
         else if (opts.budget && opts.budget.total >= opts.budget.cap) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: "budget cap reached: no model call" };
-        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await (BRAIN === "queue" ? brain(t) : warm(t.request.system, () => brain(t))).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
+        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await (BRAIN === "queue" || BRAIN === "seat" ? brain(t) : warm(t.request.system, () => brain(t))).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
         opts.onAnswer?.(a);
         opts.onRequest?.(t, a);
         await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}), ...(FORMAT === "conversation" && a.text ? { sent: t.request.user, reply: a.text, seatBlock: t.request.seatBlock } : {}) }).catch(e => console.error(`answer failed: ${e}`));
@@ -317,7 +341,7 @@ async function games(file: string) {
   const budget = new Budget(BUDGET_FILE, CAP);
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : BRAIN === "seat" ? seatBrain(resolve(flag("queue", "/tmp/cw-seats")!), g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
@@ -326,9 +350,10 @@ async function games(file: string) {
     const winners: string[] = [];
     for (let k = 1; k <= n; k++) {
       const g = { ...g0, label: n > 1 ? `${g0.label}#${k}` : g0.label };
-      const projected = BRAIN === "fake" || BRAIN === "queue" ? 0 : g.project ?? projectDefault;
+      const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "seat" ? 0 : g.project ?? projectDefault;
       if (!budget.allows(projected)) { console.log(`${stamp()} [${g.label}] REFUSED: projected $${projected} would pass the cap. ${budget.line()}`); return; }
       const s = await playGame(g, out, budget, brainFor);
+      if (BRAIN === "seat") { const q = resolve(flag("queue", "/tmp/cw-seats")!, g.label); mkdirSync(q, { recursive: true }); writeFileSync(`${q}/DONE`, JSON.stringify(s)); }
       winners.push(String(s.winningTeam ?? s.winner) + (s.pyreWon ? "+pyre" : ""));
       // Sequential stopping: a different winner settles "talk-live"; 3 identical results settle the other way.
       if (g0.stopRule === "sequential" && (new Set(winners).size > 1 || (winners.length >= 3 && new Set(winners).size === 1))) { console.log(`${stamp()} [${g0.label}] stopped after ${k}: ${winners.join(", ")}`); break; }
