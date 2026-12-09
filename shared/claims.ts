@@ -119,7 +119,7 @@ export function parseTalk(chat: LedgerMsg[], roles: { id: string; name: string }
 }
 
 /** The claim ledger as a block of the request (or "" when nobody has said anything yet). */
-export function claimLedger(input: { chat: LedgerMsg[]; deck: LedgerRole[]; players: LedgerPlayer[]; center: number; you?: number | null }): string {
+export function claimLedger(input: { chat: LedgerMsg[]; deck: LedgerRole[]; players: LedgerPlayer[]; center: number; you?: number | null; liarTeams?: boolean }): string {
   const { chat, deck, players, center } = input;
   const talk = chat.filter(m => m.seat !== null && (!m.phase || m.phase === "day"));
   if (!talk.length) return "";
@@ -192,5 +192,16 @@ export function claimLedger(input: { chat: LedgerMsg[]; deck: LedgerRole[]; play
   }
   if (clashes.length) out.push(`- ${clashes.length} reported look${clashes.length === 1 ? "" : "s"} clash${clashes.length === 1 ? "es" : ""} with a claim (above): each needs a liar, a move or a distortion.`);
   if (agree.length) out.push(`- ${agree.length} reported look${agree.length === 1 ? "" : "s"} support${agree.length === 1 ? "s" : ""} a claim: worth little if the looker and the claimer could be on the same team.`);
+  // Who has a reason to lie at this table (option liarTeams): a caught lie names a liar, not a team.
+  if (input.liarTeams) {
+    const liars = deck.filter(d => d.team !== "centaur");
+    const byTeam = (t: string) => liars.filter(d => d.team === t).map(d => `${d.name}${d.copies > 1 ? ` x${d.copies}` : ""}`).join(", ");
+    const pyre = byTeam("pyre"), wolves = byTeam("werewolf"), loners = byTeam("loner");
+    out.push("Who has a reason to lie at this table (a caught lie names a liar, not a team):");
+    if (wolves) out.push(`- Werewolf team (${wolves}): lies to avoid the vote and to steer it onto a Centaur, a decoy or a Kindler.`);
+    if (pyre) out.push(`- Pyre (${pyre}): the Phoenix lies to GET voted out (a clumsy over-claim it gives up easily is its signature), and Kindlers lie to push the vote onto the Phoenix's holder. Eliminating the Phoenix is a loss for the Centaurs, and so is eliminating a Kindler while a Phoenix is held.`);
+    if (loners) out.push(`- Loners (${loners}): lie for their own condition.`);
+    if (pyre) out.push("- So before voting a caught liar, weigh which kind of liar it is: whose lie would help the Werewolves (hiding a wolf, framing a Centaur) and whose would help the Pyre (inviting the vote). Prefer the liar whose story protects someone or accuses someone over the liar who only draws fire to themselves.");
+  }
   return out.join("\n");
 }

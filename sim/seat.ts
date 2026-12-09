@@ -27,9 +27,13 @@ for (;;) {
     const text = readFileSync(`${dir}/${id}.md`, "utf8");
     const first = !existsSync(seen);
     writeFileSync(seen, "1");
-    const user = text.slice(text.indexOf("# USER MESSAGE"));
-    console.log(first ? text.replace(/^<!--.*-->\n/, "") : `(The system prompt is unchanged since your first turn.)\n\n${user}`);
-    console.log(`\n---\nWrite your answer for this turn, ONE JSON object and nothing else, to ${dir}/${id}.answer`);
+    // The question first ("# Now: ..."), then the context: a cut-off output then loses old context, not the question.
+    const full = text.slice(text.indexOf("# USER MESSAGE"));
+    const at = full.lastIndexOf("# Now:");
+    const user = at > 0 ? `# USER MESSAGE (the question of this turn first, its context after it)\n\n${full.slice(at)}\n\n## Context for this turn\n\n${full.slice("# USER MESSAGE".length, at).trim()}` : full;
+    const head = `Write your answer for this turn, ONE JSON object and nothing else, to ${dir}/${id}.answer`;
+    // The turn first, the long system prompt last: if the output is cut, what is cut is the part already seen.
+    console.log(first ? `${head}\n\n${user}\n\n${text.slice(text.indexOf("# SYSTEM PROMPT"), text.indexOf("# USER MESSAGE"))}` : `${head}\n(The system prompt is unchanged since your first turn.)\n\n${user}`);
     process.exit(0);
   }
   if (existsSync(`${dir}/${code}.ended`)) { console.log("GAME OVER: the game has ended. Stop now and reply with the word done."); process.exit(0); }
