@@ -85,12 +85,13 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   // ── a full table, and a phone ──
   for (let i = 0; i < 5; i++) await run('room.addBot', A, code);
   await sleep(1500);
-  const crowd = await tiles(a.page);
+  // Within a few seconds (one 0.7 s sample can land on a moment's stall without a GPU).
+  const crowd = (await until(async () => { const t = await tiles(a.page); return t.filter(x => x.state === 'live' && x.playing).length === 3 ? t : null; }, 6000)) ?? await tiles(a.page);
   check('eight seats: the three people are live, the five bots stay avatars', crowd.filter(t => t.state === 'live' && t.playing).length === 3 && crowd.filter(t => t.state === 'off').length === 5, fmt(crowd));
   await shot(a.page, '02b-eight-seats');
   await c.page.setViewportSize({ width: 390, height: 844 });
   await sleep(1500);
-  const phone = await tiles(c.page);
+  const phone = (await until(async () => { const t = await tiles(c.page); return t.filter(x => x.state === 'live' && x.playing).length === 3 ? t : null; }, 6000)) ?? await tiles(c.page);
   const fits = await c.page.evaluate(() => { const bar = document.querySelector('.media-bar').getBoundingClientRect(), dock = document.querySelector('.dock').getBoundingClientRect(); return { bar: bar.left >= 0 && bar.right <= innerWidth && bar.top >= 0, dock: dock.bottom <= innerHeight + 1 && dock.width > 300, scroll: document.documentElement.scrollWidth <= innerWidth }; });
   check('phone width (390 px): tiles still play, controls and the assistant dock are on screen, no sideways scroll', phone.filter(t => t.state === 'live' && t.playing).length === 3 && fits.bar && fits.dock && fits.scroll, JSON.stringify(fits) + ' ' + fmt(phone));
   await shot(c.page, '02c-phone');
