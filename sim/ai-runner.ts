@@ -248,12 +248,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
   const warmed = new Set<string>(), warming = new Map<string, Promise<void>>();
   const warm = async <T>(sys: string, call: () => Promise<T>): Promise<T> => {
     const key = `${sys.length}:${sys.slice(-400)}`;
-    if (BRAIN === "file" || BRAIN === "files" || warmed.has(key)) return call();
-  };
-}
-
-/**
-    if (BRAIN === "file" || BRAIN === "agent" || warmed.has(key)) return call();
+    if (BRAIN === "file" || BRAIN === "files" || BRAIN === "agent" || warmed.has(key)) return call();
     const w = warming.get(key);
     if (w) { await w; return call(); }
     let done!: () => void;
@@ -261,12 +256,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
     try { return await call(); } finally { warmed.add(key); warming.delete(key); done(); }
   };
   while (!opts.stop()) {
-    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, format: FORMAT }).catch(() => ({ turns: [] as Turn[] }));
-  };
-}
-
-/**
-    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, aids: opts.aids }).catch(() => ({ turns: [] as Turn[] }));
+    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, format: FORMAT, aids: opts.aids }).catch(() => ({ turns: [] as Turn[] }));
     for (const t of turns) {
       if (inFlight.has(t.turn)) continue;
       inFlight.add(t.turn);
@@ -358,12 +348,7 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
-  };
-}
-
-/**
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, aids: g.aids ?? null, note: g.note ?? null,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,
@@ -380,12 +365,7 @@ async function games(file: string) {
   const budget = new Budget(BUDGET_FILE, CAP);
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : BRAIN === "seat" ? seatBrain(resolve(flag("queue", "/tmp/cw-seats")!), g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
-  };
-}
-
-/**
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "agent" ? agentBrain(resolve(flag("queue", "sim/runs/agent-queue")!)) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : BRAIN === "seat" ? seatBrain(resolve(flag("queue", "/tmp/cw-seats")!), g.label) : BRAIN === "agent" ? agentBrain(resolve(flag("queue", "sim/runs/agent-queue")!)) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
@@ -394,12 +374,7 @@ async function games(file: string) {
     const winners: string[] = [];
     for (let k = 1; k <= n; k++) {
       const g = { ...g0, label: n > 1 ? `${g0.label}#${k}` : g0.label };
-      const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "seat" ? 0 : g.project ?? projectDefault;
-  };
-}
-
-/**
-      const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "agent" ? 0 : g.project ?? projectDefault;
+      const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "seat" || BRAIN === "agent" ? 0 : g.project ?? projectDefault;
       if (!budget.allows(projected)) { console.log(`${stamp()} [${g.label}] REFUSED: projected $${projected} would pass the cap. ${budget.line()}`); return; }
       const s = await playGame(g, out, budget, brainFor);
       if (BRAIN === "seat") { const q = resolve(flag("queue", "/tmp/cw-seats")!, g.label); mkdirSync(q, { recursive: true }); writeFileSync(`${q}/DONE`, JSON.stringify(s)); }

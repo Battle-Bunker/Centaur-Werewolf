@@ -10,7 +10,7 @@ opt-in for experiments.
 ## The aid
 
 `shared/claims.ts` reads the day talk and builds a "Claim ledger" block. `buildRequest` adds it to speak and vote turns
-when `TurnInput.aids` includes `"claim-ledger"`. The block holds:
+when `TurnInput.aids` includes `"claim-ledger"` (one-shot request format only; the newer conversation format ignores `aids`). The block holds:
 
 - each seat's latest role claim, with changed claims flagged;
 - over-claims against the deck (for example two Sage claims for one Sage card) and claims of roles not in the deck;
