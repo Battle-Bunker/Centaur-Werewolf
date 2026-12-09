@@ -126,7 +126,7 @@ browser ── exchanges the one-time token for the session, then asks /api/auth
     Development users are "Dev 1", "Dev 2", or the name their script gives them with `devName` (below).
 - **Coming back to where you were.** Signing in returns the browser to the exact address it left, so an invite link
   (`#/CODE`) opened while signed out leads through Google and lands on that table's invite, and an assistant's request
-  to connect (`#/connect/…`) lands on its consent screen.
+  to connect (`#/connect/…`) or for a grant (`#/grant/…`) lands on its consent screen.
 - **Signing out** (the account control at the right of the header) ends the session. A JWT already issued stays valid
   until it expires, at most 15 minutes later; the app drops it at once.
 - **One code path for both layouts.** The app talks to `/api/auth` with Better Auth's cross-domain plugin (the session
@@ -142,13 +142,65 @@ browser ── exchanges the one-time token for the session, then asks /api/auth
 | What | Google sign-in through Better Auth | The app's own OAuth 2.1 server and pasted keys (`cwk_…`) for MCP |
 | Code | `convex/userAuth.ts`, `convex/auth.config.ts`, `convex/identity.ts`, `src/app/account.tsx`, `src/app/userAuthClient.ts` | `convex/mcpAuth.ts`, `convex/mcp.ts`, the `/oauth/*` routes in `convex/http.ts` |
 | Routes | `/api/auth/*`, `/.well-known/openid-configuration` | `/mcp`, `/oauth/*`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` |
-| Proves | which person is at the browser | that an assistant may act as one player in one room |
+| Proves | which person is at the browser | that an assistant is connected to one person's account, and (with a grant code) may act at one table |
 
-They meet in one place: an assistant's credential is bound to a player, and only the signed-in person who owns that
-player can make a key (`connect.createKey`) or approve an OAuth request (`connect.approve`), because both go through
-the dispatcher. The Connect page is behind sign-in like every other page. A credential keeps working after its owner
-signs out (it is revoked from the table: Connect assistant → Disconnect), and stops working if its player does not
-belong to a person. An assistant's calls carry no Google session and need none: `runAs` acts as the bound player.
+They meet in one place: an assistant's connection belongs to a person's account, and only that signed-in person can
+make a key (`connect.createKey`), approve an OAuth request (`connect.approve`) or grant it a table (`grant.approve`),
+because all of these go through the dispatcher. The Connect and grant pages are behind sign-in like every other page.
+A connection keeps working after its owner signs out (it is revoked in the app: Assistants / Connect assistant →
+Disconnect). An assistant's calls carry no Google session and need none.
+
+## Assistants: account connections and room grants
+
+**Connecting** an assistant (the claude.ai connector URL with OAuth, or a pasted key) connects it to the person's
+ACCOUNT, never to a seat. The person picks its **account permissions** on the Connect page (or when making a key), one
+per kind of account operation (`AccountScope` in `shared/commands.ts`):
+
+| Permission | MCP tools |
+|---|---|
+| `grants:request` | `grant_request`, `grant_await`, `grant_release`, and every room tool (each still needs a grant) |
+| `rooms:list` | `rooms_list` |
+| `rooms:create` | `room_create` |
+| `rooms:join` | `room_join` |
+| `presets:read` | `preset_list`, `preset_export` |
+| `presets:write` | `preset_import`, `preset_rename`, `preset_duplicate`, `preset_delete`; `preset_save` with a grant |
+
+`account_view` and `rules_read` (the general rules) need none. An OAuth client asks with the `scope` parameter
+(space-separated names above; none named means all); the person may give fewer, never more.
+
+**Acting in a room** takes a **grant**. Every room tool (`room_view`, `night_planStep`, `chat_send`, `game_start`, …)
+takes a `grant` argument, a code for one room:
+
+1. The assistant calls `grant_request { room, permissions, reason? }`. It gets a link to this site,
+   `<app>/#/grant/<request>`, and gives it to the person.
+2. The person opens it, signed in. Only the account the connection belongs to can answer, and only from a seat at that
+   table (the page offers to join). They choose the **room permissions**: `view` (always), `play` (night rules, votes,
+   day powers, sit out, leave), `chat` (talk as them, signed and sealed messages included), `host` (setup, presets,
+   start and end games; only if they host the table); never more than the assistant asked for. And how long: 1 hour,
+   8 hours, 1 day or 7 days.
+3. The assistant calls `grant_await { request }` and receives the code, once.
+
+What a code is bound to, checked on every call (`convex/grants.ts` `resolveCode`):
+
+- **The connection that asked.** A code presented by any other connection, even one of the same person's, does not
+  work. A leaked code alone is useless.
+- **One room and one seat.** The code decides where the call acts; nothing in the call can name another room.
+- **The room permissions granted.** Each room tool needs one (`roomPermissionOf`: host commands `host`, reads `view`,
+  talk `chat`, the rest `play`); the host's commands still check the seat is host at the time of the call.
+- **Its expiry, and revocation.** The person revokes a grant from the table (Connect assistant → Revoke), or the whole
+  connection with all its grants (Disconnect); the assistant can give one up (`grant_release`); leaving the table
+  kills every grant to that seat.
+
+Only hashes are stored (request ids, codes, keys, tokens). A connection may have at most 5 unanswered requests; a
+request lasts 10 minutes. While a seat a connection holds a grant for is cut off (the Hush), the whole connection
+answers like an unreachable server, so an account call cannot tell a cut from an outage.
+
+Connections from before this change were bound to one seat; they no longer authenticate (401), so an MCP client signs
+in again (the connector reconnects) and gets an account connection.
+
+Tests: `tests/grants.test.ts` (the MCP endpoint through convex-test), `sim/smoke.ts`, `e2e/auth.cjs` (the Connect and
+grant pages in a browser). The harness (`sim/lib.ts` `connectSeat`) connects each seat by the same flow and passes the
+grant code to every room tool; `sim/mcp-shim.ts` holds arena agents' grants for them, so their tools look as before.
 
 MCP clients find the assistants' server through `/.well-known/oauth-protected-resource` and
 `/.well-known/oauth-authorization-server`, which are unchanged. Better Auth adds `/.well-known/openid-configuration`
@@ -198,15 +250,15 @@ npx tsx sim/smoke.ts                                # the harness signs its seat
 - **The harness** (`sim/lib.ts` `run`, `view`, `setupTable`; so `sim/smoke.ts`, `sim/arena.ts`, the baselines and
   the deal checks) gives every seat a random token, which is that seat's development user. Such a user has no account to take a name
   from, so `commands:run` accepts `devName` next to `token`: the harness's `run` sends the `name` it is given for
-  `room.create` and `room.join` that way. Like `token`, `devName` is ignored where the bypass is off. It then makes each seat an
-  MCP key as before, and the players act over MCP with those keys. Nothing in `sim/` changed.
+  `room.create` and `room.join` that way. Like `token`, `devName` is ignored where the bypass is off. It then connects
+  each seat an assistant and grants it the table (`connectSeat`), and the players act over MCP with those keys.
 - **In the browser**, the sign-in screen of such a backend has a second button, **Continue as a development user**. It
   makes a random id in `localStorage` (`cw.token`); signing out removes it. Such a user is seated as "Dev 1", "Dev 2", … A script may set `cw.token` itself before
   the page loads to be a chosen user.
 - **`node e2e/auth.cjs`** checks sign-in end to end in a browser: a signed-out visitor is stopped on every page and by
   the server; "Continue with Google" leaves for `accounts.google.com` with the right client id, redirect URI and
-  state; two development users open, join and play a table; an assistant is connected by key and by OAuth, by a
-  signed-in player only. It needs the bypass and placeholder Google variables on the local backend:
+  state; two development users open, join and play a table; an assistant is connected to an account by key and by
+  OAuth, by a signed-in person only, and granted one table on the grant page. It needs the bypass and placeholder Google variables on the local backend:
 
   ```bash
   npx convex env set GOOGLE_CLIENT_ID placeholder-client-id.apps.googleusercontent.com

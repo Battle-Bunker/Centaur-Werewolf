@@ -6,7 +6,8 @@
  *
  * It checks that a signed-out visitor is stopped everywhere (pages and server), that "Continue with Google" leaves for
  * accounts.google.com with the right client id, redirect URI and state, that two development users can open, join
- * and play a short game, and that an assistant can be connected (key and OAuth) by a signed-in player only. It
+ * and play a short game, and that an assistant can be connected to an account (key and OAuth) by a signed-in person
+ * only, and granted one table on the grant page. It
  * cannot complete a real Google sign-in: that needs the owner's credentials.
  */
 const { chromium } = require('playwright');
@@ -137,9 +138,8 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await shot(a.page, 'result');
 
   console.log('\nAssistants (MCP): only a signed-in player connects one');
-  check('a signed-out caller cannot make a key', /Sign in to play/.test(await refused(run('connect.createKey', null, code, { permission: 'act', label: 'x' }))));
-  check('a signed-in visitor without a seat cannot make a key for that table', !!(await refused(run('connect.createKey', hostToken, code, { permission: 'act', label: 'x' }))));
-  const { key } = await run('connect.createKey', bTok, code, { permission: 'act', label: 'e2e key' });
+  check('a signed-out caller cannot make a key', /Sign in to play/.test(await refused(run('connect.createKey', null, code, { scopes: ['grants:request'], label: 'x' }))));
+  const { key } = await run('connect.createKey', bTok, undefined, { scopes: ['grants:request'], label: 'e2e key' });
   check('a signed-in player makes a key and it reaches /mcp', (await rpc(key, 'tools/list')).status === 200 && (await rpc(null, 'tools/list')).status === 401);
   const meta = await (await fetch(`${SITE}/.well-known/oauth-authorization-server`)).json();
   check('the assistants\' OAuth metadata still points at /oauth/*', meta.authorization_endpoint === `${SITE}/oauth/authorize` && meta.token_endpoint === `${SITE}/oauth/token` && meta.registration_endpoint === `${SITE}/oauth/register`);
@@ -149,7 +149,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   const reg = await (await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'e2e client', redirect_uris: [redirectUri] }) })).json();
   const b64 = buf => Buffer.from(buf).toString('base64url');
   const verifier = b64(require('crypto').randomBytes(32)), challenge = b64(require('crypto').createHash('sha256').update(verifier).digest());
-  const authorize = `${meta.authorization_endpoint}?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}&code_challenge_method=S256&scope=act&state=xyz`;
+  const authorize = `${meta.authorization_endpoint}?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}&code_challenge_method=S256&scope=${encodeURIComponent('grants:request rooms:list')}&state=xyz`;
   // Signed out: the consent screen is never reached.
   const out2 = await person();
   await out2.page.goto(authorize);
@@ -157,7 +157,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   const requestKey = /#\/connect\/(.+)$/.exec(out2.page.url())?.[1];
   check('signed out, the OAuth connect link leads to sign-in, not to the consent screen', !!requestKey && (await out2.page.locator('.consent').count()) === 0);
   await shot(out2.page, 'signed-out-connect');
-  check('signed out, the server will not describe or approve the request', /Sign in to play/.test(await refused(call('query', 'rooms:connectRequest', { request: requestKey }))) && /Sign in to play/.test(await refused(run('connect.approve', null, code, { request: requestKey, permission: 'act', completion: 'x'.repeat(43) }))));
+  check('signed out, the server will not describe or approve the request', /Sign in to play/.test(await refused(call('query', 'rooms:connectRequest', { request: requestKey }))) && /Sign in to play/.test(await refused(run('connect.approve', null, undefined, { request: requestKey, scopes: ['grants:request'], completion: 'x'.repeat(43) }))));
   // ...and signing in from there lands on the consent screen for that same request.
   await out2.page.getByText('Continue as a development user').click();
   await out2.page.waitForSelector('.consent');
@@ -173,8 +173,37 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await until(() => back, 15000);
   check('a signed-in player approves and the client is handed a code', !!back?.searchParams.get('code') && back.searchParams.get('state') === 'xyz');
   const tok = await (await fetch(meta.token_endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: back?.searchParams.get('code') ?? '', client_id: reg.client_id, redirect_uri: redirectUri, code_verifier: verifier }) })).json();
-  const seen = await (await rpc(tok.access_token, 'tools/call', { name: 'room_view', arguments: { compact: true } })).json();
-  check('the access token acts as that player in that room', tok.room_code === code && seen.result?.structuredContent?.data?.you?.name === 'Dev 2', JSON.stringify(seen).slice(0, 160));
+  const callTool = async (name, args) => (await (await rpc(tok.access_token, 'tools/call', { name, arguments: args })).json()).result;
+  check('the access token is connected to the account, with what was granted and no room', tok.scope === 'grants:request rooms:list' && /pass "grant"/.test((await callTool('room_view', { compact: true }))?.content?.[0]?.text ?? ''));
+  console.log('\nA grant to one table, approved on the grant page');
+  const asked = (await callTool('grant_request', { room: code, permissions: ['play', 'chat'], reason: 'To play for you in the e2e test.' }))?.structuredContent?.data;
+  check('grant_request gives a link to this site\'s grant page', !!asked?.url && asked.url.startsWith(APP + '/#/grant/'), JSON.stringify(asked).slice(0, 160));
+  // Someone else (signed in as another account) opening the link cannot answer it.
+  await a.page.goto(asked.url);
+  await a.page.waitForSelector('.consent h1');
+  check('another account opening the link is told it is not theirs', /another account/.test(await a.page.locator('.consent h1').innerText()));
+  await b.page.goto(asked.url);
+  await b.page.waitForSelector('.consent .consent-actions');
+  await shot(b.page, 'grant');
+  check('the grant page names the assistant, the table, and its words as its own', (await b.page.locator('.consent').innerText()).includes('e2e client') && (await b.page.locator('.consent').innerText()).includes(code) && (await b.page.locator('.untrusted').count()) === 1);
+  // Grant play but not chat: untick "Talk for you".
+  await b.page.getByRole('checkbox', { name: /Talk for you/ }).click();
+  await b.page.locator('.consent-actions .btn-primary').click();
+  await b.page.waitForSelector('text=Granted');
+  const got = (await callTool('grant_await', { request: asked.request, seconds: 2 }))?.structuredContent?.data;
+  check('the assistant collects the grant with what was granted', got?.status === 'granted' && JSON.stringify(got.permissions) === '["view","play"]', JSON.stringify(got).slice(0, 160));
+  const seen = (await callTool('room_view', { compact: true, grant: got?.grant }))?.structuredContent?.data;
+  check('with the grant it acts as that player at that table, and only as granted', seen?.you?.name === 'Dev 2' && seen?.room === code && /does not include "chat"/.test((await callTool('chat_send', { text: 'hi', grant: got?.grant }))?.content?.[0]?.text ?? ''));
+  await b.page.goto(APP + '/#/' + code);
+  await b.page.waitForSelector('.top-connect.is-on');
+  await b.page.locator('.top-connect').click();
+  await b.page.waitForSelector('.connect .conn');
+  await shot(b.page, 'connect-dialog');
+  await b.page.getByRole('button', { name: /^Revoke / }).click();
+  await b.page.getByRole('button', { name: /Click again/ }).click();
+  await until(async () => /does not work here/.test((await callTool('room_view', { grant: got?.grant }))?.content?.[0]?.text ?? ''), 10000);
+  check('revoking the grant from the table stops it at once', /does not work here/.test((await callTool('room_view', { grant: got?.grant }))?.content?.[0]?.text ?? ''));
+  await b.page.keyboard.press('Escape');
 
   console.log('\nSigning out');
   await b.page.goto(APP + '/#/' + code);
@@ -184,7 +213,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await b.page.getByRole('menuitem', { name: 'Sign out' }).click();
   await b.page.waitForSelector('.sign-in');
   check('signing out returns to the sign-in screen and forgets the identity', (await tokenOf(b.page)) === null && (await b.page.locator('.table').count()) === 0);
-  check('the key Bo made keeps working (it is revoked from the table, not by signing out)', (await rpc(key, 'tools/list')).status === 200);
+  check('the key Bo made keeps working (it is revoked in the app, not by signing out)', (await rpc(key, 'tools/list')).status === 200);
 
   await browser.close();
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');

@@ -27,7 +27,10 @@ import { GRANT_HOURS, PERMISSION_ORDER, type RoomPermission } from "../shared/co
 import { SIGNED_OUT, userOf, type User } from "./identity";
 import { sha256 } from "./mcpAuth";
 import { site } from "./mcp";
-import type { Scope } from "./scope";
+import { loadScope, type Scope } from "./scope";
+import { gateOf } from "./presence";
+import { rulesOf } from "../shared/settings";
+import type { Game } from "./game";
 
 export const REQUEST_MINUTES = 10;
 /** How many unanswered requests one connection may have at once. */
@@ -106,6 +109,24 @@ export const resolveCode = internalQuery({
 export const touch = internalMutation({
   args: { grant: v.id("grants") },
   handler: async (ctx, { grant }) => { await ctx.db.patch(grant, { lastUsedAt: Date.now() }); },
+});
+
+/**
+ * Whether a seat this connection holds a grant for is silenced right now (convex/presence.ts: a Hush's cut). While it
+ * is, the whole connection fails exactly as an unreachable server would, account tools included: otherwise an account
+ * call that still answered would tell a cut from a real outage.
+ */
+export const silenced = internalQuery({
+  args: { credential: v.id("credentials"), now: v.number() },
+  handler: async (ctx, { credential, now }) => {
+    for (const g of await usable(ctx, await ctx.db.query("grants").withIndex("credential", q => q.eq("credential", credential)).collect())) {
+      const room = await ctx.db.get(g.room);
+      if (!room || room.phase === "lobby" || room.phase === "ended") continue;
+      const scope = await loadScope(ctx, { player: g.player! }, room.code);
+      if (scope?.me && !gateOf(scope.room.game as Game | undefined, scope.room.phase, rulesOf(scope.room.settings.rules), scope.seat, now).open) return true;
+    }
+    return false;
+  },
 });
 
 /** grant_release: the assistant gives up one of its own grants. */

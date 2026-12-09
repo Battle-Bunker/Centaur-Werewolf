@@ -194,6 +194,9 @@ export const post = httpAction(async (ctx, req) => {
   const found = bearer ? await ctx.runQuery(internal.mcpAuth.resolve, { tokenHash: await sha256(bearer.trim()) }) : null;
   if (!found) return json({ error: "unauthorized", message: "Connect with a key from the app, or sign in through OAuth." }, 401, { "WWW-Authenticate": `Bearer resource_metadata="${site()}/.well-known/oauth-protected-resource/mcp"` });
   if (found.stale) await ctx.runMutation(internal.mcpAuth.touch, { credential: found.credential });
+  // The presence gate (convex/presence.ts), for the whole connection: while a seat it holds a grant for is silenced,
+  // every call fails as an unreachable server's would (a room call is also gated by its own seat, in callTool).
+  if (await ctx.runQuery(internal.grants.silenced, { credential: found.credential, now: Date.now() })) return unreachable();
 
   const text = await req.text();
   if (text.length > 262_144) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large." } }, 413);

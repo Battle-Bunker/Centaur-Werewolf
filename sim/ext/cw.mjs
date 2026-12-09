@@ -18,6 +18,8 @@ const t0 = Date.now();
 let out;
 try {
   const method = name === "--tools" ? "tools/list" : "tools/call";
+  // --direct runs only: the seat's grant code for its table (the shim adds it itself otherwise). Account tools take none.
+  if (seat.grant && args.grant === undefined && !/^(account_|rooms_list|grant_|room_create|room_join|preset_(import|rename|duplicate|delete))/.test(name)) args.grant = seat.grant;
   const res = await fetch(seat.mcpUrl, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${seat.key}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: method === "tools/list" ? {} : { name, arguments: args } }) });
   const body = await res.json().catch(() => null);
   if (!body) out = `ERROR: HTTP ${res.status} with no readable answer`;

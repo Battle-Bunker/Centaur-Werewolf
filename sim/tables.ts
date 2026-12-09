@@ -3,7 +3,8 @@
  *   npx tsx sim/tables.ts <tournament.json> <outDir>
  * The tournament file is { "timers": {dusk,turn,day}, "rules"?: {...}, "tables": [{ "label", "deck": [...], "center", "players": [...], "rules"?: {...}, "seed"?: n }] }.
  * `rules` (file-wide, then per table) are rule variants set in the lobby; `seed` makes a play-test table with a fixed deal.
- * Writes <outDir>/tables.json (room codes and each player's MCP key). Keys are secrets of the local test server only.
+ * Writes <outDir>/tables.json (room codes, and each player's MCP key and grant code for the table). Both are secrets of
+ * the local test server only.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setupTable, type Table } from "./lib";

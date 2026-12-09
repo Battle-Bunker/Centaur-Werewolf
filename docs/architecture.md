@@ -157,9 +157,10 @@ night-action order is an ordinary room setting and is carried like the rest). `s
 - **The room remembers** which preset its setup came from (`rooms.preset`: the name, where from, and the
   configuration as it was then). Both views report it with `modified` (the current configuration differs) and whether
   the setup has a custom night order.
-- **Assistants.** With any grant an assistant may `preset_list` and `preset_export` (its person's presets and the
-  built-in ones); with a host grant it may `preset_load`. Saving, renaming, duplicating, deleting and importing are
-  not MCP tools: a preset belongs to a person and outlives the room, and a connection is a grant for one room.
+- **Assistants.** A connection with the account permission `presets:read` may `preset_list` and `preset_export` (its
+  person's presets and the built-in ones; with a grant to a room, the table's view of them); with `presets:write` it
+  may import, rename, duplicate and delete them, and with a grant to a room also `preset_save` the table's setup; with
+  a host grant it may `preset_load`.
 
 ### How a game is decided (`resolveVote`)
 
@@ -458,8 +459,11 @@ group, a zod parameter schema, the phases it applies in, who may call it, whethe
 ### MCP
 
 `convex/mcp.ts` serves the registry as MCP tools over streamable HTTP (`POST /mcp`), authenticated by key or OAuth
-(`convex/mcpAuth.ts`; a person must be signed in to make or approve one) and narrowed by grant (read / act / host). The tool list is static per grant; a tool that cannot
-run now answers with the reason. Every write goes through `dispatch`. Reads: `room_view { compact?, chatSince? }`
+to a person's ACCOUNT (`convex/mcpAuth.ts`; a person must be signed in to make or approve one), with account
+permissions chosen when it is connected. Every room tool takes a `grant` argument: a code for one room, issued to that
+connection by the person on the site's grant page (`convex/grants.ts`; docs/auth.md, "Assistants"). The code decides
+the room and the seat and carries room permissions (view / play / chat / host). The tool list is static per account
+permissions (`toolDefinitions`, `mcpAccess` in `shared/commands.ts`); a tool that cannot run now answers with the reason. Every write goes through `dispatch`. Reads: `room_view { compact?, chatSince? }`
 (`convex/agent.ts`: every top-level key always present, seats paired with names, caveats for the deck, the planning countdown and your own night timeline, per-seat `why` after the game), `room_wait { version, until: any|phase|chat|turn, seconds }` (versions
 are named parts that do not tick on the clock; `versionKey` in `shared/commands.ts`), `rules_read`
 (rules text with the resolution order, this table's rule settings and its night order). The night order in force is in
