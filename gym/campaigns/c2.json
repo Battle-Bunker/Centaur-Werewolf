@@ -26,5 +26,13 @@
   "sonnet"
  ],
  "mix": "random",
- "note": "Priority-1 ready candidates; seats drawn from family members x {opus, sonnet}"
+ "note": "Priority-1 ready candidates; seats drawn from family members x {opus, sonnet}",
+ "later": [
+  "MP5",
+  "GP6",
+  "HS6",
+  "EM7",
+  "CH8",
+  "HH8"
+ ]
 }

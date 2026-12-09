@@ -37,7 +37,7 @@ const append = (kind: string, row: object) => { mkdirSync(`${HOME}/ledger/${kind
 interface Policy { campaign: string; timers: { dusk: number; day: number; vote: number }; claimTtlMin: number; stop: { minReplays: number; maxReplays: number; maxReplays3: number; live: number; live3: number; lopsided: number; confidence: number }; budget: { tokenCap: number; tokensPerSeatGame: Record<string, number> }; stopNewGamesAt?: string }
 interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string }
 interface Player { member?: string; id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
-interface Campaign { id: string; rosters: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number> }
+interface Campaign { id: string; rosters: string[]; /** Played only once every draw of `rosters` is settled or claimed. */ later?: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number> }
 const policy = () => readJson<Policy>(`${REPO}/gym/policy.json`);
 const campaign = (id = policy().campaign) => readJson<Campaign>(`${REPO}/gym/campaigns/${id}.json`);
 const roster = (id: string) => readJson<Roster>(`${REPO}/gym/rosters/${id}.json`);
@@ -53,19 +53,25 @@ interface GameRow { at: string; session: string; unit: string; label: string; ca
 const outcomeOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) => `${g.winningTeam ?? "nobody"}${g.pyreWon ? "+pyre" : ""}`;
 /** Beta/Dirichlet tail by Monte Carlo (cheap, and exact enough for a 0.75 threshold). */
 function gammaSample(a: number): number { if (a < 1) return gammaSample(a + 1) * Math.random() ** (1 / a); const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;) { let x, v; do { const u1 = Math.random(), u2 = Math.random(); x = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); v = 1 + c * x; } while (v <= 0); v = v ** 3; const u = Math.random(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; } }
-function drawPosterior(counts: Record<string, number>, teams: string[], p: Policy["stop"]) {
+/** Per-team win share posteriors for one draw: p_t ~ Beta(0.5 + wins_t, 0.5 + n - wins_t), each team on its own
+ * (shared wins count for both teams, "nobody" wins for none, as docs/design/gym.md defines p_t). Monte Carlo tails. */
+function drawPosterior(wins: Record<string, number>, n: number, teams: string[], p: Policy["stop"]) {
   const live = teams.length >= 3 ? p.live3 : p.live, N = 2000;
+  const beta = (a: number, b: number) => { const x = gammaSample(a); return x / (x + gammaSample(b)); };
   let pl = 0, pp = 0;
   for (let i = 0; i < N; i++) {
-    const g = teams.map(t => gammaSample(0.5 + (counts[t] ?? 0))); const s = g.reduce((a, b) => a + b, 0);
-    const sh = g.map(x => x / s);
+    const sh = teams.map(t => beta(0.5 + (wins[t] ?? 0), 0.5 + n - (wins[t] ?? 0)));
     if (sh.every(x => x >= live)) pl++;
     if (sh.some(x => x >= p.lopsided)) pp++;
   }
   return { pLive: pl / N, pLopsided: pp / N };
 }
-/** Teams that can win a roster's games, as seen in its games so far (always centaur and werewolf). */
-const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.teams)])];
+/** A seat's team as the ledger records it ("Centaur team", "Pyre") in the short form used for winners. */
+const teamKey = (t: string) => t.toLowerCase().split(" ")[0];
+/** Winners of one game, as short team names (the main team and/or the Pyre). */
+const winnersOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) => [...(g.winningTeam && g.winningTeam !== "nobody" ? [g.winningTeam] : []), ...(g.pyreWon ? ["pyre"] : [])];
+/** Teams present in a roster's games (any seat on them at the end), always centaur and werewolf. */
+const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.seats.map(s => teamKey(s.team ?? "")).filter(t => t === "pyre"))])];
 function fold() {
   const p = policy();
   const games = readJsonl<GameRow>(`${HOME}/ledger/games`).filter(g => g.epoch === HARNESS_EPOCH);
@@ -82,8 +88,8 @@ function fold() {
     const rows = byDraw.get(`${c}/${d}`) ?? [];
     const teams = teamsSeen(byRoster.get(`${c}/${r}`) ?? []);
     const counts: Record<string, number> = {};
-    for (const g of rows) { counts[g.winningTeam ?? "nobody"] = (counts[g.winningTeam ?? "nobody"] ?? 0) + 1; if (g.pyreWon) counts.pyre = (counts.pyre ?? 0) + 1; }
-    const post = drawPosterior(counts, teams, p.stop);
+    for (const g of rows) for (const w of winnersOf(g)) counts[w] = (counts[w] ?? 0) + 1;
+    const post = drawPosterior(counts, rows.length, teams, p.stop);
     const max = teams.length >= 3 ? p.stop.maxReplays3 : p.stop.maxReplays;
     const n = rows.length;
     const verdict = n >= max ? "max" : n < p.stop.minReplays ? "open" : post.pLive >= p.stop.confidence ? "live" : post.pLopsided >= p.stop.confidence ? "lopsided" : "open";
@@ -100,13 +106,13 @@ function status() {
   const tok = spend.reduce((a, s) => a + s.tokens, 0);
   lines.push(`Spend metered: ${(tok / 1e6).toFixed(1)}M subagent tokens over ${spend.reduce((a, s) => a + s.seats, 0)} seat-games (cap ${(f.p.budget.tokenCap / 1e6).toFixed(0)}M). Games recorded: ${f.games.length} (${f.games.filter(g => !g.valid).length} invalid). Open claims: ${f.open.length}.`, "");
   lines.push("## Rosters", "", "| roster | seats | games | draws settled | live | lopsided | outcome shares | score |", "|---|---|---|---|---|---|---|---|");
-  for (const rid of c.rosters) {
+  for (const rid of [...c.rosters, ...(c.later ?? [])]) {
     const r = roster(rid); const rows = f.byRoster.get(`${c.id}/${rid}`) ?? [];
     const ds = Array.from({ length: c.draws }, (_, i) => f.drawState(c.id, rid, `${rid}/d${i + 1}`));
     const played = ds.filter(d => d.n > 0);
     const settled = ds.filter(d => d.verdict !== "open");
     const share: Record<string, number> = {};
-    for (const g of rows) { share[g.winningTeam ?? "nobody"] = (share[g.winningTeam ?? "nobody"] ?? 0) + 1; if (g.pyreWon) share.pyre = (share.pyre ?? 0) + 1; }
+    for (const g of rows) { const w = winnersOf(g); if (!w.length) share.nobody = (share.nobody ?? 0) + 1; for (const t of w) share[t] = (share[t] ?? 0) + 1; }
     const teams = teamsSeen(rows);
     // Score: mean over played draws of P(live) minus mean P(lopsided), times the smallest team's overall share (x teams).
     const mLive = played.length ? played.reduce((a, d) => a + d.pLive, 0) / played.length : 0;
@@ -140,12 +146,13 @@ function next() {
   const busy = new Map<string, number>();
   for (const cl of f.open) { const d = cl.unit.split("/r")[0]; busy.set(d, (busy.get(d) ?? 0) + 1); }
   const cands: { rid: string; draw: string; n: number; seats: number }[] = [];
-  for (const rid of c.rosters) {
+  for (const rid of [...c.rosters, ...(c.later ?? [])]) {
     const r = roster(rid);
+    const isLater = !c.rosters.includes(rid);
     for (let i = 1; i <= c.draws; i++) {
       const draw = `${rid}/d${i}`, st = f.drawState(c.id, rid, draw);
       if (st.verdict !== "open") continue;
-      cands.push({ rid, draw, n: st.n + (busy.get(`${c.id}/${draw}`) ?? 0), seats: seatsOf(r) });
+      cands.push({ rid, draw, n: st.n + (busy.get(`${c.id}/${draw}`) ?? 0) + (isLater ? 1000 : 0), seats: seatsOf(r) });
     }
   }
   // Fewest replays first; ties: roster weight, then draw number (so one batch spreads over the rosters).
