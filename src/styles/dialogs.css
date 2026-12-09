@@ -130,12 +130,6 @@
 .consent-empty .code-input { width: 7em; }
 
 @media (max-width: 760px) {
-  .rolebook-body { grid-template-columns: 1fr; overflow-y: auto; }
-  .rolebook-grid { overflow: visible; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 14px 16px; }
-  .rolebook-detail { border-left: 0; border-top: 1px solid var(--line); overflow: visible; order: -1; padding: 16px; }
-  .rolebook-detail .role-detail { flex-direction: row; flex-wrap: wrap; }
-  .rolebook-detail .role-detail-face { width: 150px; }
-  .rolebook-detail .role-detail-text { flex: 1 1 220px; }
   .modal { max-height: 100%; }
   .modal-head { padding: 18px 16px 12px; }
   .modal-head h2 { font-size: 24px; }
