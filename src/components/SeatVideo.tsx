@@ -40,9 +40,15 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     if (!el || !track) return;
     el.srcObject = new MediaStream([track]);
     void el.play().catch(() => {});
-    setShown(false);
-    const shownNow = () => { setShown(true); if (!p.me) session.diag.seen(p.id); };
-    el.addEventListener("loadeddata", shownNow);
+    // Our own camera is never waited for: it is here, not on the network. Another seat's picture is shown once the
+    // element has a frame, whichever of these says so first (one event alone proved not enough: on 9 Dec a Windows
+    // Chrome left a live picture hidden behind the avatar).
+    setShown(!!p.me);
+    let done = !!p.me;
+    const shownNow = () => { if (done || !el.videoWidth) return; done = true; setShown(true); session.diag.seen(p.id); };
+    const EVENTS = ["loadeddata", "playing", "resize", "timeupdate"] as const;
+    for (const e of EVENTS) el.addEventListener(e, shownNow);
+    const poll = setInterval(() => { shownNow(); if (done) clearInterval(poll); }, 250);
     // How bright our own camera's picture is, for the call's diagnostics and the "black picture" warning: read a few
     // times in the first ten seconds after joining or choosing a camera (when a closed shutter or an empty virtual
     // camera shows), then never again: reading a playing element back stalls its frames for a moment where there is
@@ -53,12 +59,14 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     const born = trackBorn(track);
     const timers = p.me && session.checkPicture(track) ? OWN_SAMPLES_MS.map(at => setTimeout(() => {
       if (track.readyState === "live" && el.videoWidth && !el.paused) session.diag.frame("me", brightness(el));
+      session.diag.event("own-tile", ownTileState(el));
     }, Math.max(0, born + at - performance.now()))) : [];
-    const undo = () => { timers.forEach(clearTimeout); el.removeEventListener("loadeddata", shownNow); };
+    const undo = () => { timers.forEach(clearTimeout); clearInterval(poll); for (const e of EVENTS) el.removeEventListener(e, shownNow); };
     if (p.me || !c) return undo;
     let stopped = false, timer: ReturnType<typeof setInterval> | undefined;
     const copy = () => {
       if (stopped || track.readyState !== "live" || !el.videoWidth) return;
+      shownNow();
       if (c.width !== el.videoWidth || c.height !== el.videoHeight) { c.width = el.videoWidth; c.height = el.videoHeight; }
       c.getContext("2d")?.drawImage(el, 0, 0);
       drawn.current = true;
@@ -108,4 +116,11 @@ function brightness(el: HTMLVideoElement): number {
   let sum = 0;
   for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
   return sum / (d.length / 4);
+}
+
+/** What the person's own tile looks like on screen, for the diagnostics: is the picture actually visible? */
+function ownTileState(el: HTMLVideoElement): string {
+  const box = el.closest(".seat-video") as HTMLElement | null, r = el.getBoundingClientRect(), cs = getComputedStyle(el), bs = box ? getComputedStyle(box) : null;
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return `${el.videoWidth}x${el.videoHeight} rs=${el.readyState} paused=${el.paused} box=${Math.round(r.width)}x${Math.round(r.height)} opacity=${cs.opacity} vis=${cs.visibility} disp=${cs.display} cls=${box?.className ?? "none"} boxOpacity=${bs?.opacity} top=${top === el ? "video" : (top as HTMLElement | null)?.className || top?.tagName || "none"}`.slice(0, 300);
 }
