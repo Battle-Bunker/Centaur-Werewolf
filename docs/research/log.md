@@ -439,3 +439,12 @@ main team wins, the Pyre neither. Test added (106 green); tsc, smoke green; rule
 prediction (change-requests.md CR-15): S5c (Lure fix, openings off) from wolves 4 / Centaurs 1 to Centaurs 3-4 /
 wolves 1-2. For the UI: one more boolean in `settings.rules`; a result headline may end "A Kindler of the Pyre was
 eliminated: under this table's rule no main team wins."
+
+## 2026-12-09 CR-15 and the Hush fix in play (cloud, subagent seats)
+Runner `sim/arena.ts --external` with one Claude Code subagent per seat (the CLI cannot sign in in the cloud).
+CR-15 on S5c: rule on 8 games C3 W0 void3 Pyre2; rule off 6 games W4 C2 (reproduces last week's W4/5). The rule removes
+the wolves' Kindler payoff but the table still eliminates the Lure; those games become voids, not Centaur wins.
+Hush: 3 natural all-AI games, the Hush cut someone every time, every cut player recovered and voted. (The 2026-11-22
+entry's "not yet verified with a full Opus table" was out of date: players-7-requests.md R1 verified it with forced
+cuts the same day.) Fixed: room_wait `until: "phase"`/`"turn"` never fired (versionKey parse); Blood Price + burning
+headline text. Details: docs/research/results/cr15-hush-2026-12-09.md.

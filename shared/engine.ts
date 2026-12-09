@@ -916,14 +916,14 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   const burned = phoenixHeld ? deaths.some(i => phoenix[i]) : rules.pyreFallback === "kindler" && deaths.some(i => teams[i] === "pyre");
   if (burned && rules.burningDeniesWolves && !(winningTeam === "centaur" && byBloodCount)) {
     reason = `${reason}, but a burning denied it`;
-    headline = `${headline.replace(/ (The )?(Werewolf team|Centaurs) wins?( [^.]*)?\.$/, "")} A Phoenix burned, so the Pyre wins and ${winningTeam === "werewolf" ? "the Werewolf team is denied" : "no main team wins"}.`;
+    headline = `${dropWinClause(headline)} A Phoenix burned, so the Pyre wins and ${winningTeam === "werewolf" ? "the Werewolf team is denied" : "no main team wins"}.`;
     winningTeam = "nobody";
   } else if (burned) headline = `${headline} A Phoenix burned: the Pyre wins too.`;
   // Rule kindlerDeathVoids: with a Phoenix held, eliminating a non-Phoenix Pyre card (and no Werewolf) is not a free
   // wolf win: no main team wins (and the Pyre does not either: there was no burning).
   if (rules.kindlerDeathVoids && !burned && phoenixHeld && winningTeam === "werewolf" && W === 0 && deaths.some(i => teams[i] === "pyre" && !phoenix[i])) {
     reason = `${reason}, but a Kindler of the Pyre fell, which under this table's rule voids the result`;
-    headline = `${headline.replace(/ (The )?Werewolf team wins?( [^.]*)?\.$/, "")} A Kindler of the Pyre was eliminated: under this table's rule no main team wins.`;
+    headline = `${dropWinClause(headline)} A Kindler of the Pyre was eliminated: under this table's rule no main team wins.`;
     winningTeam = "nobody";
   }
   if (winningTeam === "centaur" || winningTeam === "werewolf") {
@@ -1003,4 +1003,14 @@ export function packCovers(state: GameState): { seat: number; role: RoleId | nul
 /** The roles a copier may become, as shown to it before it copies: every distinct role of the DECK except its own, in deck order. Never derived from the deal (that would leak the centre). */
 export function copierOptions(deck: RoleId[], self: RoleId): RoleId[] {
   return [...new Set(deck)].filter(r => r !== self);
+}
+
+/**
+ * A headline without its closing "who wins" clause, so a later rule (a burning, a Kindler's fall) can give its own.
+ * Covers "... The Centaurs win." and "...: under the Blood Price the Werewolf team wins." (which a plain
+ * "Werewolf team wins" strip left as "...under the Blood Price the A Phoenix burned...").
+ */
+function dropWinClause(headline: string): string {
+  const cut = headline.replace(/(:? under the Blood Price)? ([Tt]he )?(Werewolf team|Centaurs) wins?( [^.]*)?\.$/, "");
+  return /[.!?]$/.test(cut) ? cut : `${cut}.`;
 }

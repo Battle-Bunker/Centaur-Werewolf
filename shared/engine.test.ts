@@ -197,6 +197,12 @@ describe("night", () => {
     // A Werewolf eliminated alongside: Blood Price as usual (Centaurs win).
     expect(resolveVote(cards, [1, 0, 0, 0, 1], { rules: { kindlerDeathVoids: true } }).winningTeam).toBe("centaur");
   });
+  it("a burning after a Blood Price tie reads cleanly (no dangling 'under the Blood Price the')", () => {
+    const cards = ["sage", "phoenix", "werewolf", "lure", "herder", "sentry"] as RoleId[];
+    const r = resolveVote(cards, [2, 0, 1, 0, 1, 2]); // 2-2-2: Sage, Phoenix and Werewolf fall
+    expect(r.winningTeam).toBe("nobody");
+    expect(r.headline).toBe("A Werewolf fell, but so did a Centaur (1 to 1). A Phoenix burned, so the Pyre wins and the Werewolf team is denied.");
+  });
   it("a copier's pre-copy options come from the deck, never the deal", () => {
     const deck = ["gleaner", "werewolf", "werewolf", "sage", "rustler", "centaur", "sentry", "herder"] as RoleId[];
     expect(copierOptions(deck, "gleaner")).toEqual(["werewolf", "sage", "rustler", "centaur", "sentry", "herder"]);
