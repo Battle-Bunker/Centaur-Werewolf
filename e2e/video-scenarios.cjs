@@ -27,7 +27,11 @@ async function tile(page, name) {
   const read = () => page.evaluate(name => {
     const s = [...document.querySelectorAll('.seat')].find(x => x.querySelector('.seat-name')?.textContent === name);
     const v = s?.querySelector('.seat-video'), el = v?.querySelector('video');
-    return { state: v?.dataset.video ?? 'off', shown: v?.dataset.shown, frames: el ? el.getVideoPlaybackQuality().totalVideoFrames : null, track: el?.srcObject?.getVideoTracks()[0]?.readyState };
+    // Visible: what is on screen at the middle of the tile is the picture itself, at full opacity (not the avatar
+    // showing through, not something drawn over it).
+    let visible = false;
+    if (el) { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); visible = r.width > 0 && (top === el || top?.closest?.('.seat-video') === v) && getComputedStyle(el).opacity === '1' && getComputedStyle(v).opacity === '1'; }
+    return { state: v?.dataset.video ?? 'off', shown: v?.dataset.shown, visible, frames: el ? el.getVideoPlaybackQuality().totalVideoFrames : null, track: el?.srcObject?.getVideoTracks()[0]?.readyState };
   }, name);
   const a = await read(); await sleep(500); const b = await read();
   return { ...b, moving: b.frames !== null && a.frames !== null && b.frames > a.frames, colour: await tileColour(page, name) };
@@ -67,7 +71,7 @@ async function table(seats, opts = {}) {
 async function allSeeAll(t, who = t.seats) {
   for (const viewer of t.seats) for (const s of who) {
     const x = await tile(viewer.page, s.name);
-    if (x.state !== 'live' || !x.moving || x.colour !== s.colour) return `${viewer.name} sees ${s.name}: ${JSON.stringify(x)} (want live, moving, ${s.colour})`;
+    if (x.state !== 'live' || !x.moving || !x.visible || x.colour !== s.colour) return `${viewer.name} sees ${s.name}: ${JSON.stringify(x)} (want live, moving, visible, ${s.colour})`;
   }
   return null;
 }
@@ -200,6 +204,8 @@ async function scenario(name, fn) {
     for (const s of t.seats) await join(s.page);
     await waitAllSeeAll(t);
     await t.by.Ann.page.reload();
+    await t.by.Ann.page.waitForSelector('.lobby-tabs, .table .seat');
+    if (await t.by.Ann.page.locator('#lobby-tab-table').count()) await t.by.Ann.page.click('#lobby-tab-table');
     await t.by.Ann.page.waitForSelector('.table .seat');
     const why = await waitAllSeeAll(t, t.seats, 30000);
     check('Ann is back in the call: both see both', !why, why ?? '');
