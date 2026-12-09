@@ -2,7 +2,7 @@
  * What the video call looked like from this browser, kept for the people fixing it (never shown at the table):
  * a short log of what happened (permission, capture, connect, devices, subscriptions, drops), the network path the
  * call took (direct, or relayed through TURN, over UDP or TCP or TLS), what each connection carried, and for each
- * tile whether pictures arrived and whether they were black.
+ * tile whether pictures arrived; and whether our own camera sends a black picture (each browser reports its own).
  *
  * It reaches the server through `media.report` (convex/media.ts `saveReport`, table `mediaReports`): at join, every
  * REPORT_MS while in the call, when something goes wrong, and on leaving. After a play-test, `npx convex data
@@ -73,10 +73,7 @@ export class MediaDiag {
     if (this.events.length > MAX_EVENTS) this.events.splice(1, this.events.length - MAX_EVENTS);
   }
 
-  /**
-   * A tile drew a frame (from src/components/SeatVideo.tsx, at most about once a second per tile): its average
-   * brightness. `id` is the player id; our own preview reports under "me".
-   */
+  /** Our own camera's picture was measured (src/components/SeatVideo.tsx): its average brightness. `id` is "me". */
   frame(id: string, lum: number) {
     if (!this.t0) return;
     const now = Date.now() - this.t0, t = (this.tiles[id] ??= { kind: "live" });
@@ -84,6 +81,12 @@ export class MediaDiag {
     t.lastFrameMs = now;
     t.lum = Math.round(lum);
     if (lum < BLACK_LUM) t.blackSinceMs ??= now; else t.blackSinceMs = undefined;
+  }
+  /** Another seat's picture showed its first frame on screen. */
+  seen(id: string) {
+    if (!this.t0) return;
+    const t = (this.tiles[id] ??= { kind: "live" });
+    if (t.firstFrameMs === undefined) { t.firstFrameMs = Date.now() - this.t0; this.event("first-frame", id); }
   }
   /** How long our own camera has been sending black, in ms (0: not black). */
   ownBlackFor() { const t = this.tiles.me; return t?.blackSinceMs !== undefined ? Date.now() - this.t0 - t.blackSinceMs : 0; }
@@ -97,8 +100,7 @@ export class MediaDiag {
     for (const [id, tile] of Object.entries(st.tiles)) {
       const d = this.tiles[id];
       if (tile.kind !== "live") continue;
-      if (!d?.firstFrameMs && (this.stats.inbound[id]?.frames ?? 0) === 0 && now > PROBLEM_MS) out.push(`${id}: subscribed, no frame decoded`);
-      else if (d?.blackSinceMs !== undefined && now - d.blackSinceMs > PROBLEM_MS) out.push(`${id}: picture is black`);
+      if (d?.firstFrameMs === undefined && (this.stats.inbound[id]?.frames ?? 0) === 0 && now > PROBLEM_MS) out.push(`${id}: subscribed, no frame decoded`);
     }
     return out;
   }

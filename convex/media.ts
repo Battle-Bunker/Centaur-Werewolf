@@ -15,7 +15,7 @@
  * Without the three LIVEKIT_* environment variables all of this is inert and the game runs exactly as without video.
  */
 import { ConvexError, v } from "convex/values";
-import { internalAction, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { mediaAccess, mediaConfig, mediaIdentity, mediaPolicy, mediaRoomName, mintAccessToken, mintServerToken, participantPermission, samePermission, TOKEN_TTL_S, type MediaPolicy, type ParticipantPermission, type RoomMeta } from "../shared/media";
@@ -98,6 +98,29 @@ export async function syncMedia(ctx: MutationCtx, room: Pick<Doc<"rooms">, "_id"
   await ctx.scheduler.runAfter(0, internal.media.reconcile, { room: room._id, sweep: opts.sweep });
 }
 
+/**
+ * For the camera bots (e2e/video-bots.cjs), run with a deploy key (`npx convex run media:cameraBots '{"code":"ABCD"}'`):
+ * the LiveKit room of a play-test table and its bot seats. Marks the room as using video, so phase changes are synced
+ * to LiveKit (and the bots' cameras close at night) even before any person joins the call.
+ */
+export const cameraBots = internalMutation({
+  args: { code: v.string() },
+  handler: async (ctx, a) => {
+    const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", a.code.trim().toUpperCase())).unique();
+    if (!room) throw new ConvexError(`There is no room ${a.code}.`);
+    if (!room.playtest) throw new ConvexError("Camera bots only sit at a play-test table.");
+    const cfg = config();
+    if (!cfg) throw new ConvexError("Video is not set up on this server.");
+    const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
+    await ctx.db.patch(room._id, { mediaAt: Date.now() });
+    const game = room.game as Game | undefined;
+    return {
+      url: cfg.url, room: mediaRoomName(room._id), phase: room.phase,
+      bots: players.filter(p => p.bot && !p.ai).map(p => ({ identity: mediaIdentity(p._id), name: p.name, policy: accessOf(room, game ? game.seats.indexOf(p._id) : -1, Date.now()).policy })),
+    };
+  },
+});
+
 /** What the LiveKit room should look like now: per member, in or out, and with which permission. Null: the room is gone. */
 export const desired = internalQuery({
   args: { room: v.id("rooms"), now: v.number() },
@@ -108,7 +131,9 @@ export const desired = internalQuery({
     const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
     const members: Record<string, { open: boolean; remove: boolean; permission: ParticipantPermission }> = {};
     for (const p of players) {
-      if (p.bot) continue;
+      // AI players never join. Bots do not either, except at a play-test table, where camera bots
+      // (e2e/video-bots.cjs) may sit in their seats to test the call with.
+      if (p.ai || (p.bot && !room.playtest)) continue;
       const seat = game ? game.seats.indexOf(p._id) : -1;
       const access = accessOf(room, seat, a.now);
       // Out of the call: closed now, and still closed a moment from now.

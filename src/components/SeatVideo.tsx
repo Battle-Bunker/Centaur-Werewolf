@@ -41,20 +41,31 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     el.srcObject = new MediaStream([track]);
     void el.play().catch(() => {});
     setShown(false);
-    let stopped = false, timer: ReturnType<typeof setInterval> | undefined, measured = 0;
+    const shownNow = () => { setShown(true); if (!p.me) session.diag.seen(p.id); };
+    el.addEventListener("loadeddata", shownNow);
+    // How bright our own camera's picture is, for the call's diagnostics and the "black picture" warning. Read
+    // straight from the camera's frames (a copy of the track, one frame at a time), never back from an element on
+    // screen: reading a playing video back stalls its frames, badly so without a GPU. Each second for the first ten
+    // (when a closed shutter or an empty virtual camera shows), then every fifth. Browsers without
+    // MediaStreamTrackProcessor (Safari, Firefox) skip it. Others' pictures are not read: each browser reports its own.
+    let busy = false, n = 0;
+    const sampler = p.me && "MediaStreamTrackProcessor" in window ? setInterval(() => {
+      if (track.readyState !== "live" || busy || !(++n <= 10 || n % 5 === 0)) return;
+      busy = true;
+      void ownBrightness(track).then(l => { if (l !== null) session.diag.frame("me", l); }).finally(() => { busy = false; });
+    }, 1000) : undefined;
+    const undo = () => { clearInterval(sampler); el.removeEventListener("loadeddata", shownNow); };
+    if (p.me || !c) return undo;
+    let stopped = false, timer: ReturnType<typeof setInterval> | undefined;
     const copy = () => {
       if (stopped || track.readyState !== "live" || !el.videoWidth) return;
-      setShown(true);
-      // About once a second: how bright the picture is, for the call's diagnostics (a black picture is a problem).
-      if (performance.now() - measured > 1000) { measured = performance.now(); session.diag.frame(p.me ? "me" : p.id, brightness(el)); }
-      if (p.me || !c) return;
       if (c.width !== el.videoWidth || c.height !== el.videoHeight) { c.width = el.videoWidth; c.height = el.videoHeight; }
       c.getContext("2d")?.drawImage(el, 0, 0);
       drawn.current = true;
     };
     if ("requestVideoFrameCallback" in el) { const loop = () => { if (stopped) return; copy(); el.requestVideoFrameCallback(loop); }; el.requestVideoFrameCallback(loop); }
     else timer = setInterval(copy, 100);
-    return () => { stopped = true; clearInterval(timer); };
+    return () => { stopped = true; clearInterval(timer); undo(); };
   }, [track, p.me, p.id, session]);
 
   // Held: the still is shown and the element stops. With no picture ever shown there is nothing to hold, and the tile
@@ -81,14 +92,31 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
   );
 }
 
-/** Average brightness of what a video element shows now, 0 to 255, read from a tiny copy. */
-let probe: CanvasRenderingContext2D | null = null;
-function brightness(el: HTMLVideoElement): number {
-  probe ??= Object.assign(document.createElement("canvas"), { width: 16, height: 12 }).getContext("2d", { willReadFrequently: true });
-  if (!probe) return 255;
-  probe.drawImage(el, 0, 0, 16, 12);
-  const d = probe.getImageData(0, 0, 16, 12).data;
-  let sum = 0;
-  for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-  return sum / (d.length / 4);
+/** Average brightness (0 to 255) of the next frame a camera track produces, from its pixels in memory. */
+async function ownBrightness(track: MediaStreamTrack): Promise<number | null> {
+  const Processor = (window as unknown as { MediaStreamTrackProcessor: new (o: { track: MediaStreamTrack }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
+  const copy = track.clone();
+  const reader = new Processor({ track: copy }).readable.getReader();
+  try {
+    const timeout = new Promise<null>(ok => setTimeout(() => ok(null), 1500));
+    const got = await Promise.race([reader.read(), timeout]);
+    const frame = got && "value" in got ? got.value : undefined;
+    if (!frame) return null;
+    try {
+      const fmt = frame.format ?? "", w = frame.codedWidth, h = frame.codedHeight;
+      const buf = new Uint8Array(frame.allocationSize());
+      await frame.copyTo(buf);
+      let sum = 0, count = 0;
+      if (/^(I4|NV12)/.test(fmt)) {
+        // The luma plane comes first; video range: 16 is black, 235 white.
+        for (let i = 0; i < w * h; i += 97) { sum += buf[i]; count++; }
+        return Math.max(0, ((sum / count - 16) * 255) / 219);
+      }
+      if (/^(RGB|BGR)/.test(fmt)) {
+        for (let i = 0; i + 2 < buf.length; i += 4 * 97) { sum += 0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2]; count++; }
+        return sum / count;
+      }
+      return null;
+    } finally { frame.close(); }
+  } catch { return null; } finally { void reader.cancel().catch(() => {}); copy.stop(); }
 }
