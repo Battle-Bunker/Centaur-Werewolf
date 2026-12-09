@@ -40,7 +40,7 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "stampede", "count", "bond", "lateswap", "watch", "listen", "bite"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "wrangle", "stampede", "count", "bond", "lateswap", "watch", "listen", "bite"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
     expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
     expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
@@ -531,6 +531,14 @@ describe("card stealers", () => {
     expect(act(s, 2, { drift: always(C(0)) }).map(e => e.ev)).toEqual([{ kind: "swap", a: P(2), b: C(0) }, { kind: "look", slots: [P(2)], roles: ["herald"] }]);
     expect(act(s, 3, { swap: always(P(2)) }).map(e => e.ev.kind)).toEqual(["swap"]);
     for (const r of ["cutpurse", "pickpocket", "drifter", "latecomer", "poacher"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
+  });
+  it("the Wrangler must swap two other players' cards blind, keeping its own and its team", () => {
+    const s = state(["wrangler", "sage", "werewolf", "centaur"], ["herald", "centaur", "sentry"]);
+    expect(act(s, 0, { wrangle: always(P(1), P(2)) }).map(e => e.ev)).toEqual([{ kind: "swap", a: P(1), b: P(2) }]);
+    expect(s.cards.slice(0, 4)).toEqual(["wrangler", "werewolf", "sage", "centaur"]);
+    expect(ROLE.wrangler.steps!.every(st => !st.optional)).toBe(true);
+    expect(ROLE.wrangler.steps![0].pick).toEqual({ pools: ["others"], count: 2 });
+    expect(resolveVote(s.cards, [1, 0, 0, 1]).teams).toEqual(["centaur", "werewolf", "centaur", "centaur"]);
   });
   it("the Poacher's swap carries the Werewolf team to its victim", () => {
     const s = state(["poacher", "sage", "werewolf"], ["herald", "centaur", "sentry"]);

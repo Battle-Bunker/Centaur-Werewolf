@@ -39,6 +39,7 @@ GRIDS = {
     "grid13": (2, 3, ["strayherder", "greyherder", None, "moonthief", "_back", None]),
     "grid14": (2, 2, [None, "counterfeiter", "glamour", None]),  # signet: grid15  # redraws: the first ones lost their meaning once filled solid
     "grid15": (2, 3, ["hush", "pickpocket", "echo", "signet", "fogbank", None]),  # redraws asked for by the owner
+    "grid16": (2, 2, ["wrangler", None, None, None]),
 }
 # Per-role options. fill: "all" fills every hole; a number fills holes smaller than that share of the figure's box.
 OPTS = {

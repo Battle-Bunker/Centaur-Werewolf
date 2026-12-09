@@ -1,6 +1,6 @@
 # The card library: primary and extended
 
-The game has 50 roles, which is too many to scan when building a deck. Each role has a `library` field in
+The game has 51 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
 - **primary**: a lean set of 19 roles: 18 chosen from the balance research, plus the Hush, which the owner asked for. The deck builder, the roles gallery and the
@@ -100,6 +100,7 @@ Primary roles: 19. Extended roles: 31.
 | Drifter | C | extended | coarse only (TW6c, SO6, GL6, all rejected rosters) |
 | Latecomer | C | extended | Q2 (talk-dead classes), PY6L swept 5-0 |
 | Chiron | C | extended | never tested (in the default recommended deck only) |
+| Wrangler | C | extended | added 9 Dec 2026 at the owner's request (blind swap of two other players' cards, a Centaur-team Ember-Carrier swap); never tested |
 | Signet | C | extended | M3 coarse only (2 games); needs a seal forger |
 | Gleaner | C | extended | results contaminated by the Gleaner leak (before 13:00 UTC); Q4 copiers talk-dead (path 1.0); see question 2 |
 | Phoenix | P | **primary** | (a)(c) the Pyre's core; in two of the three top rosters |

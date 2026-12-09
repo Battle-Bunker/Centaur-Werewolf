@@ -274,6 +274,7 @@ to be redrawn for this (grid 14).
 | Drifter | C | wanderer mid-stride, bundle on a stick |
 | Herder | C | shepherd with a crook and a sheep |
 | Latecomer | C | figure in a nightcap hurrying with a candle |
+| Wrangler | C | wrangler in a wide-brimmed hat between two horse heads, holding each by its halter rope, arms spread (grid 16) |
 | Sentry | C | guard with a tall spear and round shield |
 | Chiron | C | centaur rearing, drawing a bow at the sky |
 | Signet | C | a sealed envelope with a rosette seal and two ribbon tails |
@@ -290,7 +291,7 @@ to be redrawn for this (grid 14).
 | Cuckoo | L | cuckoo on a nest's rim with one big egg |
 | Oxpecker | L | ox head with a small bird on its horn |
 
-All 50 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
+All 51 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
 redrawn in grid 15 at the owner's request, with the meaning moved into the outline.
 
 ## 5. Descriptions

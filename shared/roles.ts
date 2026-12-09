@@ -379,6 +379,13 @@ export const ROLES: RoleDef[] = [
     rules: "Late in the night, after almost every other move, you must swap your card with another player's card. You do not look at it. You are now on the team of that card.",
   },
   {
+    id: "wrangler", name: "Wrangler", team: "centaur", tags: [], max: 12, night: ["wrangle"],
+    card: "Swaps two other players' cards, blind",
+    library: "extended",
+    blurb: "Must swap the cards of two other players, seeing neither. Their holders are not told.",
+    rules: "You must swap the cards of two other players. You look at neither card, and they are not told. Your own card does not move, so you stay on your own team (unless someone else moves your card). Each of them is now on the team of the card they were given.",
+  },
+  {
     id: "sentry", name: "Sentry", team: "centaur", tags: [], max: 12, night: ["watch"],
     card: "Learns if nearby cards were moved",
     library: "primary",

@@ -236,6 +236,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     ],
   },
   {
+    id: "wrangle", name: "Wrangle two cards", phase: "move",
+    description: "Must swap two other players' cards, seeing neither.",
+    steps: [{ id: "wrangle", title: "Swap two players' cards, blind", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+  },
+  {
     id: "stampede", name: "Stampede", phase: "move",
     description: "Moves three cards one place along, seeing none of them.",
     steps: [{ id: "stampede", title: "Stampede three cards", pick: { pools: ["others", "center"], count: 3 }, effects: [{ kind: "rotate" }] }],
