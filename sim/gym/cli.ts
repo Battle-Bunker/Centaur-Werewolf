@@ -37,7 +37,7 @@ const append = (kind: string, row: object) => { mkdirSync(`${HOME}/ledger/${kind
 interface Policy { campaign: string; timers: { dusk: number; day: number; vote: number }; claimTtlMin: number; stop: { minReplays: number; maxReplays: number; maxReplays3: number; live: number; live3: number; lopsided: number; confidence: number }; budget: { tokenCap: number; tokensPerSeatGame: Record<string, number> }; stopNewGamesAt?: string }
 interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string }
 interface Player { member?: string; id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
-interface Campaign { id: string; rosters: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number> }
+interface Campaign { id: string; rosters: string[]; /** Played only once every draw of `rosters` is settled or claimed. */ later?: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number> }
 const policy = () => readJson<Policy>(`${REPO}/gym/policy.json`);
 const campaign = (id = policy().campaign) => readJson<Campaign>(`${REPO}/gym/campaigns/${id}.json`);
 const roster = (id: string) => readJson<Roster>(`${REPO}/gym/rosters/${id}.json`);
@@ -106,7 +106,7 @@ function status() {
   const tok = spend.reduce((a, s) => a + s.tokens, 0);
   lines.push(`Spend metered: ${(tok / 1e6).toFixed(1)}M subagent tokens over ${spend.reduce((a, s) => a + s.seats, 0)} seat-games (cap ${(f.p.budget.tokenCap / 1e6).toFixed(0)}M). Games recorded: ${f.games.length} (${f.games.filter(g => !g.valid).length} invalid). Open claims: ${f.open.length}.`, "");
   lines.push("## Rosters", "", "| roster | seats | games | draws settled | live | lopsided | outcome shares | score |", "|---|---|---|---|---|---|---|---|");
-  for (const rid of c.rosters) {
+  for (const rid of [...c.rosters, ...(c.later ?? [])]) {
     const r = roster(rid); const rows = f.byRoster.get(`${c.id}/${rid}`) ?? [];
     const ds = Array.from({ length: c.draws }, (_, i) => f.drawState(c.id, rid, `${rid}/d${i + 1}`));
     const played = ds.filter(d => d.n > 0);
@@ -146,12 +146,13 @@ function next() {
   const busy = new Map<string, number>();
   for (const cl of f.open) { const d = cl.unit.split("/r")[0]; busy.set(d, (busy.get(d) ?? 0) + 1); }
   const cands: { rid: string; draw: string; n: number; seats: number }[] = [];
-  for (const rid of c.rosters) {
+  for (const rid of [...c.rosters, ...(c.later ?? [])]) {
     const r = roster(rid);
+    const isLater = !c.rosters.includes(rid);
     for (let i = 1; i <= c.draws; i++) {
       const draw = `${rid}/d${i}`, st = f.drawState(c.id, rid, draw);
       if (st.verdict !== "open") continue;
-      cands.push({ rid, draw, n: st.n + (busy.get(`${c.id}/${draw}`) ?? 0), seats: seatsOf(r) });
+      cands.push({ rid, draw, n: st.n + (busy.get(`${c.id}/${draw}`) ?? 0) + (isLater ? 1000 : 0), seats: seatsOf(r) });
     }
   }
   // Fewest replays first; ties: roster weight, then draw number (so one batch spreads over the rosters).
