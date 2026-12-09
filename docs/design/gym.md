@@ -25,6 +25,9 @@ Design principles, in order:
 - **Cheap evidence first.** Free structural screens, then pre-registered predictions, then single-call re-asks, then
   day-only replays of fixed draws, then fresh-draw confirmation. Each stage only passes on what survived the last.
 - **Random play is never evidence** (charter rule 5 stands). Structural enumeration is a filter, not a measurement.
+- **Every game is evidence for both goals** (owner's direction, 9 Dec). There is one queue and one ledger. A game
+  queued to probe a roster also rates the players in its seats; a game queued to test a player also measures its
+  roster and draw. Section 2.4 gives the joint model; section 5.4 the scheduling defaults that make one game serve both.
 
 ---
 
@@ -126,6 +129,33 @@ change the result. So:
   rest go back to `estimate`. Other rosters' old scores stay in the ledger under the old stamp and serve only as
   priors for ordering the queue.
 
+### 2.4 One model for both goals (implemented: `sim/gym/joint.ts`)
+
+Every valid ledger row of the epoch, from any campaign, enters one penalised logistic regression with one row per
+(game, team present at the end):
+
+```
+logit P(team t wins) = base[t] + roster[r, t] + draw[d, t] + mean(S of own seats) - mean(S of other teams' seats)
+S(seat) = skill[member] + side[member, side] + model[model]
+```
+
+Roster and draw terms are read with every player at the family mean, so a roster's balance is not flattered or
+spoiled by who happened to sit there. Member skill is read against the same roster and draw, so a member dealt into
+Pyre-heavy decks is not credited with the Pyre's wins. Penalties are chosen by cross-validation over held-out draws
+(a term that does not predict held-out games is switched off), intervals by a bootstrap over games. `status` prints
+the fit at default penalties; `npx tsx sim/gym/joint.ts --cv 5 --boot 200` gives the full version.
+
+What this requires of every game, and the scheduler guarantees: the roster's deck and rules (`rosterKey`), the draw
+(seed namespace + draw id, deal and night seeds, `night` random or played), and per seat the member, model, team and
+result. Two seating rules keep the terms separable: seats are randomised independently of the roster and draw, and
+models are mixed within tables (an all-Sonnet table against an all-Sonnet table says nothing about Sonnet's strength).
+
+Draw kinds: with `night: "random"` a draw is deal + random-target night, and replays share one fingerprint; with
+`night: "played"` (the 9 Dec census) a draw is the deal only and night choices belong to the players. Both enter the
+same fit as draws of their roster.
+
+The first joint fit (9 Dec, 403 games) is in `docs/research/results/joint-g0.md`.
+
 ---
 
 ## 3. Experiment design
@@ -191,9 +221,11 @@ replays unless clearly lopsided, and the roster-level estimate carries the concl
 (`stopRule: "sequential"`: stop at the first different winner or three identical) is kept only as the quick rule
 for `probe`.
 
-Parallelism and stopping interact: with four games running at once, the planner gives each concurrent slot a
-**different draw**, and never more than two unfinished replays of one draw, so a draw cannot overshoot its stop by
-more than one game.
+Parallelism and stopping interact. Run 1 (9 Dec) spread replays breadth-first and settled no draw in 187 games, so
+the default is now **depth-first**: the planner fills a batch with up to `perBatch` (default 4) replays of the draw
+that is furthest along, then the next, and never claims more replays of a draw than it has room for under its
+maximum (finished plus in flight). A draw can overshoot its stop rule by at most one batch; the extra games are not
+wasted, because each one is also a paired player comparison on that draw. `order: "breadth"` restores the old rule.
 
 ### 3.4 How many draws
 
@@ -401,6 +433,25 @@ listed in `status.md`.
 
 ---
 
+### 5.4 Campaign options as built (9 Dec)
+
+The built `sim/gym/cli.ts` reads a simpler campaign file than 5.2 sketches:
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `rosters`, `later`, `draws` | | rosters to play (`later` only once the first list is settled or claimed), draws per roster |
+| `members`, `models` | | family members (`gym/family/players/`) and models the seats are drawn from |
+| `seating` | `distinct` | members without replacement within a game (refilled past 8 seats), model drawn per seat; `random` draws each seat from members x models |
+| `order`, `perBatch` | `depth`, 4 | depth-first or breadth-first replays (3.3), replays of one draw per batch |
+| `night` | `random` | `random`: deal + random-target night is the draw; `played`: seats play the night, the deal is the draw |
+| `seeds` | campaign id | seed namespace of the draws; set it to an earlier campaign's id to keep replaying its draws |
+| `imported` | false | a campaign that only names imported games (`cli.ts import`); `next` queues nothing for it |
+
+A player experiment is a campaign like any other: restrict `members` (for instance a candidate, its parent and the
+anchor) and the roster list, and its games still count for the rosters. A roster experiment seats the whole family
+and still rates them. Rosters with identical deck and rules are pooled through `sameAs` in `gym/rosters/<id>.json`
+(`rec5` = `LP5`, `rec6` = `PY6`, `rec7` = `P7` on 9 Dec).
+
 ## 6. The roster track
 
 ### 6.1 Search space
@@ -583,6 +634,7 @@ afterwards (`gym import-runs`); each game must record its panel, deal seed, nigh
 | Predictions and scoring | theorists' roster forecasts | predicted effect of each mutation |
 | Post-mortem miner (`theory` units over raw runs) | causes of lopsided draws → roster mutations | causes of lost games → player mutations |
 | Budget, grants, claims, fold, status | identical | identical |
+| Joint fit (`sim/gym/joint.ts`) | roster and draw terms, players held at the family mean | member and model terms, roster and draw held fixed |
 
 The one-way dependencies are explicit: the family track needs live draws (from the roster track); the roster track
 needs a panel (from the family track, at deliberate advances). Neither blocks the other within a session.

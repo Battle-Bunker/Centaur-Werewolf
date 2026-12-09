@@ -120,6 +120,11 @@ by the other. Second, a member's skill is side-specific, so a brilliant wolf who
 
 A member's headline number is the mean of its side skills, weighted by how often each side is dealt.
 
+As built (`sim/gym/joint.ts`, 9 Dec): the fit is one row per (game, team) rather than per seat, with
+`S = skill[member] + side[member, side] + model[model]` entering as the mean over a team's seats minus the mean over
+its opponents, and penalties chosen by cross-validation over held-out draws. It runs over every gym game, whichever
+campaign queued it; see gym.md section 2.4 and `docs/research/results/joint-g0.md` for the first fit.
+
 ### Anchors
 
 Skill in a co-evolving population has no fixed zero: if wolves and Centaurs both improve, win rates stay at 50%.
@@ -259,6 +264,12 @@ results. The gym's budget meter decides how many generations fit; this loop only
 Eight hand-written members, placed to cover the grid. Their first job is the **census**: 40 league games with no
 mutation, to measure real descriptors, freeze the cell thresholds, and discover which seeds actually behave as
 written. Seeds that land in the same cell are a finding, not a problem; the weaker one is benched.
+
+The census ran on 9 Dec as a separate runner (217 games, `docs/research/results/family-census-g0.md`). That runner is
+retired: its games are imported into the gym ledger as campaign `census-g0`, and every later league game (L3) is a
+gym game. The gym's default seating (distinct members per table, model per seat) is the census's seating with mixed
+models added, and its depth-first replays give the census's paired draws for free. Behaviour descriptors still come
+from `node sim/gym/census-report.mjs <folder of game dirs>`, which reads any folder of gym runs.
 
 | Member | Intended cell (disclosure, initiative) | Centaur line | Wolf line | Voice |
 | --- | --- | --- | --- | --- |

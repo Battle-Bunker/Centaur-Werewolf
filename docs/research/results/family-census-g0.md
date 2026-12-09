@@ -12,7 +12,7 @@ ahead of the 1 AM cutoff. Nothing was started after that.
   doctrine and voice layer. Ledger has no layer, so it is plain pack v2 and acts as the anchor.
 - Games come in pairs on the same draw (same deal and same night), with different members in the seats.
   104 pairs are complete.
-- Schedule `sim/gym/census.json`, runbook `sim/gym/CENSUS.md`, raw games in
+- Schedule `sim/gym/census.json`, runbook `sim/gym/CENSUS.md` (both retired on 9 Dec in favour of the single gym queue; see git history at 6e5e565; the games are imported into the gym ledger as campaign `census-g0`), raw games in
   `/mnt/project-files/gym/census/<label>/`, numbers in `family-census-g0.json`,
   regenerate with `node sim/gym/census-report.mjs <dir>`.
 

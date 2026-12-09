@@ -1,1 +1,7 @@
-{ "id": "rec5", "name": "Built-in recommended, 5 seats", "recommended": 5 }
+{
+ "id": "rec5",
+ "name": "Built-in recommended, 5 seats",
+ "recommended": 5,
+ "sameAs": "LP5",
+ "sameAsNote": "Verified 9 Dec 2026: the built-in preset dealt the same deck and rules as LP5 (deck + full rules match in game.json). Re-check if the preset changes."
+}

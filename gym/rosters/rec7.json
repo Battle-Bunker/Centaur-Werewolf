@@ -1,1 +1,7 @@
-{ "id": "rec7", "name": "Built-in recommended, 7 seats", "recommended": 7 }
+{
+ "id": "rec7",
+ "name": "Built-in recommended, 7 seats",
+ "recommended": 7,
+ "sameAs": "P7",
+ "sameAsNote": "Verified 9 Dec 2026: the built-in preset dealt the same deck and rules as P7 (deck + full rules match in game.json). Re-check if the preset changes."
+}
