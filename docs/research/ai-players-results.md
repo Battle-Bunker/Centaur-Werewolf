@@ -124,7 +124,8 @@ own, the game ends, and no AI vote was random.
    (3 instead of 4) would cut about 20% of game cost. Its effect on outcomes is untested.
 3. **Deceived Centaurs.** The remaining losses are mostly good lies, not mistakes. Further intelligence gains likely
    need deduction support (for example a claim-count summary in the table digest), not more prompt rules.
-4. **The fast tier.** Not measured here, by design (evidence must not come from a weaker model). A short quality
-   check on the fast tier would tell owners what it costs them in play.
+4. **The fast tier.** Checked 9 Dec in `results/tier-check.md` (30 paired games, subagent seats): Sonnet is
+   coherent but Centaurs vote worse (53% vs Opus 78% on wolf-team seats); Haiku leaks pack roles aloud. Sonnet at
+   low effort is still unmeasured.
 5. **Little Pyre with pack v2** went W5 of 7. Worth a follow-up to see whether pack v2 tips the 5-seat game towards
    the Werewolf team.
