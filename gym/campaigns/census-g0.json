@@ -1,0 +1,8 @@
+{
+ "id": "census-g0",
+ "imported": true,
+ "rosters": ["LP5", "PY6"],
+ "draws": 0,
+ "night": "played",
+ "note": "The 9 Dec family census (217 games, docs/research/results/family-census-g0.md), imported with `cli.ts import --dir /mnt/project-files/gym/census --campaign census-g0`. Draw = deal only (the seats played the night). One model per table, so these games carry no Opus-vs-Sonnet signal."
+}
