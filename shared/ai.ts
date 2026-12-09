@@ -20,6 +20,7 @@
 import { z } from "zod";
 import { ROLE } from "./roles";
 import { playerPrompt } from "./aiPrompt";
+import { claimLedger } from "./claims";
 
 export type AiTurnKind = "plan" | "speak" | "vote";
 export type AiTier = "strong" | "fast";
@@ -74,6 +75,21 @@ export interface TurnInput {
    * Absent: the one-shot format (the whole state and the seat's notes in every request).
    */
   conversation?: PriorTurn[];
+  /** Deduction aids to add to SPEAK and VOTE requests (AI_AIDS ids; default none). */
+  aids?: string[];
+}
+
+/** Deduction aids a runner may ask for (shared/claims.ts, docs/research/deduction-aids.md). */
+export const AI_AIDS = ["claim-ledger", "liar-teams"] as const;
+
+/** The claim ledger for this seat's view (public talk and deck only). */
+export function ledgerFor(view: SeatView, opts: { liarTeams?: boolean } = {}): string {
+  const t = view.table;
+  if (!t) return "";
+  const chat = ((view.chat ?? []) as { n: number; from: string; seat: number | null; text: string; phase: string }[]).filter(m => m.phase === "day");
+  const deck = (t.deck as { id: string; copies: number }[]).map(d => ({ id: d.id, name: ROLE[d.id]?.name ?? d.id, team: ROLE[d.id]?.team ?? "", copies: d.copies }));
+  const players = ((view.players ?? []) as { seat: number | null; name: string }[]).filter(p => p.seat !== null) as { seat: number; name: string }[];
+  return claimLedger({ chat, deck, players, center: t.centreCards ?? 0, you: view.you?.seat ?? null, liarTeams: opts.liarTeams });
 }
 /** One earlier turn of a seat, as sent and answered (conversation format). */
 export interface PriorTurn {
@@ -252,6 +268,7 @@ export function buildRequest(input: TurnInput): AiRequest {
     "",
     kind === "plan" ? null : talk(view, input.chatSeen ?? 0),
     kind === "plan" ? null : "",
+    kind !== "plan" && input.aids?.includes("claim-ledger") ? (l => (l ? `${l}\n` : null))(ledgerFor(view, { liarTeams: input.aids.includes("liar-teams") })) : null,
     `# Your notes from your last turn\n${input.notes?.trim() || "(none yet)"}`,
     "",
     ask,

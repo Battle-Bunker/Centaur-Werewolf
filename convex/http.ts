@@ -55,13 +55,13 @@ async function runnerRooms(ctx: Parameters<Parameters<typeof httpAction>[0]>[0],
 http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, req) => {
   const rooms = await runnerRooms(ctx, req);
   if (!rooms.length) return json({ error: "unknown runner key" }, 401);
-  const body = (await req.json().catch(() => ({}))) as { max?: number; heuristics?: string[]; format?: "conversation" | "oneshot" };
+  const body = (await req.json().catch(() => ({}))) as { max?: number; heuristics?: string[]; format?: "conversation" | "oneshot"; aids?: string[] };
   const claimed = await ctx.runMutation(internal.ai.claim, { rooms, by: "runner", max: body.max });
   const out = [];
   for (const c of claimed) {
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) continue;
-    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics, ...(body.format === "conversation" ? { conversation: c.prior } : {}) });
+    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics, aids: body.aids, ...(body.format === "conversation" ? { conversation: c.prior } : {}) });
     out.push({ turn: c.turn, kind: c.kind, code: c.code, seat: c.seat, deadline: c.deadline, tier: c.tier, request });
   }
   return json({ turns: out });

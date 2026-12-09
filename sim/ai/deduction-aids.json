@@ -1,0 +1,354 @@
+{
+ "defaults": {
+  "recommended": 8,
+  "playtest": true,
+  "timers": {
+   "dusk": 150,
+   "day": 900,
+   "vote": 180
+  },
+  "note": "Deduction aids A/B: Pyre Eight, pack v2 defaults, seats played by fresh Opus agents through the queue brain"
+ },
+ "games": [
+  {
+   "label": "da-ctl-1",
+   "aids": []
+  },
+  {
+   "label": "da-led-1",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-2",
+   "aids": []
+  },
+  {
+   "label": "da-led-2",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-3",
+   "aids": []
+  },
+  {
+   "label": "da-led-3",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-4",
+   "aids": []
+  },
+  {
+   "label": "da-led-4",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-5",
+   "aids": []
+  },
+  {
+   "label": "da-led-5",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-6",
+   "aids": []
+  },
+  {
+   "label": "da-led-6",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-7",
+   "aids": []
+  },
+  {
+   "label": "da-led-7",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-8",
+   "aids": []
+  },
+  {
+   "label": "da-led-8",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-9",
+   "aids": []
+  },
+  {
+   "label": "da-led-9",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-10",
+   "aids": []
+  },
+  {
+   "label": "da-led-10",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-11",
+   "aids": []
+  },
+  {
+   "label": "da-led-11",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-12",
+   "aids": []
+  },
+  {
+   "label": "da-led-12",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-13",
+   "aids": []
+  },
+  {
+   "label": "da-led-13",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-14",
+   "aids": []
+  },
+  {
+   "label": "da-led-14",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-15",
+   "aids": []
+  },
+  {
+   "label": "da-led-15",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-16",
+   "aids": []
+  },
+  {
+   "label": "da-led-16",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-17",
+   "aids": []
+  },
+  {
+   "label": "da-led-17",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-18",
+   "aids": []
+  },
+  {
+   "label": "da-led-18",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-19",
+   "aids": []
+  },
+  {
+   "label": "da-led-19",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-ctl-20",
+   "aids": []
+  },
+  {
+   "label": "da-led-20",
+   "aids": [
+    "claim-ledger"
+   ]
+  },
+  {
+   "label": "da-lt-1",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-2",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-3",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-4",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-5",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-6",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-7",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-8",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-9",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-10",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-11",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-12",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-13",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-14",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-15",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-16",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-17",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-18",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-19",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  },
+  {
+   "label": "da-lt-20",
+   "aids": [
+    "claim-ledger",
+    "liar-teams"
+   ]
+  }
+ ]
+}
