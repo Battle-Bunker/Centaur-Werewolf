@@ -64,6 +64,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   chiron: { a: "#7086fe", b: "#743dba", dir: "anti" },
   signet: { a: "#c1b9e6", b: "#ab6bf8", dir: "diag" },
   gleaner: { a: "#c6d5ff", b: "#b6a5fe", dir: "down" },
+  wrangler: { a: "#0280fe", b: "#2e34a3", dir: "right" },
   // Werewolf team: wolves
   werewolf: { a: "#f6342b", b: "#920102", dir: "down" },
   biter: { a: "#fe3d5f", b: "#af021f", dir: "anti" },
