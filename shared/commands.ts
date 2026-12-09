@@ -239,7 +239,9 @@ export const COMMANDS = [
       const t = args?.timer as keyof typeof TIMERS | undefined, s = args?.seconds as number | undefined;
       // A play-test table may run a fully pre-queued night fast: dusk and turns down to 1 second.
       const min = t && ctx.playtest && t === "dusk" ? 1 : t ? TIMERS[t].min : 5;
-      if (t && s !== undefined && (s < min || s > TIMERS[t].max)) return no(`Between ${min} and ${TIMERS[t].max} seconds.`);
+      // ...and may run slow: any timer up to 30 minutes (simulations whose AI players answer slowly, sim/ai-runner.ts).
+      const max = t && ctx.playtest ? 1800 : t ? TIMERS[t].max : 1800;
+      if (t && s !== undefined && (s < min || s > max)) return no(`Between ${min} and ${max} seconds.`);
       return OK;
     },
   }),

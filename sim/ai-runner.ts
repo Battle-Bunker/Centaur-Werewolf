@@ -216,10 +216,32 @@ function seatBrain(queue: string, label: string) {
   };
 }
 
+/**
+ * An AGENT brain (--brain agent --queue DIR): each turn's request is written to <queue>/<turn>.md and the answer is read from <queue>/<turn>.answer
+ * (one JSON object), written by whoever plays the seat: for example one fresh model agent per request, started by an
+ * orchestrating session (sim/seat.ts serves one seat's turns to one agent). Used where no `claude` CLI is signed in.
+ */
+function agentBrain(dir: string) {
+  mkdirSync(dir, { recursive: true });
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const id = `${t.code}-${t.seat}-${t.kind}-${t.turn.slice(-6)}`;
+    const ask = `${dir}/${id}.md`, ans = `${dir}/${id}.answer`;
+    writeFileSync(ask, `<!-- deadline ${new Date(t.deadline).toISOString()} -->\n# SYSTEM PROMPT\n\n${t.request.system}\n\n# USER MESSAGE\n\n${t.request.user}\n`);
+    const started = Date.now();
+    while (!existsSync(ans)) {
+      if (Date.now() > t.deadline + 5_000) return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "queue: no answer before the deadline" };
+      await sleep(700);
+    }
+    await sleep(200);
+    const text = readFileSync(ans, "utf8");
+    return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text };
+  };
+}
+
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
-async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
+async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; aids?: string[]; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
   const inFlight = new Set<string>();
   // Cache warming: the first call with a new system prompt writes it to the prompt cache; calls started at the same
   // moment would each write it again. So the first turn with a new system prompt goes alone, the rest wait for it.
@@ -227,6 +249,11 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
   const warm = async <T>(sys: string, call: () => Promise<T>): Promise<T> => {
     const key = `${sys.length}:${sys.slice(-400)}`;
     if (BRAIN === "file" || BRAIN === "files" || warmed.has(key)) return call();
+  };
+}
+
+/**
+    if (BRAIN === "file" || BRAIN === "agent" || warmed.has(key)) return call();
     const w = warming.get(key);
     if (w) { await w; return call(); }
     let done!: () => void;
@@ -235,6 +262,11 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
   };
   while (!opts.stop()) {
     const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, format: FORMAT }).catch(() => ({ turns: [] as Turn[] }));
+  };
+}
+
+/**
+    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, aids: opts.aids }).catch(() => ({ turns: [] as Turn[] }));
     for (const t of turns) {
       if (inFlight.has(t.turn)) continue;
       inFlight.add(t.turn);
@@ -257,7 +289,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
 
 async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
   const seats = g.recommended ?? g.deck.length - g.center;
@@ -265,7 +297,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   if (existsSync(`${dir}/game.json`)) { console.log(`${stamp()} [${g.label}] already played: skipping`); return JSON.parse(readFileSync(`${dir}/game.json`, "utf8")); }
   mkdirSync(dir, { recursive: true });
   const host = token();
-  const { code } = (await run("room.create", host, undefined, { name: "Host", ...(g.scenario ? { playtest: true } : {}) })) as { code: string };
+  const { code } = (await run("room.create", host, undefined, { name: "Host", ...(g.scenario || g.playtest ? { playtest: true } : {}) })) as { code: string };
   await run("room.sitOut", host, code, { out: true });
   const { key } = (await run("ai.connectRunner", host, code)) as { key: string };
   for (let i = 0; i < seats; i++) await run("room.addAI", host, code);
@@ -299,7 +331,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
       if (phase === "ended" || Date.now() - t0 > (timers.dusk + timers.day + timers.vote + 120) * 1000) ended = true;
     }
   })();
-  await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
+  await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, aids: g.aids, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
   await watcher;
   if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
   if (BRAIN === "queue") for (let i = 0; i < seats; i++) { const d = `${QDIR}/${g.label}/seat${i}`; mkdirSync(d, { recursive: true }); writeFileSync(`${d}/done`, "game over\n"); }
@@ -325,6 +357,11 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
     label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
+  };
+}
+
+/**
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, aids: g.aids ?? null, note: g.note ?? null,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,
@@ -342,6 +379,11 @@ async function games(file: string) {
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
   const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : BRAIN === "seat" ? seatBrain(resolve(flag("queue", "/tmp/cw-seats")!), g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  };
+}
+
+/**
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "agent" ? agentBrain(resolve(flag("queue", "sim/runs/agent-queue")!)) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
@@ -351,6 +393,11 @@ async function games(file: string) {
     for (let k = 1; k <= n; k++) {
       const g = { ...g0, label: n > 1 ? `${g0.label}#${k}` : g0.label };
       const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "seat" ? 0 : g.project ?? projectDefault;
+  };
+}
+
+/**
+      const projected = BRAIN === "fake" || BRAIN === "queue" || BRAIN === "agent" ? 0 : g.project ?? projectDefault;
       if (!budget.allows(projected)) { console.log(`${stamp()} [${g.label}] REFUSED: projected $${projected} would pass the cap. ${budget.line()}`); return; }
       const s = await playGame(g, out, budget, brainFor);
       if (BRAIN === "seat") { const q = resolve(flag("queue", "/tmp/cw-seats")!, g.label); mkdirSync(q, { recursive: true }); writeFileSync(`${q}/DONE`, JSON.stringify(s)); }

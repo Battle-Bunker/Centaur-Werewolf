@@ -28,6 +28,9 @@ import { AI_LIMITS, commandsFor, parseDecision, type AiTurnKind } from "../share
 import { secureRng, shuffle } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
 import { gateOf } from "./presence";
+
+/** A round's answer window. AI_BATCH_MS (a deployment env var) lengthens it for simulations whose players answer slowly. */
+const batchMs = () => Number(process.env.AI_BATCH_MS) || AI_LIMITS.batchMs;
 import { loadScope, contextOf } from "./scope";
 import type { Game } from "./game";
 import { dispatch } from "./commands";
@@ -105,7 +108,7 @@ export async function onDay(ctx: MutationCtx, room: Doc<"rooms">) {
   const opening = !!game.opening && !game.opening.done;
   const st = await stateOf(ctx, room);
   await ctx.db.patch(st._id, { dayBatches: 1 });
-  await ask(ctx, room, "speak", seats, Math.min(Date.now() + AI_LIMITS.batchMs, opening ? game.opening!.until - 500 : game.dayEndsAt! - 2000), { opening });
+  await ask(ctx, room, "speak", seats, Math.min(Date.now() + batchMs(), opening ? game.opening!.until - 500 : game.dayEndsAt! - 2000), { opening });
 }
 
 /** The vote opens: one VOTE turn per AI seat (any round still out is abandoned). */
@@ -175,7 +178,7 @@ export const tick = internalMutation({
     }
     if (eligible.length) {
       await ctx.db.patch(st._id, { dayBatches: st.dayBatches + 1, tickAt: undefined });
-      await ask(ctx, room, "speak", eligible, Math.min(Date.now() + AI_LIMITS.batchMs, game.dayEndsAt! - 2000));
+      await ask(ctx, room, "speak", eligible, Math.min(Date.now() + batchMs(), game.dayEndsAt! - 2000));
       return;
     }
     // Nothing new to answer (or out of turns): those seats have finished talking.
