@@ -18,7 +18,7 @@ import { ROLE, ROLES, type Effect, type Pool, type Ref, type RoleDef, type RoleI
 export type NightVerb = "see" | "learn" | "move" | "deceive" | "copy" | "mark" | "sleep";
 export type Zone = "players" | "own" | "centre";
 export type DayTrait = "vote" | "seal" | "act";
-export type NatureTrait = "wolf" | "pack" | "twin" | "fate";
+export type NatureTrait = "wolf" | "pack" | "twin" | "fate" | "immune";
 
 /** One thing a character does at night: a verb and, unless it touches no card (sleeping), whose card. */
 export interface NightDeed { verb: NightVerb; zone?: Zone }
@@ -28,7 +28,7 @@ export type FacetId = "night" | "touches" | "day" | "nature";
 export interface FacetValue { id: string; label: string; /** One line for the chip's tooltip and the detail pane. */ means: string }
 export interface Facet { id: FacetId; /** The facet's heading, a question a deck builder asks. */ label: string; values: FacetValue[] }
 
-/** The gallery's filters, in the order shown. Few on purpose: four facets, twenty values in all. */
+/** The gallery's filters, in the order shown. Few on purpose: four facets, twenty-one values in all. */
 export const FACETS: Facet[] = [
   {
     id: "night", label: "At night it…", values: [
@@ -61,13 +61,14 @@ export const FACETS: Facet[] = [
       { id: "pack", label: "In the pack", means: "Wakes with the pack: knows the other pack cards, and they know it." },
       { id: "twin", label: "A shadow twin", means: "Acts in another role's turn, doing exactly what it does, for another team." },
       { id: "fate", label: "Special when eliminated", means: "Its elimination decides something on its own: the Phoenix burns, a decoy wins for its team, an heir takes over." },
+      { id: "immune", label: "Cannot be eliminated", means: "Whoever holds it survives the vote, however many votes they get." },
     ],
   },
 ];
 export const FACET: Record<FacetId, Facet> = Object.fromEntries(FACETS.map(f => [f.id, f])) as Record<FacetId, Facet>;
 export const facetValue = (facet: FacetId, id: string) => FACET[facet].values.find(v => v.id === id);
 
-const POOL_ZONE: Record<Pool, Zone> = { self: "own", others: "players", cw: "players", center: "centre" };
+const POOL_ZONE: Record<Pool, Zone> = { self: "own", others: "players", cw: "players", ccw: "players", center: "centre" };
 
 /** The zones a ref can name, within a script: the actor's card, or the pools its pick came from. */
 function refZones(ref: Ref, step: StepDef, steps: StepDef[]): Zone[] {
@@ -87,6 +88,7 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
     case "rotate": return at("move", picks(step));
     case "learnSeats": return at("learn", ["players"]);
     case "learnMoved": return at("see", ["own", "players"]);
+    case "lookBelievers": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);
     case "overhear": return at("see", ["players"]);
     case "distort": return at("deceive", e.target === "viewer" ? ["players"] : picks(step));
@@ -104,13 +106,14 @@ function derive(r: RoleDef): Profile {
   for (const s of steps) if (!s.onlyIfAlone && !s.ifRule) for (const e of s.effects) for (const d of deeds(e, s, steps)) if (!night.some(x => x.verb === d.verb && x.zone === d.zone)) night.push(d);
   if (!night.length) night.push({ verb: "sleep" });
   const day: DayTrait[] = [];
-  if (r.vote) day.push("vote");
+  if (r.vote && (r.vote.weight || r.vote.weightAgainst || r.vote.protectsTarget || r.vote.takesTargetDown)) day.push("vote"); // immunity is what it IS (nature), not a vote power
   if (r.chat) day.push("seal");
   if (r.dayPower) day.push("act");
   const nature: NatureTrait[] = [];
   if (r.tags.includes("wolf")) nature.push("wolf");
   if (r.tags.includes("pack")) nature.push("pack");
   if (r.twinOf) nature.push("twin");
+  if (r.vote?.immune) nature.push("immune");
   if (r.decoy || r.heir || r.tags.includes("phoenix") || r.vote?.protectsTarget || r.vote?.takesTargetDown) nature.push("fate");
   return { night, day, nature };
 }

@@ -251,6 +251,7 @@ to be redrawn for this (grid 14).
 | Forger | W | hand with a big quill over a scroll |
 | Spooker | W | sheet ghost, arms flung up |
 | Will-o'-Wisp | W | floating teardrop flame with a curling tail |
+| Den Keeper | W | hooded woman in a long cloak holding up a lantern, a wolf peeking out from behind her (grid 17) |
 | Mistweaver | W | hooded woman with a spindle, a ribbon of mist spiralling up |
 | Fogbank | W | a tall wall of fog with two curling wisps reaching out like fingers |
 | Poacher | W | crouching man in a slouch hat raising a jaw trap |
@@ -275,6 +276,10 @@ to be redrawn for this (grid 14).
 | Herder | C | shepherd with a crook and a sheep |
 | Latecomer | C | figure in a nightcap hurrying with a candle |
 | Wrangler | C | wrangler in a wide-brimmed hat between two horse heads, holding each by its halter rope, arms spread (grid 16) |
+| Ostler | C | stable hand in a flat cap holding up a big card and pointing (grid 17) |
+| Nomad | C | wanderer in a wide hat walking with a staff (grid 17) |
+| Stablemate | C | two horses side by side, heads together (grid 17) |
+| Stalwart | C | centaur standing square behind a tall kite shield (grid 17) |
 | Sentry | C | guard with a tall spear and round shield |
 | Chiron | C | centaur rearing, drawing a bow at the sky |
 | Signet | C | a sealed envelope with a rosette seal and two ribbon tails |
@@ -291,7 +296,7 @@ to be redrawn for this (grid 14).
 | Cuckoo | L | cuckoo on a nest's rim with one big egg |
 | Oxpecker | L | ox head with a small bird on its horn |
 
-All 51 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
+All 56 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
 redrawn in grid 15 at the owner's request, with the meaning moved into the outline.
 
 ## 5. Descriptions

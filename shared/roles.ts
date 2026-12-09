@@ -26,8 +26,8 @@ export const CENTER_MIN = 3, CENTER_MAX = 6, CENTER_DEFAULT = 3;
 /** The size of a table, and (where known) its deck: what legal choices depend on. */
 export interface Shape { players: number; center: number; deck?: RoleId[]; /** Optional night steps may not be declined (a table rule). */ mandatory?: boolean }
 
-/** Where a step's targets may be picked from. `cw`: the seat clockwise of the actor. */
-export type Pool = "self" | "others" | "center" | "cw";
+/** Where a step's targets may be picked from. `cw` / `ccw`: the seat clockwise / counter-clockwise of the actor. */
+export type Pool = "self" | "others" | "center" | "cw" | "ccw";
 
 /**
  * A slot named relative to the actor: themselves, the nth target picked in this step, the nth target picked in an
@@ -47,6 +47,12 @@ export type Effect =
   | { kind: "rotate" }
   /** The actor learns which other seats were dealt a role with `tag` (`limit`: only that many, chosen at random). */
   | { kind: "learnSeats"; tag: string; label: string; limit?: number }
+  /**
+   * The actor looks at the card of every other player who, at that moment, BELIEVES they hold a card with `tag`: what
+   * they were dealt, unless they have since learned otherwise about their own card (shared/engine.ts `beliefs`). The
+   * look shows each card as it is now, so a believer whose card was moved without their knowing shows its new card.
+   */
+  | { kind: "lookBelievers"; tag: string; label: string }
   /** The actor learns whether their own and each neighbour's card has been moved tonight. */
   | { kind: "learnMoved"; scope: "selfAndNeighbours" }
   /** Everyone is shown "at least one of the two picked centre cards is a <role>" (one of the two, at random), not who showed it, at dawn. */
@@ -158,7 +164,7 @@ export interface RoleDef {
   /** DERIVED, never written in a role definition: the role's whole night script, the steps of its `night` actions in order. */
   steps?: StepDef[];
   /** Day-vote modifiers, applied by the card a player HOLDS when the vote is counted. */
-  vote?: { weight?: number; protectsTarget?: boolean; takesTargetDown?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
+  vote?: { weight?: number; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
   /** How a loner's holder wins (a bitten holder loses it). */
   win?: WinRule;
   /** If the holder is eliminated, this card's team wins the main result, whatever else falls. */
@@ -266,6 +272,13 @@ export const ROLES: RoleDef[] = [
     rules: "You are not a Werewolf, but you side with them. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins.",
   },
   {
+    id: "denkeeper", name: "Den Keeper", team: "werewolf", tags: [], max: 12, night: ["den"],
+    card: "Sees the cards of would-be wolves",
+    library: "extended",
+    blurb: "A wolf ally who, after the moves, looks at the cards of everyone who believes they are a Werewolf.",
+    rules: "You are not a Werewolf, but you side with them: you are not a Werewolf if eliminated. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.",
+  },
+  {
     id: "mistweaver", name: "Mistweaver", team: "werewolf", tags: [], max: 12, night: ["veil"],
     card: "Picks what one player sees in the centre",
     library: "extended",
@@ -358,6 +371,27 @@ export const ROLES: RoleDef[] = [
     rules: "You must swap your card with another player's card. You do not look at what you took. You are now on the team of that card, whatever it is.",
   },
   {
+    id: "stablemate", name: "Stablemate", team: "centaur", tags: [], max: 12, night: ["jostle"],
+    card: "Swaps blind with a neighbour",
+    library: "extended",
+    blurb: "Must swap cards with the player on their left or right, blind.",
+    rules: "You must swap your card with the card of one of your two neighbours (the player on your left or on your right). You do not look at what you took. You are now on the team of that card, whatever it is.",
+  },
+  {
+    id: "nomad", name: "Nomad", team: "centaur", tags: [], max: 12, night: ["wander"],
+    card: "Swaps blind with a centre card",
+    library: "extended",
+    blurb: "Must swap their card with a centre card of their choice, blind.",
+    rules: "You must swap your card with a centre card of your choice. You do not look at what you took. You are now on the team of that card, whatever it is, and your Nomad card lies in the centre.",
+  },
+  {
+    id: "ostler", name: "Ostler", team: "centaur", tags: [], max: 12, night: ["stable"],
+    card: "Sees a centre card, must give it out",
+    library: "extended",
+    blurb: "Looks at a centre card, then must swap it with any player's card (their own included).",
+    rules: "Look at one centre card. Then you must swap it with any player's card: your own, or another player's. The card it replaces goes to the centre. If you take it yourself you know your new card and are on its team; if you give it to another player, they are not told.",
+  },
+  {
     id: "drifter", name: "Drifter", team: "centaur", tags: [], max: 12, night: ["drift"],
     card: "Swaps with a centre card, then looks",
     library: "extended",
@@ -377,6 +411,13 @@ export const ROLES: RoleDef[] = [
     library: "extended",
     blurb: "Late in the night, must swap cards with a player, blind.",
     rules: "Late in the night, after almost every other move, you must swap your card with another player's card. You do not look at it. You are now on the team of that card.",
+  },
+  {
+    id: "stalwart", name: "Stalwart", team: "centaur", tags: [], max: 12, vote: { immune: true },
+    card: "Cannot be eliminated",
+    library: "extended",
+    blurb: "Whoever holds this card at the vote cannot be eliminated.",
+    rules: "You have no night action. Whoever holds this card when the votes are counted cannot be eliminated, however many votes they get: if they have the most, the others tied with them still fall. The power is the card's: if it is moved to another player, they hold it instead.",
   },
   {
     id: "wrangler", name: "Wrangler", team: "centaur", tags: [], max: 12, night: ["wrangle"],
