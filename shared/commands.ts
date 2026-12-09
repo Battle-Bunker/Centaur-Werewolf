@@ -616,8 +616,8 @@ export const COMMANDS = [
     description: "Opens the roster of this game's deck: every character in play with how many copies exist, by team. Public: the deck only, never where a card is.", tooltip: "Every character in this game's deck, with counts, by team.", keywords: ["deck", "roster", "roles", "characters", "cards", "counts", "teams", "in play", "claims"], params: none, shortcut: "D",
   }),
   define({
-    id: "ui.showAdvanced", perceivable: false, title: "Open the advanced configuration", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Opens the advanced configuration panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "Options most tables never need: the night order.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
+    id: "ui.showAdvanced", perceivable: false, title: "Open the night order", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Opens the night order panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "The order the night's actions resolve in.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
   }),
   define({
     id: "ui.copyInvite", perceivable: false, title: "Copy the invite link", group: "room", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["lobby", "night", "day", "vote", "ended"],

@@ -81,8 +81,8 @@ export function Setup() {
               {(Object.keys(TIMERS) as (keyof typeof TIMERS)[]).map(t => <TimerField key={t} timer={t} value={v.settings[`${t}Seconds`] ?? 20} playtest={v.playtest} />)}
               <p className="quiet small">The night is one planning phase for everyone, then it plays at once: its length does not depend on the number of roles. It ends early when every player is ready, as the discussion does; the vote ends early when everyone has voted. A night step left without a rule, or a vote not cast in time, is decided at random.</p>
             </section>
-            <AdvancedEntry v={v} />
           </div>
+          <div className="setup-card setup-nightorder"><AdvancedEntry v={v} /></div>
           {v.playtest && ctx.host && <div className="setup-card setup-fixdeal"><FixDeal v={v} /></div>}
         </div>
         <div className="setup-card setup-deck">
