@@ -103,6 +103,31 @@ async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kin
   return { costUsd: 0, ms: 0, systemChars: t.request.system.length, userChars: u.length, text: JSON.stringify(answer) };
 }
 
+/**
+ * A FILE brain: each turn is written to <queue>/<game label>/seat-<n>/turn-<k>.md and answered by whoever writes
+ * turn-<k>.answer.json beside it (in the cloud sessions: one Claude subagent per seat on the arm's model, which waits
+ * with sim/ai-seat-wait.mjs). Used where no `claude` CLI is signed in. Cost is not metered here (0).
+ */
+const QUEUE = resolve(flag("queue", resolve(tmpdir(), "cw-seat-queue"))!);
+function fileBrain(label: string) {
+  const counters = new Map<number, number>();
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const dir = resolve(QUEUE, label.replace(/[^\w#.-]/g, "_"), `seat-${t.seat}`);
+    mkdirSync(dir, { recursive: true });
+    const k = (counters.get(t.seat) ?? 0) + 1; counters.set(t.seat, k);
+    const ans = `${dir}/turn-${k}.answer.json`;
+    const body = `# Turn ${k} (${t.kind}) for seat ${t.seat}\n\nWrite your answer (exactly the ONE JSON object the instructions ask for, nothing else) to:\n${ans}\n\n## SYSTEM INSTRUCTIONS\n\n${t.request.system}\n\n## YOUR MESSAGE\n\n${t.request.user}\n`;
+    writeFileSync(`${dir}/turn-${k}.tmp`, body);
+    const { renameSync } = await import("node:fs");
+    renameSync(`${dir}/turn-${k}.tmp`, `${dir}/turn-${k}.md`);
+    const started = Date.now();
+    while (!existsSync(ans) && Date.now() < t.deadline + 5_000) await sleep(500);
+    await sleep(150);
+    const text = existsSync(ans) ? readFileSync(ans, "utf8").trim() : "";
+    return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text, ...(text ? {} : { error: "file brain: no answer before the deadline" }) };
+  };
+}
+
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
@@ -113,7 +138,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
   const warmed = new Set<string>(), warming = new Map<string, Promise<void>>();
   const warm = async <T>(sys: string, call: () => Promise<T>): Promise<T> => {
     const key = `${sys.length}:${sys.slice(-400)}`;
-    if (warmed.has(key)) return call();
+    if (BRAIN === "file" || warmed.has(key)) return call();
     const w = warming.get(key);
     if (w) { await w; return call(); }
     let done!: () => void;
@@ -144,7 +169,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards: string[]; seed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
 
 async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
   const seats = g.recommended ?? g.deck.length - g.center;
@@ -170,12 +195,13 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   for (const [rule, value] of Object.entries(g.rules ?? {})) await run("setup.setRule", host, code, { rule, value });
   if (g.nightOrder) await run("setup.setNightOrder", host, code, { order: g.nightOrder });
   const players = ((await view(code, host))!.players as { id: string; name: string; ai: boolean; sittingOut?: boolean }[]).filter(p => p.ai);
-  if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), cards: g.scenario.cards, nightSeed: g.scenario.seed ?? 1 });
+  if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), ...(g.scenario.cards ? { cards: g.scenario.cards } : {}), ...(g.scenario.dealSeed !== undefined ? { seed: g.scenario.dealSeed } : {}), nightSeed: g.scenario.seed ?? 1 });
   const hostKey = ((await run("connect.createKey", host, code, { permission: "read", label: "spectator" })) as { key: string }).key;
   const t0 = Date.now();
   await run("game.start", host, code);
   const answers: Answered[] = [];
   let phase = "night", ended = false;
+  if (BRAIN === "file") { const d = resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_")); mkdirSync(d, { recursive: true }); writeFileSync(`${d}/STARTED`, String(seats)); }
   const scripted = (t: Turn) => (t.kind === "plan" && g.scenario?.plans?.[String(t.seat)] ? { notes: "This night was fixed by the scenario: these were your rules.", rules: g.scenario.plans[String(t.seat)] } : undefined);
   const watcher = (async () => {
     while (!ended) {
@@ -187,6 +213,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   })();
   await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
   await watcher;
+  if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
   const result = await tool<Record<string, any>>(hostKey, "room_view");
   const usd = answers.reduce((x, a) => x + a.costUsd, 0);
   const summary = summarise(g, code, result, answers, Date.now() - t0);
@@ -194,7 +221,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   writeFileSync(`${dir}/game.json`, JSON.stringify(summary, null, 1));
   appendFileSync(`${outDir}/games.jsonl`, JSON.stringify(summary) + "\n");
   // The compact record kept in git (raw runs stay ignored), beside the budget file.
-  if (BRAIN !== "fake") appendFileSync(resolve(BUDGET_FILE, "../games.jsonl"), JSON.stringify(summary) + "\n");
+  if (BRAIN === "claude") appendFileSync(resolve(BUDGET_FILE, "../games.jsonl"), JSON.stringify(summary) + "\n");
   budget.game(g.label, usd, answers.filter(a => !a.scripted).length, seats, g.note);
   console.log(`${stamp()} [${g.label}] ${summary.winner} in ${Math.round(summary.seconds)}s, $${usd.toFixed(2)} (${answers.length} turns). ${budget.line()}`);
   return summary;
@@ -224,7 +251,7 @@ async function games(file: string) {
   const budget = new Budget(BUDGET_FILE, CAP);
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
