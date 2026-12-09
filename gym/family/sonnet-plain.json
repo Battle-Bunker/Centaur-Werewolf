@@ -1,0 +1,6 @@
+{
+ "id": "sonnet-plain",
+ "model": "sonnet",
+ "style": "Plain: no extra style; follow your instructions as given.",
+ "strategy": ""
+}
