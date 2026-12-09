@@ -226,7 +226,7 @@ function agentBrain(dir: string) {
   return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
     const id = `${t.code}-${t.seat}-${t.kind}-${t.turn.slice(-6)}`;
     const ask = `${dir}/${id}.md`, ans = `${dir}/${id}.answer`;
-    writeFileSync(ask, `<!-- deadline ${new Date(t.deadline).toISOString()} -->\n# SYSTEM PROMPT\n\n${t.request.system}\n\n# USER MESSAGE\n\n${t.request.user}\n`);
+    writeFileSync(ask, `<!-- deadline ${new Date(t.deadline).toISOString()} -->\nYou are playing ONE seat of a hidden-role board game simulation. Below are a SYSTEM PROMPT (your instructions as this player, with the game's rules) and a USER MESSAGE (your current turn). Play that seat to win, exactly as they say. Read no other file, list or search no directory, and run no commands. Write your answer, ONE JSON object and nothing else, to ${ans} with the Write tool, then reply with just the word done.\n\n# SYSTEM PROMPT\n\n${t.request.system}\n\n# USER MESSAGE\n\n${t.request.user}\n`);
     const started = Date.now();
     while (!existsSync(ans)) {
       if (Date.now() > t.deadline + 5_000) return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "queue: no answer before the deadline" };
@@ -316,6 +316,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   if (g.nightOrder) await run("setup.setNightOrder", host, code, { order: g.nightOrder });
   const players = ((await view(code, host))!.players as { id: string; name: string; ai: boolean; sittingOut?: boolean }[]).filter(p => p.ai);
   if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), ...(g.scenario.cards ? { cards: g.scenario.cards } : {}), ...(g.scenario.dealSeed !== undefined ? { seed: g.scenario.dealSeed } : {}), nightSeed: g.scenario.seed ?? 1 });
+  if (BRAIN === "agent") writeFileSync(`${resolve(flag("queue", "sim/runs/agent-queue")!)}/${g.label}.code`, code);
   const hostKey = ((await run("connect.createKey", host, code, { permission: "read", label: "spectator" })) as { key: string }).key;
   const t0 = Date.now();
   await run("game.start", host, code);
@@ -336,6 +337,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
   if (BRAIN === "queue") for (let i = 0; i < seats; i++) { const d = `${QDIR}/${g.label}/seat${i}`; mkdirSync(d, { recursive: true }); writeFileSync(`${d}/done`, "game over\n"); }
   if (BRAIN === "files") writeFileSync(`${SEAT_DIR}/DONE`, "game over\n");
+  if (BRAIN === "agent") writeFileSync(`${resolve(flag("queue", "sim/runs/agent-queue")!)}/${code}.ended`, new Date().toISOString());
   const result = await tool<Record<string, any>>(hostKey, "room_view");
   const usd = answers.reduce((x, a) => x + a.costUsd, 0);
   const summary = summarise(g, code, result, answers, Date.now() - t0);

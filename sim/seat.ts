@@ -1,0 +1,38 @@
+/**
+ * One seat's door into a queue brain (sim/ai-runner.ts --brain queue): an agent that plays a whole game for ONE seat
+ * runs this, answers the turn it prints, and runs it again until the game is over.
+ *   npx tsx sim/seat.ts <queueDir> <roomCode or game label> <seat>
+ * Blocks until this seat has a turn without an answer (or about 90 seconds pass: a longer call may be moved to the
+ * background by the agent's shell, which delays the answer), then prints it: the whole request the
+ * first time, only the turn's own message afterwards (the system prompt does not change within a game). Prints
+ * GAME OVER once the runner has marked the room ended. Never prints anything of another seat.
+ */
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+const [dir, codeOrLabel, seat] = process.argv.slice(2);
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const until = Date.now() + 90_000;
+// A game label resolves to its room code once the runner has created the room (<label>.code).
+let code = /^[A-Z]{4}$/.test(codeOrLabel) ? codeOrLabel : "";
+while (!code) {
+  const f = `${dir}/${codeOrLabel}.code`;
+  if (existsSync(f)) code = readFileSync(f, "utf8").trim();
+  else if (Date.now() > until) { console.log("The game has not started yet. Run the same command again."); process.exit(0); }
+  else await sleep(1000);
+}
+const seen = `${dir}/${code}-${seat}.seen`;
+for (;;) {
+  const mine = readdirSync(dir).filter(f => f.startsWith(`${code}-${seat}-`) && f.endsWith(".md")).map(f => f.slice(0, -3)).filter(id => !existsSync(`${dir}/${id}.answer`)).sort();
+  if (mine.length) {
+    const id = mine[0];
+    const text = readFileSync(`${dir}/${id}.md`, "utf8");
+    const first = !existsSync(seen);
+    writeFileSync(seen, "1");
+    const user = text.slice(text.indexOf("# USER MESSAGE"));
+    console.log(first ? text.replace(/^<!--.*-->\n/, "") : `(The system prompt is unchanged since your first turn.)\n\n${user}`);
+    console.log(`\n---\nWrite your answer for this turn, ONE JSON object and nothing else, to ${dir}/${id}.answer`);
+    process.exit(0);
+  }
+  if (existsSync(`${dir}/${code}.ended`)) { console.log("GAME OVER: the game has ended. Stop now and reply with the word done."); process.exit(0); }
+  if (Date.now() > until) { console.log("No turn for you yet (the others are still talking). Run the same command again."); process.exit(0); }
+  await sleep(1000);
+}
