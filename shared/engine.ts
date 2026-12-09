@@ -881,6 +881,19 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   if (uncondemned.length) notes.push(`Only Werewolf-team players voted for ${uncondemned.length === 1 ? "one eliminated Centaur" : `${uncondemned.length} eliminated Centaurs`}, so under "Blood Price counts the condemned" ${uncondemned.length === 1 ? "that death does" : "those deaths do"} not count against the Centaurs.`);
   const winners = new Set<number>();
   const why: string[] = Array(n).fill("");
+  // Names the held cards behind a Blood Price count, so the table can see why ("the Werewolf and the Rustler").
+  const listCards = (seats: number[]) => {
+    const count = new Map<string, number>();
+    seats.forEach(i => count.set(ROLE[cards[i]].name, (count.get(ROLE[cards[i]].name) ?? 0) + 1));
+    const names = [...count].map(([name, k]) => (k === 1 ? `the ${name}` : `${k} ${name} cards`));
+    return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  };
+  const wolfSeats = deaths.filter(isWolf), centaurSeats = deaths.filter(i => teams[i] === "centaur" && !uncondemned.includes(i));
+  // Werewolf-team cards that are not Werewolves (a Moonsage, a Stray Herder) count on neither side: say so when one fell.
+  const allies = deaths.filter(i => teams[i] === "werewolf" && !isWolf(i));
+  const alliesNote = rules.bloodPrice && allies.length
+    ? ` (${listCards(allies).replace(/^t/, "T")} ${allies.length === 1 ? "is" : "are"} on the Werewolf team but not ${allies.length === 1 ? "a Werewolf" : "Werewolves"}, so ${allies.length === 1 ? "it counts" : "they count"} for neither side.)`
+    : "";
 
   // ── main result ──
   let winningTeam: Outcome["winningTeam"], headline: string, reason: string, byBloodCount = false;
@@ -903,12 +916,14 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   } else if (rules.bloodPrice ? W > C : W > 0) {
     winningTeam = "centaur"; byBloodCount = true;
     reason = C ? `more Werewolves than Centaurs were eliminated (${W} to ${C})` : W === 1 ? "a Werewolf was eliminated" : `${W} Werewolves were eliminated`;
-    headline = C ? `More Werewolves than Centaurs were eliminated (${W} to ${C}). The Centaurs win.` : `${W === 1 ? "A Werewolf was" : `${W} Werewolves were`} eliminated. The Centaurs win.`;
+    headline = C
+      ? `More Werewolves than Centaurs were eliminated (${W} to ${C}: ${listCards(wolfSeats)} against ${listCards(centaurSeats)}).${alliesNote} The Centaurs win.`
+      : `${W === 1 ? "A Werewolf was" : `${W} Werewolves were`} eliminated.${alliesNote} The Centaurs win.`;
   } else {
     winningTeam = "werewolf";
     if (!deaths.length) { reason = "nobody was eliminated"; headline = "Nobody was eliminated. The Werewolf team wins."; }
     else if (!W) { reason = "no Werewolf was eliminated"; headline = "No Werewolf was eliminated. The Werewolf team wins."; }
-    else { reason = `as many Centaurs as Werewolves fell (${W} to ${C}), and the Blood Price makes that a Centaur loss`; headline = `A Werewolf fell, but so did ${C === 1 ? "a Centaur" : `${C} Centaurs`} (${W} to ${C}): under the Blood Price the Werewolf team wins.`; }
+    else { reason = `as many Centaurs as Werewolves fell (${W} to ${C}), and the Blood Price makes that a Centaur loss`; headline = `${W === 1 ? "A Werewolf" : `${W} Werewolves`} fell (${listCards(wolfSeats)}), but so did ${C === 1 ? "a Centaur-team card" : `${C} Centaur-team cards`} (${listCards(centaurSeats)}), ${W} to ${C}.${alliesNote} The Werewolf team wins under the Blood Price.`; }
   }
 
   // ── the burning ──
