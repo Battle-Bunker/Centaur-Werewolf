@@ -1,0 +1,19 @@
+{
+ "id": "EM7",
+ "name": "Ember Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket",
+  "echo"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

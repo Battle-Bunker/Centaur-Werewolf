@@ -1,0 +1,19 @@
+{
+ "id": "CH7",
+ "name": "Pyre Seven with Chiron",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "chiron",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

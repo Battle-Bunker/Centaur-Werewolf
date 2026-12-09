@@ -1,0 +1,20 @@
+{
+ "id": "GP6",
+ "name": "Gleaned Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "gleaner",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json"
+}

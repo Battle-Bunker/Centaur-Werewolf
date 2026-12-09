@@ -1,0 +1,30 @@
+{
+ "id": "c2",
+ "rosters": [
+  "LP5",
+  "GP5",
+  "PY6",
+  "MP6",
+  "P7",
+  "CH7",
+  "P8",
+  "EM8"
+ ],
+ "draws": 6,
+ "members": [
+  "gambler",
+  "ledger",
+  "mouse",
+  "prosecutor",
+  "shepherd",
+  "skeptic",
+  "sphinx",
+  "storyteller"
+ ],
+ "models": [
+  "opus",
+  "sonnet"
+ ],
+ "mix": "random",
+ "note": "Priority-1 ready candidates; seats drawn from family members x {opus, sonnet}"
+}

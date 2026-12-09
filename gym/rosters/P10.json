@@ -1,0 +1,24 @@
+{
+ "id": "P10",
+ "name": "Pyre Eight topped up (control)",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "pickpocket",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json"
+}

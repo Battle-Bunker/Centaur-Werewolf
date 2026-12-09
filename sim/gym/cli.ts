@@ -36,8 +36,8 @@ const append = (kind: string, row: object) => { mkdirSync(`${HOME}/ledger/${kind
 // ───────────── definitions ─────────────
 interface Policy { campaign: string; timers: { dusk: number; day: number; vote: number }; claimTtlMin: number; stop: { minReplays: number; maxReplays: number; maxReplays3: number; live: number; live3: number; lopsided: number; confidence: number }; budget: { tokenCap: number; tokensPerSeatGame: Record<string, number> }; stopNewGamesAt?: string }
 interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string }
-interface Player { id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
-interface Campaign { id: string; rosters: string[]; draws: number; players: string[]; mix?: "random" | "single"; weight?: Record<string, number> }
+interface Player { member?: string; id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
+interface Campaign { id: string; rosters: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number> }
 const policy = () => readJson<Policy>(`${REPO}/gym/policy.json`);
 const campaign = (id = policy().campaign) => readJson<Campaign>(`${REPO}/gym/campaigns/${id}.json`);
 const roster = (id: string) => readJson<Roster>(`${REPO}/gym/rosters/${id}.json`);
@@ -136,7 +136,7 @@ function next() {
   if (spent >= p.budget.tokenCap) { console.log(`BUDGET: ${(spent / 1e6).toFixed(1)}M tokens metered, cap ${(p.budget.tokenCap / 1e6).toFixed(0)}M. No new games.`); return; }
   let slots = Number(flag("slots", "20"));
   const f = fold(); const c = campaign();
-  const family = c.players.map(player).filter(x => !x.retired);
+  const family: Player[] = c.members ? c.members.flatMap(m => (c.models ?? ["opus"]).map(model => ({ id: `${m}@${model}`, model, style: "", strategy: "", member: m } as Player))) : c.players!.map(player).filter(x => !x.retired);
   const busy = new Map<string, number>();
   for (const cl of f.open) { const d = cl.unit.split("/r")[0]; busy.set(d, (busy.get(d) ?? 0) + 1); }
   const cands: { rid: string; draw: string; n: number; seats: number }[] = [];
@@ -173,7 +173,7 @@ function next() {
   for (const u of picked) {
     const r = roster(u.rid); const d = Number(u.draw.split("/d")[1]);
     const seed = hash(`${c.id}/${u.draw}`);
-    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, playtest: true, timers: p.timers, scenario: { dealSeed: seed, seed: seed + d, night: "random" }, note: `gym ${u.unit}` };
+    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, playtest: true, timers: p.timers, scenario: { dealSeed: seed, seed: seed + d, night: "random" }, note: `gym ${u.unit}`, ...(u.seats[0].player.member ? { players: u.seats.map(s => s.player.member!) } : {}) };
     const spec = `${HOME}/specs/${u.label}.json`;
     writeFileSync(spec, JSON.stringify({ games: [game] }, null, 1));
     append("claims", { unit: u.unit, label: u.label, seats: u.seats.length, players: u.seats.map(s => s.player.id) });
@@ -206,9 +206,7 @@ Loop:
 
 Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Use no tools except that Bash command and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
 
-Your playing style (player "${pl.id}"): ${pl.style}
-${pl.strategy}
-
+${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}
 Your final reply is just "done".`;
 }
 

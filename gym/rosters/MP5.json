@@ -1,0 +1,17 @@
+{
+ "id": "MP5",
+ "name": "Mirage Pyre",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}
