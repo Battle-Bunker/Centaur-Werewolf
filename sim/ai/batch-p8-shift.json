@@ -1,0 +1,1030 @@
+{
+ "defaults": {
+  "timers": {
+   "dusk": 1500,
+   "day": 5400,
+   "vote": 1500
+  },
+  "deck": [],
+  "center": 4,
+  "heuristics": [
+   "pack-claims",
+   "vote-check",
+   "weigh-evidence"
+  ]
+ },
+ "games": [
+  {
+   "label": "shift8-F4-M2-ember-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "moonsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "phoenix",
+     "embercarrier",
+     "werewolf",
+     "centaur",
+     "sentry",
+     "rustler",
+     "lure",
+     "moonsage",
+     "echo",
+     "pickpocket"
+    ],
+    "seed": 14,
+    "plans": {
+     "3": [
+      {
+       "step": "carry",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          },
+          {
+           "k": "p",
+           "i": 5
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "7": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of last week's Pyre Eight (M2: Moonsage, Pickpocket, centre 4), fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-F4-M2-ember-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "moonsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "phoenix",
+     "embercarrier",
+     "werewolf",
+     "centaur",
+     "sentry",
+     "rustler",
+     "lure",
+     "moonsage",
+     "echo",
+     "pickpocket"
+    ],
+    "seed": 14,
+    "plans": {
+     "3": [
+      {
+       "step": "carry",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          },
+          {
+           "k": "p",
+           "i": 5
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "7": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of last week's Pyre Eight (M2: Moonsage, Pickpocket, centre 4), fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-F4-M2-ember-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "moonsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "phoenix",
+     "embercarrier",
+     "werewolf",
+     "centaur",
+     "sentry",
+     "rustler",
+     "lure",
+     "moonsage",
+     "echo",
+     "pickpocket"
+    ],
+    "seed": 14,
+    "plans": {
+     "3": [
+      {
+       "step": "carry",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          },
+          {
+           "k": "p",
+           "i": 5
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "7": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of last week's Pyre Eight (M2: Moonsage, Pickpocket, centre 4), fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-F4-M2-ember-4",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "moonsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "phoenix",
+     "embercarrier",
+     "werewolf",
+     "centaur",
+     "sentry",
+     "rustler",
+     "lure",
+     "moonsage",
+     "echo",
+     "pickpocket"
+    ],
+    "seed": 14,
+    "plans": {
+     "3": [
+      {
+       "step": "carry",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          },
+          {
+           "k": "p",
+           "i": 5
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "7": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of last week's Pyre Eight (M2: Moonsage, Pickpocket, centre 4), fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-H2-M1H-pair-1",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "werewolf",
+     "centaur",
+     "rustler",
+     "sage",
+     "pickpocket",
+     "sentry",
+     "hollowsage",
+     "duncentaur",
+     "centaur",
+     "drifter"
+    ],
+    "seed": 12,
+    "plans": {
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "4": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 6
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "6": [
+      {
+       "step": "lift",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 7
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of Mirror Hall with the Hollow Sage, part of last week's 18-2; fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-H2-M1H-pair-2",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "werewolf",
+     "centaur",
+     "rustler",
+     "sage",
+     "pickpocket",
+     "sentry",
+     "hollowsage",
+     "duncentaur",
+     "centaur",
+     "drifter"
+    ],
+    "seed": 12,
+    "plans": {
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "4": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 6
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "6": [
+      {
+       "step": "lift",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 7
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of Mirror Hall with the Hollow Sage, part of last week's 18-2; fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-H2-M1H-pair-3",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "werewolf",
+     "centaur",
+     "rustler",
+     "sage",
+     "pickpocket",
+     "sentry",
+     "hollowsage",
+     "duncentaur",
+     "centaur",
+     "drifter"
+    ],
+    "seed": 12,
+    "plans": {
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "4": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 6
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "6": [
+      {
+       "step": "lift",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 7
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of Mirror Hall with the Hollow Sage, part of last week's 18-2; fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  },
+  {
+   "label": "shift8-H2-M1H-pair-4",
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "center": 4,
+   "scenario": {
+    "cards": [
+     "werewolf",
+     "sage",
+     "werewolf",
+     "centaur",
+     "rustler",
+     "sage",
+     "pickpocket",
+     "sentry",
+     "hollowsage",
+     "duncentaur",
+     "centaur",
+     "drifter"
+    ],
+    "seed": 12,
+    "plans": {
+     "1": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 2
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "5": [
+      {
+       "step": "read",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 4
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "4": [
+      {
+       "step": "peek",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 6
+          }
+         ]
+        }
+       }
+      },
+      {
+       "step": "trade",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "6": [
+      {
+       "step": "lift",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 7
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "project": 2.2,
+   "note": "P8 shift test: replay of Mirror Hall with the Hollow Sage, part of last week's 18-2; fixed deal and night; last week C5 of 5. Same deal and scripted night; only the harness differs (batched release, pack v2, current default rules)."
+  }
+ ]
+}
