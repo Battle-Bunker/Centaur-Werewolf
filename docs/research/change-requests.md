@@ -134,4 +134,5 @@ Kindler's elimination, the Centaurs still lose by it (no main win), so the table
 helped. Prediction on S5c (Lure fix, openings off): from wolves 4 / Centaurs 1 to Centaurs 3-4 / wolves 1-2, path >= 2.5.
 **Result (9 Dec, docs/research/results/cr15-hush-2026-12-09.md):** rule on, 8 games: Centaurs 3, wolves 0, void 3, Pyre 2;
 control rule off, 6 games: wolves 4, Centaurs 2. Wolves part confirmed, Centaurs part falsified: the table still votes
-out the Lure as often, and those games become voids. Owner decision needed on whether a void is acceptable.
+out the Lure as often, and those games become voids. Decision 9 Dec: keep it a table option, default off; next step is
+making the Lure readable, not voiding.
