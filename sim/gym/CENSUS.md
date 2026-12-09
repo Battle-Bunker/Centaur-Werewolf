@@ -2,7 +2,7 @@
 
 The generation-0 census (docs/design/ai-family.md, section 9): games where the eight seed members
 (`gym/family/players/`) are seated without replacement. `sim/gym/census.json` (written by `census-spec.mjs`) lists
-140 games in 40 waves. Odd waves are 4 five-seat games (20 seats), even waves 3 six-seat games (18 seats); the
+490 games in 140 waves. Odd waves are 4 five-seat games (20 seats), even waves 3 six-seat games (18 seats); the
 `model` field of each game says which model its seat agents use (opus or sonnet). A session can run 20 seat
 subagents at once, which is one wave.
 
