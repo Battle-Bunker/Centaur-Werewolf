@@ -106,9 +106,10 @@ export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
 ];
 
 /** The prompt pack for a set of heuristic ids (default: those marked `on`), and its version (a short hash of the text). */
-export function playerPrompt(ids?: string[]): { text: string; version: string } {
+export function playerPrompt(ids?: string[], opts: { conversation?: boolean } = {}): { text: string; version: string } {
   const chosen = HEURISTICS.filter(h => (ids ? ids.includes(h.id) : h.on));
-  const text = chosen.length ? `${BASE_PROMPT}\n\n# Lessons from earlier games\n${chosen.map(h => `- ${h.text}`).join("\n")}` : BASE_PROMPT;
+  const base = opts.conversation ? BASE_PROMPT.replace(NOTES_RULE, CONVERSATION_RULE) : BASE_PROMPT;
+  const text = chosen.length ? `${base}\n\n# Lessons from earlier games\n${chosen.map(h => `- ${h.text}`).join("\n")}` : base;
   return { text, version: `p${hash(text)}` };
 }
 
@@ -117,3 +118,10 @@ function hash(s: string): string {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 }
+
+/** The memory rule of the one-shot format (each turn a fresh request carrying the seat's notes). */
+const NOTES_RULE = `- Your memory between turns is only your NOTES. Each turn, rewrite them (under 700 characters): your true card and
+  night results, what you have CLAIMED in public (so you never contradict yourself), your current reads and plan.`;
+/** The memory rule of the conversation format (shared/ai.ts `conversation`): earlier turns stay in context. */
+const CONVERSATION_RULE = `- This game is one conversation: your earlier turns and answers stay above, so you remember what you saw, claimed
+  and planned. Each later turn shows only what is new since your last one. Keep your answers short.`;

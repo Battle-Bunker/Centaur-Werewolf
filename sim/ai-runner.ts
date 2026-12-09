@@ -7,7 +7,7 @@
  *     npx tsx sim/ai-runner.ts serve --key cwr_... [--brain claude|fake] [--model opus] [--effort medium]
  *
  *   Play all-AI games through the real server (local backend with AUTH_DEV_BYPASS=1); the host sits out and watches:
- *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake] [--cap 220]
+ *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake|files] [--cap 220]
  *                                  [--budget docs/research/ai-players/budget.json] [--only label,label] [--project 1.5]
  *
  * A spec is { "defaults"?: {...}, "games": [ { "label", "deck": [...], "center": 3, "rules"?: {...},
@@ -18,7 +18,7 @@
  * night). "stopRule": "sequential" stops a scenario's replays at the first different winner or after 3 identical ones.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { tmpdir } from "node:os";
 import { SITE_URL, run, token, tool, view } from "./lib";
@@ -30,13 +30,18 @@ const mode = argv[0];
 const BRAIN = flag("brain", "claude")!;
 const CAP = Number(flag("cap", "220"));
 const BUDGET_FILE = resolve(flag("budget", "docs/research/ai-players/budget.json")!);
+/** --brain files: where the seats' request and answer files live (one game per runner process). */
+const SEAT_DIR = resolve(flag("seat-dir", resolve(tmpdir(), "cw-seats"))!);
+/** Request format: "conversation" (each turn only what is new; the seat keeps its own context) or "oneshot". The
+ * `claude -p` brain is one-shot by nature; the files brain's seats are long-lived sessions, so they default to it. */
+const FORMAT = flag("format", BRAIN === "files" ? "conversation" : "oneshot")!;
 const PER_CALL_MAX = Number(flag("per-call-max", "0.6"));
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
 const ENV_KEEP = ["PATH", "ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "CLAUDE_CODE_OAUTH_TOKEN"];
 const SANDBOX = resolve(tmpdir(), "cw-ai-runner");
 
-interface Request { kind: "plan" | "speak" | "vote"; system: string; user: string; promptVersion: string; chatCount: number }
+interface Request { kind: "plan" | "speak" | "vote"; system: string; user: string; promptVersion: string; chatCount: number; seatBlock?: string; messages?: unknown[] }
 interface Turn { turn: string; kind: Request["kind"]; code: string; seat: number; deadline: number; tier: string; request: Request }
 interface Answered { turn: string; seat: number; kind: string; costUsd: number; ms: number; systemChars: number; userChars: number; text: string; usage?: Record<string, number>; error?: string; scripted?: boolean; numTurns?: number }
 
@@ -158,6 +163,35 @@ function fileBrain(label: string) {
   };
 }
 
+/**
+ * A brain answered through files, for players run as separate agent sessions (one per seat) that cannot be called as
+ * a CLI: each request is written to `<dir>/seat<N>/req-<k>.txt` (the seat's system prompt once, as `system.txt`), and
+ * the answer is read from `ans-<k>.txt`. `sim/ai/seat-wait.sh` is the seat's side. `<dir>/DONE` ends the game.
+ */
+function seatFilesBrain(dir: string) {
+  const counts = new Map<number, number>();
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const box = `${dir}/seat${t.seat}`;
+    mkdirSync(box, { recursive: true });
+    if (!existsSync(`${box}/system.txt`)) writeFileSync(`${box}/system.txt`, t.request.system);
+    const k = (counts.get(t.seat) ?? 0) + 1; counts.set(t.seat, k);
+    const started = Date.now();
+    const left = Math.max(5, Math.round((t.deadline - Date.now()) / 1000) - 5);
+    writeFileSync(`${box}/req-${k}.tmp`, `[${t.kind} turn ${k}: answer within ${left} seconds]\n\n${t.request.user}`);
+    renameSync(`${box}/req-${k}.tmp`, `${box}/req-${k}.txt`);
+    const ans = `${box}/ans-${k}.txt`;
+    while (Date.now() < t.deadline - 2000) {
+      if (existsSync(ans)) {
+        await sleep(400); // let a write finish
+        const text = readFileSync(ans, "utf8").trim();
+        return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text };
+      }
+      await sleep(500);
+    }
+    return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "no answer file before the deadline" };
+  };
+}
+
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
@@ -168,7 +202,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
   const warmed = new Set<string>(), warming = new Map<string, Promise<void>>();
   const warm = async <T>(sys: string, call: () => Promise<T>): Promise<T> => {
     const key = `${sys.length}:${sys.slice(-400)}`;
-    if (BRAIN === "file" || warmed.has(key)) return call();
+    if (BRAIN === "file" || BRAIN === "files" || warmed.has(key)) return call();
     const w = warming.get(key);
     if (w) { await w; return call(); }
     let done!: () => void;
@@ -176,7 +210,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
     try { return await call(); } finally { warmed.add(key); warming.delete(key); done(); }
   };
   while (!opts.stop()) {
-    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics }).catch(() => ({ turns: [] as Turn[] }));
+    const { turns = [] } = await post<{ turns?: Turn[] }>("/ai/turns", key, { heuristics: opts.heuristics, format: FORMAT }).catch(() => ({ turns: [] as Turn[] }));
     for (const t of turns) {
       if (inFlight.has(t.turn)) continue;
       inFlight.add(t.turn);
@@ -188,7 +222,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await (BRAIN === "queue" ? brain(t) : warm(t.request.system, () => brain(t))).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
         opts.onAnswer?.(a);
         opts.onRequest?.(t, a);
-        await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}) }).catch(e => console.error(`answer failed: ${e}`));
+        await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}), ...(FORMAT === "conversation" && a.text ? { sent: t.request.user, reply: a.text, seatBlock: t.request.seatBlock } : {}) }).catch(e => console.error(`answer failed: ${e}`));
         inFlight.delete(t.turn);
       })();
     }
@@ -245,6 +279,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   await watcher;
   if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
   if (BRAIN === "queue") for (let i = 0; i < seats; i++) { const d = `${QDIR}/${g.label}/seat${i}`; mkdirSync(d, { recursive: true }); writeFileSync(`${d}/done`, "game over\n"); }
+  if (BRAIN === "files") writeFileSync(`${SEAT_DIR}/DONE`, "game over\n");
   const result = await tool<Record<string, any>>(hostKey, "room_view");
   const usd = answers.reduce((x, a) => x + a.costUsd, 0);
   const summary = summarise(g, code, result, answers, Date.now() - t0);
@@ -265,7 +300,7 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, note: g.note ?? null,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,
@@ -282,7 +317,7 @@ async function games(file: string) {
   const budget = new Budget(BUDGET_FILE, CAP);
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : BRAIN === "files" ? seatFilesBrain(SEAT_DIR) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;

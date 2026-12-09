@@ -67,7 +67,26 @@ export interface TurnInput {
   messagesLeft?: number;
   /** Heuristic ids of the prompt pack (default: the pack's default set). */
   heuristics?: string[];
+  /**
+   * The conversation format: this seat's earlier turns of this game, oldest first ([] for its first turn). Each turn
+   * then sends only what is new (the seat block if it changed, the new table talk, the ask) after the earlier turns
+   * and answers, so everything before it is a cache read and the model keeps its own memory (no notes to rewrite).
+   * Absent: the one-shot format (the whole state and the seat's notes in every request).
+   */
+  conversation?: PriorTurn[];
 }
+/** One earlier turn of a seat, as sent and answered (conversation format). */
+export interface PriorTurn {
+  /** The user message that was sent. */
+  user: string;
+  /** The answer as the model gave it: its content blocks (thinking included, unchanged) or its text. */
+  reply: unknown;
+  /** The seat block as of that turn (a new one is sent only when it changed). */
+  seatBlock: string;
+  /** Table-talk messages seen by that turn. */
+  chatSeen: number;
+}
+export type ConversationMessage = { role: "user" | "assistant"; content: unknown };
 export interface AiRequest {
   kind: AiTurnKind;
   system: string;
@@ -75,6 +94,9 @@ export interface AiRequest {
   /** The prompt pack's version (recorded with every answer). */
   promptVersion: string;
   chatCount: number;
+  /** Conversation format: the whole message list (earlier turns, then `user`), and this turn's seat block. */
+  messages?: ConversationMessage[];
+  seatBlock?: string;
 }
 
 // ───────────── the request ─────────────
@@ -134,8 +156,14 @@ export function seatBlock(view: SeatView): string {
 }
 
 /** The table talk: every message of this game, with the new ones (since the seat's last turn) marked. */
-function talk(view: SeatView, chatSeen: number): string {
-  const chat = ((view.chat ?? []) as { n: number; from: string; text: string; phase: string; yours?: boolean }[]).filter(m => m.phase !== "lobby");
+function talk(view: SeatView, chatSeen: number, onlyNew = false): string {
+  const all = ((view.chat ?? []) as { n: number; from: string; text: string; phase: string; yours?: boolean }[]).filter(m => m.phase !== "lobby");
+  if (onlyNew) {
+    const me = `${view.you?.name} (seat ${view.you?.seat})`;
+    const fresh = all.filter(m => m.n >= chatSeen && !m.yours && m.from !== me); // its own messages are in its own replies
+    return fresh.length ? lines([`# New table talk (${fresh.length})`, ...fresh.map(m => `[${m.n}] ${m.from}: ${m.text}`)]) : "# New table talk\n(nothing new)";
+  }
+  const chat = all;
   if (!chat.length) return "# Table talk\n(nothing said yet)";
   const fresh = chat.filter(m => m.n >= chatSeen).length;
   return lines([
@@ -143,6 +171,8 @@ function talk(view: SeatView, chatSeen: number): string {
     ...chat.map(m => `[${m.n}] ${m.from}${m.yours ? " (yours)" : ""}: ${m.text}`),
   ]);
 }
+
+const NOTES_FIELD = `"notes": "<your private notes>", `;
 
 function planAsk(view: SeatView): string {
   const steps = ((view.yourNightSteps ?? []) as SeatView[]).filter(s => s.choices);
@@ -163,7 +193,7 @@ function planAsk(view: SeatView): string {
     ...out,
     "",
     "Answer with ONE JSON object:",
-    `{"notes": "<your private notes>", "rules": [{"step": "<id>", ${steps.some(s => s.as) ? "\"as\": \"<copied role id, only for its steps>\", " : ""}"plan": {"branches": [{"roles": ["<role id>", ...], "decision": <decision>}], "otherwise": <decision>}}]}`,
+    `{${NOTES_FIELD}"rules": [{"step": "<id>", ${steps.some(s => s.as) ? "\"as\": \"<copied role id, only for its steps>\", " : ""}"plan": {"branches": [{"roles": ["<role id>", ...], "decision": <decision>}], "otherwise": <decision>}}]}`,
     "A decision is {\"kind\":\"pick\",\"targets\":[<slot>, ...]} with exactly the number of targets asked (add \"role\":\"<id>\" where a role is named),",
     "or {\"kind\":\"pick\",\"targets\":[],\"random\":{\"avoid\":[\"known\"]}} (a target rule), {\"kind\":\"name\",\"role\":\"<id>\"}, {\"kind\":\"do\"} or {\"kind\":\"skip\"} (optional steps only).",
     "\"branches\" may be empty; the first branch naming the card you saw at the earlier step applies, \"otherwise\" covers the rest. Write a rule for EVERY step listed.",
@@ -182,7 +212,7 @@ function speakAsk(view: SeatView, input: TurnInput): string {
     powers.length ? `Your once-per-game powers (use at most one, via "power"): ${powers.join(" | ")}` : null,
     "",
     "Answer with ONE JSON object:",
-    `{"notes": "<your private notes>", "say": "<one message, or \\"\\" to pass>", "ready": <true when you have nothing more to say>, "lean": <the seat you would vote for now, or null>${powers.length ? ", \"power\": null or {\"command\": \"...\", \"args\": {...}}" : ""}}`,
+    `{${NOTES_FIELD}"say": "<one message, or \\"\\" to pass>", "ready": <true when you have nothing more to say>, "lean": <the seat you would vote for now, or null>${powers.length ? ", \"power\": null or {\"command\": \"...\", \"args\": {...}}" : ""}}`,
   ]);
 }
 
@@ -212,6 +242,7 @@ export function powerOptions(view: SeatView): string[] {
 
 /** The whole request for one turn. */
 export function buildRequest(input: TurnInput): AiRequest {
+  if (input.conversation) return buildConversationTurn(input, input.conversation);
   const { view, kind } = input;
   const pack = playerPrompt(input.heuristics);
   const system = `${pack.text}\n\n${tableDigest(view, input.rulesText)}`;
@@ -226,6 +257,33 @@ export function buildRequest(input: TurnInput): AiRequest {
     ask,
   ]);
   return { kind, system, user, promptVersion: pack.version, chatCount: view.chatCount ?? 0 };
+}
+
+/**
+ * The conversation format (TurnInput.conversation). The system prompt is the same as the one-shot format's but for the
+ * memory rule. The first turn sends the seat block, the talk so far and the ask; every later turn sends only the seat
+ * block when it changed (night results arrive after the plan), the table talk since the seat's last turn and the ask.
+ */
+function buildConversationTurn(input: TurnInput, prior: PriorTurn[]): AiRequest {
+  const { view, kind } = input;
+  const pack = playerPrompt(input.heuristics, { conversation: true });
+  const system = `${pack.text}\n\n${tableDigest(view, input.rulesText)}`;
+  const seat = seatBlock(view);
+  const last = prior[prior.length - 1];
+  const ask = (kind === "plan" ? planAsk(view) : kind === "speak" ? speakAsk(view, input) : voteAsk(view)).replace(NOTES_FIELD, "").replace('"notes": "...", ', "");
+  const user = !last
+    ? lines([seat, "", kind === "plan" ? null : talk(view, 0), kind === "plan" ? null : "", ask])
+    : lines([
+      seat !== last.seatBlock ? `${seat.replace(/^# You/, "# You (updated)")}\n` : null,
+      kind === "plan" ? null : talk(view, last.chatSeen, true),
+      kind === "plan" ? null : "",
+      ask,
+    ]);
+  const messages: ConversationMessage[] = [
+    ...prior.flatMap(p => [{ role: "user" as const, content: p.user }, { role: "assistant" as const, content: p.reply }]),
+    { role: "user", content: user },
+  ];
+  return { kind, system, user, promptVersion: pack.version, chatCount: view.chatCount ?? 0, messages, seatBlock: seat };
 }
 
 // ───────────── the answer ─────────────

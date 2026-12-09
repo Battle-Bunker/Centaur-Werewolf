@@ -309,6 +309,8 @@ export const claim = internalMutation({
       out.push({
         turn: t._id, kind: t.kind, code: room.code, player: t.player, seat: t.seat, opening: !!t.opening, deadline: t.deadline, tier: room.ai?.tier ?? "strong",
         notes: last?.notes ?? "", chatSeen: last?.chatSeen ?? 0,
+        /** This seat's earlier turns of this game, for the conversation format (only turns with a recorded exchange). */
+        prior: prior.filter(x => x.sent !== undefined && x.reply !== undefined).map(x => ({ user: x.sent!, reply: x.reply, seatBlock: x.seatBlock ?? "", chatSeen: x.chatSeen ?? 0 })),
         turnsLeft: Math.max(0, AI_LIMITS.seatTurns - speaks.length), messagesLeft: Math.max(0, AI_LIMITS.seatMessages - speaks.filter(x => x.meta?.posted).length),
         powers: c.phase === "day" ? powerTexts(c.chatPower) : [],
       });
@@ -323,7 +325,9 @@ const powerTexts = (p: string | null): string[] => p === "signed" ? ['{"command"
 
 /** A driver's answer. Plans apply at once; spoken words and votes wait for their round. */
 export const answer = internalMutation({
-  args: { turn: v.id("aiTurns"), answer: v.any(), chatSeen: v.number(), meta: v.optional(v.any()), error: v.optional(v.string()) },
+  args: { turn: v.id("aiTurns"), answer: v.any(), chatSeen: v.number(), meta: v.optional(v.any()), error: v.optional(v.string()),
+    /** Conversation format: what was sent, the reply as given (kept unchanged for the next turn) and the seat block. */
+    sent: v.optional(v.string()), reply: v.optional(v.any()), seatBlock: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const t = await ctx.db.get(a.turn);
     if (!t || (t.status !== "claimed" && t.status !== "pending")) return { ok: false, reason: `turn is ${t?.status ?? "gone"}` };
@@ -332,7 +336,7 @@ export const answer = internalMutation({
     let notes = "", errors: string[] = a.error ? [a.error] : [];
     let parsed: unknown = a.answer;
     try { const d = parseDecision(t.kind, a.answer); notes = d.notes; parsed = d; } catch (e) { errors = [...errors, (e as Error).message]; }
-    await ctx.db.patch(t._id, { status: "answered", answer: parsed, notes: notes.slice(0, 2000), chatSeen: a.chatSeen, answeredAt: Date.now(), meta: a.meta, errors });
+    await ctx.db.patch(t._id, { status: "answered", answer: parsed, notes: notes.slice(0, 2000), chatSeen: a.chatSeen, answeredAt: Date.now(), meta: a.meta, errors, ...(a.sent !== undefined && a.reply !== undefined && a.reply !== null ? { sent: a.sent, reply: a.reply, seatBlock: a.seatBlock } : {}) });
     if (t.kind === "plan") { await apply(ctx, t._id); return { ok: true }; }
     const batch = (await turnsOf(ctx, room)).filter(x => x.batch === t.batch && x.kind === t.kind);
     if (batch.every(x => x._id === t._id || x.status === "answered" || x.status === "dropped" || x.status === "applied")) await releaseBatch(ctx, room, t.batch);

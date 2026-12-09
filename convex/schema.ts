@@ -130,6 +130,10 @@ export default defineSchema({
     answer: v.optional(v.any()),
     /** The seat's private notes after this turn: carried into its next request. */
     notes: v.optional(v.string()),
+    /** Conversation format (shared/ai.ts): the user message sent, the model's reply as given, and the seat block then. */
+    sent: v.optional(v.string()),
+    reply: v.optional(v.any()),
+    seatBlock: v.optional(v.string()),
     /** Who answered and what it cost (reported by the driver), and anything refused when the answer was applied. */
     meta: v.optional(v.any()),
     errors: v.optional(v.array(v.string())),
