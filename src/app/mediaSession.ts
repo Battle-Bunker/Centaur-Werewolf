@@ -22,6 +22,7 @@
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, Participant, Room, TrackPublication } from "livekit-client";
 import { ConvexError } from "convex/values";
 import { MEDIA_CLOSED, type MediaPolicy } from "../../shared/media";
+import { MediaDiag, OWN_BLACK, type MediaReport } from "./mediaDiag";
 
 /** What a seat's tile shows: the avatar, a live picture, or the last frame of a picture that stopped unexplained. */
 export type Tile = { kind: "off" } | { kind: "live"; track: MediaStreamTrack } | { kind: "held" };
@@ -53,6 +54,8 @@ export interface MediaDeps {
   /** True for a refusal that means "no answer": the network is down, or the server will not answer this seat. */
   unanswered(e: unknown): boolean;
   toast(text: string, tone?: "error" | "ok"): void;
+  /** Sends what the call looked like from here to the server (`media.report`), for the people fixing it. Never shown. */
+  report?(r: MediaReport): Promise<unknown>;
 }
 
 const OFF: Tile = { kind: "off" };
@@ -79,8 +82,14 @@ export class MediaSession {
   private connectedAt = 0;
   /** Remote audio plays through elements kept here, out of sight. */
   private sink: HTMLElement | null = null;
+  /** What happened, for the people fixing the call: events, connection, per-tile frames (src/app/mediaDiag.ts). */
+  readonly diag: MediaDiag;
 
-  constructor(private deps: MediaDeps) {}
+  constructor(private deps: MediaDeps) {
+    this.diag = new MediaDiag(() => this.room, () => this.state, r => this.deps.report?.(r), problem => {
+      if (problem === OWN_BLACK && this.state.cam) this.deps.toast("Your camera is sending a black picture. If it has a cover or a privacy switch, open it; or pick another camera with the gear button.", "error");
+    });
+  }
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   snapshot = () => this.state;
@@ -127,21 +136,30 @@ export class MediaSession {
     if (this.state.status !== "idle") return;
     const gen = ++this.gen;
     this.set({ status: "joining" });
+    this.diag.start();
+    // For the end-to-end harness and for anyone debugging in the console: the session that joined last.
+    (window as unknown as { __cwMedia?: MediaSession }).__cwMedia = this;
     try {
       const lk = (this.lk ??= await import("livekit-client"));
       lk.setLogLevel("silent");
       const got = await this.capture(lk);
       if (gen !== this.gen) return this.stopTracks();
       this.set({ mic: got.mic, cam: got.cam });
+      // The person sees themselves the moment the camera is theirs, not once the call has connected: a slow or
+      // failing connection must not look like a broken camera.
+      this.syncPreview();
       if (!got.mic && !got.cam) this.deps.toast("No camera or microphone could be used. You can still see and hear the table.");
       this.room = this.makeRoom(lk);
       await this.connect(gen);
       if (gen !== this.gen) return;
       this.set({ status: "joined" });
+      this.diag.event("joined");
       void this.refreshDevices();
       navigator.mediaDevices?.addEventListener?.("devicechange", this.refreshDevices);
     } catch (e) {
       if (gen !== this.gen) return;
+      this.diag.event("join-failed", errText(e));
+      this.diag.flush();
       this.teardown();
       this.deps.toast(this.deps.unanswered(e) ? "Not connected: the video call could not be joined. Try again in a moment." : e instanceof ConvexError ? String(e.data) : "The video call could not be joined. Try again.", "error");
     }
@@ -151,12 +169,46 @@ export class MediaSession {
   private async capture(lk: typeof import("livekit-client")): Promise<{ mic: boolean; cam: boolean }> {
     const audio = this.state.micId ? { deviceId: this.state.micId } : true;
     const video = { ...(this.state.camId ? { deviceId: this.state.camId } : {}), resolution: lk.VideoPresets43.h360.resolution };
-    const take = (tracks: LocalTrack[]) => { for (const t of tracks) { if (t.kind === "audio") this.micTrack = t as LocalAudioTrack; else this.camTrack = t as LocalVideoTrack; } };
-    try { take(await lk.createLocalTracks({ audio, video })); } catch {
-      try { take(await lk.createLocalTracks({ audio, video: false })); } catch { /* no microphone */ }
-      try { take(await lk.createLocalTracks({ audio: false, video })); } catch { /* no camera */ }
+    const take = (tracks: LocalTrack[]) => { for (const t of tracks) { if (t.kind === "audio") this.micTrack = t as LocalAudioTrack; else this.adoptCam(t as LocalVideoTrack); } };
+    const t0 = Date.now();
+    try { take(await lk.createLocalTracks({ audio, video })); } catch (e) {
+      this.diag.event("capture-both-failed", errText(e));
+      try { take(await lk.createLocalTracks({ audio, video: false })); } catch (e2) { this.diag.event("capture-mic-failed", errText(e2)); }
+      try { take(await lk.createLocalTracks({ audio: false, video })); } catch (e3) { this.diag.event("capture-cam-failed", errText(e3)); }
     }
+    this.diag.event("captured", `mic=${!!this.micTrack} cam=${!!this.camTrack} ${this.camTrack?.mediaStreamTrack.label ?? ""} after ${Date.now() - t0}ms`);
     return { mic: !!this.micTrack, cam: !!this.camTrack };
+  }
+
+  /**
+   * Our camera track. LiveKit may swap the browser track inside it at any time (unmuting after the night restarts the
+   * camera; a device change, the system's default camera changing, or a phone coming back from the background
+   * re-acquires it), and stops the old one. Whatever shows our own picture must follow, or it shows a stopped track:
+   * a black or frozen tile while everyone else sees us fine.
+   */
+  private adoptCam(t: LocalVideoTrack | null) {
+    if (this.camTrack === t) return;
+    this.camTrack?.off("restarted", this.onCamRestarted).off("ended", this.onCamEnded);
+    this.camTrack = t;
+    t?.on("restarted", this.onCamRestarted).on("ended", this.onCamEnded);
+  }
+  private onCamRestarted = () => { this.diag.event("cam-restarted", this.camTrack?.mediaStreamTrack.label); this.syncPreview(); };
+  /** The camera stopped by itself (unplugged, taken by another app, the system revoked it). */
+  private onCamEnded = () => {
+    this.diag.event("cam-ended", this.camTrack?.mediaStreamTrack.label);
+    this.syncPreview();
+    // In the background (a phone switching apps) LiveKit takes it back by itself on return; otherwise it is gone.
+    if (document.visibilityState === "hidden" || this.state.status === "idle") return;
+    // Off, said out loud (a mute), so others see the avatar; turning it on again unmutes, which opens the camera anew.
+    this.set({ cam: false });
+    void this.apply();
+    this.deps.toast("Your camera stopped (unplugged, or taken by another app). Turn it on again, or pick another camera.", "error");
+  };
+  /** Our own picture is whatever the camera track holds now, while it is on and live. */
+  private syncPreview() {
+    const t = this.camTrack?.mediaStreamTrack;
+    const preview = this.camTrack && !this.camTrack.isMuted && t?.readyState === "live" ? t : null;
+    if (preview !== this.state.preview) this.set({ preview });
   }
 
   private makeRoom(lk: typeof import("livekit-client")): Room {
@@ -167,6 +219,7 @@ export class MediaSession {
     room
       .on(E.TrackSubscribed, (track, pub, p) => {
         if (room !== this.room) return;
+        this.diag.event("subscribed", `${p.identity} ${track.kind}${pub.isMuted ? " muted" : ""}`);
         if (track.kind === "video") { if (pub.source === Camera) this.tile(p.identity, pub.isMuted ? OFF : { kind: "live", track: track.mediaStreamTrack }); }
         else { const el = track.attach(); el.dataset.player = p.identity; this.audioSink().appendChild(el); }
       })
@@ -180,7 +233,14 @@ export class MediaSession {
       .on(E.ParticipantDisconnected, p => { if (room === this.room) this.lost(p.identity); })
       .on(E.ActiveSpeakersChanged, speakers => { if (room === this.room) this.set({ speaking: new Set(speakers.map(s => s.identity)) }); })
       .on(E.ParticipantPermissionsChanged, (_prev, p) => { if (room === this.room && p === room.localParticipant) void this.apply(); })
-      .on(E.Disconnected, () => this.dropped(room));
+      .on(E.Disconnected, reason => { this.diag.event("disconnected", String(reason ?? "")); this.dropped(room); })
+      .on(E.ConnectionStateChanged, s => { if (room === this.room) this.diag.event("state", s); })
+      .on(E.Reconnecting, () => this.diag.event("reconnecting"))
+      .on(E.Reconnected, () => this.diag.event("reconnected"))
+      .on(E.MediaDevicesError, e => this.diag.event("devices-error", errText(e)))
+      .on(E.ActiveDeviceChanged, (kind, id) => { this.diag.event("active-device", `${kind} ${id.slice(0, 8)}`); if (kind === "videoinput") this.syncPreview(); })
+      .on(E.TrackSubscriptionFailed, (sid, p) => this.diag.event("subscribe-failed", `${p?.identity ?? "?"} ${sid}`))
+      .on(E.LocalTrackPublished, pub => this.diag.event("published", pub.source));
     return room;
   }
 
@@ -194,8 +254,11 @@ export class MediaSession {
     const t = await this.deps.ticket(background);
     const room = this.room;
     if (gen !== this.gen || !room) return;
+    const t0 = Date.now();
+    this.diag.event("connecting", background ? "rejoin" : "join");
     await room.connect(t.url, t.token, { autoSubscribe: true });
     if (gen !== this.gen) { void room.disconnect(false); return; }
+    this.diag.event("connected", `${Date.now() - t0}ms`);
     this.connectedAt = Date.now();
     this.set({ speaking: new Set() });
     void room.startAudio().catch(() => {});
@@ -246,13 +309,14 @@ export class MediaSession {
       let track: LocalAudioTrack | LocalVideoTrack | null = kind === "video" ? this.camTrack : this.micTrack;
       try {
         if (want && !track) {
-          if (kind === "video") track = this.camTrack = await lk.createLocalVideoTrack({ ...(this.state.camId ? { deviceId: this.state.camId } : {}), resolution: lk.VideoPresets43.h360.resolution });
+          if (kind === "video") { track = await lk.createLocalVideoTrack({ ...(this.state.camId ? { deviceId: this.state.camId } : {}), resolution: lk.VideoPresets43.h360.resolution }); this.adoptCam(track as LocalVideoTrack); }
           else track = this.micTrack = await lk.createLocalAudioTrack(this.state.micId ? { deviceId: this.state.micId } : {});
         }
         if (!track) continue;
         if (want && track.isMuted) await track.unmute();
         if (!want && !track.isMuted) await track.mute();
-      } catch {
+      } catch (e) {
+        this.diag.event(`${kind}-on-failed`, errText(e));
         // The device is gone or was refused: it is off, and says so.
         this.set(kind === "video" ? { cam: false } : { mic: false });
         this.deps.toast(kind === "video" ? "Your camera could not be turned on." : "Your microphone could not be turned on.", "error");
@@ -261,11 +325,10 @@ export class MediaSession {
       // Published muted when off, so others are told "off" instead of seeing an unexplained stop. If the server has
       // not opened this source yet, the publish is refused; the permission change that follows runs this again.
       if (lp && lp.permissions?.canPublish && this.policy[kind] && !lp.getTrackPublications().some(p => p.track === track)) {
-        try { await lp.publishTrack(track, { source: kind === "video" ? lk.Track.Source.Camera : lk.Track.Source.Microphone }); } catch { /* retried on the next change */ }
+        try { await lp.publishTrack(track, { source: kind === "video" ? lk.Track.Source.Camera : lk.Track.Source.Microphone }); } catch (e) { this.diag.event("publish-failed", `${kind} ${errText(e)}`); /* retried on the next change */ }
       }
     }
-    const preview = this.camTrack && !this.camTrack.isMuted ? this.camTrack.mediaStreamTrack : null;
-    if (preview !== this.state.preview) this.set({ preview });
+    this.syncPreview();
   }
 
   toggleMic() { if (this.needsJoin()) return; this.set({ mic: !this.state.mic }); void this.apply(); }
@@ -285,7 +348,8 @@ export class MediaSession {
     write(kind === "mic" ? "cw.mic" : "cw.cam", id);
     this.set(kind === "mic" ? { micId: id } : { camId: id });
     const track = kind === "mic" ? this.micTrack : this.camTrack;
-    try { await track?.setDeviceId(id); } catch { this.deps.toast("That device could not be used.", "error"); }
+    try { await track?.setDeviceId(id); } catch (e) { this.diag.event("set-device-failed", `${kind} ${errText(e)}`); this.deps.toast("That device could not be used.", "error"); }
+    this.syncPreview();
     await this.apply();
   }
 
@@ -296,6 +360,9 @@ export class MediaSession {
     const room = this.room;
     this.room = null;
     this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set() });
+    this.diag.event("left");
+    this.diag.flush();
+    this.diag.stop();
     navigator.mediaDevices?.removeEventListener?.("devicechange", this.refreshDevices);
     try {
       if (room?.state === "connected") { await Promise.all([this.camTrack?.mute(), this.micTrack?.mute()]); await sleep(150); }
@@ -305,7 +372,7 @@ export class MediaSession {
     this.sink?.replaceChildren();
   }
 
-  private stopTracks() { this.camTrack?.stop(); this.micTrack?.stop(); this.camTrack = this.micTrack = null; }
+  private stopTracks() { this.camTrack?.stop(); this.micTrack?.stop(); this.adoptCam(null); this.micTrack = null; }
   private teardown() {
     const room = this.room;
     this.room = null;
@@ -313,8 +380,11 @@ export class MediaSession {
     this.stopTracks();
     this.sink?.replaceChildren();
     this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set() });
+    this.diag.stop();
   }
 }
+
+const errText = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 160);
 
 /** The session of the room in view, for the command runner (`ui.toggleMic` and friends are registry commands). */
 export const mediaBus: { current: MediaSession | null } = { current: null };

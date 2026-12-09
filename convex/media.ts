@@ -73,6 +73,23 @@ export async function issueToken(ctx: MutationCtx, scope: Scope, via: "app" | "a
 }
 
 /**
+ * Keeps one browser's video diagnostics (src/app/mediaDiag.ts), one row per join, replaced as the call goes on. Only the
+ * person at the app sends them; a malformed report is dropped rather than refused (nothing on screen waits for it).
+ */
+export async function saveReport(ctx: MutationCtx, scope: Scope, json: string, via: "app" | "agent" | "ai") {
+  if (via !== "app" || !mediaConfigured()) return null;
+  let report: Record<string, unknown>;
+  try { report = JSON.parse(json); } catch { return null; }
+  const session = typeof report.session === "string" ? report.session.slice(0, 16) : "";
+  if (!session) return null;
+  const problems = Array.isArray(report.problems) ? report.problems.map(String).slice(0, 12) : [];
+  const row = { room: scope.room._id, player: scope.me!._id, session, at: Date.now(), summary: (`${scope.me!.name}: ${problems.join("; ") || "ok"}`).slice(0, 400), report: json };
+  const old = await ctx.db.query("mediaReports").withIndex("session", q => q.eq("player", row.player).eq("session", session)).unique();
+  if (old) await ctx.db.replace(old._id, row); else await ctx.db.insert("mediaReports", row);
+  return null;
+}
+
+/**
  * Called by every mutation that changes who may send or receive: a phase change, a cut, someone leaving. Schedules
  * `reconcile`; does nothing when LiveKit is not configured or nobody in this room has ever joined the call.
  */

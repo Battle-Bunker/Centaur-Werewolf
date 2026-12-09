@@ -26,7 +26,7 @@ import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./i
 import { answerRequest, createKey, secret, sha256 } from "./mcpAuth";
 import { onMessage, onNight } from "./ai";
 import { aiName } from "../shared/ai";
-import { issueToken, syncMedia } from "./media";
+import { issueToken, saveReport, syncMedia } from "./media";
 import * as presets from "./presets";
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
 
@@ -341,6 +341,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   "game.abandon": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
   "game.playAgain": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
   "media.join": (ctx, s, _a, _t, via) => issueToken(ctx, s!, via),
+  "media.report": (ctx, s, a, _t, via) => saveReport(ctx, s!, a.report, via),
 };
 
 /**

@@ -181,6 +181,9 @@ button.centre-card { cursor: pointer; }
 .seat-video { position: absolute; inset: 0; border-radius: var(--r3); overflow: hidden; background: #0c120e; display: block; animation: fade-in .3s var(--ease) both; }
 .seat-video video, .seat-video canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .seat-video canvas[hidden] { display: none; }
+/* Subscribed, no frame yet: clear, so the avatar shows through until the picture arrives (src/components/SeatVideo.tsx). */
+.seat-video.is-waiting { background: transparent; }
+.seat-video.is-waiting video { opacity: 0; }
 .seat-video.is-mirror video { transform: scaleX(-1); }
 /* A seat that shows as offline dims its picture exactly as it dims the avatar: one look for every cause. */
 .seat.is-offline .seat-video { filter: grayscale(.9) brightness(.62) blur(1.5px); transition: filter .8s; }

@@ -19,6 +19,12 @@ export function MediaProvider({ children }: { children: ReactNode }) {
     ticket: background => deps.current.request("media.join", {}, { prompt: background }) as Promise<Ticket>,
     unanswered: isUnanswered,
     toast: (text, tone) => deps.current.toast(text, tone),
+    report: r => {
+      // Within the command's limit: the oldest events go first.
+      let json = JSON.stringify(r);
+      while (json.length > 24_000 && r.events.length > 4) { r = { ...r, events: [r.events[0], ...r.events.slice(-Math.floor(r.events.length / 2))] }; json = JSON.stringify(r); }
+      return deps.current.request("media.report", { report: json }, { prompt: true });
+    },
   }), [code]);
   useEffect(() => { mediaBus.current = session; return () => { if (mediaBus.current === session) mediaBus.current = null; void session.leave(); }; }, [session]);
 
