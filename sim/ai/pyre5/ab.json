@@ -1,0 +1,1661 @@
+{
+ "defaults": {
+  "timers": {
+   "dusk": 150,
+   "day": 420,
+   "vote": 120
+  },
+  "center": 3,
+  "deck": [
+   "werewolf",
+   "werewolf",
+   "phoenix",
+   "lure",
+   "sage",
+   "rustler",
+   "sentry",
+   "centaur"
+  ],
+  "project": 0
+ },
+ "games": [
+  {
+   "label": "F6-v2-01",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-01",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-02",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-02",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-03",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-03",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-04",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-04",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-05",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-05",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-06",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-06",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-07",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-07",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-08",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-08",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-09",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-09",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "F6-v2-10",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "note": "F6 fixed scenario, prompt pack v2 (default)"
+  },
+  {
+   "label": "F6-base-10",
+   "scenario": {
+    "seed": 16,
+    "cards": [
+     "werewolf",
+     "werewolf",
+     "centaur",
+     "lure",
+     "sentry",
+     "sage",
+     "rustler",
+     "phoenix"
+    ],
+    "plans": {
+     "0": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "1": [
+      {
+       "step": "scent",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "skip"
+        }
+       }
+      }
+     ],
+     "2": [
+      {
+       "step": "glance",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "c",
+           "i": 0
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "3": [
+      {
+       "step": "lure",
+       "plan": {
+        "branches": [],
+        "otherwise": {
+         "kind": "pick",
+         "targets": [
+          {
+           "k": "p",
+           "i": 3
+          }
+         ],
+         "role": "werewolf"
+        }
+       }
+      }
+     ],
+     "4": []
+    }
+   },
+   "heuristics": [],
+   "note": "F6 fixed scenario, base prompt"
+  },
+  {
+   "label": "LP-v2-01",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-01",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-02",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-02",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-03",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-03",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-04",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-04",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-05",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-05",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-06",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-06",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-07",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-07",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  },
+  {
+   "label": "LP-v2-08",
+   "recommended": 5,
+   "note": "Little Pyre natural deal, prompt pack v2"
+  },
+  {
+   "label": "LP-base-08",
+   "recommended": 5,
+   "heuristics": [],
+   "note": "Little Pyre natural deal, base prompt"
+  }
+ ]
+}

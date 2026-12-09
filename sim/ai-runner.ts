@@ -85,6 +85,36 @@ function claudeBrain(model: string, effort: string, budget: Budget) {
   };
 }
 
+/**
+ * The QUEUE brain: each turn is written as a file to a per-seat folder and answered by whoever watches that folder
+ * (in the cloud sessions of 9 Dec 2026: one Claude subagent per seat, because the claude CLI was not signed in there).
+ * Folder: <qdir>/<label>/seat<n>/; request <k>.req.json {k, kind, deadline, system?, user}; answer <k>.ans.json (the
+ * seat's JSON). The system prompt is sent only when it changes. `done` marks the end of the game. Cost is not metered.
+ */
+const QDIR = resolve(flag("qdir", "/tmp/cw-queue")!);
+function queueBrain(label: string) {
+  const counters = new Map<number, number>(), lastSystem = new Map<number, string>();
+  return async (t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> => {
+    const dir = `${QDIR}/${label}/seat${t.seat}`;
+    mkdirSync(dir, { recursive: true });
+    const k = (counters.get(t.seat) ?? 0) + 1; counters.set(t.seat, k);
+    const sys = lastSystem.get(t.seat) === t.request.system ? undefined : t.request.system;
+    lastSystem.set(t.seat, t.request.system);
+    writeFileSync(`${dir}/${k}.req.json`, JSON.stringify({ k, kind: t.kind, deadline: new Date(t.deadline).toISOString(), secondsLeft: Math.round((t.deadline - Date.now()) / 1000), ...(sys ? { system: sys } : {}), user: t.request.user }, null, 1));
+    const started = Date.now();
+    while (Date.now() < t.deadline - 500) {
+      const f = `${dir}/${k}.ans.json`;
+      if (existsSync(f)) {
+        await sleep(150);
+        const text = readFileSync(f, "utf8").trim();
+        return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text };
+      }
+      await sleep(400);
+    }
+    return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "queue: no answer before the deadline" };
+  };
+}
+
 /** A scripted brain for tests: valid decisions, no model. Plans random target rules; speaks once; votes the first seat listed. */
 async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> {
   const u = t.request.user;
@@ -155,7 +185,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         const fixed = opts.scripted?.(t);
         if (fixed !== undefined) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: JSON.stringify(fixed), scripted: true };
         else if (opts.budget && opts.budget.total >= opts.budget.cap) a = { turn: t.turn, seat: t.seat, kind: t.kind, costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: "budget cap reached: no model call" };
-        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await warm(t.request.system, () => brain(t)).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
+        else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await (BRAIN === "queue" ? brain(t) : warm(t.request.system, () => brain(t))).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
         opts.onAnswer?.(a);
         opts.onRequest?.(t, a);
         await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}) }).catch(e => console.error(`answer failed: ${e}`));
@@ -214,6 +244,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
   await watcher;
   if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
+  if (BRAIN === "queue") for (let i = 0; i < seats; i++) { const d = `${QDIR}/${g.label}/seat${i}`; mkdirSync(d, { recursive: true }); writeFileSync(`${d}/done`, "game over\n"); }
   const result = await tool<Record<string, any>>(hostKey, "room_view");
   const usd = answers.reduce((x, a) => x + a.costUsd, 0);
   const summary = summarise(g, code, result, answers, Date.now() - t0);
@@ -251,7 +282,7 @@ async function games(file: string) {
   const budget = new Budget(BUDGET_FILE, CAP);
   const only = flag("only")?.split(",");
   const projectDefault = Number(flag("project", "1.5"));
-  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
+  const brainFor = (g: GameSpec) => (BRAIN === "fake" ? fakeBrain : BRAIN === "file" ? fileBrain(g.label) : BRAIN === "queue" ? queueBrain(g.label) : claudeBrain(g.model ?? flag("model", "opus")!, g.effort ?? flag("effort", "medium")!, budget));
   console.log(`${stamp()} ${spec.games.length} game spec(s) → ${out}; brain ${BRAIN}. ${budget.line()}`);
   for (const base of spec.games) {
     const g0 = { ...spec.defaults, ...base, rules: { ...spec.defaults?.rules, ...base.rules } } as GameSpec;
@@ -260,7 +291,7 @@ async function games(file: string) {
     const winners: string[] = [];
     for (let k = 1; k <= n; k++) {
       const g = { ...g0, label: n > 1 ? `${g0.label}#${k}` : g0.label };
-      const projected = BRAIN === "fake" ? 0 : g.project ?? projectDefault;
+      const projected = BRAIN === "fake" || BRAIN === "queue" ? 0 : g.project ?? projectDefault;
       if (!budget.allows(projected)) { console.log(`${stamp()} [${g.label}] REFUSED: projected $${projected} would pass the cap. ${budget.line()}`); return; }
       const s = await playGame(g, out, budget, brainFor);
       winners.push(String(s.winningTeam ?? s.winner) + (s.pyreWon ? "+pyre" : ""));
