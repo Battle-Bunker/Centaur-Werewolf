@@ -1,0 +1,576 @@
+# Roster candidates and new characters (9 Dec 2026)
+
+Written before any game on these decks. It proposes new characters and candidate rosters for 5 to 10 players, and
+registers a prediction for each so that the training gym can score them. Nothing proposed here is implemented: the
+"ready" candidates use only cards that exist in `shared/roles.ts`, and the rest wait for the roles they name.
+
+- Machine-readable companion, which the gym imports: [roster-candidates.json](roster-candidates.json).
+- Validate it and recompute the deal classes: `npx tsx sim/research/roster-candidates.ts` (rewrites the JSON),
+  `--check` (validates only, fails on stale deal classes), `--table` (prints the pre-screen table of section 4).
+- The gym's design, where the metrics below are defined: docs/design/gym.md.
+
+## 1. What a good roster is
+
+The owner's definition: a good roster is one where **every team has a substantial win rate in most draws** when only
+the daytime discussion is replayed. A draw is the character assignment together with the night's events. Some draws
+will heavily favour one team. That is acceptable, but it is an optimisation goal to **reduce the share of draws that
+do**. This sharpens the charter's primary target (talk decides within a fixed scenario) into something countable per
+roster: how many of the draws it produces are open, and how many are settled before anyone speaks.
+
+The metric definitions, as agreed with the gym design thread and stored in the JSON's `metrics`:
+
+- **draw:** seating + deal + every night decision + the night's random draws; only the day is replayed
+- **winShare:** p_t per draw = share of replays whose winners include team t (shared wins count for both, voids for
+  nobody); a roster's winShare.t is the mean over natural draws
+- **presentTeams:** teams with at least one seat on them at dawn; Centaurs always count
+- **lopsided:** one team has p_t >= 0.80
+- **live:** every present team has p_t >= 0.20 (two present teams) or >= 0.15 (three); one present team: 0.20 <= p <=
+  0.80
+- **liveShare:** mean over natural draws of P(live), Dirichlet(0.5) posterior per draw
+- **lopsidedShare:** mean over natural draws of P(lopsided)
+- **absentShare:** share of deals where a team of the deck has nobody at the table (dealClasses.absentShare: exact, no
+  play needed)
+- **prediction:** the true value lies in [low, high] with the stated confidence (scored by the gym with a Brier
+  score); comparisons have low 0 and no high
+Five replays cannot classify one draw reliably, which is why the gym keeps a posterior per draw instead of
+thresholding raw counts. "Every present team wins at least 1 replay of 5" is a fair informal reading of "live".
+
+## 2. Where draw-to-draw swings come from
+
+A roster fails the definition when the draw, not the talk, picks the winner. Reading the existing evidence for what
+made draws one-sided gives four sources of variance. Each candidate and each new character below is aimed at one or
+more of them.
+
+**V1. The centre lottery of team composition.** Three cards lie in the centre, so the teams at the table change from
+deal to deal: no Werewolf held, one, or two; the Pyre absent, or present without its Phoenix (the Kindlers then want
+one of themselves eliminated). With two wolf cards at 5 players the deal holds no wolf 11% of the time and exactly one
+54% of the time. The 6-player session found the wolves near-spectators in its lone-wolf scenarios (2 wins in 38 fixed
+replays, overnight-summary.md), and heuristic 20 in log.md records that lone-wolf scenarios starve the wolves. The
+same deck is a different game in each class.
+
+**V2. Lumpy information.** The Centaurs' information is mostly one strong read. The Sage either reads a wolf, which
+with any corroboration is close to decisive, or reads a Centaur, which is close to nothing; and in 3 deals of 8 at 5
+players the Sage is in the centre and there is no read at all. Confirm2's F6 class is the clear case: both wolves held,
+Sage and Rustler in the centre, and the wolves won 10 of 15. PY6 S1 (Sage and Moonsage both in the centre) went to the
+Pyre 7 times in 10.
+
+**V3. Decisive night interactions.** Some single events of the night settle the day: a true read of the only Werewolf
+plus an independent confirmation (hub S3: Centaurs 20 of 20 over four rule variants, heuristic 15); a Lure-dressed
+Phoenix read by an honest Sage (8-player F3: Pyre 5-0; two 6-player scenarios at 4 of 5), although confirm2's F8 did
+not reproduce that as a sweep; a wolf card moved off a seat that does not know it (heuristic 18, the ember at 6
+against 7). Whether such an event happens is a property of the draw.
+
+**V4. Voter arithmetic.** Wins are decided by held cards voting. A side that can force a tie with its own votes wins
+under Blood Price (heuristic 13, the parity bloc); with two honest voters among seven the Centaurs cannot form a
+majority even when right (heuristic 19); and the Pyre's votes go to the Phoenix, never to a wolf. The deduction-aids
+study states it plainly: Centaurs mostly lose because they are outvoted, not because they cannot track who claimed
+what (docs/research/results/deduction-aids.md), and P7's ember scenario was wolves 6, Pyre 3, Centaurs 2 of 10. How
+many voters each team has is again set by the deal.
+
+## 3. Design principles for draw-robust rosters
+
+1. **Redundancy per function.** If a function matters (a wolf at the table, a read, a Phoenix to burn), the deck
+   should make its absence rare: a second card that does the job, or an heir that takes it over. The existing Heir does
+   this for the Phoenix; the Gleaner does it for whatever is stranded in the centre.
+2. **Many small relational facts over one big absolute one.** A team with several weak sources (a neighbour count, a
+   same-team comparison, a movement report) has about the same amount of information in every draw. A team with one
+   Sage has all or nothing. Small facts also cannot convict alone, so they feed talk (overnight lesson 1).
+3. **Compensators that switch on only in the weak class.** The engine already has the step condition `onlyIfAlone`
+   (the lone wolf's scent). A card whose extra power exists only when its team drew badly narrows the gap between
+   classes without strengthening the good draws.
+4. **Every count and read contestable by a twin.** An uncontestable true number collapses the world space
+   (heuristic 6), and a duel is a dilemma only if eliminating either duellist can win (heuristic 15, the Hollow Sage).
+5. **No seat whose elimination is a non-event.** Such a seat is a free decoy for whoever wins when nothing happens
+   (heuristic 16): wolf-team cards that are not Werewolves, and every Kindler while the Phoenix is held (CR-15).
+6. **Dials.** Pairs of near-identical cards that shift balance without changing a roster's structure let the gym tune
+   a deck instead of redesigning it: Moonsage and Hollow Sage (does the fake Sage count as a Werewolf), and the
+   proposed Ash Warden and Cinder Hound (which main team a Pyre voter is content with).
+
+## 4. The deal pre-screen
+
+`sim/research/roster-candidates.ts` enumerates every possible centre for a deck (all equally likely) and reports the
+exact share of deals in each class. It involves no play and sees only the deal, not the night: movers, copiers,
+disguises and bites (other than the proposed Alpha's lone bite) are not modelled.
+
+| Candidate | P | no wolf | one wolf | 2+ wolves | Centaurs outvoted | no info held | Pyre absent | any flag | hands W / C / P |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LP5 | 5 | 11% | 54% | 36% | 29% | 11% | 11% | 43% | 1.3 / 2.5 / 1.3 |
+| GP5 | 5 | 11% | 54% | 36% | 29% | 11% | 11% | 43% | 1.3 / 2.5 / 1.3 |
+| MP5 | 5 | 11% | 54% | 36% | 29% | 11% | 11% | 43% | 1.3 / 2.5 / 1.3 |
+| HD5 | 5 | 11% | 54% | 36% | 18% | 11% | - | 34% | 1.9 / 3.1 / 0.0 |
+| SP5 | 5 | 11% | 54% | 36% | 29% | 2% | 11% | 39% | 1.3 / 2.5 / 1.3 |
+| PY6 | 6 | 8% | 50% | 42% | 45% | 8% | 8% | 54% | 2.0 / 2.7 / 1.3 |
+| MP6 | 6 | 8% | 50% | 42% | 45% | 8% | 8% | 54% | 2.0 / 2.7 / 1.3 |
+| GP6 | 6 | 8% | 50% | 42% | 45% | 8% | 8% | 54% | 2.0 / 2.7 / 1.3 |
+| HS6 | 6 | 1% | 21% | 77% | 45% | 8% | 8% | 46% | 2.0 / 2.7 / 1.3 |
+| SP6 | 6 | 8% | 50% | 42% | 12% | 1% | 8% | 20% | 1.3 / 3.3 / 1.3 |
+| P7 | 7 | 7% | 47% | 47% | 8% | 7% | 1% | 19% | 1.4 / 3.5 / 2.1 |
+| CH7 | 7 | 7% | 47% | 47% | 8% | 7% | 1% | 19% | 1.4 / 3.5 / 2.1 |
+| EM7 | 7 | 7% | 47% | 47% | 0% | 1% | 7% | 8% | 1.4 / 4.2 / 1.4 |
+| KH7 | 7 | 1% | 18% | 82% | 17% | 1% | - | 18% | 2.8 / 4.2 / 0.0 |
+| WS7 | 7 | 7% | 47% | 47% | 8% | 1% | 1% | 15% | 1.4 / 3.5 / 2.1 |
+| P8 | 8 | 1% | 14% | 85% | 24% | 1% | 1% | 25% | 2.2 / 3.6 / 2.2 |
+| EM8 | 8 | 1% | 14% | 85% | 12% | 1% | 6% | 13% | 2.2 / 4.4 / 1.5 |
+| CH8 | 8 | 1% | 14% | 85% | 24% | 1% | 1% | 25% | 2.2 / 3.6 / 2.2 |
+| HH8 | 8 | 6% | 44% | 51% | 0% | 0% | - | 6% | 2.2 / 5.8 / 0.0 |
+| CG8 | 8 | 1% | 14% | 85% | 30% | 0% | 6% | 31% | 2.6 / 3.9 / 1.5 |
+| P9 | 9 | 1% | 12% | 87% | 9% | 1% | 1% | 10% | 2.3 / 4.5 / 2.3 |
+| GP9 | 9 | 1% | 12% | 87% | 9% | 1% | 1% | 10% | 2.3 / 4.5 / 2.3 |
+| TH9 | 9 | 1% | 12% | 87% | 16% | 1% | - | 16% | 3.8 / 5.3 / 0.0 |
+| P10 | 10 | 0% | 11% | 89% | 0% | 0% | 0% | 1% | 2.3 / 5.4 / 2.3 |
+| GP10 | 10 | 0% | 11% | 89% | 0% | 0% | 0% | 0% | 2.3 / 5.4 / 2.3 |
+| CG10 | 10 | 0% | 11% | 89% | 0% | 0% | 0% | 0% | 2.7 / 5.0 / 2.3 |
+
+Columns: **no wolf / one wolf / 2+ wolves** count held cards that count as Werewolves. **Centaurs outvoted** is the
+share of deals where Centaur-team hands are no more than Werewolf-team hands, as dealt. **No info held** means no
+Centaur-team card with a look at a player or a count is in a hand. **Pyre absent** means no Pyre card is held.
+**Any flag** is the share of deals with at least one of: no wolf held, wolf parity (Werewolf-team hands at least half
+the table), Centaurs outvoted, or no information card held. The last column is the mean number of hands per team. The
+JSON also carries `absentShare` (a deck team with nobody at the table), which the gym uses as a free pre-screen.
+
+What it already says:
+
+- **Pyre Six has the Centaurs outvoted in 45% of deals and Little Pyre in 29%.** The Moonsage and a two-card Pyre
+  cost the Centaurs voters before anything is said. Pyre Eight is at 24%.
+- **Ember Seven, Ember Eight and Horse Hall are the cleanest** ready candidates (any flag 8%, 13% and 6%): fewer
+  non-Centaur cards, so the Centaurs keep a voting margin in almost every deal.
+- **Hollow Six trades one flag for another:** the no-wolf deal almost disappears (1%), but two or more Werewolf cards
+  are held in 77% of deals.
+- **The pre-screen made me drop the Alpha from the 5 to 7 player candidates.** A lone bite at 5 leaves the Centaurs
+  outvoted in most deals (79% flagged in the first draft of Steady Pyre), so the Alpha is proposed for 8 or more.
+- At 9 and 10 players the deal classes are nearly constant (any flag at most 16%), so draw variance there must come
+  from the night (V3) and the vote (V4), not from the centre.
+
+## 5. New characters
+
+**None of these is implemented.** Each entry is a proposal with a prediction; the JSON holds the same text under
+`proposedRoles`. Heuristic numbers refer to docs/research/log.md.
+
+### Tier 1: cheap to build from existing primitives
+
+#### Alpha (`alpha`, Werewolf team)
+
+- **Card:** "Werewolf. Alone, may bite a player." You are a Werewolf and wake with the pack. If no other pack card
+  was dealt, you wake again last: look at one other player's card, then decide whether to bite them (the Biter's bite:
+  they join the Werewolf team at dawn, are told, and are not a Werewolf). With another pack card dealt you are a plain
+  Werewolf. A deck uses Alphas in place of its Werewolves, so that any lone wolf can bite. For 8 or more players: the
+  deal pre-screen shows that at 5 to 7 with a Pyre a bite leaves the Centaurs outvoted.
+- **Targets:** V1 wolves held varies 0/1/2; V4 voter arithmetic.
+- **Prediction:** In lone-wolf draws the Werewolf team's win share rises from about 15% to 30-40%; pair draws are
+  unchanged, so the gap between the two classes narrows.
+- **Engine needs:** a night action made of the Biter's two steps with onlyIfAlone: "pack" (no new effect); decide
+  whether the lone Alpha also keeps the scent (proposed: no).
+- **Tell analysis:** The table knows a lone Alpha bites, so in every draw with a wolf it can assume two Werewolf-team
+  voters; that removes a guess, it does not hand anyone a computable safe option (heuristic 8). The bitten player keeps
+  true night results and knows a wolf, so a bitten Sage is strong (the calibration's worry about the Biter at small
+  tables). The bitten seat is not a Werewolf, so it is a free decoy for the wolves (heuristic 16): pair with a rule or
+  card that makes its elimination cost something, or accept it as the lone wolf's compensation.
+
+#### Whelp (`whelp`, Werewolf team)
+
+- **Card:** "Becomes a Werewolf if nobody holds one". You are not a Werewolf, but you side with them and know nothing
+  at night. If at dawn no player holds a Werewolf card, your card becomes a Werewolf for the rest of the game and
+  whoever holds it is told (and is told the centre census). Otherwise you win when the Werewolf team wins.
+- **Targets:** V1 no-wolf draws.
+- **Prediction:** Removes the no-wolf draw class (10% of deals at 5 players with two wolf cards) without adding a
+  third pack voter in ordinary draws.
+- **Engine needs:** generalise the `heir` flag to name what it inherits (a tag), read at dawn after the moves.
+- **Tell analysis:** It holds no information, so there is nothing to run backwards (heuristic 8). In ordinary draws it
+  is one more Werewolf-team seat whose elimination is a non-event, a free decoy (heuristic 16), like the Spooker or
+  Moonsage; count it in the voter arithmetic. When it turns it is a wolf with no cover story except the census it is
+  handed at dawn.
+
+#### Apprentice (`apprentice`, Centaur team)
+
+- **Card:** "Reads a card if the Sage is away". In the Sage's turn: if no player was dealt the Sage, you read one
+  other player's card exactly as the Sage would. If a Sage was dealt, you learn only that (not where). A shadow twin of
+  the Sage passes for the Sage here too: you act only when the true Sage lies in the centre.
+- **Targets:** V2 lumpy information: the Sage stranded in the centre.
+- **Prediction:** The class 'no read at the table' falls from 3 in 8 deals to about 1 in 9 at 5 players, and the class
+  'two reads' does not grow. The Sage twin can claim Apprentice with a true night, so the claim is contestable.
+- **Engine needs:** a step condition `ifNotDealt: <role>` beside `onlyIfAlone`; a `learnDealt` effect (yes/no).
+- **Tell analysis:** A claimed Apprentice read asserts that the Sage is in the centre, which the pack's census can
+  check and the table cannot; a wolf that contradicts it reveals its census (heuristic 8 working against the wolves).
+  The Sage twin has a true Sage night and can claim Apprentice, so the read stays contestable, and at most one true read
+  exists per draw, which keeps heuristic 3 (two honest looks end the game) from firing more often.
+
+#### Bellwether (`bellwether`, Centaur team)
+
+- **Card:** "Breaks a tie with their vote". You have no night action. If the vote ends in a tie for the most votes and
+  whoever holds this card voted for one of the tied seats, only that seat is eliminated. The power is the card's: if it
+  is moved, its new holder has it, untold.
+- **Targets:** V4 parity bloc and split votes.
+- **Prediction:** A wolf bloc can no longer win a parity draw by arithmetic unless it holds or neutralises the
+  Bellwether; the Centaurs' free hedge stays dead (a tie still takes exactly one seat). Centaur win share in draws where
+  wolf-team hands >= Centaur hands rises from under 10% to 25-40%.
+- **Engine needs:** a vote modifier `breaksTie` in resolveVote, applied before Blood Price.
+- **Tell analysis:** It gives nobody information. The tell runs through the vote: a holder who announces itself tells
+  the pack whom to steal from or whose target to avoid tying with, and a wolf can claim it without cost because the
+  claim is uncheckable until a tie happens. It is not after-talk power in the sense of heuristic 2: it is committed with
+  the ballot, and its holder can be targeted (heuristic 10).
+
+#### Outrider (`outrider`, Centaur team)
+
+- **Card:** "Counts the Werewolves beside them". After the cards have moved, you learn how many of your two neighbours
+  hold a Werewolf card: 0, 1 or 2, never which. Like the Herder's count it sees through disguises.
+- **Targets:** V2 lumpy information.
+- **Prediction:** A small fact in every draw instead of a hit-or-miss read: with an Outrider in place of the Sage, the
+  spread of Centaur win share across draws narrows. Never convicts alone (1 of 2 is a coin), so it feeds talk.
+- **Engine needs:** `count` with zone "neighbours" (the effect exists for the centre).
+- **Twin:** `strayoutrider`.
+- **Tell analysis:** A single true number is what heuristic 6 warns about, but this one is local (two seats), not
+  global, and its twin can state a different count with equal standing. A count of 1 never convicts alone. The risk is
+  seat geometry: an Outrider between two claimed Centaurs who reports 0 clears both at once, so it must not sit in a
+  deck without the Stray Outrider.
+
+#### Stray Outrider (`strayoutrider`, Werewolf team)
+
+- **Card:** "Counts like an Outrider, passes as one". A wolf ally, not a Werewolf. You act in the Outrider's turn and
+  learn the same true count; every look at your card shows an Outrider.
+- **Targets:** keeps the Outrider's count contestable (heuristic 6).
+- **Engine needs:** twinOf outrider, looksAs outrider.
+- **Tell analysis:** It knows the true count and may lie about it, exactly as the Stray Herder does for the Herder; it
+  does not know the pack, so its lie can collide with a wolf's story (heuristic 5). It is not a Werewolf: a free decoy
+  (heuristic 16).
+
+### Tier 2: needs a new effect
+
+#### Augur (`augur`, Centaur team)
+
+- **Card:** "Learns if two players are on one team". Pick two other players. You learn whether their cards, as dealt,
+  are on the same team or on different teams (a disguise shows its own team). You learn no role and no team.
+- **Targets:** V2 lumpy information.
+- **Prediction:** Relational facts cannot convict without an anchor, so no single Augur result decides a draw; chains
+  of two honest facts do. Expect fewer Centaur sweeps than with a Sage and more judged theory of mind.
+- **Engine needs:** a `compare` effect.
+- **Tell analysis:** A same-or-different fact needs a second fact to anchor it, so no defector choice becomes
+  computably safe (heuristic 8) and no world space collapses on one number (heuristic 6). A wolf can fake the claim
+  cheaply and uncheckably, which is the credible-but-uncheckable kind of claim that lesson 1 says makes talk decide.
+  With three teams a 'different' result does not say which two.
+
+#### Hackles (`hackles`, Werewolf team)
+
+- **Card:** "Werewolf who feels every look". You are a Werewolf and wake with the pack. At the end of the night you
+  learn which seats looked at your card tonight (not what they are).
+- **Targets:** V3 the true read of the only Werewolf.
+- **Prediction:** The sweep class 'Sage reads the only wolf' (20 of 20 Centaur wins in hub S3) becomes a duel: the
+  wolf knows who read it and can accuse first with a mirrored read. Centaur share in that class falls to 60-75%. Risk
+  (heuristic 8): the table knows the card exists, so a pre-emptive counter-read is itself evidence; pair with a Hollow
+  Sage so the mirror is believable.
+- **Engine needs:** a `learnLookers` effect in the last phase.
+- **Tell analysis:** This is information handed to a liar, the case heuristic 8 is about: the table knows the card
+  exists, so a pre-emptive 'I read X as a Werewolf' aimed at the real reader is itself evidence. It only works where the
+  mirrored claim is believable on other grounds: a Hollow Sage in the deck, so that two Sage claimants are normal and
+  voting either can win (heuristic 15).
+
+#### Changeling (`changeling`, Werewolf team)
+
+- **Card:** "Werewolf who takes a player's shape". You are a Werewolf outside the pack. You wake with the copiers and
+  look at one other player's card: for the rest of the night you perform that role's night action in its turn, and every
+  look at your card shows that role. You stay a Werewolf. If the card you saw wakes with the pack, you learn only that
+  seat and do nothing more.
+- **Targets:** V2/V3 the wolf twin stranded without its original; claim counting at 8+ seats.
+- **Prediction:** A twin of whatever was dealt: its claim always duplicates a HELD role, so a duel exists in every
+  draw and eliminating either duellist can win. At 8 players the claim-count win path falls from near-certain to
+  contested.
+- **Engine needs:** `adopt` with a kept team and wolf tag (a copier that does not change sides); looksAs set at night.
+- **Tell analysis:** Its claim is always of a role someone else holds, so claim counting sees one over-claim in every
+  draw and cannot say which claimant is the wolf; because it counts as a Werewolf, voting either duellist can win
+  (heuristic 15). It does not know the pack, so its story can collide with a pack member's (heuristic 5). It makes the
+  Echo's honest duplicate claims suspect too, which is wanted.
+
+#### Ash Warden (`ashwarden`, Pyre)
+
+- **Card:** "Kindler who also wins with the Centaurs". You are a Kindler: you learn the Phoenix's seat and the brood.
+  You win when the Phoenix burns, and also whenever the Centaur team wins the main result.
+- **Targets:** V4 Pyre votes never land on wolves.
+- **Prediction:** Swapping one Kindler-kind for an Ash Warden moves about 8-12 points of win share from the Werewolf
+  team to the Centaurs in Pyre rosters at 7+ seats (the Pyre's votes stop being dead votes).
+- **Engine needs:** a second win condition on a card (`alsoWinsWith: "centaur"`).
+- **Dial pair:** `cinderhound`.
+- **Tell analysis:** It has every Kindler's knowledge and two ways to win, so its pushes are harder to read: steering
+  votes onto a wolf is consistent with a Centaur and with an Ash Warden. While a Phoenix is held its own elimination is
+  still a non-event that the wolves win (heuristic 16, CR-15), unless it is used together with the Tinder or
+  `kindlerDeathVoids`.
+
+#### Tinder (`tinder`, Pyre)
+
+- **Card:** "Kindler whose fall is a burning too". You are a Kindler: you learn the Phoenix's seat and the brood. If
+  whoever holds this card is eliminated, that is a burning, exactly as if a Phoenix fell.
+- **Targets:** V1 the Pyre's goal changes with the deal; the Kindler as a free wolf decoy (CR-15).
+- **Prediction:** The wolves stop pushing the Kindler (its fall now denies them), so the F6 class stops being
+  wolf-heavy; the Pyre's share rises by up to 10 points, so use it in place of the Lure, not beside it.
+- **Engine needs:** probably none: a card with both the kindler and the phoenix tag; check `learnSeats` and the Heir.
+- **Tell analysis:** It removes the free decoy heuristic 16 describes (a Kindler's fall while the Phoenix is held):
+  the wolves now lose by it. The table can run the Pyre's choice backwards only as far as 'some Pyre card wants to
+  fall', the same uncertainty the Phoenix already creates. It gives the Pyre two targets, so it must replace a Kindler
+  kind, not be added.
+
+### Tier 3: dials and day powers
+
+#### Cinder Hound (`cinderhound`, Pyre)
+
+- **Card:** "Kindler who also wins with the Werewolves". You are a Kindler. You win when the Phoenix burns, and also
+  whenever the Werewolf team wins the main result.
+- **Targets:** a balance dial, the Ash Warden's opposite.
+- **Prediction:** Moves win share toward the Werewolf team by a similar amount; for Centaur-heavy rosters (two-team
+  style tables at 8+).
+- **Engine needs:** `alsoWinsWith: "werewolf"`.
+- **Dial pair:** `ashwarden`.
+- **Tell analysis:** The mirror case: a Kindler that is content with a wolf win has no reason to expose the pack, and
+  the pack does not know it. It adds a Werewolf-aligned voter the pre-screen does not count; use it only where the
+  Centaurs are ahead on voters.
+
+#### Crier (`crier`, Centaur team)
+
+- **Card:** "May call one show of hands". You do nothing at night. Once during the day you may call a show of hands:
+  every player names a seat in secret, and all the names are shown together. It binds nobody.
+- **Targets:** V4 Centaur votes split under a closed vote.
+- **Prediction:** Vote concentration rises (median c +0.1) and split-vote Centaur losses fall by a third at 7+ seats;
+  the pack reads the same poll, so wolf ties get easier at parity. Also worth testing as a table rule (`strawPoll`).
+- **Engine needs:** a day power and a short table-wide prompt (the opening-statements machinery).
+- **Tell analysis:** The poll is public and anyone may lie in it, so it hands no private information to liars
+  (heuristic 8); what it reveals is where honest votes are split, and the pack reads that too, which helps a tie at
+  parity (heuristic 13). It acts before the vote and can be answered by talk, so it is not after-talk power (heuristic
+  2).
+
+### Proposed rules
+
+Also not implemented, and not in `shared/settings.ts`:
+
+- **`dealFloor`:** Redeal until every team in the deck has a card in a hand (at least one Werewolf held; with a Pyre,
+  at least one Pyre card held). Why: Removes the absent-team draws (absentShare in dealClasses) at no cost in play; the
+  research sessions already redealt until a wolf was held. Common knowledge that a wolf is held makes 'eliminate nobody'
+  unplayable, which tables already treat as a tell. Prediction: absentShare to 0; liveShare rises by roughly the old
+  absentShare times the roster's liveShare.
+- **`strawPoll`:** One table-wide show of hands at a fixed point of the day (the Crier's power as a rule). Why: Split
+  votes are the Centaurs' main way to lose at 7+ seats. Prediction: As for the Crier, in every draw rather than only
+  when it is dealt.
+
+## 6. Candidate rosters
+
+Every deck has 3 centre cards. "ready" candidates can be played today; "needs-roles" candidates name the proposed
+roles they wait for. Ranges are for the roster's value over natural draws on one harness and one model; each range is
+a registered prediction that the true value lies inside it with the stated confidence, and the gym scores them with a
+Brier score. Comparisons predict the direction of a difference against the control.
+
+### 5 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| LP5 | Little Pyre (control) | werewolf x2, phoenix, lure, sage, rustler, sentry, centaur | defaults | ready | 1 |
+| GP5 | Gleaned Pyre | werewolf x2, phoenix, lure, sage, rustler, sentry, gleaner | defaults | ready | 1 |
+| MP5 | Mirage Pyre | werewolf, mirage, phoenix, lure, sage, rustler, sentry, centaur | defaults | ready | 2 |
+| HD5 | Hollow Drover (two teams) | werewolf, hollowsage, spooker, sage, drover, sentry, centaur, rustler | defaults | ready | 3 |
+| SP5 | Steady Pyre | werewolf x2, phoenix, lure, sage, apprentice, rustler, sentry | defaults | needs-roles (apprentice) | 2 |
+
+**LP5, Little Pyre (control).** The built-in 5-player deck. Known weak classes: both wolves held with Sage and Rustler
+in the centre (wolves 10 of 15), and opening statements tip the burn class to the Centaurs.
+Registered (natural draws, confidence 0.65 each): liveShare 0.35-0.6; lopsidedShare 0.15-0.35; centaur 0.35-0.5;
+werewolf 0.3-0.45; pyre 0.15-0.3.
+
+**GP5, Gleaned Pyre.** Based on LP5. Centaur -> Gleaner. The Gleaner brings one centre card back into play, so the
+centre lottery matters less: a stranded Sage, Rustler, Phoenix or second wolf returns in a third of nights each.
+Registered (natural draws, confidence 0.5 each): liveShare 0.45-0.7; lopsidedShare 0.1-0.3; centaur 0.33-0.48;
+werewolf 0.3-0.45; pyre 0.18-0.33.
+Comparison `GP5>LP5.live`: liveShare(GP5) > liveShare(LP5), confidence 0.6 (centre lottery equalised).
+
+**MP5, Mirage Pyre.** Based on LP5. One Werewolf -> Mirage. 54% of deals hold exactly one wolf; a lone Mirage can
+frame a Centaur for the Sage, which gives the lone wolf a credible story.
+Registered (natural draws, confidence 0.5 each): liveShare 0.4-0.65; lopsidedShare 0.12-0.32; centaur 0.3-0.45;
+werewolf 0.33-0.5; pyre 0.15-0.3.
+Comparison `MP5>LP5.wolf1`: winShare.werewolf in wolves1 draws(MP5) > winShare.werewolf in wolves1 draws(LP5),
+confidence 0.6 (lone-wolf credibility).
+
+**HD5, Hollow Drover (two teams).** Based on Q1D Moon and Drover. The two-team probe at 5: Q1D with a Hollow Sage, so
+voting the fake Sage can win. Three wolf-team cards: all three held in 18% of deals is a wolf majority.
+Registered (natural draws, confidence 0.5 each): liveShare 0.3-0.55; lopsidedShare 0.3-0.55; centaur 0.5-0.7; werewolf
+0.3-0.5.
+
+**SP5, Steady Pyre.** Based on LP5. Centaur -> Apprentice: a stranded Sage's read is taken by the Apprentice, so the
+no-read class shrinks from 3 deals in 8 to 1 in 9. (An Alpha was dropped here: the pre-screen shows a lone bite at 5
+leaves the Centaurs outvoted in most deals.)
+Registered (natural draws, confidence 0.45 each): liveShare 0.55-0.75; lopsidedShare 0.05-0.2; centaur 0.33-0.47;
+werewolf 0.33-0.47; pyre 0.15-0.28.
+Comparison `SP5>LP5.live`: liveShare(SP5) > liveShare(LP5), confidence 0.6 (information lottery damped).
+
+### 6 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| PY6 | Pyre Six (control) | werewolf x2, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | `bloodPriceCondemned: true` | ready | 1 |
+| MP6 | Veiled Six | werewolf, mirage, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | `bloodPriceCondemned: true` | ready | 1 |
+| GP6 | Gleaned Six | werewolf x2, phoenix, lure, sage, moonsage, rustler, gleaner, pickpocket | `bloodPriceCondemned: true` | ready | 2 |
+| HS6 | Hollow Six | werewolf x2, phoenix, lure, sage, hollowsage, rustler, centaur, pickpocket | `bloodPriceCondemned: true` | ready | 2 |
+| SP6 | Steady Six | werewolf x2, phoenix, lure, sage, apprentice, rustler, pickpocket, bellwether | defaults | needs-roles (apprentice, bellwether) | 2 |
+
+**PY6, Pyre Six (control).** The built-in 6-player deck. Known weak classes: wolves near-spectators when one wolf is
+held; Pyre-heavy when both Sages are in the centre.
+Registered (natural draws, confidence 0.65 each): liveShare 0.3-0.55; lopsidedShare 0.2-0.4; centaur 0.35-0.5;
+werewolf 0.15-0.3; pyre 0.25-0.45.
+
+**MP6, Veiled Six.** Based on PY6. One Werewolf -> Mirage: the lone wolf gets credibility power, the fix the 6-player
+session never tried for its starved wolves.
+Registered (natural draws, confidence 0.5 each): liveShare 0.4-0.62; lopsidedShare 0.15-0.35; centaur 0.3-0.45;
+werewolf 0.25-0.4; pyre 0.22-0.4.
+Comparison `MP6>PY6.wolf`: winShare.werewolf(MP6) > winShare.werewolf(PY6), confidence 0.65 (lone-wolf credibility).
+
+**GP6, Gleaned Six.** Based on PY6. Centaur -> Gleaner: the same centre-lottery equaliser as GP5, at 6.
+Registered (natural draws, confidence 0.5 each): liveShare 0.4-0.62; lopsidedShare 0.15-0.35; centaur 0.33-0.48;
+werewolf 0.18-0.33; pyre 0.25-0.42.
+Comparison `GP6>PY6.live`: liveShare(GP6) > liveShare(PY6), confidence 0.55 (centre lottery equalised).
+
+**HS6, Hollow Six.** Based on PY6. Moonsage -> Hollow Sage: voting the fake Sage can now win, and the no-wolf deal
+almost disappears. Cost: three Werewolf cards, all held in 24% of deals.
+Registered (natural draws, confidence 0.5 each): liveShare 0.35-0.6; lopsidedShare 0.2-0.4; centaur 0.35-0.5; werewolf
+0.25-0.42; pyre 0.2-0.36.
+
+**SP6, Steady Six.** Based on PY6. Pyre Six without its Moonsage and Centaur: an Apprentice for the stranded Sage and
+a Bellwether against forced ties (so the default Blood Price can stay).
+Registered (natural draws, confidence 0.45 each): liveShare 0.5-0.72; lopsidedShare 0.08-0.22; centaur 0.33-0.47;
+werewolf 0.28-0.42; pyre 0.2-0.35.
+
+### 7 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| P7 | Pyre Seven (control) | werewolf x2, phoenix, lure, embercarrier, sage, rustler, sentry, centaur, pickpocket | defaults | ready | 1 |
+| CH7 | Pyre Seven with Chiron | werewolf x2, phoenix, lure, embercarrier, sage, rustler, sentry, chiron, pickpocket | defaults | ready | 1 |
+| EM7 | Ember Seven | werewolf x2, phoenix, embercarrier, sage, rustler, sentry, centaur, pickpocket, echo | defaults | ready | 2 |
+| KH7 | Hollow Court (two teams) | werewolf x2, hollowsage, strayherder, sage, herder, rustler, sentry, centaur x2 | defaults | ready | 3 |
+| WS7 | Warden Seven | werewolf x2, phoenix, lure, ashwarden, sage, apprentice, rustler, pickpocket, bellwether | defaults | needs-roles (apprentice, ashwarden, bellwether) | 2 |
+
+**P7, Pyre Seven (control).** The built-in 7-player deck; its ember scenario was W 6, Pyre 3, C 2 of 10. Centaurs
+average 3.5 hands of 7 and lose to split votes.
+Registered (natural draws, confidence 0.6 each): liveShare 0.35-0.6; lopsidedShare 0.15-0.35; centaur 0.2-0.35;
+werewolf 0.4-0.55; pyre 0.2-0.35.
+
+**CH7, Pyre Seven with Chiron.** Based on P7. Centaur -> Chiron: a double vote in (usually) Centaur hands lets three
+Centaurs outvote two wolves and a stray Pyre vote. Held, not dealt, so a moved Chiron cuts both ways.
+Registered (natural draws, confidence 0.5 each): liveShare 0.4-0.65; lopsidedShare 0.12-0.3; centaur 0.28-0.42;
+werewolf 0.33-0.48; pyre 0.2-0.35.
+Comparison `CH7>P7.centaur`: winShare.centaur(CH7) > winShare.centaur(P7), confidence 0.65 (vote weight against split
+votes).
+
+**EM7, Ember Seven.** Based on P7. Lure -> Echo: a two-card Pyre (4.2 Centaur hands of 7 instead of 3.5) and no
+dressed-Phoenix class. The risk is a Pyre that rarely wins.
+Registered (natural draws, confidence 0.5 each): liveShare 0.3-0.55; lopsidedShare 0.15-0.35; centaur 0.35-0.5;
+werewolf 0.35-0.5; pyre 0.1-0.22.
+Comparison `EM7>P7.centaur`: winShare.centaur(EM7) > winShare.centaur(P7), confidence 0.7 (more Centaur voters).
+
+**KH7, Hollow Court (two teams).** Based on K7 Shadow Court. Shadow Court with the fix its own write-up proposed and
+never ran: Moonsage -> Hollow Sage. K7 itself went 19-0 to the Centaurs on its duel night.
+Registered (natural draws, confidence 0.5 each): liveShare 0.25-0.5; lopsidedShare 0.35-0.6; centaur 0.6-0.8; werewolf
+0.2-0.4.
+
+**WS7, Warden Seven.** Based on P7. Pyre Seven with the Ember-Carrier's seat given to an Ash Warden (a Pyre vote that
+can land on a wolf) with an Apprentice and a Bellwether.
+Registered (natural draws, confidence 0.4 each): liveShare 0.5-0.72; lopsidedShare 0.08-0.22; centaur 0.32-0.45;
+werewolf 0.3-0.43; pyre 0.2-0.33.
+
+### 8 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| P8 | Pyre Eight (control) | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler | `bloodPriceCondemned: true` | ready | 1 |
+| EM8 | Ember Eight | werewolf x2, phoenix, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 1 |
+| CH8 | Pyre Eight with Chiron | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, chiron, rustler | `bloodPriceCondemned: true` | ready | 2 |
+| HH8 | Horse Hall (two teams) | werewolf, mirage, stalkinghorse, sage x2, rustler, sentry, centaur x2, pickpocket, echo | defaults | ready | 2 |
+| CG8 | Shifting Eight | alpha x2, changeling, phoenix, lure, sage, apprentice, outrider, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling, apprentice, outrider, bellwether) | 3 |
+
+**P8, Pyre Eight (control).** The built-in 8-player deck: C 4, W 6, nobody 4 in 14 natural games. Three Werewolf cards
+and three Pyre cards leave 3.6 Centaur hands of 8.
+Registered (natural draws, confidence 0.6 each): liveShare 0.3-0.5; lopsidedShare 0.2-0.4; centaur 0.2-0.35; werewolf
+0.35-0.5; pyre 0.2-0.35.
+
+**EM8, Ember Eight.** Based on P8. Lure -> Pickpocket: a fourth Centaur voter on average, and the ember gets the
+innocent mover it needs to stay hidden (heuristic 18).
+Registered (natural draws, confidence 0.5 each): liveShare 0.38-0.6; lopsidedShare 0.15-0.35; centaur 0.33-0.48;
+werewolf 0.33-0.47; pyre 0.12-0.25.
+Comparison `EM8>P8.centaur`: winShare.centaur(EM8) > winShare.centaur(P8), confidence 0.7 (more Centaur voters).
+
+**CH8, Pyre Eight with Chiron.** Based on P8. Centaur -> Chiron, the same lever as CH7.
+Registered (natural draws, confidence 0.5 each): liveShare 0.35-0.55; lopsidedShare 0.18-0.36; centaur 0.27-0.4;
+werewolf 0.32-0.46; pyre 0.2-0.35.
+Comparison `CH8>P8.centaur`: winShare.centaur(CH8) > winShare.centaur(P8), confidence 0.6 (vote weight).
+
+**HH8, Horse Hall (two teams).** Two teams with the never-tested Stalking Horse: a pack member whose elimination wins
+for the wolves, so a caught pack card is a dilemma, and a Mirage that can dress the Werewolf as the Horse.
+Registered (natural draws, confidence 0.45 each): liveShare 0.35-0.6; lopsidedShare 0.25-0.5; centaur 0.5-0.7;
+werewolf 0.3-0.5.
+
+**CG8, Shifting Eight.** Based on P8. Pyre Eight with a Changeling instead of the Hollow Sage (a twin of whatever was
+dealt) and the dampers.
+Registered (natural draws, confidence 0.4 each): liveShare 0.45-0.7; lopsidedShare 0.1-0.25; centaur 0.3-0.45;
+werewolf 0.3-0.45; pyre 0.18-0.32.
+
+### 9 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| P9 | Pyre Eight topped up (control) | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 2 |
+| GP9 | Grand Pyre | werewolf x2, hollowsage, phoenix, lure, heir, sage, rustler, sentry, pickpocket, echo, chiron | `bloodPriceCondemned: true` | ready | 2 |
+| TH9 | Twin Hall (two teams) | werewolf x2, hollowsage, strayherder, spooker, sage, herder, drover, rustler, sentry, centaur, pickpocket | defaults | ready | 3 |
+
+**P9, Pyre Eight topped up (control).** What the app recommends at 9 today (Pyre Eight plus a Pickpocket). Never
+tested.
+Registered (natural draws, confidence 0.5 each): liveShare 0.3-0.5; lopsidedShare 0.2-0.4; centaur 0.25-0.4; werewolf
+0.35-0.5; pyre 0.15-0.3.
+
+**GP9, Grand Pyre.** An Heir instead of the Ember-Carrier (the Pyre always has a Phoenix, fewer hidden swaps to
+rebuild) and a Chiron instead of the plain Centaur.
+Registered (natural draws, confidence 0.45 each): liveShare 0.38-0.6; lopsidedShare 0.15-0.35; centaur 0.3-0.45;
+werewolf 0.3-0.45; pyre 0.2-0.35.
+Comparison `GP9>P9.live`: liveShare(GP9) > liveShare(P9), confidence 0.55 (Pyre always present, Centaur vote weight).
+
+**TH9, Twin Hall (two teams).** Every information claim has a wolf-side twin (Sage, Herder, the rotation). Five
+wolf-team cards: all five held in 16% of deals is a wolf majority.
+Registered (natural draws, confidence 0.45 each): liveShare 0.3-0.5; lopsidedShare 0.35-0.55; centaur 0.55-0.75;
+werewolf 0.25-0.45.
+
+### 10 players
+
+| Id | Name | Deck (centre 3) | Rules | Status | Priority |
+| --- | --- | --- | --- | --- | --- |
+| P10 | Pyre Eight topped up (control) | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur x2, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 3 |
+| GP10 | Grand Pyre Ten | werewolf x2, hollowsage, phoenix, lure, heir, sage x2, rustler, sentry, pickpocket, echo, chiron | `bloodPriceCondemned: true` | ready | 3 |
+| CG10 | Shifting Ten | alpha x2, changeling, phoenix, lure, ashwarden, sage, apprentice, outrider, augur, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling, ashwarden, apprentice, outrider, augur, bellwether) | 3 |
+
+**P10, Pyre Eight topped up (control).** What the app recommends at 10 today. Never tested.
+Registered (natural draws, confidence 0.45 each): liveShare 0.3-0.5; lopsidedShare 0.2-0.4; centaur 0.3-0.45; werewolf
+0.3-0.45; pyre 0.15-0.3.
+
+**GP10, Grand Pyre Ten.** Grand Pyre with a second Sage: at 10 seats two reads are needed to keep the Centaurs'
+information per voter level.
+Registered (natural draws, confidence 0.4 each): liveShare 0.38-0.6; lopsidedShare 0.15-0.35; centaur 0.33-0.48;
+werewolf 0.28-0.42; pyre 0.18-0.32.
+
+**CG10, Shifting Ten.** The full proposed kit at 10: many small information sources instead of one big one, a
+universal twin, and a Pyre vote that can land on a wolf.
+Registered (natural draws, confidence 0.35 each): liveShare 0.45-0.7; lopsidedShare 0.1-0.25; centaur 0.3-0.45;
+werewolf 0.3-0.45; pyre 0.18-0.32.
+
+## 7. How the gym should use this
+
+- **Controls first.** LP5, PY6, P7 and P8 are the built-in decks. Their liveShare and lopsidedShare on the gym's
+  harness are the baseline every other number is read against; earlier results came from other harnesses and are not
+  pooled.
+- **Paired draws.** Run a control and its one-card variants on the same `dealSeed` and night seed. The decks differ
+  in one card, so most of the deal is shared and a difference in outcome is easier to attribute.
+- **Priority order.** Priority 1 ready candidates: LP5, GP5, PY6, MP6, P7, CH7, P8, EM8. Priority 2 next, then the
+  two-team probes and the 9 and 10 player decks.
+- **What would falsify the framework as a whole.** Seven comparisons against a control are registered for ready
+  candidates (GP5, MP5, MP6, GP6, CH7, EM7 and EM8 above; CH8 and GP9 are two more of the same kind). If the one-card
+  variants do not move the metric in the predicted direction in at least 4 of the 7, the variance framework of section
+  2 is not predictive, and candidates should come from search rather than from this reasoning.
+- **Build order for the proposed roles.** Apprentice, Bellwether, Whelp and the Outrider with its twin first: they
+  are tier 1, they unlock SP5, SP6 and most of WS7, and each targets a different variance source. Then the Ash Warden
+  and Tinder (the Pyre's vote and its decoy), then the Changeling and Hackles.
+- **What the pre-screen cannot see.** Copiers and movers change the classes after the deal. A Gleaner or Echo draw
+  should have its night fingerprint checked on replay before its games are counted.
+
+## 8. First games
+
+Day-replay games on LP5, GP5 and MP5 started on 9 Dec 2026 in the roster-candidates thread (Opus and Sonnet seats,
+natural draws replayed with the night fixed). Results will be added in
+docs/research/results/roster-candidates-run1.md.
