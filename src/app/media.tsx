@@ -19,6 +19,7 @@ export function MediaProvider({ children }: { children: ReactNode }) {
     ticket: background => deps.current.request("media.join", {}, { prompt: background }) as Promise<Ticket>,
     unanswered: isUnanswered,
     toast: (text, tone) => deps.current.toast(text, tone),
+    room: code ?? undefined,
     report: r => {
       // Within the command's limit: the oldest events go first.
       let json = JSON.stringify(r);
@@ -32,6 +33,9 @@ export function MediaProvider({ children }: { children: ReactNode }) {
   const policy = member && configured ? view!.media.policy : MEDIA_CLOSED;
   useEffect(() => { session.setPolicy(policy); }, [session, policy.audio, policy.video, policy.subscribe]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { session.setLink(link === "ok"); }, [session, link]);
+  // A reload while in the call (every tab reloads after a deploy) comes back into it once the table answers.
+  const ready = member && configured && link === "ok";
+  useEffect(() => { if (ready) void session.resume(); }, [session, ready]);
   // No longer at this table (removed, or the room is gone): out of its call too.
   useEffect(() => { if (view !== undefined && !member) void session.leave(); }, [session, view, member]);
 

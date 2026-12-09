@@ -22,7 +22,7 @@
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, Participant, Room, TrackPublication } from "livekit-client";
 import { ConvexError } from "convex/values";
 import { MEDIA_CLOSED, type MediaPolicy } from "../../shared/media";
-import { MediaDiag, OWN_BLACK, type MediaReport } from "./mediaDiag";
+import { MediaDiag, OWN_BLACK, SLOW_JOIN, type MediaReport } from "./mediaDiag";
 
 /** What a seat's tile shows: the avatar, a live picture, or the last frame of a picture that stopped unexplained. */
 export type Tile = { kind: "off" } | { kind: "live"; track: MediaStreamTrack } | { kind: "held" };
@@ -56,9 +56,16 @@ export interface MediaDeps {
   toast(text: string, tone?: "error" | "ok"): void;
   /** Sends what the call looked like from here to the server (`media.report`), for the people fixing it. Never shown. */
   report?(r: MediaReport): Promise<unknown>;
+  /** This table's code: a page reloaded while in its call (a deploy reloads every tab) comes back into it. */
+  room?: string;
 }
 
 const OFF: Tile = { kind: "off" };
+/** sessionStorage: the call this tab was in. A reload does not leave the call (no `leave` runs); anything else does. */
+const REJOIN = "cw.mediaJoined";
+/** A remembered call older than this is not rejoined by itself. */
+const REJOIN_MS = 3 * 3600_000;
+const store = (k: string, v: string | null) => { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* private mode */ } };
 const RETRY_MS = 3000;
 /** Longer than the heartbeat's deadline plus its grace (src/app/store.tsx). */
 const FRESH_MS = 12_000;
@@ -87,6 +94,7 @@ export class MediaSession {
 
   constructor(private deps: MediaDeps) {
     this.diag = new MediaDiag(() => this.room, () => this.state, r => this.deps.report?.(r), problem => {
+      if (problem === SLOW_JOIN) this.deps.toast("The video call is taking a long time to connect. The network here may be blocking video calls (some venue and office Wi-Fi does): a phone's hotspot usually works.", "error");
       if (problem === OWN_BLACK && this.state.cam) this.deps.toast("Your camera is sending a black picture. If it has a cover or a privacy switch, open it; or pick another camera with the gear button.", "error");
     });
   }
@@ -131,6 +139,20 @@ export class MediaSession {
     this.set({ tiles: Object.fromEntries(Object.entries(this.state.tiles).map(([id, t]) => [id, t.kind === "live" ? ({ kind: "held" } as Tile) : t])) });
   }
 
+  /**
+   * After a reload (a deploy reloads every open tab), back into the call this tab was in, without a click: only when
+   * the browser already allows the camera or microphone here, so no prompt can appear that nobody asked for.
+   */
+  async resume() {
+    if (this.state.status !== "idle" || !this.deps.room) return;
+    let was: { room?: string; at?: number } = {};
+    try { was = JSON.parse(sessionStorage.getItem(REJOIN) ?? "{}"); } catch { /* none */ }
+    if (was.room !== this.deps.room || !was.at || Date.now() - was.at > REJOIN_MS) return;
+    const granted = async (name: string) => { try { return (await navigator.permissions.query({ name } as unknown as PermissionDescriptor)).state === "granted"; } catch { return false; } };
+    if (!(await granted("camera")) && !(await granted("microphone"))) return;
+    await this.join();
+  }
+
   /** Ask for the camera and microphone (the browser prompts here), then join the call. */
   async join() {
     if (this.state.status !== "idle") return;
@@ -148,12 +170,14 @@ export class MediaSession {
       // The person sees themselves the moment the camera is theirs, not once the call has connected: a slow or
       // failing connection must not look like a broken camera.
       this.syncPreview();
-      if (!got.mic && !got.cam) this.deps.toast("No camera or microphone could be used. You can still see and hear the table.");
+      if (got.refused) this.deps.toast("The browser was not allowed to use your camera and microphone. You can still see and hear the table. To join with them, allow them for this site (the icon at the left of the address bar) and join again.");
+      else if (!got.mic && !got.cam) this.deps.toast("No camera or microphone could be used. You can still see and hear the table.");
       this.room = this.makeRoom(lk);
       await this.connect(gen);
       if (gen !== this.gen) return;
       this.set({ status: "joined" });
       this.diag.event("joined");
+      if (this.deps.room) store(REJOIN, JSON.stringify({ room: this.deps.room, at: Date.now() }));
       void this.refreshDevices();
       navigator.mediaDevices?.addEventListener?.("devicechange", this.refreshDevices);
     } catch (e) {
@@ -166,13 +190,16 @@ export class MediaSession {
   }
 
   /** Camera and microphone together; if that is refused or one is missing, whichever of the two can be had. */
-  private async capture(lk: typeof import("livekit-client")): Promise<{ mic: boolean; cam: boolean }> {
+  private async capture(lk: typeof import("livekit-client")): Promise<{ mic: boolean; cam: boolean; refused?: boolean }> {
     const audio = this.state.micId ? { deviceId: this.state.micId } : true;
     const video = { ...(this.state.camId ? { deviceId: this.state.camId } : {}), resolution: lk.VideoPresets43.h360.resolution };
     const take = (tracks: LocalTrack[]) => { for (const t of tracks) { if (t.kind === "audio") this.micTrack = t as LocalAudioTrack; else this.adoptCam(t as LocalVideoTrack); } };
     const t0 = Date.now();
     try { take(await lk.createLocalTracks({ audio, video })); } catch (e) {
       this.diag.event("capture-both-failed", errText(e));
+      // Refused or dismissed: the person said no (or the browser did for them). Asking again, once per device, would
+      // put up two more prompts in a row; they can join again when they choose.
+      if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) return { mic: false, cam: false, refused: true };
       try { take(await lk.createLocalTracks({ audio, video: false })); } catch (e2) { this.diag.event("capture-mic-failed", errText(e2)); }
       try { take(await lk.createLocalTracks({ audio: false, video })); } catch (e3) { this.diag.event("capture-cam-failed", errText(e3)); }
     }
@@ -360,6 +387,7 @@ export class MediaSession {
     const room = this.room;
     this.room = null;
     this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set() });
+    store(REJOIN, null);
     this.diag.event("left");
     this.diag.flush();
     this.diag.stop();

@@ -38,6 +38,7 @@ const REPORT_MS = 30_000;
 /** Average brightness (0 to 255) under which a picture counts as black. A dark room is 20 or more; a covered lens or a virtual camera with nothing behind it is under 6. */
 export const BLACK_LUM = 8;
 export const OWN_BLACK = "own camera sends a black picture";
+export const SLOW_JOIN = "still joining after 20 s";
 /** A tile whose picture has been black, or has shown no frame at all, for this long is a problem worth reporting. */
 const PROBLEM_MS = 6_000;
 
@@ -90,7 +91,7 @@ export class MediaDiag {
   /** Problems seen now, in words, for the report. */
   problems(): string[] {
     const out: string[] = [], now = Date.now() - this.t0, st = this.state();
-    if (st.status === "joining" && now > 20_000) out.push("still joining after 20 s");
+    if (st.status === "joining" && now > 20_000) out.push(SLOW_JOIN);
     if (this.ownBlackFor() > PROBLEM_MS) out.push(OWN_BLACK);
     if (st.cam && st.status === "joined" && !st.preview) out.push("camera on but no preview track");
     for (const [id, tile] of Object.entries(st.tiles)) {
@@ -130,6 +131,9 @@ export class MediaDiag {
     const [pub, sub] = await Promise.all([pcm?.publisher?.getStats().catch(() => null), pcm?.subscriber?.getStats().catch(() => null)]);
     if (pub) this.stats.publisher = pathOf(pub);
     if (sub) this.stats.subscriber = pathOf(sub);
+    // One connection for both directions (LiveKit's single peer connection mode): it is the subscriber path too.
+    else if (pub) this.stats.subscriber = this.stats.publisher;
+    const recv = sub ?? pub;
     const now = Date.now();
     const kbps = (key: string, bytes: number) => {
       const prev = this.prevBytes.get(key); this.prevBytes.set(key, { bytes, at: now });
@@ -144,12 +148,12 @@ export class MediaDiag {
       });
       this.stats.outbound = best;
     }
-    if (sub) {
+    if (recv) {
       // Which participant a received track belongs to: by the browser track's id.
       const owner = new Map<string, string>();
       for (const p of room.remoteParticipants.values()) for (const pubn of p.trackPublications.values()) if (pubn.track) owner.set(pubn.track.mediaStreamTrack.id, p.identity);
       const inbound: Record<string, InboundVideo> = {};
-      sub.forEach(r => {
+      recv.forEach(r => {
         if (r.type !== "inbound-rtp" || r.kind !== "video") return;
         const id = owner.get(r.trackIdentifier) ?? r.trackIdentifier;
         inbound[id] = { frames: r.framesDecoded ?? 0, fps: r.framesPerSecond, w: r.frameWidth, h: r.frameHeight, kbps: kbps(`in:${r.id}`, r.bytesReceived ?? 0), freezes: r.freezeCount };
