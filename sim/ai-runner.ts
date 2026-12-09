@@ -7,7 +7,7 @@
  *     npx tsx sim/ai-runner.ts serve --key cwr_... [--brain claude|fake] [--model opus] [--effort medium]
  *
  *   Play all-AI games through the real server (local backend with AUTH_DEV_BYPASS=1); the host sits out and watches:
- *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake|files] [--cap 220]
+ *     npx tsx sim/ai-runner.ts games <spec.json> [--out sim/runs/ai/<name>] [--brain claude|fake|file|files] [--cap 220]
  *                                  [--budget docs/research/ai-players/budget.json] [--only label,label] [--project 1.5]
  *
  * A spec is { "defaults"?: {...}, "games": [ { "label", "deck": [...], "center": 3, "rules"?: {...},
