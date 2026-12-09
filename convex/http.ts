@@ -55,13 +55,13 @@ async function runnerRooms(ctx: Parameters<Parameters<typeof httpAction>[0]>[0],
 http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, req) => {
   const rooms = await runnerRooms(ctx, req);
   if (!rooms.length) return json({ error: "unknown runner key" }, 401);
-  const body = (await req.json().catch(() => ({}))) as { max?: number; heuristics?: string[] };
+  const body = (await req.json().catch(() => ({}))) as { max?: number; heuristics?: string[]; format?: "conversation" | "oneshot" };
   const claimed = await ctx.runMutation(internal.ai.claim, { rooms, by: "runner", max: body.max });
   const out = [];
   for (const c of claimed) {
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) continue;
-    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics });
+    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics, ...(body.format === "conversation" ? { conversation: c.prior } : {}) });
     out.push({ turn: c.turn, kind: c.kind, code: c.code, seat: c.seat, deadline: c.deadline, tier: c.tier, request });
   }
   return json({ turns: out });
@@ -69,11 +69,11 @@ http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, 
 http.route({ path: "/ai/answer", method: "POST", handler: httpAction(async (ctx, req) => {
   const rooms = await runnerRooms(ctx, req);
   if (!rooms.length) return json({ error: "unknown runner key" }, 401);
-  const b = (await req.json().catch(() => null)) as { turn: string; answer: unknown; chatSeen: number; meta?: unknown; error?: string } | null;
+  const b = (await req.json().catch(() => null)) as { turn: string; answer: unknown; chatSeen: number; meta?: unknown; error?: string; sent?: string; reply?: unknown; seatBlock?: string } | null;
   if (!b?.turn) return json({ error: "no turn" }, 400);
   const report = await ctx.runQuery(internal.ai.turnRoom, { turn: b.turn });
   if (!report || !(rooms as string[]).includes(report)) return json({ error: "not a turn of your rooms" }, 403);
-  return json(await ctx.runMutation(internal.ai.answer, { turn: b.turn as never, answer: b.answer ?? null, chatSeen: b.chatSeen ?? 0, meta: b.meta, ...(b.error ? { error: b.error } : {}) }));
+  return json(await ctx.runMutation(internal.ai.answer, { turn: b.turn as never, answer: b.answer ?? null, chatSeen: b.chatSeen ?? 0, meta: b.meta, ...(b.error ? { error: b.error } : {}), ...(typeof b.sent === "string" && b.reply != null ? { sent: b.sent, reply: b.reply, seatBlock: typeof b.seatBlock === "string" ? b.seatBlock : undefined } : {}) }));
 }) });
 http.route({ path: "/mcp", method: "GET", handler: notAllowed });
 http.route({ path: "/mcp", method: "DELETE", handler: notAllowed });

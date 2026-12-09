@@ -21,11 +21,11 @@ export const serve = internalAction({
     if (!c) return;
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) return;
-    const req = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft });
+    const req = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, conversation: c.prior });
     const started = Date.now();
     try {
       const out = await callModel(new Anthropic(), req, c.tier as AiTier);
-      await ctx.runMutation(internal.ai.answer, { turn: a.turn, answer: out.text, chatSeen: req.chatCount, meta: { driver: "server", model: out.model, costUsd: out.costUsd, usage: out.usage, ms: Date.now() - started, prompt: req.promptVersion } });
+      await ctx.runMutation(internal.ai.answer, { turn: a.turn, answer: out.text, chatSeen: req.chatCount, meta: { driver: "server", model: out.model, costUsd: out.costUsd, usage: out.usage, ms: Date.now() - started, prompt: req.promptVersion }, sent: req.user, reply: out.content, seatBlock: req.seatBlock });
     } catch (e) {
       await ctx.runMutation(internal.ai.answer, { turn: a.turn, answer: null, chatSeen: req.chatCount, error: `model call failed: ${(e as Error).message}`, meta: { driver: "server", ms: Date.now() - started } });
     }
