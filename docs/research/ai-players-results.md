@@ -86,9 +86,11 @@ games. It is not recommended.
   rarely build arguments on them.
 - **New:** the Hush is always used when held. In the primary-library deck it keeps the game balanced (2-2). In the
   8-player candidate the Werewolf team won every game.
-- **Changed from last week:** at 8 players, Pyre Eight went 18-2 to the Centaurs last week (old harness, older
-  night). Now it is C4 W6 N4. The Werewolf team's better coordination (pack-claims) is not the cause: the base-prompt
-  games also went C2 W3 N1.
+- **Corrected (9 Dec):** an earlier draft said Pyre Eight "went 18-2 to the Centaurs last week". That 18-2 was M1H
+  (Mirror Hall with the Hollow Sage) in fixed scenarios. Last week's Pyre Eight (M2: Moonsage, Pickpocket, centre 4)
+  went C6 W1 P5 in 12 games, and today's Pyre Eight (Hollow Sage, centre 3) had no earlier games. Its C4 W6 N4 now
+  is a first baseline, not a shift. Replaying two of last week's fixed scenarios in the current harness gave the same
+  Centaur lean (7 of 8, see `results/p8-shift.md`). The base-prompt games also went C2 W3 N1.
 - **Held from last week:** Little Pyre, Pyre Six and Shadow Court remain talk-live with mixed winners.
 
 ## Recommended presets
@@ -116,10 +118,10 @@ own, the game ends, and no AI vote was random.
 
 ## Unknowns and next experiments
 
-1. **Sample size.** Every roster verdict rests on 3-14 games. The biggest open question is why Pyre Eight moved from
-   Centaur-leaning to mixed. Candidates: the planned night, or Werewolf players' better claims under the new
-   prompts. A fixed-deal comparison of last week's night against the planned night at 8 (about 8 games, about $15)
-   would separate them.
+1. **Sample size.** Every roster verdict rests on 3-14 games. The "Pyre Eight shift" was a mislabelled baseline
+   (see `results/p8-shift.md`): on fixed deals the current harness matches last week (7 of 8 Centaur wins). The open
+   question is now whether today's Pyre Eight (Hollow Sage, centre 3) is Werewolf-leaning; it needs its own
+   fixed-deal or larger random-deal sample.
 2. **Over-talk.** Every seat uses all its messages. A prompt rule did not change that. A lower `seatMessages` cap
    (3 instead of 4) would cut about 20% of game cost. Its effect on outcomes is untested.
 3. **Deceived Centaurs.** The remaining losses are mostly good lies, not mistakes. Further intelligence gains likely

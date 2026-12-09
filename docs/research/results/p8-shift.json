@@ -1,0 +1,70 @@
+{
+ "test": "P8 shift test, 9 Dec 2026",
+ "harness": "sim/ai-runner.ts games mode, queue brain, one Opus 5.5 subagent per seat turn",
+ "games": {
+  "shift8-F4-M2-ember-1": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 4 Werewolf (4 votes)"
+   ],
+   "turns": 48,
+   "seconds": 1952
+  },
+  "shift8-F4-M2-ember-2": {
+   "winner": "werewolf",
+   "eliminated": [
+    "seat 1 Sage (4 votes)"
+   ],
+   "turns": 48,
+   "seconds": 1548
+  },
+  "shift8-F4-M2-ember-3": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 4 Werewolf (4 votes)"
+   ],
+   "turns": 52,
+   "seconds": 1988
+  },
+  "shift8-F4-M2-ember-4": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 4 Werewolf (4 votes)"
+   ],
+   "turns": 49,
+   "seconds": 1724
+  },
+  "shift8-H2-M1H-pair-1": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 2 Werewolf (5 votes)"
+   ],
+   "turns": 48,
+   "seconds": 1735
+  },
+  "shift8-H2-M1H-pair-2": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 2 Werewolf (5 votes)"
+   ],
+   "turns": 48,
+   "seconds": 1983
+  },
+  "shift8-H2-M1H-pair-3": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 2 Werewolf (6 votes)"
+   ],
+   "turns": 47,
+   "seconds": 1410
+  },
+  "shift8-H2-M1H-pair-4": {
+   "winner": "centaur",
+   "eliminated": [
+    "seat 2 Werewolf (6 votes)"
+   ],
+   "turns": 48,
+   "seconds": 1523
+  }
+ }
+}
