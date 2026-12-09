@@ -780,6 +780,16 @@ describe("vote", () => {
     it("Werewolf and Centaur tied: the Werewolves win (the case Blood Price exists for)", () => {
       expect(resolveVote(["werewolf", "centaur", "sage"], [1, 0, 1]).winningTeam).toBe("werewolf");
     });
+    it("names the cards behind the count, and says a wolf ally counts for neither side", () => {
+      // A Rustler traded with the Moonsage: the Moonsage's dealt seat now holds the Rustler, a Centaur-team card.
+      const tie = resolveVote(["werewolf", "moonsage", "sage", "rustler", "centaur", "sentry"], [1, 0, 0, 1, 3, 3]);
+      expect(tie.winningTeam).toBe("werewolf");
+      expect(tie.headline).toBe("A Werewolf fell (the Werewolf), but so did a Centaur-team card (the Rustler), 1 to 1. (The Moonsage is on the Werewolf team but not a Werewolf, so it counts for neither side.) The Werewolf team wins under the Blood Price.");
+      const ally = resolveVote(["werewolf", "moonsage", "sage", "rustler", "centaur", "sentry"], [1, 0, 0, 1, null, null]);
+      expect(ally.winningTeam).toBe("centaur");
+      expect(ally.headline).toMatch(/Moonsage is on the Werewolf team but not a Werewolf.*The Centaurs win\.$/);
+      expect(resolveVote(["werewolf", "werewolf", "rustler", "sage", "centaur", "sentry"], [1, 0, 0, 1, 2, 2]).headline).toMatch(/2 to 1: 2 Werewolf cards against the Rustler/);
+    });
     it("Stalking Horse and Werewolf tied: the Werewolf team wins by rule (a)", () => {
       const o = resolveVote(["stalkinghorse", "werewolf", "centaur", "sage"], [1, 0, 0, 1]);
       expect(o).toMatchObject({ deaths: [0, 1], winningTeam: "werewolf", winners: [0, 1] });
