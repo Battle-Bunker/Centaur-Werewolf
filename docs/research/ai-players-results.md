@@ -95,7 +95,7 @@ games. It is not recommended.
 
 | Seats | Preset | Why |
 | --- | --- | --- |
-| 5 | Little Pyre (current) | Mixed winners (W-leaning with pack v2: C2 W5) |
+| 5 | Little Pyre (current) | Mixed winners. The C2 W5 lean under pack v2 did not repeat: W6 C7 P4 in 18 v2 games, W7 C8 P3 in 18 base ones (9 Dec) |
 | 6 | Pyre Six (current) | Centaur-leaning but talk-live: C5 W1 N2 |
 | 6 (alternative) | Primary library: Hush + Spooker + Drover | 2-2, with every special power used; a good showcase of the primary library |
 | 7 | Shadow Court (current) | C4 W3 |
@@ -127,5 +127,6 @@ own, the game ends, and no AI vote was random.
 4. **The fast tier.** Checked 9 Dec in `results/tier-check.md` (30 paired games, subagent seats): Sonnet is
    coherent but Centaurs vote worse (53% vs Opus 78% on wolf-team seats); Haiku leaks pack roles aloud. Sonnet at
    low effort is still unmeasured.
-5. **Little Pyre with pack v2** went W5 of 7. Worth a follow-up to see whether pack v2 tips the 5-seat game towards
-   the Werewolf team.
+5. **Little Pyre with pack v2** went W5 of 7. **Followed up 9 Dec** ([results/pyre5-pack-v2.md](results/pyre5-pack-v2.md)): over 36
+   matched games, pack v2 went W6 C7 P4 (+1 C+P) and the base prompt W7 C8 P3. Pack v2 does not tip the 5-seat game, though it
+   removed wolf claim collisions (7 of 14 to 0 of 12).
