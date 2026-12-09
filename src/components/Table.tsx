@@ -143,7 +143,8 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
     <>
       <span className="seat-media">
         <Avatar name={p.name} bot={p.bot} image={p.image} />
-        {!p.bot && !p.ai && <SeatVideo p={p} />}
+        {/* A bot seat shows a picture only when a camera bot sits in it (play-test tables, e2e/video-bots.cjs). */}
+        {!p.ai && <SeatVideo p={p} />}
         {game && (
           <span className={`seat-card${fresh ? " is-dealt" : ""}`}>
             <Card role={role} label={role ? `You were dealt the ${ROLE[role].name}; your card may have been moved since` : undefined} size={cardSize} reveal={fresh} flipDelay={fresh ? lead + 900 + dealIndex * 110 : 0} />

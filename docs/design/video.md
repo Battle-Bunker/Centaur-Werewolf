@@ -45,8 +45,21 @@ their tiles stay avatars, as bots' do. `ui.toggleMic` (M), `ui.toggleCamera` (V)
 commands in the same registry. All four are hidden when the server has no LiveKit.
 
 **Joining is explicit.** Nothing is captured until the person presses "Join with video"; the browser's permission
-prompt appears then. With no camera, or with it refused, they join with what they have (microphone only, or receive
-only). Reloading the page leaves the call.
+prompt appears then, and their own picture shows the moment it is allowed (before the call has connected). With no
+camera, or with it busy, they join with what they have (microphone only, or receive only). A refused or dismissed
+prompt is not asked again device by device: they are told how to allow it and join again. A page reloaded while in the
+call (every open tab reloads after a deploy) comes back into it without a click, when the browser already allows the
+camera or microphone; leaving the call, or the room, forgets it.
+
+**What can go wrong on a real device, and what the person sees.**
+
+| Cause | Seen |
+|---|---|
+| LiveKit swaps the camera under the app (the system's default camera changes, a device is chosen, a phone returns from the background, dawn restarts the camera) | Nothing: their own picture follows the new track (`TrackEvent.Restarted`). Before 9 Dec 2026 it kept the stopped one and went black or froze while others still saw them. |
+| Camera unplugged or taken by another app mid-call | Others: the avatar. Them: "Your camera stopped…", camera off; turning it on opens it anew. |
+| Camera sends a black picture (privacy shutter, a virtual camera with nothing behind it) | Them, after about 6 s: "Your camera is sending a black picture…", pointing at the gear menu. Others see black, truthfully. |
+| Subscribed, but no picture arrives (a network that carries the signalling and not the media) | The tile stays clear over the avatar until its first frame (`is-waiting`), instead of a dark box. |
+| The call takes over 20 s to connect | "…the network here may be blocking video calls…: a phone's hotspot usually works." |
 
 **Secrets.** `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` exist only in the backend's environment. The browser receives
 the `wss://` URL and a token. Errors from LiveKit are logged without the request.
@@ -149,12 +162,41 @@ Rooms that never use video make no LiveKit calls (`rooms.mediaAt`).
 
 ## Checking it
 
+Everything below runs in a cloud session (a Claude session has the LIVEKIT_* variables); nothing needs a person, a
+camera or anyone's computer. Local stack: `CONVEX_AGENT_MODE=anonymous npx convex dev`, then on that backend
+`npx convex env set` the three LIVEKIT_* variables and `AUTH_DEV_BYPASS 1`, and `npx vite`. In a sandbox with no UDP,
+add `E2E_TURN_BRIDGE=1` to every command (`e2e/turn-bridge.cjs` explains); ordinary networks need nothing.
+
 - `npm test`: `shared/media.test.ts` covers the phase rule, the gate over it (with real seat effects), grants, the
   token's claims and signature, the RoomService permission shape, configuration and the registry entries.
-- `npm run e2e:video`: three Chromium contexts with fake devices against the local backend and the real LiveKit
-  project. It asks LiveKit's own API what the server holds at each step, simulates a real network loss for one seat,
-  then cuts the same seat with the Hush, and compares what was on screen.
-- In a sandbox with no UDP, set `E2E_TURN_BRIDGE=1` (`e2e/turn-bridge.cjs` explains). Ordinary networks need nothing.
+- `npm run e2e:video`: three Chromium contexts with Chrome's fake devices against the local backend and the real
+  LiveKit project. It asks LiveKit's own API what the server holds at each step, simulates a real network loss for one
+  seat, then cuts the same seat with the Hush, and compares what was on screen (27 checks).
+- `npm run e2e:video-scenarios [words…]`: the conditions real players bring, one fresh table each (11 scenarios):
+  a slow, refused or dismissed permission prompt; a busy, black, swapped or unplugged camera; a phone sent to the
+  background; a reload mid-call; a network that carries signalling but not pictures; two rounds of night and day at
+  four seats. Every seat has its own simulated camera, microphone and prompt (`e2e/media-sim.cjs`): each camera paints
+  its seat's colour, name and a clock, so a check says WHOSE picture a tile shows, not just that frames move. The
+  simulation replaces `getUserMedia`, `enumerateDevices` and `permissions.query` with a model of a real browser
+  (no ids or labels before permission, a `devicechange` after it, remembered answers) and takes faults at any time
+  (`__sim.unplug()`, `plug()`, `setBlack()`, `setFrozen()`, `setBusy()`, `background(ms)`, `revoke()`). Words select
+  scenarios by name (`… prompt black`). On failure each seat's diagnostics, simulation log and a screenshot are kept.
+- **By hand, with camera bots** (`npm run video:bots -- ABCD`): create a **play-test** table, add bots, and run it
+  (against the shared dev deployment: `CONVEX_DEPLOY_KEY='dev:…'` before it, which needs this branch deployed there).
+  Each bot seat gets a headless browser with a simulated camera sitting in its place in the call, so the table can be
+  tried from a real phone or laptop with a full set of pictures. Their cameras close at night and return at dawn like
+  anyone's (the server treats them as their seats; only at play-test tables). `--audio`, `--black Ash`,
+  `--flaky Ash` (that bot loses its network for 20 s every 2 minutes, needs `E2E_TURN_BRIDGE=1`), `--minutes 30`.
+  Ask a Claude cloud session to "start camera bots in room ABCD" and it runs this.
+- **After a play-test**: every browser in the call sends what it saw (`media.report`, table `mediaReports`, from
+  `src/app/mediaDiag.ts`: browser and OS, the network path each connection took (direct or relayed, UDP, TCP or TLS),
+  frames sent and received per seat, whether its own camera was black, and a timed event log of permission, capture,
+  connection, devices and drops). `npm run video:reports -- --since 2026-12-01T07:00 --limit 200 --events`, with the
+  deployment's key, prints it per seat. In a page, `window.__cwMedia.diag.snapshot()` shows the same live.
+
+What the harness cannot reach from here: real cameras and their drivers, Safari and Firefox (only Chromium is
+installed in the cloud sandbox), iOS's own media rules, and real venue networks. The reports cover those after the
+fact; a device lab (BrowserStack, LambdaTest) could run the scenarios on real Safari and phones if wanted.
 
 Screenshots from that run (fake camera: Chrome's green test pattern):
 

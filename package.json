@@ -11,6 +11,9 @@
     "typecheck": "tsc -p . && tsc -p convex",
     "test": "vitest run",
     "e2e:video": "node e2e/video.cjs",
+    "e2e:video-scenarios": "node e2e/video-scenarios.cjs",
+    "video:bots": "node e2e/video-bots.cjs",
+    "video:reports": "node e2e/media-reports.cjs",
     "e2e:presets": "node e2e/presets.cjs"
   },
   "dependencies": {

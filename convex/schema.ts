@@ -68,6 +68,23 @@ export default defineSchema({
   }).index("room", ["room"]).index("user", ["user", "room"]),
 
   /**
+   * What the video call looked like from one browser, for one join (src/app/mediaDiag.ts `MediaReport`): kept for the
+   * people fixing video, read with `npx convex data mediaReports`. Written only by `media.report`, one row per join,
+   * replaced as the call goes on. Never shown at the table.
+   */
+  mediaReports: defineTable({
+    room: v.id("rooms"),
+    player: v.id("players"),
+    /** The join it describes (random, per join). */
+    session: v.string(),
+    at: v.number(),
+    /** One line: the problems seen, or "ok". */
+    summary: v.string(),
+    /** The whole report, as JSON. */
+    report: v.string(),
+  }).index("room", ["room", "at"]).index("session", ["player", "session"]),
+
+  /**
    * Saved presets (shared/presets.ts): a named snapshot of a room's whole configuration, belonging to `owner`
    * (convex/presets.ts `ownerKey`: the only reader and writer of that field). `config` is plain JSON of bounded size,
    * checked on the way in and again, value by value, when it is loaded into a room.

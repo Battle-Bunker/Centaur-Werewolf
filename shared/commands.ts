@@ -566,6 +566,13 @@ export const COMMANDS = [
     available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
   }),
   define({
+    id: "media.report", perceivable: true, title: "Report how the video call is working", group: "talk", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "For the app only: what the video call looked like from the caller's browser (connection path, pictures received, problems), kept for the people fixing video. Never shown at the table.",
+    tooltip: "Send video diagnostics.", keywords: ["video", "diagnostics"], params: z.object({ report: z.string().max(24_000).describe("The diagnostics, as JSON (src/app/mediaDiag.ts MediaReport).") }).strict(),
+    surfaces: { except: ["palette", "mcp"], because: "agent" },
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
+  }),
+  define({
     id: "game.abandon", perceivable: true, title: "Abandon this round", group: "play", runs: "server", effect: "destructive", confirm: "inline", caller: "host", contexts: ["night", "day", "vote"],
     description: "At a play-test table only: ends the round with no result and returns everyone to the lobby.",
     tooltip: "Stop this round without a result and go back to the lobby.", keywords: ["abort", "stop", "cancel", "reset"], params: none,

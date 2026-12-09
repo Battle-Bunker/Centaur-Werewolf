@@ -4,7 +4,7 @@
  * owner turning the camera off). Held is deliberately silent: it looks like a stalled stream because, as far as anyone
  * at the table can tell, it is one. Whether that seat has gone is said by presence alone, the same for every cause.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMedia } from "../app/media";
 import { useApp, type View } from "../app/store";
 import { usePresence } from "./Setup";
@@ -24,6 +24,12 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
 
   /** Whether the still holds a picture. */
   const drawn = useRef(false);
+  /**
+   * Whether the live stream has shown a frame yet. Until it has, the tile stays clear and the avatar shows through:
+   * a subscription arrives before its media does, and when the media never comes (a network that carries the call's
+   * signalling but not its pictures) a dark box would read as a broken camera.
+   */
+  const [shown, setShown] = useState(false);
 
   // Live: play the stream, and copy every frame it presents onto the still underneath. The copy is made WHILE the
   // stream is healthy, because once a stream is taken away (the server removing its sender, say) the browser may
@@ -34,7 +40,22 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     if (!el || !track) return;
     el.srcObject = new MediaStream([track]);
     void el.play().catch(() => {});
-    if (p.me || !c) return;
+    setShown(false);
+    const shownNow = () => { setShown(true); if (!p.me) session.diag.seen(p.id); };
+    el.addEventListener("loadeddata", shownNow);
+    // How bright our own camera's picture is, for the call's diagnostics and the "black picture" warning. Read
+    // straight from the camera's frames (a copy of the track, one frame at a time), never back from an element on
+    // screen: reading a playing video back stalls its frames, badly so without a GPU. Each second for the first ten
+    // (when a closed shutter or an empty virtual camera shows), then every fifth. Browsers without
+    // MediaStreamTrackProcessor (Safari, Firefox) skip it. Others' pictures are not read: each browser reports its own.
+    let busy = false, n = 0;
+    const sampler = p.me && "MediaStreamTrackProcessor" in window ? setInterval(() => {
+      if (track.readyState !== "live" || busy || !(++n <= 10 || n % 5 === 0)) return;
+      busy = true;
+      void ownBrightness(track).then(l => { if (l !== null) session.diag.frame("me", l); }).finally(() => { busy = false; });
+    }, 1000) : undefined;
+    const undo = () => { clearInterval(sampler); el.removeEventListener("loadeddata", shownNow); };
+    if (p.me || !c) return undo;
     let stopped = false, timer: ReturnType<typeof setInterval> | undefined;
     const copy = () => {
       if (stopped || track.readyState !== "live" || !el.videoWidth) return;
@@ -44,8 +65,8 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     };
     if ("requestVideoFrameCallback" in el) { const loop = () => { if (stopped) return; copy(); el.requestVideoFrameCallback(loop); }; el.requestVideoFrameCallback(loop); }
     else timer = setInterval(copy, 100);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [track, p.me]);
+    return () => { stopped = true; clearInterval(timer); undo(); };
+  }, [track, p.me, p.id, session]);
 
   // Held: the still is shown and the element stops. With no picture ever shown there is nothing to hold, and the tile
   // is the avatar it already looked like.
@@ -64,9 +85,38 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
 
   if (tile.kind === "off") return null;
   return (
-    <span className={`seat-video${p.me ? " is-mirror" : ""}`} data-video={tile.kind}>
+    <span className={`seat-video${p.me ? " is-mirror" : ""}${tile.kind === "live" && !shown ? " is-waiting" : ""}`} data-video={tile.kind} data-shown={tile.kind === "live" ? String(shown) : undefined}>
       <video ref={video} autoPlay playsInline muted />
       <canvas ref={still} hidden={tile.kind !== "held"} />
     </span>
   );
+}
+
+/** Average brightness (0 to 255) of the next frame a camera track produces, from its pixels in memory. */
+async function ownBrightness(track: MediaStreamTrack): Promise<number | null> {
+  const Processor = (window as unknown as { MediaStreamTrackProcessor: new (o: { track: MediaStreamTrack }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
+  const copy = track.clone();
+  const reader = new Processor({ track: copy }).readable.getReader();
+  try {
+    const timeout = new Promise<null>(ok => setTimeout(() => ok(null), 1500));
+    const got = await Promise.race([reader.read(), timeout]);
+    const frame = got && "value" in got ? got.value : undefined;
+    if (!frame) return null;
+    try {
+      const fmt = frame.format ?? "", w = frame.codedWidth, h = frame.codedHeight;
+      const buf = new Uint8Array(frame.allocationSize());
+      await frame.copyTo(buf);
+      let sum = 0, count = 0;
+      if (/^(I4|NV12)/.test(fmt)) {
+        // The luma plane comes first; video range: 16 is black, 235 white.
+        for (let i = 0; i < w * h; i += 97) { sum += buf[i]; count++; }
+        return Math.max(0, ((sum / count - 16) * 255) / 219);
+      }
+      if (/^(RGB|BGR)/.test(fmt)) {
+        for (let i = 0; i + 2 < buf.length; i += 4 * 97) { sum += 0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2]; count++; }
+        return sum / count;
+      }
+      return null;
+    } finally { frame.close(); }
+  } catch { return null; } finally { void reader.cancel().catch(() => {}); copy.stop(); }
 }

@@ -44,6 +44,14 @@ async function launch() {
 async function seat(browser, token, code, opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport ?? { width: 1280, height: 800 }, deviceScaleFactor: opts.dsf ?? 1, permissions: ['camera', 'microphone'], ...(opts.context ?? {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('cw.token', t); } catch {} }, token);
+  // A simulated camera, microphone and permission prompt for this seat (e2e/media-sim.cjs), instead of Chrome's fakes.
+  if (opts.sim) await require('./media-sim.cjs').simulate(ctx, opts.sim);
+  // Every toast the page shows, kept (they fade): window.__toasts.
+  await ctx.addInitScript(() => {
+    window.__toasts = [];
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList?.contains('toast')) window.__toasts.push(n.textContent); })
+      .observe(document, { childList: true, subtree: true });
+  });
   // E2E_TURN_BRIDGE=1: a sandbox with no UDP and an HTTPS gateway that breaks a browser's TURN-over-TLS (see turn-bridge.cjs).
   let bridge = null;
   if (process.env.E2E_TURN_BRIDGE) {
@@ -76,7 +84,7 @@ async function seat(browser, token, code, opts = {}) {
     net.dead = dead; bridge?.setDead(dead);
     for (const l of sockets) { if (dead) l.cut = true; else if (l.cut) { sockets.delete(l); void l.ws.close().catch(() => {}); void l.server.close().catch(() => {}); } }
   };
-  return { ctx, page, token, drop };
+  return { ctx, page, token, drop, bridge };
 }
 /** For each seat tile: name, video state, whether frames are advancing. */
 async function tiles(page, ms = 700) {

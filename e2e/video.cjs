@@ -92,7 +92,7 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   await sleep(1500);
   const phone = await tiles(c.page);
   const fits = await c.page.evaluate(() => { const bar = document.querySelector('.media-bar').getBoundingClientRect(), dock = document.querySelector('.dock').getBoundingClientRect(); return { bar: bar.left >= 0 && bar.right <= innerWidth && bar.top >= 0, dock: dock.bottom <= innerHeight + 1 && dock.width > 300, scroll: document.documentElement.scrollWidth <= innerWidth }; });
-  check('phone width (390 px): tiles still play, controls and the assistant dock are on screen, no sideways scroll', phone.filter(t => t.state === 'live' && t.playing).length === 3 && fits.bar && fits.dock && fits.scroll, JSON.stringify(fits));
+  check('phone width (390 px): tiles still play, controls and the assistant dock are on screen, no sideways scroll', phone.filter(t => t.state === 'live' && t.playing).length === 3 && fits.bar && fits.dock && fits.scroll, JSON.stringify(fits) + ' ' + fmt(phone));
   await shot(c.page, '02c-phone');
   await c.page.setViewportSize({ width: 1280, height: 800 });
   for (const p of (await view(A, code)).players.filter(p => p.bot)) await run('room.remove', A, code, { player: p.id });

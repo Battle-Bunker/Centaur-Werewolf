@@ -15,7 +15,7 @@
  * Without the three LIVEKIT_* environment variables all of this is inert and the game runs exactly as without video.
  */
 import { ConvexError, v } from "convex/values";
-import { internalAction, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { mediaAccess, mediaConfig, mediaIdentity, mediaPolicy, mediaRoomName, mintAccessToken, mintServerToken, participantPermission, samePermission, TOKEN_TTL_S, type MediaPolicy, type ParticipantPermission, type RoomMeta } from "../shared/media";
@@ -73,6 +73,23 @@ export async function issueToken(ctx: MutationCtx, scope: Scope, via: "app" | "a
 }
 
 /**
+ * Keeps one browser's video diagnostics (src/app/mediaDiag.ts), one row per join, replaced as the call goes on. Only the
+ * person at the app sends them; a malformed report is dropped rather than refused (nothing on screen waits for it).
+ */
+export async function saveReport(ctx: MutationCtx, scope: Scope, json: string, via: "app" | "agent" | "ai") {
+  if (via !== "app" || !mediaConfigured()) return null;
+  let report: Record<string, unknown>;
+  try { report = JSON.parse(json); } catch { return null; }
+  const session = typeof report.session === "string" ? report.session.slice(0, 16) : "";
+  if (!session) return null;
+  const problems = Array.isArray(report.problems) ? report.problems.map(String).slice(0, 12) : [];
+  const row = { room: scope.room._id, player: scope.me!._id, session, at: Date.now(), summary: (`${scope.me!.name}: ${problems.join("; ") || "ok"}`).slice(0, 400), report: json };
+  const old = await ctx.db.query("mediaReports").withIndex("session", q => q.eq("player", row.player).eq("session", session)).unique();
+  if (old) await ctx.db.replace(old._id, row); else await ctx.db.insert("mediaReports", row);
+  return null;
+}
+
+/**
  * Called by every mutation that changes who may send or receive: a phase change, a cut, someone leaving. Schedules
  * `reconcile`; does nothing when LiveKit is not configured or nobody in this room has ever joined the call.
  */
@@ -80,6 +97,29 @@ export async function syncMedia(ctx: MutationCtx, room: Pick<Doc<"rooms">, "_id"
   if (!room.mediaAt || !mediaConfigured()) return;
   await ctx.scheduler.runAfter(0, internal.media.reconcile, { room: room._id, sweep: opts.sweep });
 }
+
+/**
+ * For the camera bots (e2e/video-bots.cjs), run with a deploy key (`npx convex run media:cameraBots '{"code":"ABCD"}'`):
+ * the LiveKit room of a play-test table and its bot seats. Marks the room as using video, so phase changes are synced
+ * to LiveKit (and the bots' cameras close at night) even before any person joins the call.
+ */
+export const cameraBots = internalMutation({
+  args: { code: v.string() },
+  handler: async (ctx, a) => {
+    const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", a.code.trim().toUpperCase())).unique();
+    if (!room) throw new ConvexError(`There is no room ${a.code}.`);
+    if (!room.playtest) throw new ConvexError("Camera bots only sit at a play-test table.");
+    const cfg = config();
+    if (!cfg) throw new ConvexError("Video is not set up on this server.");
+    const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
+    await ctx.db.patch(room._id, { mediaAt: Date.now() });
+    const game = room.game as Game | undefined;
+    return {
+      url: cfg.url, room: mediaRoomName(room._id), phase: room.phase,
+      bots: players.filter(p => p.bot && !p.ai).map(p => ({ identity: mediaIdentity(p._id), name: p.name, policy: accessOf(room, game ? game.seats.indexOf(p._id) : -1, Date.now()).policy })),
+    };
+  },
+});
 
 /** What the LiveKit room should look like now: per member, in or out, and with which permission. Null: the room is gone. */
 export const desired = internalQuery({
@@ -91,7 +131,9 @@ export const desired = internalQuery({
     const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
     const members: Record<string, { open: boolean; remove: boolean; permission: ParticipantPermission }> = {};
     for (const p of players) {
-      if (p.bot) continue;
+      // AI players never join. Bots do not either, except at a play-test table, where camera bots
+      // (e2e/video-bots.cjs) may sit in their seats to test the call with.
+      if (p.ai || (p.bot && !room.playtest)) continue;
       const seat = game ? game.seats.indexOf(p._id) : -1;
       const access = accessOf(room, seat, a.now);
       // Out of the call: closed now, and still closed a moment from now.
