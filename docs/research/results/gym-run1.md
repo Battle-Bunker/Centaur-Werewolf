@@ -46,5 +46,5 @@ The c1 seat-prompt players (opus-plain +32 on 19 games) are too few games to rea
 4. **Player evidence is thin.** ~60-75 seat-games per member gives about +/-12 pts of noise, so only
    the extremes (sphinx@opus, ledger@sonnet, mouse@opus) are worth acting on. No prompt was mutated
    in this run; the family stayed fixed.
-5. **Throughput.** One orchestrating thread ran ~20 seats per 2-4 min batch; with up to 9 worker
-   threads the run averaged ~110 games/hour, ~80k tokens per seat.
+5. **Throughput.** 8 sessions (this thread plus 7 workers) at ~20 seats each recorded 187 games between
+   11:39 and ~13:00 UTC, roughly 140 games/hour, ~80k tokens per seat.
