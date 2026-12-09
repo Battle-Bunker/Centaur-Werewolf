@@ -49,3 +49,19 @@ test("lobby start problems, setup answers and who the table waits for", async ()
   const vote = (await view()).vote;
   expect(vote.notYetVoted).toHaveLength(1);
 });
+
+test("the host can remove a bot by the id the view shows, or by name", async () => {
+  process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site";
+  const t = convexTest(schema, modules);
+  const run = (id: string, args: Record<string, unknown> = {}) => t.withIdentity(ada).mutation(api.commands.run, { id, code, args });
+  const { code } = (await t.withIdentity(ada).mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };
+  const me = (await t.run(ctx => ctx.db.query("players").collect())).find(p => p.name === "Ada")!._id;
+  // biome-ignore lint: a loose view for the test.
+  const players = async () => ((await t.query(internal.agent.view, { player: me, code, now: Date.now() })) as any).players as { id: string; name: string }[];
+  await run("room.addBot");
+  await run("room.addBot");
+  const [, first, second] = await players();
+  await run("room.remove", { player: first.id });
+  await run("room.remove", { player: second.name.toUpperCase() });
+  expect((await players()).map(p => p.name)).toEqual(["Ada"]);
+});

@@ -201,7 +201,7 @@ export const view = internalQuery({
       },
       players: game
         ? game.seats.map((id, i) => { const p = players.find(x => x._id === id); return { seat: i, name: names.players[i].name, label: who(i), you: i === seat, host: room.host === id, bot: p?.bot ?? false, ai: !!p?.ai, connection: liveness(p, now), ready: room.phase === "day" ? !!game.ready?.[i] : null, voted: room.phase === "vote" ? game.votes[i] !== null : null }; })
-        : players.map(p => ({ seat: null, name: p.name, label: p.name, you: p._id === me._id, host: room.host === p._id, bot: p.bot, ai: !!p.ai, sittingOut: !!p.sitOut, connection: liveness(p, now), ready: null, voted: null })),
+        : players.map(p => ({ id: p._id, seat: null, name: p.name, label: p.name, you: p._id === me._id, host: room.host === p._id, bot: p.bot, ai: !!p.ai, sittingOut: !!p.sitOut, connection: liveness(p, now), ready: null, voted: null })),
       connectionNote: `A player shows "offline" after ${Math.round(ONLINE_TIMEOUT_MS / 1000)} s without a heartbeat (the app sends one every few seconds; every MCP call counts). An offline player cannot chat, get ready or vote until they are back.`,
       seating: game ? "Seats are in clockwise order, counted from 0: the player clockwise of seat N is seat N+1, wrapping to seat 0." : "Seats are assigned at random when the game starts.",
       table: a.compact ? null : {

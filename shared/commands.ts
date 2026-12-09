@@ -199,8 +199,8 @@ export const COMMANDS = [
   }),
   define({
     id: "room.remove", perceivable: true, title: "Remove a player", group: "room", runs: "server", effect: "destructive", confirm: "inline", caller: "host", contexts: ["lobby"],
-    description: "Removes another player or a bot from the room.", tooltip: "Take a player or bot off the table.", keywords: ["kick", "bot"],
-    params: z.object({ player: z.string().describe("The player's id, from the room view.") }).strict(),
+    description: "Removes another player or a bot from the room. Arguments: { \"player\": <their id or their name, from the room view's players> }.", tooltip: "Take a player or bot off the table.", keywords: ["kick", "bot"],
+    params: z.object({ player: z.string().describe("The player's id (players[].id in the room view) or their exact name.") }).strict(),
   }),
   // ── setup ──
   define({

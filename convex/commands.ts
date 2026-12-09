@@ -123,7 +123,8 @@ const HANDLERS: Record<ServerId, Handler> = {
     return s!.room.phase === "lobby" ? startCheck(ctx, s!.room._id) : undefined;
   },
   "room.remove": async (ctx, s, a) => {
-    const target = s!.players.find(p => p._id === a.player);
+    const byName = s!.players.filter(p => p.name.toLowerCase() === String(a.player).trim().toLowerCase());
+    const target = s!.players.find(p => p._id === a.player) ?? (byName.length === 1 ? byName[0] : undefined);
     if (!target) return fail("That player is not in this room.");
     if (target._id === s!.me!._id) return fail("To go yourself, leave the room.");
     await ctx.db.delete(target._id);
