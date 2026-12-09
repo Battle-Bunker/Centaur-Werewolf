@@ -637,7 +637,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
 
 /** Whether a command can run now, and if not, why. The one rule the server, the palette and every button share. */
 export function availability(cmd: CommandDef, ctx: CommandContext, args?: Record<string, unknown>): Availability {
-  if (!cmd.contexts.includes(ctx.phase)) return cmd.contextReasons?.[ctx.phase] ? no(cmd.contextReasons[ctx.phase]!) : no(`Only ${list(cmd.contexts.map(p => PHASE_WORDS[p]))}.`, true);
+  if (!cmd.contexts.includes(ctx.phase)) return cmd.contextReasons?.[ctx.phase] ? no(cmd.contextReasons[ctx.phase]!) : no(`Only ${list(cmd.contexts.map(p => PHASE_WORDS[p]))}: the table is ${PHASE_WORDS[ctx.phase]} now.`, true);
   if (cmd.caller === "member" && !ctx.member) return no("Join the room first.", true);
   if (cmd.caller === "seated" && !ctx.seated) return no("You are watching this round.", true);
   if (cmd.caller === "host" && !ctx.host) return no("Only the host can do this.", !ctx.member);

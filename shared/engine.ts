@@ -303,7 +303,7 @@ export function validDecision(step: StepDef, seat: number, shape: Shape, d: Deci
   if (d.targets.length !== count) return `Choose ${count} target${count === 1 ? "" : "s"}.`;
   const legal = legalTargets(step, seat, shape);
   for (const [n, t] of d.targets.entries()) {
-    if (!legal.some(l => sameSlot(l, t))) return "That target is not allowed.";
+    if (!legal.some(l => sameSlot(l, t))) return `That target is not allowed${t.k === "p" && t.i === seat && !legal.some(l => l.k === "p" && l.i === seat) ? " (not your own card)" : ""}: choose from legalTargets.`;
     if (d.targets.findIndex(o => sameSlot(o, t)) !== n) return "Choose different targets.";
   }
   return roleProblem(step, shape, d.role, actor);
