@@ -53,19 +53,25 @@ interface GameRow { at: string; session: string; unit: string; label: string; ca
 const outcomeOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) => `${g.winningTeam ?? "nobody"}${g.pyreWon ? "+pyre" : ""}`;
 /** Beta/Dirichlet tail by Monte Carlo (cheap, and exact enough for a 0.75 threshold). */
 function gammaSample(a: number): number { if (a < 1) return gammaSample(a + 1) * Math.random() ** (1 / a); const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;) { let x, v; do { const u1 = Math.random(), u2 = Math.random(); x = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); v = 1 + c * x; } while (v <= 0); v = v ** 3; const u = Math.random(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; } }
-function drawPosterior(counts: Record<string, number>, teams: string[], p: Policy["stop"]) {
+/** Per-team win share posteriors for one draw: p_t ~ Beta(0.5 + wins_t, 0.5 + n - wins_t), each team on its own
+ * (shared wins count for both teams, "nobody" wins for none, as docs/design/gym.md defines p_t). Monte Carlo tails. */
+function drawPosterior(wins: Record<string, number>, n: number, teams: string[], p: Policy["stop"]) {
   const live = teams.length >= 3 ? p.live3 : p.live, N = 2000;
+  const beta = (a: number, b: number) => { const x = gammaSample(a); return x / (x + gammaSample(b)); };
   let pl = 0, pp = 0;
   for (let i = 0; i < N; i++) {
-    const g = teams.map(t => gammaSample(0.5 + (counts[t] ?? 0))); const s = g.reduce((a, b) => a + b, 0);
-    const sh = g.map(x => x / s);
+    const sh = teams.map(t => beta(0.5 + (wins[t] ?? 0), 0.5 + n - (wins[t] ?? 0)));
     if (sh.every(x => x >= live)) pl++;
     if (sh.some(x => x >= p.lopsided)) pp++;
   }
   return { pLive: pl / N, pLopsided: pp / N };
 }
-/** Teams that can win a roster's games, as seen in its games so far (always centaur and werewolf). */
-const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.teams)])];
+/** A seat's team as the ledger records it ("Centaur team", "Pyre") in the short form used for winners. */
+const teamKey = (t: string) => t.toLowerCase().split(" ")[0];
+/** Winners of one game, as short team names (the main team and/or the Pyre). */
+const winnersOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) => [...(g.winningTeam && g.winningTeam !== "nobody" ? [g.winningTeam] : []), ...(g.pyreWon ? ["pyre"] : [])];
+/** Teams present in a roster's games (any seat on them at the end), always centaur and werewolf. */
+const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.seats.map(s => teamKey(s.team ?? "")).filter(t => t === "pyre"))])];
 function fold() {
   const p = policy();
   const games = readJsonl<GameRow>(`${HOME}/ledger/games`).filter(g => g.epoch === HARNESS_EPOCH);
@@ -82,8 +88,8 @@ function fold() {
     const rows = byDraw.get(`${c}/${d}`) ?? [];
     const teams = teamsSeen(byRoster.get(`${c}/${r}`) ?? []);
     const counts: Record<string, number> = {};
-    for (const g of rows) { counts[g.winningTeam ?? "nobody"] = (counts[g.winningTeam ?? "nobody"] ?? 0) + 1; if (g.pyreWon) counts.pyre = (counts.pyre ?? 0) + 1; }
-    const post = drawPosterior(counts, teams, p.stop);
+    for (const g of rows) for (const w of winnersOf(g)) counts[w] = (counts[w] ?? 0) + 1;
+    const post = drawPosterior(counts, rows.length, teams, p.stop);
     const max = teams.length >= 3 ? p.stop.maxReplays3 : p.stop.maxReplays;
     const n = rows.length;
     const verdict = n >= max ? "max" : n < p.stop.minReplays ? "open" : post.pLive >= p.stop.confidence ? "live" : post.pLopsided >= p.stop.confidence ? "lopsided" : "open";
@@ -106,7 +112,7 @@ function status() {
     const played = ds.filter(d => d.n > 0);
     const settled = ds.filter(d => d.verdict !== "open");
     const share: Record<string, number> = {};
-    for (const g of rows) { share[g.winningTeam ?? "nobody"] = (share[g.winningTeam ?? "nobody"] ?? 0) + 1; if (g.pyreWon) share.pyre = (share.pyre ?? 0) + 1; }
+    for (const g of rows) { const w = winnersOf(g); if (!w.length) share.nobody = (share.nobody ?? 0) + 1; for (const t of w) share[t] = (share[t] ?? 0) + 1; }
     const teams = teamsSeen(rows);
     // Score: mean over played draws of P(live) minus mean P(lopsided), times the smallest team's overall share (x teams).
     const mLive = played.length ? played.reduce((a, d) => a + d.pLive, 0) / played.length : 0;
