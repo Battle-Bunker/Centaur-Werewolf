@@ -201,7 +201,7 @@ describe("night", () => {
     const cards = ["sage", "phoenix", "werewolf", "lure", "herder", "sentry"] as RoleId[];
     const r = resolveVote(cards, [2, 0, 1, 0, 1, 2]); // 2-2-2: Sage, Phoenix and Werewolf fall
     expect(r.winningTeam).toBe("nobody");
-    expect(r.headline).toBe("A Werewolf fell, but so did a Centaur (1 to 1). A Phoenix burned, so the Pyre wins and the Werewolf team is denied.");
+    expect(r.headline).toBe("A Werewolf fell (the Werewolf), but so did a Centaur-team card (the Sage), 1 to 1. A Phoenix burned, so the Pyre wins and the Werewolf team is denied.");
   });
   it("a copier's pre-copy options come from the deck, never the deal", () => {
     const deck = ["gleaner", "werewolf", "werewolf", "sage", "rustler", "centaur", "sentry", "herder"] as RoleId[];
