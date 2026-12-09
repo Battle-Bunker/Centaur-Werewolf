@@ -6,7 +6,7 @@ let s = 20261209; const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const games = [];
 // Wave shape: odd waves 4 five-seat games (20 seats), even waves 3 six-seat games (18 seats); models alternate in pairs of waves.
-for (let w = 1; w <= 40; w++) {
+for (let w = 1; w <= 140; w++) {
   const n = w % 2 ? 5 : 6, k = w % 2 ? 4 : 3, model = Math.floor((w - 1) / 2) % 2 ? "sonnet" : "opus";
   for (let i = 0; i < k; i += 2) {
     const seed = 1000 + w * 10 + i, perm = shuffle(M);
