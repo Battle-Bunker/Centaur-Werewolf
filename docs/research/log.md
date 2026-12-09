@@ -448,3 +448,9 @@ Hush: 3 natural all-AI games, the Hush cut someone every time, every cut player 
 entry's "not yet verified with a full Opus table" was out of date: players-7-requests.md R1 verified it with forced
 cuts the same day.) Fixed: room_wait `until: "phase"`/`"turn"` never fired (versionKey parse); Blood Price + burning
 headline text. Details: docs/research/results/cr15-hush-2026-12-09.md.
+
+## 2026-12-09 — Leading-roster confirmation, round 2
+109 new games, one Opus subagent per seat (`--brain seat`, `sim/ai-seat.mjs`), specs in sim/ai/confirm2.json; not pooled
+with the 22 Nov games. Results and verdicts: docs/research/results/confirm2.md. K7 Shadow Court does not hold up
+(Centaurs 19/19 on its duel scenario); P7 ember holds up; F5 and PY6 weaker than they looked; F8's Pyre-heavy result
+did not reproduce; `bloodPriceCondemned` does not stop F6's wolves. The 7-player built-in is now Pyre Seven (P7 ember).

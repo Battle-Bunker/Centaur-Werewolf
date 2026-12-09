@@ -577,7 +577,7 @@ export function legalRoles(step: StepDef, deck: RoleId[], actor?: RoleId): RoleI
 export const RESEARCH_DECKS: Record<number, RoleId[]> = {
   5: ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"], // Little Pyre
   6: ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6
-  7: ["werewolf", "werewolf", "moonsage", "strayherder", "sage", "herder", "rustler", "sentry", "centaur", "centaur"], // Shadow Court K7
+  7: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // Pyre Seven (P7 ember; replaced Shadow Court K7, docs/research/results/confirm2.md)
   8: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage)
 };
 /** Groups taken out first when a table needs fewer cards than its research deck (the Pyre pair goes together). */
