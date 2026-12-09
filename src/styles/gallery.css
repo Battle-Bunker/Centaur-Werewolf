@@ -1,0 +1,102 @@
+/* The character gallery (components/RoleBook.tsx, docs/design/character-gallery.md): tabs and tools in the head, then
+   the facets, the grid and the picked card side by side; on a phone the facets fold away and the detail replaces the grid. */
+
+.modal.gallery { width: min(1280px, 100%); height: min(900px, 100%); max-height: none; }
+.gallery-head { gap: 8px; padding-bottom: 12px; }
+.gallery-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-right: 40px; }
+.gallery-title .meter { align-self: center; }
+.gallery-tabs { margin-top: 2px; }
+.gallery-tabs .filter { display: inline-flex; align-items: center; gap: 6px; }
+.gallery-tabs .filter.is-on .team-pip { box-shadow: 0 0 0 2px var(--paper); }
+.filter-n { font: 500 11.5px var(--mono); opacity: .65; }
+.gallery-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.gallery-tools .deck-search { flex: 0 1 340px; }
+.gallery .gallery-filter-toggle { display: none; }
+.gallery-filter-toggle.has-on { border-color: var(--primary); color: var(--primary); }
+
+.gallery-body { display: grid; grid-template-columns: 232px minmax(0, 1fr) minmax(300px, 360px); min-height: 0; flex: 1; }
+.gallery-facets { border-right: 1px solid var(--line); padding: 14px 16px 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.facet { border: 0; margin: 0; padding: 0; min-width: 0; }
+.facet legend { padding: 0 0 6px; font: 700 11px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.facet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--ink); font: 500 13px var(--font); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
+.chip-toggle:hover { border-color: var(--primary); }
+.chip-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chip-toggle.is-on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip-toggle.is-empty { opacity: .45; }
+.chip-n { min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--line); color: var(--ink-2); font: 600 10.5px var(--mono); text-align: center; }
+.chip-toggle.is-on .chip-n { background: color-mix(in srgb, var(--paper) 25%, transparent); color: var(--paper); }
+.facet-foot { display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 4px; }
+.gallery .gallery-facets-done { display: none; }
+
+.gallery-main { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.gallery-summary { padding: 12px 20px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.gallery-summary b { color: var(--ink); font-weight: 600; }
+.link-btn { border: 0; background: none; padding: 0 2px; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.gallery-empty { margin: 24px 20px; padding: 16px; border: 1px dashed var(--line-strong); color: var(--ink-2); }
+.gallery .rolebook-grid { overflow: visible; padding: 14px 20px 20px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 14px; }
+.gallery-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.gallery-stepper { align-self: center; }
+.gallery-stepper .btn { min-height: 28px; width: 32px; }
+.gallery-stepper.is-in { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.gallery-stepper.is-in .stepper-n { color: var(--primary); }
+.gallery-more { padding: 0 20px 20px; }
+
+.gallery .rolebook-detail { border-left: 1px solid var(--line); padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+.gallery .role-detail-face { width: min(100%, 170px); }
+.gallery .gallery-back { display: none; align-self: flex-start; }
+.gallery-detail-step .stepper.is-wide { display: flex; width: 100%; }
+.gallery-detail-step .stepper.is-wide .stepper-n { flex: 1; font-size: 13px; }
+.gallery-detail-step .stepper.is-wide .btn { width: auto; padding: 0 12px; gap: 6px; }
+.gallery-detail-step .stepper.is-wide .btn:first-child { width: 36px; padding: 0; }
+.gallery-traits { margin: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.gallery-traits > div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
+.gallery-traits dt { font: 700 11px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gallery-traits dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.gallery-traits .mini-tag { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink-2); font-size: 12px; background: var(--card); }
+
+/* A laptop: the detail narrows. */
+@media (max-width: 1100px) {
+  .gallery-body { grid-template-columns: 210px minmax(0, 1fr) 300px; }
+  .gallery .rolebook-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+}
+
+/* A phone or a narrow window: one column. The facets unfold over the grid; the picked card replaces it. */
+@media (max-width: 760px) {
+  .modal-overlay:has(.gallery) { padding: 0; }
+  .modal.gallery { width: 100%; height: 100%; }
+  .gallery-head { padding: 14px 14px 10px; }
+  .gallery-title h2 { font-size: 22px; }
+  .gallery .gallery-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px 2px; }
+  .gallery .gallery-tabs .filter { flex: none; }
+  .gallery-tools .deck-search { flex: 1 1 140px; }
+  .gallery .gallery-filter-toggle { display: inline-flex; }
+  .gallery-body { display: block; overflow-y: auto; }
+  .gallery-facets { display: none; border-right: 0; padding: 14px; }
+  .gallery.is-filtering .gallery-facets { display: flex; }
+  .gallery.is-filtering .gallery-main, .gallery.is-filtering .rolebook-detail { display: none; }
+  .gallery .gallery-facets-done { display: inline-flex; margin-left: auto; }
+  .gallery-main { overflow: visible; }
+  .gallery-summary { padding: 10px 14px 0; }
+  .gallery .rolebook-grid { padding: 12px 14px 18px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px 10px; }
+  .gallery .rolebook-detail { display: none; border-left: 0; padding: 12px 14px 20px; }
+  .gallery.is-detail .rolebook-detail { display: flex; }
+  .gallery.is-detail .gallery-main { display: none; }
+  .gallery .gallery-back { display: inline-flex; }
+  .gallery .rolebook-detail .role-detail { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .gallery .rolebook-detail .role-detail-face { width: 140px; }
+  .gallery .rolebook-detail .role-detail-text { flex: 1 1 200px; }
+}
+
+/* Its entry in the setup's deck section. */
+.gallery-entry { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r2); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; box-shadow: 2px 2px 0 var(--line-strong); transition: border-color var(--t-fast), transform var(--t-fast); }
+.gallery-entry:hover { border-color: var(--primary); transform: translateY(-1px); }
+.gallery-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gallery-entry > svg { color: var(--primary); flex: none; }
+.gallery-entry-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.gallery-entry-text b { font-size: 15px; }
+.gallery-entry-fan { position: relative; width: 38px; height: 34px; flex: none; }
+.gallery-entry-fan i { position: absolute; left: 11px; top: 2px; width: 18px; height: 26px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper-2); transform-origin: 50% 100%; }
+.gallery-entry-fan i:nth-child(1) { transform: rotate(-18deg); background: var(--team-werewolf); }
+.gallery-entry-fan i:nth-child(2) { transform: rotate(0deg); background: var(--team-centaur); }
+.gallery-entry-fan i:nth-child(3) { transform: rotate(18deg); background: var(--team-pyre); }

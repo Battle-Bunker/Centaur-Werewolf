@@ -25,7 +25,7 @@ import { Home, JoinGate, noteSeated } from "./Home";
 import { Lobby } from "./Lobby";
 import { IconFlask, IconPanel, IconPlug, IconSpark, IconWarn } from "./icons";
 import { MediaBar } from "./MediaBar";
-import { RoleBook } from "./RoleBook";
+import { CharacterGallery } from "./RoleBook";
 import { RolesInPlay, RolesInPlayDialog } from "./RolesInPlay";
 import { SidePanel } from "./SidePanel";
 import { AccountMenu, SignIn } from "./SignIn";
@@ -83,7 +83,7 @@ export function Shell() {
       {inRoom && <AssistantDock />}
       {inRoom && <Curtain />}
       <Palette />
-      {dialog?.kind === "roles" && <RoleBook />}
+      {dialog?.kind === "roles" && <CharacterGallery />}
       {dialog?.kind === "connect" && <ConnectDialog />}
       {dialog?.kind === "presets" && <PresetsDialog />}
       {dialog?.kind === "advanced" && <AdvancedDialog />}

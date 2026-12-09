@@ -15,9 +15,10 @@ import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
 import { IconSpark } from "./icons";
 import { AiControls } from "./AiControls";
-import { IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
+import { IconArrowRight, IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
 import { PresetsControl } from "./Presets";
+import "../styles/gallery.css";
 
 export function Setup() {
   const { view, ctx } = useApp();
@@ -96,6 +97,7 @@ export function Setup() {
             </div>
             <p className="quiet small">One card per player plus {center} for the centre. Any card may appear more than once. {gap > 0 ? <b className="warn-text">Add {gap} more.</b> : gap < 0 ? <b className="warn-text">Take {-gap} out.</b> : "Just right."}</p>
             {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
+            <GalleryEntry host={ctx.host} />
             <DeckBuilder v={v} host={ctx.host} />
           </section>
         </div>
@@ -137,6 +139,18 @@ function CentreOption({ n, on }: { n: number; on: boolean }) {
     <button type="button" role="radio" aria-checked={on} className={`segment${on ? " is-on" : ""}`} disabled={!can.ok} title={can.ok ? def.tooltip : can.reason} onClick={() => { if (!on) void run(); }}>
       <span className="segment-cards" aria-hidden>{Array.from({ length: n }, (_, i) => <i key={i} />)}</span>
       <b>{n}</b>
+    </button>
+  );
+}
+
+/** The way into the character gallery: every card by team and by what it does, with add and remove for the host. */
+function GalleryEntry({ host }: { host: boolean }) {
+  const { setDialog } = useApp();
+  return (
+    <button type="button" className="gallery-entry" data-open-gallery onClick={() => setDialog({ kind: "roles" })}>
+      <span className="gallery-entry-fan" aria-hidden><i /><i /><i /></span>
+      <span className="gallery-entry-text"><b>Character gallery</b><span className="quiet small">{host ? "Browse every card by team and by what it does, and add it to the deck." : "Browse every card by team and by what it does."}</span></span>
+      <IconArrowRight size={16} />
     </button>
   );
 }
