@@ -528,13 +528,11 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   never the deal's); it folds to one line (remembered) and is that line on a phone. The full list is `DeckByTeam.tsx`,
   the section and row the lobby's deck builder is also made of. Assistants read the same from `room_view`
   (`table.deck` with `copies`, `table.deckByTeam`). Design: [design/roles-in-play.md](design/roles-in-play.md).
-- **Advanced configuration** (`NightOrder.tsx`, dialog kind `advanced`, command `ui.showAdvanced`): closed by
-  default and opened on purpose, from the setup's "Advanced configuration…" row or the palette; a general container,
-  today holding the night order. The deck's entries with their performers' cards (the role-card art) and
+- **Night order panel** (`NightOrder.tsx`, dialog kind `advanced`, command `ui.showAdvanced`): closed by
+  default and opened on purpose, from the setup's own "Night order" section or the palette. The deck's entries with their performers' cards (the role-card art) and
   descriptions, a stack as one entry "×n" that the host can unpack into single copies and re-stack, reordered by
   dragging a handle, by arrow keys on it, or by its earlier and later buttons, with warnings on the rows they concern
-  and a reset; read-only for everyone but the host. The basic setup shows at most one line, "Custom night order ·
-  Advanced", when the order is not the default.
+  and a reset; read-only for everyone but the host. The setup's section says "The default order" or "Custom night order".
 - **Night** (`PlanBuilder.tsx`, `CentreStage.tsx`, `TurnTrack` in `Table.tsx`): the planning countdown, the order the
   night will resolve in, and "I am ready". One click writes an unconditional rule; a step after a look can branch on
   sets of cards; a target can be a rule ("at random", "at random, not my group", "at random, not a card I have

@@ -1,6 +1,6 @@
 /**
- * Advanced configuration: a panel the host opens on purpose (never part of the basic setup), today holding the night
- * order. The night order lists the entries of the night for the current deck, first to resolve first: each night
+ * The night order: a panel opened on purpose from the setup's own Night order section (the editor is never inline).
+ * It lists the entries of the night for the current deck, first to resolve first: each night
  * action with the cards of the deck that perform it (never who will hold them) and what happens. Several cards that
  * perform the same action form a STACK: one entry that moves as a unit, which the host may unpack into one entry per
  * copy and re-stack. A group action (the pack, the brood) is one thing and is never unpacked. The host reorders by
@@ -105,7 +105,7 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
   return (
     <section className={`night-order${host ? " is-host" : ""}${dragging ? " is-sorting" : ""}`} aria-labelledby="night-order-title">
       <div className="section-head">
-        <h2 className="section-title" id="night-order-title">Night order <span className="count">{d.order.length}</span></h2>
+        <h2 className="section-title" id="night-order-title">This deck's entries <span className="count">{d.order.length}</span></h2>
         <span className={`quiet small${d.isDefault ? "" : " warn-text"}`}>{d.isDefault ? "The default order" : "Changed from the default"}</span>
       </div>
       <p className="quiet small">
@@ -160,8 +160,7 @@ export function NightOrder({ v, host }: { v: View; host: boolean }) {
 }
 
 /**
- * The Advanced configuration panel: opened on purpose from the setup (or the palette), closed by default. A general
- * container: today it holds the night order; other advanced options can move here later.
+ * The night order panel: opened on purpose from the setup's Night order section (or the palette), closed by default.
  */
 export function AdvancedDialog() {
   const { view, ctx, setDialog } = useApp();
@@ -170,7 +169,7 @@ export function AdvancedDialog() {
     <Modal onClose={() => setDialog(null)} className="advanced" labelledBy="advanced-title">
       <header className="modal-head">
         <div className="eyebrow">{ctx.host && view.phase === "lobby" ? "For the host" : "Read only"}</div>
-        <h2 id="advanced-title">Advanced configuration</h2>
+        <h2 id="advanced-title">Night order</h2>
         <button type="button" className="btn btn-quiet" data-autofocus onClick={() => setDialog(null)}>Close</button>
       </header>
       <div className="advanced-body">
@@ -180,14 +179,20 @@ export function AdvancedDialog() {
   );
 }
 
-/** The basic setup's only trace of all this: a way in, and one line when the night does not run in the default order. */
+/** The setup's Night order section: whether the night runs in the usual order, and the way into the panel. */
 export function AdvancedEntry({ v }: { v: View }) {
-  const { setDialog } = useApp();
+  const { setDialog, ctx } = useApp();
   const custom = !describeOrder(v.settings.deck, v.settings.nightOrder).isDefault;
   return (
     <section className="advanced-entry">
-      <button type="button" className="btn btn-quiet" data-open-advanced onClick={() => setDialog({ kind: "advanced" })} title="Options most tables never need: the order the night's actions resolve in.">Advanced configuration…</button>
-      {custom && <span className="warn-text small" role="status">Custom night order · Advanced</span>}
+      <div className="section-head">
+        <h2 className="section-title">Night order</h2>
+        {custom ? <span className="warn-text small" role="status">Custom night order</span> : <span className="quiet small">The default order</span>}
+      </div>
+      <p className="quiet small">The order the night's actions resolve in. Most tables keep the default.</p>
+      <div className="row">
+        <button type="button" className="btn btn-plain" data-open-advanced onClick={() => setDialog({ kind: "advanced" })} title="Reorder the night's actions, unpack stacks, see warnings.">{ctx.host ? "Change the night order…" : "See the night order…"}</button>
+      </div>
     </section>
   );
 }

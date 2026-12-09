@@ -77,6 +77,9 @@ async function seat(browser, token, code, opts = {}) {
   page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 300)));
   page.on('framenavigated', f => { if (f === page.mainFrame()) page.__loads = (page.__loads ?? 0) + 1; });
   await page.goto(APP + '/#/' + code);
+  // The lobby is a page of tabs (setup, talk, table): the seats and their cameras are on the table's tab.
+  await page.waitForSelector('.lobby-tabs, .table .seat');
+  if (await page.locator('#lobby-tab-table').count()) await page.click('#lobby-tab-table');
   await page.waitForSelector('.table .seat');
   // Going dead silences the sockets that are open; they never carry anything again. Coming back, they are closed
   // (as a returning network resets stale connections), so the page reconnects from scratch.

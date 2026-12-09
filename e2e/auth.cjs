@@ -108,7 +108,7 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   await b.page.goto(APP + '/#/' + code);
   await b.page.waitForSelector('.sign-in');
   await b.page.getByText('Continue as a development user').click();
-  await b.page.waitForSelector('.table .seat');
+  await b.page.waitForSelector('.lobby .setup');
   check('the second user, signed out on the invite link, was taken through sign-in and seated in that room with nothing asked', (await b.page.locator('.room-chip b').innerText()).trim() === code && (await b.page.locator('.join-gate').count()) === 0);
   const bTok = await tokenOf(b.page);
   await a.page.locator('[data-command="room.addBot"]').first().click();

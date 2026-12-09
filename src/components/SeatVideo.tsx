@@ -43,18 +43,18 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
     setShown(false);
     const shownNow = () => { setShown(true); if (!p.me) session.diag.seen(p.id); };
     el.addEventListener("loadeddata", shownNow);
-    // How bright our own camera's picture is, for the call's diagnostics and the "black picture" warning. Read
-    // straight from the camera's frames (a copy of the track, one frame at a time), never back from an element on
-    // screen: reading a playing video back stalls its frames, badly so without a GPU. Each second for the first ten
-    // (when a closed shutter or an empty virtual camera shows), then every fifth. Browsers without
-    // MediaStreamTrackProcessor (Safari, Firefox) skip it. Others' pictures are not read: each browser reports its own.
-    let busy = false, n = 0;
-    const sampler = p.me && "MediaStreamTrackProcessor" in window ? setInterval(() => {
-      if (track.readyState !== "live" || busy || !(++n <= 10 || n % 5 === 0)) return;
-      busy = true;
-      void ownBrightness(track).then(l => { if (l !== null) session.diag.frame("me", l); }).finally(() => { busy = false; });
-    }, 1000) : undefined;
-    const undo = () => { clearInterval(sampler); el.removeEventListener("loadeddata", shownNow); };
+    // How bright our own camera's picture is, for the call's diagnostics and the "black picture" warning: read a few
+    // times in the first ten seconds after joining or choosing a camera (when a closed shutter or an empty virtual
+    // camera shows), then never again: reading a playing element back stalls its frames for a moment where there is
+    // no GPU, so not while the call is under way. Read back from the element, on a tiny canvas. Not from the camera's own frames
+    // (MediaStreamTrackProcessor): holding camera frames starved Windows cameras of buffers, so nothing was sent
+    // and the person's own tile fell back to the avatar (9 Dec 2026). Others' pictures are not read: each browser
+    // reports its own camera.
+    const born = trackBorn(track);
+    const timers = p.me && session.checkPicture(track) ? OWN_SAMPLES_MS.map(at => setTimeout(() => {
+      if (track.readyState === "live" && el.videoWidth && !el.paused) session.diag.frame("me", brightness(el));
+    }, Math.max(0, born + at - performance.now()))) : [];
+    const undo = () => { timers.forEach(clearTimeout); el.removeEventListener("loadeddata", shownNow); };
     if (p.me || !c) return undo;
     let stopped = false, timer: ReturnType<typeof setInterval> | undefined;
     const copy = () => {
@@ -92,31 +92,20 @@ export function SeatVideo({ p }: { p: View["players"][number] }) {
   );
 }
 
-/** Average brightness (0 to 255) of the next frame a camera track produces, from its pixels in memory. */
-async function ownBrightness(track: MediaStreamTrack): Promise<number | null> {
-  const Processor = (window as unknown as { MediaStreamTrackProcessor: new (o: { track: MediaStreamTrack }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
-  const copy = track.clone();
-  const reader = new Processor({ track: copy }).readable.getReader();
-  try {
-    const timeout = new Promise<null>(ok => setTimeout(() => ok(null), 1500));
-    const got = await Promise.race([reader.read(), timeout]);
-    const frame = got && "value" in got ? got.value : undefined;
-    if (!frame) return null;
-    try {
-      const fmt = frame.format ?? "", w = frame.codedWidth, h = frame.codedHeight;
-      const buf = new Uint8Array(frame.allocationSize());
-      await frame.copyTo(buf);
-      let sum = 0, count = 0;
-      if (/^(I4|NV12)/.test(fmt)) {
-        // The luma plane comes first; video range: 16 is black, 235 white.
-        for (let i = 0; i < w * h; i += 97) { sum += buf[i]; count++; }
-        return Math.max(0, ((sum / count - 16) * 255) / 219);
-      }
-      if (/^(RGB|BGR)/.test(fmt)) {
-        for (let i = 0; i + 2 < buf.length; i += 4 * 97) { sum += 0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2]; count++; }
-        return sum / count;
-      }
-      return null;
-    } finally { frame.close(); }
-  } catch { return null; } finally { void reader.cancel().catch(() => {}); copy.stop(); }
+/** When our own camera is read, in ms after its track first showed (`trackBorn`). */
+const OWN_SAMPLES_MS = [2000, 8000];
+const born = new WeakMap<MediaStreamTrack, number>();
+/** When a track first showed here: a tile mounted again (a resize, a layout change) does not start its readings over. */
+function trackBorn(t: MediaStreamTrack) { let b = born.get(t); if (b === undefined) { b = performance.now(); born.set(t, b); } return b; }
+
+/** Average brightness (0 to 255) of what a video element shows now, from a tiny copy. */
+let probe: CanvasRenderingContext2D | null = null;
+function brightness(el: HTMLVideoElement): number {
+  probe ??= Object.assign(document.createElement("canvas"), { width: 16, height: 12 }).getContext("2d", { willReadFrequently: true });
+  if (!probe) return 255;
+  probe.drawImage(el, 0, 0, 16, 12);
+  const d = probe.getImageData(0, 0, 16, 12).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  return sum / (d.length / 4);
 }

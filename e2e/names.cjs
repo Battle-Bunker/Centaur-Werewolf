@@ -72,7 +72,7 @@ const problems = page => page.evaluate(names => {
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 200)));
     await page.goto(`${APP}/#/${code}`);
-    await page.waitForSelector('.table .seat');
+    await page.waitForSelector('.lobby .setup, .table .seat');
     pages[k] = page;
   }
   const look = async (phase, wait = 900) => {

@@ -57,7 +57,7 @@ camera or microphone; leaving the call, or the room, forgets it.
 |---|---|
 | LiveKit swaps the camera under the app (the system's default camera changes, a device is chosen, a phone returns from the background, dawn restarts the camera) | Nothing: their own picture follows the new track (`TrackEvent.Restarted`). Before 9 Dec 2026 it kept the stopped one and went black or froze while others still saw them. |
 | Camera unplugged or taken by another app mid-call | Others: the avatar. Them: "Your camera stopped…", camera off; turning it on opens it anew. |
-| Camera sends a black picture (privacy shutter, a virtual camera with nothing behind it) | Them, after about 6 s: "Your camera is sending a black picture…", pointing at the gear menu. Others see black, truthfully. |
+| Camera sends a black picture (privacy shutter, a virtual camera with nothing behind it) | Them, after about 6 s: "Your camera is sending a black picture…", pointing at the settings button (the sliders). Others see black, truthfully. |
 | Subscribed, but no picture arrives (a network that carries the signalling and not the media) | The tile stays clear over the avatar until its first frame (`is-waiting`), instead of a dark box. |
 | The call takes over 20 s to connect | "…the network here may be blocking video calls…: a phone's hotspot usually works." |
 

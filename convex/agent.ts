@@ -9,7 +9,7 @@ import { rosterOf } from "../shared/roster";
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { actingRole, copierOptions, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleShown, type Progress, type StepPlan } from "../shared/engine";
+import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { actionName } from "../shared/nightActions";
 import { describeOrder, entryAction } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
@@ -18,7 +18,7 @@ import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
 import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "../shared/text";
-import { nightLength, type Game } from "./game";
+import { nightLength, seatedHumans, type Game } from "./game";
 import { liveness, ONLINE_TIMEOUT_MS } from "./presence";
 import { redact, sealNote } from "./rooms";
 import { loadScope, talkGame, type Scope } from "./scope";
@@ -130,10 +130,11 @@ export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): stri
   const movers = deck.filter(r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "swap" || e.kind === "rotate")) || ROLE[r]?.dayPower === "swap");
   if (movers.length) out.push(`Cards move in this deck (${[...new Set(movers)].map(r => ROLE[r].name).join(", ")}): your own card may have been moved without your knowing, and a moved card takes its team with it. Every look shows a card as it was at that moment.`);
   const dups = [...new Set(deck)].filter(r => deck.filter(x => x === r).length > 1);
-  if (dups.length) out.push(`Several copies of ${dups.map(r => ROLE[r].name).join(", ")}: two honest players can hold the same role and act in the same turn.`);
+  if (dups.length) out.push(`Several copies of ${dups.map(r => ROLE[r].name).join(", ")}: two players can hold the same role and act in the same turn.`);
   const twins = [...new Set(deck)].filter(r => ROLE[r]?.twinOf);
   if (twins.length) out.push(`Shadow twins in this deck: ${twins.map(r => `${ROLE[r].name} (acts in the ${ROLE[ROLE[r].twinOf!].name}'s turn, on the ${TEAM_NAME[ROLE[r].team]}${ROLE[r].looksAs ? `, looks like a ${ROLE[ROLE[r].looksAs!].name}` : ""})`).join("; ")}. A true description of a role's night does not prove its team.`);
-  if (has(deck, r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "distort")) ?? false)) out.push("Distortion is in this deck (Glamour, Will-o'-Wisp, Mistweaver, Fogbank): a look may have shown a wrong role, and its viewer is never told. Werewolf-team looks and the Herder's count see the truth.");
+  const distorters = [...new Set(deck.filter(r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "distort"))))];
+  if (distorters.length) out.push(`Distortion is in this deck (${distorters.map(r => ROLE[r].name).join(", ")}): a look may have shown a wrong role, and its viewer is never told. Werewolf-team looks and the Herder's count see the truth.`);
   if (any("forger")) out.push("A Forger is in this deck: one proclamation at dawn may be forged, and it looks exactly like the Herald's.");
   if (any("counterfeiter") || any("falsewitness")) out.push("A seal forger (Counterfeiter, False Witness) is in this deck: any sealed message (Signet, Notary) may be forged, identical to a real one until the game ends. Seals name a role, never a player.");
   if (any("eavesdropper")) out.push("An Eavesdropper is in this deck: a Werewolf may hold an exact copy of one role's true night results, so two players can make the same true claim.");
@@ -200,7 +201,7 @@ export const view = internalQuery({
       },
       players: game
         ? game.seats.map((id, i) => { const p = players.find(x => x._id === id); return { seat: i, name: names.players[i].name, label: who(i), you: i === seat, host: room.host === id, bot: p?.bot ?? false, ai: !!p?.ai, connection: liveness(p, now), ready: room.phase === "day" ? !!game.ready?.[i] : null, voted: room.phase === "vote" ? game.votes[i] !== null : null }; })
-        : players.map(p => ({ seat: null, name: p.name, label: p.name, you: p._id === me._id, host: room.host === p._id, bot: p.bot, ai: !!p.ai, sittingOut: !!p.sitOut, connection: liveness(p, now), ready: null, voted: null })),
+        : players.map(p => ({ id: p._id, seat: null, name: p.name, label: p.name, you: p._id === me._id, host: room.host === p._id, bot: p.bot, ai: !!p.ai, sittingOut: !!p.sitOut, connection: liveness(p, now), ready: null, voted: null })),
       connectionNote: `A player shows "offline" after ${Math.round(ONLINE_TIMEOUT_MS / 1000)} s without a heartbeat (the app sends one every few seconds; every MCP call counts). An offline player cannot chat, get ready or vote until they are back.`,
       seating: game ? "Seats are in clockwise order, counted from 0: the player clockwise of seat N is seat N+1, wrapping to seat 0." : "Seats are assigned at random when the game starts.",
       table: a.compact ? null : {
@@ -215,6 +216,8 @@ export const view = internalQuery({
         nightNoise: nightNoiseLine(rules),
         nightOrder: nightOrderView(deckIds, game ? orderOf(game.state) : room.settings.nightOrder),
         caveats: caveats(deckIds, rules),
+        /** In the lobby: what must change before game_start will deal (null: ready to start). */
+        startProblem: game ? null : deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rules),
       },
       learned: null, nightTimeline: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
       chat: chat(scope, rows, a.chatSince ?? 0),
@@ -305,6 +308,7 @@ export const view = internalQuery({
     const actingOf = (i: number) => actingRole(game.state, i);
     const dayPower = mine && !game.powerUsed?.[seat] ? ROLE[actingOf(seat)].dayPower : undefined;
     const swapInfo = mine && ROLE[actingOf(seat)].dayPower === "swap" && rules.daySwap ? (game.daySwap?.by === seat ? { a: who(game.daySwap.a), b: who(game.daySwap.b), note: "Made the instant the vote phase ends. Change it with day_queueSwap, cancel with day_clearSwap." } : { none: "You may queue a swap with day_queueSwap { a, b } (two other players' seats)." }) : null;
+    const humans = seatedHumans(game, players);
     if (room.phase === "day") {
       const op = game.opening && !game.opening.done ? game.opening : null;
       out.day = {
@@ -315,7 +319,8 @@ export const view = internalQuery({
         } : null,
         discussionEnds: timer(game.dayEndsAt),
         ready: game.seats.flatMap((_, i) => (game.ready?.[i] ? [who(i)] : [])),
-        notReady: game.seats.flatMap((_, i) => (!game.ready?.[i] ? [who(i)] : [])),
+        /** Only the seated humans the table waits for: bots are never waited for. */
+        notReady: humans.flatMap(i => (!game.ready?.[i] ? [who(i)] : [])),
         youAreReady: seat >= 0 ? !!game.ready?.[seat] : null,
         yourSwap: swapInfo,
         yourCut: dayPower === "cut" ? `You may cut one player off for ${rules.cutSeconds} s with day_cutLine { "seat": n } (once).` : null,
@@ -328,7 +333,7 @@ export const view = internalQuery({
         ends: timer(game.voteEndsAt),
         yourVote: seat >= 0 && game.votes[seat] !== null ? { seat: game.votes[seat], name: who(game.votes[seat]!) } : null,
         haveVoted: game.votes.flatMap((x, i) => (x !== null ? [who(i)] : [])),
-        notYetVoted: game.votes.flatMap((x, i) => (x === null ? [who(i)] : [])),
+        notYetVoted: humans.flatMap(i => (game.votes[i] === null ? [who(i)] : [])),
         yourSwap: swapInfo,
         yourCut: dayPower === "cut" && rules.cutDuringVote ? `You may still cut one player off with day_cutLine { "seat": n } (once).` : null,
         warning: deckIds.includes("sporeling") ? "If you vote for whoever holds the Sporeling and they are eliminated, you lose." : null,

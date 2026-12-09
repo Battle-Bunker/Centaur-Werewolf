@@ -1,0 +1,46 @@
+/* The lobby as a page of its own (components/Lobby.tsx): tabs for the setup, the table talk and the table, and the
+   setup laid out in columns (components/Setup.tsx). */
+.lobby { flex: 1; min-height: 0; display: flex; flex-direction: column; outline: none; }
+.lobby-tabs { display: flex; justify-content: center; flex: none; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--paper-2); }
+.lobby-tab { flex: 0 1 220px; }
+.lobby-tab-count { font: 600 12px var(--mono); color: var(--muted); }
+.lobby-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.lobby-talk { flex: 1; min-height: 0; display: flex; justify-content: center; }
+.lobby-talk-inner { width: min(760px, 100%); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--paper-2); }
+.lobby .table-area { flex: 1; }
+
+/* ── the setup page ── */
+.setup-grid { width: min(1440px, 100%); margin: 0 auto; padding: 20px 20px 28px; display: grid; gap: 18px; align-items: start;
+  grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.25fr) minmax(330px, 1.15fr); grid-template-areas: "aside deck rules"; }
+.setup-aside { grid-area: aside; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.setup-deck { grid-area: deck; }
+.setup-rules { grid-area: rules; }
+.setup-card { min-width: 0; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--r3); box-shadow: var(--shadow-1); overflow: hidden; }
+.setup-card > section { padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; border-bottom: 1px solid var(--line); }
+.setup-card > section:last-child { border-bottom: 0; }
+.setup .playtest-note { width: min(1440px, 100%); margin: 16px auto 0; padding: 12px 20px; display: flex; gap: 10px; border-bottom: 0; }
+.setup .panel-foot { margin-top: auto; padding: 12px 20px; border-bottom: 0; }
+.panel-foot-inner { width: min(1400px, 100%); margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+.panel-foot-inner > p { flex: 1; margin: 0; }
+.panel-foot-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.panel-foot-actions .btn-block { width: auto; min-width: 300px; }
+
+/* A laptop: the people, basics and rules on the left; the deck on the right. */
+@media (max-width: 1279px) {
+  .setup-grid { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.35fr); grid-template-areas: "aside deck" "rules deck"; }
+}
+/* A phone or a narrow window: one column, in the order a host works through it. */
+@media (max-width: 860px) {
+  .setup-grid { display: flex; flex-direction: column; gap: 12px; padding: 12px 10px 18px; }
+  .setup-aside { display: contents; }
+  .setup-presets { order: 1; } .setup-people { order: 2; } .setup-centre { order: 3; } .setup-deck { order: 4; } .setup-rules { order: 5; } .setup-timers { order: 6; } .setup-nightorder { order: 7; } .setup-fixdeal { order: 8; }
+  .setup-card > section { padding: 14px 14px; }
+  .lobby-tabs { padding: 0 4px; gap: 0; }
+  .lobby-tab { flex: 1 1 0; padding: 0 6px; font-size: 13.5px; gap: 5px; }
+  .lobby-talk-inner { border: 0; }
+  .setup .panel-foot { padding: 10px 12px; }
+  .panel-foot-inner { flex-wrap: wrap; gap: 8px; }
+  .panel-foot-inner > p { flex: 1 1 100%; font-size: 13px; padding: 4px 8px; }
+  .panel-foot-actions { flex: 1 1 100%; }
+  .panel-foot-actions .btn-block { flex: 1; min-width: 0; }
+}

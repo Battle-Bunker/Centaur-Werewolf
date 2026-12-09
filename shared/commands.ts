@@ -244,8 +244,8 @@ export const COMMANDS = [
   }),
   define({
     id: "room.remove", perceivable: true, title: "Remove a player", group: "room", runs: "server", effect: "destructive", confirm: "inline", caller: "host", contexts: ["lobby"],
-    description: "Removes another player or a bot from the room.", tooltip: "Take a player or bot off the table.", keywords: ["kick", "bot"],
-    params: z.object({ player: z.string().describe("The player's id, from the room view.") }).strict(),
+    description: "Removes another player or a bot from the room. Arguments: { \"player\": <their id or their name, from the room view's players> }.", tooltip: "Take a player or bot off the table.", keywords: ["kick", "bot"],
+    params: z.object({ player: z.string().describe("The player's id (players[].id in the room view) or their exact name.") }).strict(),
   }),
   // ── setup ──
   define({
@@ -681,8 +681,8 @@ export const COMMANDS = [
     description: "Opens the roster of this game's deck: every character in play with how many copies exist, by team. Public: the deck only, never where a card is.", tooltip: "Every character in this game's deck, with counts, by team.", keywords: ["deck", "roster", "roles", "characters", "cards", "counts", "teams", "in play", "claims"], params: none, shortcut: "D",
   }),
   define({
-    id: "ui.showAdvanced", perceivable: false, title: "Open the advanced configuration", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Opens the advanced configuration panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "Options most tables never need: the night order.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
+    id: "ui.showAdvanced", perceivable: false, title: "Open the night order", group: "setup", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Opens the night order panel: the order the night's actions resolve in (stacks, unpacking, warnings). The host edits it in the lobby; everyone else reads it.", tooltip: "The order the night's actions resolve in.", keywords: ["advanced", "night", "order", "stack", "configuration", "settings"], params: none,
   }),
   define({
     id: "ui.copyInvite", perceivable: false, title: "Copy the invite link", group: "room", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["lobby", "night", "day", "vote", "ended"],
@@ -702,7 +702,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1)
 
 /** Whether a command can run now, and if not, why. The one rule the server, the palette and every button share. */
 export function availability(cmd: CommandDef, ctx: CommandContext, args?: Record<string, unknown>): Availability {
-  if (!cmd.contexts.includes(ctx.phase)) return cmd.contextReasons?.[ctx.phase] ? no(cmd.contextReasons[ctx.phase]!) : no(`Only ${list(cmd.contexts.map(p => PHASE_WORDS[p]))}.`, true);
+  if (!cmd.contexts.includes(ctx.phase)) return cmd.contextReasons?.[ctx.phase] ? no(cmd.contextReasons[ctx.phase]!) : no(`Only ${list(cmd.contexts.map(p => PHASE_WORDS[p]))}: the table is ${PHASE_WORDS[ctx.phase]} now.`, true);
   if (cmd.caller === "member" && !ctx.member) return no("Join the room first.", true);
   if (cmd.caller === "seated" && !ctx.seated) return no("You are watching this round.", true);
   if (cmd.caller === "host" && !ctx.host) return no("Only the host can do this.", !ctx.member);

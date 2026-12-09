@@ -12,11 +12,11 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, isAccountCommand, type CommandId } from "../shared/commands";
-import { advance, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, validPlan, type StepPlan } from "../shared/engine";
+import { advance, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, validPlan, type StepPlan } from "../shared/engine";
 import { isCopy, NIGHT_ACTION } from "../shared/nightActions";
 import { defaultOrder, entryAction, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder, stepTurns, unpackInOrder } from "../shared/nightOrder";
 import { defaultSettings } from "../shared/presets";
-import { aRole, ROLE } from "../shared/roles";
+import { aRole, ROLE, type RoleId } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
 import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
@@ -39,6 +39,12 @@ type Handler = (ctx: MutationCtx, scope: Scope | null, args: any, user: User | n
 type Via = "app" | "agent" | "ai";
 
 const fail = (message: string): never => { throw new ConvexError(message); };
+/** After a lobby change to the deck, the centre or who is seated: what still stops game_start (null: ready to deal). */
+async function startCheck(ctx: MutationCtx, roomId: Id<"rooms">) {
+  const room = (await ctx.db.get(roomId))!;
+  const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", roomId)).collect();
+  return { deckProblem: deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rulesOf(room.settings.rules)) };
+}
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const BOT_NAMES = ["Ash", "Briar", "Cinder", "Dusk", "Ember", "Fern", "Gale", "Hazel", "Ivy", "Juniper", "Kestrel", "Lark"];
 
@@ -100,6 +106,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     const taken = new Set(s!.players.map(p => p.name));
     const name = BOT_NAMES.find(n => !taken.has(n)) ?? `Bot ${s!.players.length}`;
     await ctx.db.insert("players", { room: s!.room._id, name, bot: true });
+    return startCheck(ctx, s!.room._id);
   },
   "room.addAI": async (ctx, s) => {
     await ctx.db.insert("players", { room: s!.room._id, name: aiName(s!.players.map(p => p.name)), bot: false, ai: { addedBy: s!.me!._id } });
@@ -114,23 +121,28 @@ const HANDLERS: Record<ServerId, Handler> = {
   },
   "room.sitOut": async (ctx, s, a) => {
     await ctx.db.patch(s!.me!._id, { sitOut: a.out || undefined });
+    return s!.room.phase === "lobby" ? startCheck(ctx, s!.room._id) : undefined;
   },
   "room.remove": async (ctx, s, a) => {
-    const target = s!.players.find(p => p._id === a.player);
+    const byName = s!.players.filter(p => p.name.toLowerCase() === String(a.player).trim().toLowerCase());
+    const target = s!.players.find(p => p._id === a.player) ?? (byName.length === 1 ? byName[0] : undefined);
     if (!target) return fail("That player is not in this room.");
     if (target._id === s!.me!._id) return fail("To go yourself, leave the room.");
     await ctx.db.delete(target._id);
     await syncMedia(ctx, s!.room);
+    return s!.room.phase === "lobby" ? startCheck(ctx, s!.room._id) : undefined;
   },
   "setup.addRole": async (ctx, s, a) => {
     const { room } = s!;
     await ctx.db.patch(room._id, { settings: { ...room.settings, deck: [...room.settings.deck, a.role] } });
+    return startCheck(ctx, room._id);
   },
   "setup.removeRole": async (ctx, s, a) => {
     const { room } = s!;
     const deck = [...room.settings.deck];
     deck.splice(deck.lastIndexOf(a.role), 1);
     await ctx.db.patch(room._id, { settings: { ...room.settings, deck } });
+    return startCheck(ctx, room._id);
   },
   // One way to start from a recommended setup: this is the built-in preset for the table's size, loaded as any preset is.
   "setup.useRecommended": (ctx, s) => presets.loadRecommended(ctx, s!),
@@ -148,6 +160,7 @@ const HANDLERS: Record<ServerId, Handler> = {
   },
   "setup.setCenter": async (ctx, s, a) => {
     await ctx.db.patch(s!.room._id, { settings: { ...s!.room.settings, centerCount: a.count } });
+    return startCheck(ctx, s!.room._id);
   },
   "setup.setRule": async (ctx, s, a) => {
     const { room } = s!;

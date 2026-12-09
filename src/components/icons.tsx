@@ -11,6 +11,7 @@ export const IconMenu = (p: P) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16"
 export const IconMoon = (p: P) => <Icon {...p}><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" /></Icon>;
 export const IconSun = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></Icon>;
 export const IconChat = (p: P) => <Icon {...p}><path d="M4 5.5h16v10H9l-5 4v-14Z" /></Icon>;
+export const IconTable = (p: P) => <Icon {...p}><ellipse cx="12" cy="12" rx="6" ry="4" /><circle cx="12" cy="4" r="1.4" /><circle cx="12" cy="20" r="1.4" /><circle cx="3.5" cy="12" r="1.4" /><circle cx="20.5" cy="12" r="1.4" /></Icon>;
 export const IconUser = (p: P) => <Icon {...p}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5" /></Icon>;
 export const IconPlug = (p: P) => <Icon {...p}><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5" /></Icon>;
 export const IconSpark = (p: P) => <Icon {...p}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16Z" /></Icon>;
@@ -48,6 +49,8 @@ export const IconMicOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M9 9v2a3 3 0
 export const IconCamera = (p: P) => <Icon {...p}><rect x="2.5" y="6" width="13" height="12" rx="2" /><path d="m15.5 10.5 6-3v9l-6-3" /></Icon>;
 export const IconCameraOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M6 6H4.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-.5M10.5 6h3a2 2 0 0 1 2 2v2.5l6-3v9l-3.2-1.6" /></Icon>;
 export const IconGear = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></Icon>;
+/** Settings: three sliders. For the camera and microphone choices in the call's toolbar. */
+export const IconSliders = (p: P) => <Icon {...p}><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></Icon>;
 export const IconHangUp = (p: P) => <Icon {...p}><path d="M3.5 14.5c-.6-1.2-.4-2.4.5-3.1 4.6-3.2 11.4-3.2 16 0 .9.7 1.1 1.9.5 3.100l-.7 1.300c-.3.6-1 .800-1.6.600l-2.6-1c-.500-.2-.8-.7-.8-1.200v-1.500a9 9 0 0 0-5.6 0v1.500c0 .5-.3 1-.8 1.200l-2.6 1c-.6.2-1.3 0-1.6-.6l-.7-1.300Z" /></Icon>;
 export const IconBookmark = (p: P) => <Icon {...p}><path d="M6 4h12v16l-6-4-6 4V4Z" /></Icon>;
 export const IconShare = (p: P) => <Icon {...p}><path d="M12 15V4M8 7.5 12 4l4 3.5M5 12v7h14v-7" /></Icon>;
