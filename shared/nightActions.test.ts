@@ -34,6 +34,7 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   falsewitness: [5, "gather"], embercarrier: [5, "gather", "carry"], heavyhand: [5, "gather"], heir: [5, "gather"], cuckoo: [25, "peek", "egg"], oxpecker: [85, "bond"], gleaner: [2, "glean"], echo: [3, "echo"],
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
   greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"], stablemate: [47, "jostle"], nomad: [49, "wander"], ostler: [51, "peek", "stable"], denkeeper: [82, "den"],
+  apprentice: [31, "sense", "read"], turncoat: [31, "look1", "look2"], outrider: [97, "flank"], strayoutrider: [97, "flank"],
 };
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
 
@@ -83,10 +84,10 @@ describe("night actions are entities of their own", () => {
   });
   it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
     const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
-    expect(mutating).toEqual(["glean", "echo", "lure", "carry", "glamour", "wisp", "veil", "fog", "mirage", "egg", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "bond", "lateswap", "bite"]);
+    expect(mutating).toEqual(["glean", "echo", "lure", "carry", "glamour", "wisp", "veil", "fog", "mirage", "egg", "turn", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "bond", "lateswap", "bite"]);
     for (const a of NIGHT_ACTIONS) {
       const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
-      expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "rotate", "distort", "bite", "mark", "adopt", "announce", "forge"].includes(k)));
+      expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge"].includes(k)));
       expect(isCopy(a), a.id).toBe(kinds.includes("adopt"));
       // No copy mechanism outside the copy phase, and nothing else inside it: structurally, for any action ever added.
       expect(a.phase === "copy", a.id).toBe(isCopy(a));
@@ -106,18 +107,22 @@ describe("the default night order is derived", () => {
     expect(defaultOrder(ALL)).toEqual([
       "glean", "echo",
       "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper",
-      "egg", "read", "attest", "glance", "proclaim", "forge",
+      "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge",
       "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede",
       "count", "den", "bond",
       "lateswap",
-      "watch", "listen", "bite",
+      "watch", "bite", "flank", "listen",
     ]);
-    expect(defaultOrder(ALL)).toEqual(NIGHT_ACTIONS.map(a => a.id)); // the tie-break: phase, then declaration
+    // The tie-break: phase, then declaration; except that an overheard copy waits for the Outrider's count (declared after it).
+    expect(defaultOrder(ALL)).toEqual([...NIGHT_ACTIONS.map(a => a.id).filter(a => a !== "listen"), "listen"]);
+    expect(defaultOrder(ALL.filter(r => !ROLE[r].night?.includes("flank"))).slice(-3)).toEqual(["watch", "listen", "bite"]);
     expect(nightTurns(ALL)).toEqual(defaultOrder(ALL));
   });
   it("keeps every character's own action where its wake number put it, for the roster and for any deck", () => {
     // The wake number of an action: that of the characters whose own action it is (the pack's: its first member's).
-    const wake = (a: string, deck: string[]) => Math.min(...deck.filter(r => LEGACY[r] && (NIGHT_ACTION[a].group ? ROLE[r].night!.includes(a) : ownActions(r).includes(a))).map(r => LEGACY[r][0]));
+    // One shift since: the Outrider's count waits for the bite, and an overheard copy waits for the count, so with an
+    // Outrider in the deck the Eavesdropper's listen follows the bite.
+    const wake = (a: string, deck: string[]) => a === "listen" && deck.some(r => ROLE[r].night?.includes("flank")) ? 98 : Math.min(...deck.filter(r => LEGACY[r] && (NIGHT_ACTION[a].group ? ROLE[r].night!.includes(a) : ownActions(r).includes(a))).map(r => LEGACY[r][0]));
     for (const deck of [ALL, ...Array.from({ length: 400 }, (_, i) => randomDeck(i + 1))]) {
       const order = defaultOrder(deck), own = order.filter(a => !NIGHT_ACTION[a].group);
       expect(own.map(a => wake(a, deck)), deck.join()).toEqual(own.map(a => wake(a, deck)).sort((x, y) => x - y));

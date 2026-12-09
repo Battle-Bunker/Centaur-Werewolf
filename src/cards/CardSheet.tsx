@@ -8,7 +8,7 @@ import { CardBackFace, CardFace, thumbSrc } from "./RoleArt";
 const TEAM_ORDER = ["centaur", "werewolf", "pyre", "loner"];
 const sorted = [...ROLES].sort((a, b) => TEAM_ORDER.indexOf(a.team) - TEAM_ORDER.indexOf(b.team));
 
-const TWIN_ROWS = [["sage", "moonsage", "hollowsage"], ["herder", "strayherder", "greyherder"], ["centaur", "duncentaur"], ["rustler", "duskrustler"], ["herald", "paleherald"], ["spooker", "drover"]];
+const TWIN_ROWS = [["sage", "moonsage", "hollowsage"], ["herder", "strayherder", "greyherder"], ["centaur", "duncentaur"], ["rustler", "duskrustler"], ["herald", "paleherald"], ["spooker", "drover"], ["outrider", "strayoutrider"]];
 const COMPARE = ["sage", "werewolf", "phoenix", "lure"];
 
 export function CardSheet() {

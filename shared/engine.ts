@@ -2,7 +2,7 @@
  * The pure game engine: no Convex, no React, no clock. The server (convex/) calls it inside mutations and the client
  * uses the same functions to show legal targets and plan coverage, so the two can never disagree.
  */
-import { actsOnCard, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
+import { actsOnCard, aRole, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
 import { entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
@@ -121,10 +121,14 @@ export interface GameState {
   veils: Record<string, { role: RoleId | null }>;
   /** Bites: the seat bitten and the Biter's seat. A bite binds to the SEAT. */
   bitten: { seat: number; by: number }[];
-  /** Copies, by card INSTANCE: the role a copier's card has become (shared/roles.ts `adopt`). */
+  /** Copies, by card INSTANCE: the role a copier's card has become (shared/roles.ts `adopt`, or a Turncoat's `convert`). */
   adopted: Record<string, RoleId>;
+  /** Copies that are PASSIVE (a Turncoat's), by card instance: team, Werewolf, win and vote powers only; group wakes but no own actions, no chat or day powers. */
+  passive?: Record<string, true>;
   /** Card instances that became a Phoenix at dawn (an Heir's card, when no player held a Phoenix). */
   phoenixInst: number[];
+  /** Card instances that became another role at dawn, by instance (a Whelp's card became a Werewolf: no player held one). Absent in older games. */
+  turned?: Record<string, RoleId>;
   /**
    * What each player believes their own card is, by seat: the role they were dealt, updated only by what they learn
    * about their own card tonight (a look at it, a swap into a card they had just seen, a copy); null once they know it
@@ -158,10 +162,14 @@ export const shapeOf = (state: GameState): Shape => ({ players: state.dealt.leng
 export const orderOf = (state: GameState): Entry[] => state.order ?? nightSchedule([...state.dealt, ...state.dealtCenter]);
 /** The card instances that perform an action, in the order fixed at the deal (deal order where the game records none). */
 export const bindOf = (state: GameState, action: ActionId): number[] => state.bind?.[action] ?? state.instRole.flatMap((r, i) => (turnsOf(r).includes(action) ? [i] : []));
-/** What a card instance IS for every rule (team, Werewolf, win, powers): its copy if it is a copier that copied. */
-export const effRole = (state: GameState, inst: number): RoleId => state.adopted[String(inst)] ?? state.instRole[inst];
-/** The role a seat acts and speaks as: the effective role of the card it was DEALT (instance = seat). */
-export const actingRole = (state: GameState, seat: number): RoleId => effRole(state, seat);
+/** What a card instance IS for every rule (team, Werewolf, win, powers): what it turned into at dawn, else its copy if it is a copier that copied. */
+export const effRole = (state: GameState, inst: number): RoleId => state.turned?.[String(inst)] ?? state.adopted[String(inst)] ?? state.instRole[inst];
+/** The team a seat plays for right now: the Werewolf team if bitten, else the team of the card it holds (copies and turns applied). */
+export const seatTeam = (state: GameState, seat: number): Team => (state.bitten.some(b => b.seat === seat) ? "werewolf" : ROLE[effRole(state, state.inst[seat])].team);
+/** Whether another player than `seat` was DEALT a card that passes for `role` (the role itself, or a twin that looks as it). */
+export const dealtPassingFor = (state: GameState, role: RoleId, seat = -1) => state.dealt.some((r, i) => i !== seat && (ROLE[r]?.looksAs ?? r) === role);
+/** The role a seat acts and speaks as: the effective role of the card it was DEALT (instance = seat); a passive copy acts and speaks as its own card. */
+export const actingRole = (state: GameState, seat: number): RoleId => (state.passive?.[String(seat)] ? state.instRole[seat] : effRole(state, seat));
 /** Whether a card instance is a Phoenix (by role, by copy, or as an Heir's card turned at dawn). */
 export const isPhoenix = (state: GameState, inst: number) => ROLE[effRole(state, inst)]?.tags.includes("phoenix") || state.phoenixInst.includes(inst);
 /** The roles each seat holds now, as every rule reads them (copies applied). */
@@ -190,11 +198,14 @@ export type LogEvent =
   | { kind: "overhear"; role: RoleId; copied: Overheard[] }
   | { kind: "bite"; seat: number; took: boolean }
   | { kind: "mark"; seat: number; label: string; public: boolean; unheld?: boolean }
+  /** Whether another player was dealt a card passing for `role` (the Apprentice Sage's first step). */
+  | { kind: "dealt"; role: RoleId; dealt: boolean }
   /** Dawn notices, each to the seat it concerns. */
   | { kind: "bitten"; by: number | null }
-  | { kind: "heir" }
-  /** A copier became this role (the card's true identity). */
-  | { kind: "adopt"; role: RoleId }
+  /** The card this seat holds turned at dawn: into a Phoenix (an Heir's; `role` absent in older games) or a Werewolf (a Whelp's, with the census when the table's rule gives one). */
+  | { kind: "heir"; role?: RoleId; census?: RoleId[] }
+  /** A copier became this role (the card's true identity); `passive`: a Turncoat's copy, of the role it was shown. */
+  | { kind: "adopt"; role: RoleId; passive?: boolean }
 
   /** A step the actor had queued that turned out not to happen. */
   | { kind: "void"; why: string }
@@ -288,6 +299,8 @@ function stepVoid(step: StepDef, seat: number, state: GameState): string | null 
   if (step.onlyIfAlone && state.dealt.some((r, i) => i !== seat && ROLE[r].tags.includes(step.onlyIfAlone!))) return `another player was dealt ${TAG_WORDS[step.onlyIfAlone] ?? `a "${step.onlyIfAlone}" card`}, so you were not alone`;
   if (step.names && !legalRoles(step, shapeOf(state).deck!, state.dealt[seat]).length) return "there was no role you could name";
   if (step.ifRule && !state.rules[step.ifRule as keyof Rules]) return "the table rule it depends on is off";
+  if (step.unlessCopied && state.passive?.[String(seat)]) return "you had already become a copy";
+  if (step.ifNotDealt && dealtPassingFor(state, step.ifNotDealt, seat)) return `another player was dealt ${aRole(step.ifNotDealt)}`;
   return null;
 }
 
@@ -395,7 +408,7 @@ export function seenAt(state: GameState, s: Slot, actor: number, rng: Rng): { ro
 // ───────────────────────────── night information ─────────────────────────────
 
 /** The journal events that tell a player something (as opposed to recording what they did). */
-export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | "census" | "witness" | "overhear" | "announce" | "adopt" | "bitten" | "heir" }>;
+export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | "census" | "witness" | "overhear" | "announce" | "adopt" | "bitten" | "heir" | "dealt" }>;
 /**
  * One piece of information on its way to a player at night. `card`: a single view of a single card, where `shown` is
  * what the viewer is about to be told (after twins and distortions) and `truth` is the card. `event`: any other kind,
@@ -432,7 +445,8 @@ export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T)
   switch (info.ev.kind) {
     case "seats":    // who was dealt what (the pack, a Whisperer's wolf, the brood)
     case "moved":    // the Sentry's movement notice
-    case "count":    // the Herder's count
+    case "count":    // the Herder's count, the Outrider's count
+    case "dealt":    // the Apprentice Sage's "was a Sage dealt?"
     case "census":   // the roles dealt to the centre
     case "witness":  // a proclamation seen in the making
     case "overhear": // a copy of another player's night (its card views were already drawn when they were made)
@@ -452,7 +466,7 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 }
 
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
-const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "census", "witness"];
+const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
 
 interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
 
@@ -530,6 +544,20 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: told({ kind: "announce", slots: picks, roles: [role], atDawn }), hidden: { cards: seen.map(x => x.role), ...(seen.some(x => x.role !== x.truth) ? { truth: seen.map(x => x.truth) } : {}) } };
     }
     case "count": return { ev: told({ kind: "count", label: e.label, n: state.cinst.filter(i => ROLE[effRole(state, i)].tags.includes(e.tag)).length }) };
+    case "countNeighbours": {
+      const next = [...new Set([(seat + players - 1) % players, (seat + 1) % players])].filter(i => i !== seat);
+      return { ev: told({ kind: "count", label: e.label, n: next.filter(i => seatTeam(state, i) === e.team).length }) };
+    }
+    case "convert": {
+      // By what the actor was SHOWN at this step (a disguise or night noise can fool it), not the card's truth.
+      const shown = progress.seen[c.stepId]?.[0];
+      if (!shown || !ROLE[shown] || ROLE[shown].team === "centaur") return null;
+      state.adopted[String(seat)] = shown; // the actor's dealt card is instance `seat`
+      (state.passive ??= {})[String(seat)] = true;
+      beliefs()[seat] = shown;
+      return { ev: told({ kind: "adopt", role: shown, passive: true }) };
+    }
+    case "learnDealt": return { ev: told({ kind: "dealt", role: e.role, dealt: dealtPassingFor(state, e.role, seat) }) };
     case "adopt": {
       // Copies are made in the copy phase, against the table as dealt: the card's own identity, never what another
       // copier is becoming. A copier that copies a copier card is a copy of that card: its team, and no night action.
@@ -539,14 +567,12 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: told({ kind: "adopt", role }) };
     }
     case "census": {
-      if (state.rules.census === "off") return null;
-      let roles = [...state.dealtCenter];
-      if (state.rules.census === "three") roles = shuffle(roles, c.rng).slice(0, 3);
-      if (state.rules.census === "allButOne") roles = shuffle(roles, c.rng).slice(0, Math.max(0, roles.length - 1));
+      const roles = censusRoles(state, c.rng);
+      if (!roles) return null;
       // Pack covers: each pack seat (by DEALT card) gets a different Centaur-team role from the centre to claim, the same
       // assignment for every pack member (it depends only on the deal), so their claims cannot collide with each other.
       const covers = state.rules.packCovers ? packCovers(state) : undefined;
-      return { ev: told({ kind: "census", roles: roles.sort(), of: state.dealtCenter.length, ...(covers ? { covers } : {}) }) };
+      return { ev: told({ kind: "census", roles, of: state.dealtCenter.length, ...(covers ? { covers } : {}) }) };
     }
     case "distort": {
       const slot = picks[0];
@@ -614,6 +640,15 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: told({ kind: "moved", slots, moved: slots.map(s => state.moved.includes(slotKey(s))) }) };
     }
   }
+}
+
+/** What the table's Den Census rule tells a card of the pack about the centre as dealt (sorted), or null when the rule is off. */
+function censusRoles(state: GameState, rng: Rng): RoleId[] | null {
+  if (state.rules.census === "off") return null;
+  let roles = [...state.dealtCenter];
+  if (state.rules.census === "three") roles = shuffle(roles, rng).slice(0, 3);
+  if (state.rules.census === "allButOne") roles = shuffle(roles, rng).slice(0, Math.max(0, roles.length - 1));
+  return roles.sort();
 }
 
 /**
@@ -736,8 +771,10 @@ export function actorsOf(state: GameState, entry: Entry): Actor[] {
     const at = order.findIndex(e => entryAction(e) === ca && (entryCopy(e) === null || entryCopy(e) === b + 1));
     return at * 1000 + b;
   };
-  const copiers = !(act.group || last) ? [] : state.dealt.flatMap((_, seat) => { const a = state.adopted[String(seat)]; return a && !copies(a) && turnsOf(a).includes(action) ? [{ seat, as: a }] : []; }).sort((x, y) => copierKey(x.seat) - copierKey(y.seat));
-  const total = bind.length + state.dealt.filter((_, seat) => { const a = state.adopted[String(seat)]; return !!a && !copies(a) && turnsOf(a).includes(action); }).length;
+  // A passive copy (a Turncoat's) joins only the group actions of what it became.
+  const joins = (seat: number) => { const a = state.adopted[String(seat)]; return !!a && !copies(a) && turnsOf(a).includes(action) && (!state.passive?.[String(seat)] || !!act.group); };
+  const copiers = !(act.group || last) ? [] : state.dealt.flatMap((_, seat) => (joins(seat) ? [{ seat, as: state.adopted[String(seat)] }] : [])).sort((x, y) => copierKey(x.seat) - copierKey(y.seat));
+  const total = bind.length + state.dealt.filter((_, seat) => joins(seat)).length;
   const out: Actor[] = [];
   bind.forEach((inst, k) => { if ((copy === null || copy === k + 1) && inst < players) out.push({ seat: inst, n: k + 1, of: total }); });
   copiers.forEach((c, j) => out.push({ ...c, n: bind.length + j + 1, of: total }));
@@ -783,7 +820,8 @@ export function resolveNight(state: GameState, seats: NightSeat[], streams: (lab
 
 /**
  * The night is over. A public mark nobody made (the Cuckoo in the centre) is made at random; if the deck holds a
- * Phoenix but no player holds one, every held Heir card becomes a Phoenix and its holder is told; the bitten player is
+ * Phoenix but no player holds one, every held Heir card becomes a Phoenix and its holder is told; if no player holds a
+ * Werewolf card, every held Whelp card becomes a Werewolf and its holder is told (with the census); the bitten player is
  * told; the proclamations are published together, in random order.
  * Returns the dawn notices, each addressed to the seat it concerns (`seat: -1` for the table).
  */
@@ -803,9 +841,19 @@ export function dawn(state: GameState, deck: RoleId[], turn: number, rng: Rng): 
   const allInst = [...state.inst, ...state.cinst];
   if (allInst.some(i => isPhoenix(state, i)) && !state.inst.some(i => isPhoenix(state, i))) {
     state.inst.forEach((inst, seat) => {
-      if (!ROLE[effRole(state, inst)]?.heir) return;
+      if (ROLE[effRole(state, inst)]?.heir !== "phoenix") return;
       state.phoenixInst.push(inst);
-      log.push({ turn, seat, role: effRole(state, inst), step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "heir" } }).ev });
+      log.push({ turn, seat, role: effRole(state, inst), step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "heir", role: "phoenix" } }).ev });
+    });
+  }
+  // A Whelp's card becomes a Werewolf if no player holds one (whatever the deck holds); its holder is told, with the census.
+  if (!state.inst.some(i => ROLE[effRole(state, i)]?.tags.includes("wolf"))) {
+    state.inst.forEach((inst, seat) => {
+      const was = effRole(state, inst);
+      if (ROLE[was]?.heir !== "werewolf") return;
+      (state.turned ??= {})[String(inst)] = "werewolf";
+      const census = censusRoles(state, rng);
+      log.push({ turn, seat, role: was, step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "heir", role: "werewolf", ...(census ? { census } : {}) } }).ev });
     });
   }
   for (const b of state.bitten) log.push({ turn, seat: b.seat, role: state.dealt[b.seat], step: "dawn", via: "auto", ev: inform(state, rng, { kind: "event", ev: { kind: "bitten", by: state.rules.biteNamesBiter ? b.by : null } }).ev });
@@ -890,9 +938,17 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   });
   const top = Math.max(...tally);
   let deaths = top >= rules.eliminationVotes ? tally.flatMap((t, i) => (t === top ? [i] : [])) : [];
+  const notes: string[] = [];
+  // The Bellwether: a tie for the most votes takes only the tied seat its holder voted for (protections still apply).
+  if (deaths.length > 1) {
+    const picked = [...new Set(votes.flatMap((v, i) => (v !== null && ROLE[cards[i]].vote?.breaksTie && deaths.includes(v) ? [v] : [])))];
+    if (picked.length === 1) {
+      deaths = picked;
+      notes.push(`The vote tied, and the Bellwether's holder voted for seat ${picked[0]}, so only seat ${picked[0]} was eliminated.`);
+    }
+  }
   const protectedSeats = new Set(votes.flatMap((v, i) => (v !== null && ROLE[cards[i]].vote?.protectsTarget ? [v] : [])));
   deaths = deaths.filter(d => !protectedSeats.has(d) && !ROLE[cards[d]].vote?.immune);
-  const notes: string[] = [];
   for (let i = 0; i < deaths.length; i++) {
     const d = deaths[i], v = votes[d];
     if (ROLE[cards[d]].vote?.takesTargetDown && v !== null && !deaths.includes(v) && !protectedSeats.has(v) && !ROLE[cards[v]].vote?.immune) { deaths.push(v); notes.push(`${ROLE[cards[d]].name} fell and took their target down too.`); }
@@ -904,8 +960,12 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   const bittenSeats = new Set((Array.isArray(input.bitten) ? input.bitten : input.bitten ? [input.bitten] : []).map(b => b.seat));
   const teams: Team[] = cards.map((r, i) => (bittenSeats.has(i) ? "werewolf" : ROLE[r].team));
   const seatsOf = (team: Team) => teams.flatMap((t, i) => (t === team ? [i] : []));
-  const isWolf = (i: number) => ROLE[cards[i]].tags.includes("wolf");
-  const wolvesHeld = cards.some((_, i) => isWolf(i));
+  const wolfCard = (i: number) => ROLE[cards[i]].tags.includes("wolf");
+  const wolvesHeld = cards.some((_, i) => wolfCard(i));
+  // Stand-ins: when no player holds a Werewolf card, every Werewolf-team player (a wolf ally, a bitten seat) counts as a
+  // Werewolf for the result, so the Centaurs must still find the Werewolf team and the Werewolf team must still survive.
+  const standIns = !wolvesHeld && teams.some(t => t === "werewolf");
+  const isWolf = (i: number) => wolfCard(i) || (standIns && teams[i] === "werewolf");
   // Condemned Blood Price (rule bloodPriceCondemned): a Centaur-team death counts in C only if someone NOT on the
   // Werewolf team voted for them, so a wolf bloc cannot buy a Blood Price tie with its own votes alone.
   const condemned = (i: number) => votes.some((v, j) => v === i && teams[j] !== "werewolf");
@@ -924,6 +984,7 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   const wolfSeats = deaths.filter(isWolf), centaurSeats = deaths.filter(i => teams[i] === "centaur" && !uncondemned.includes(i));
   // Werewolf-team cards that are not Werewolves (a Moonsage, a Stray Herder) count on neither side: say so when one fell.
   const allies = deaths.filter(i => teams[i] === "werewolf" && !isWolf(i));
+  const standInNote = standIns ? "No player held a Werewolf card, so the Werewolf team's players counted as Werewolves. " : "";
   const alliesNote = rules.bloodPrice && allies.length
     ? ` (${listCards(allies).replace(/^t/, "T")} ${allies.length === 1 ? "is" : "are"} on the Werewolf team but not ${allies.length === 1 ? "a Werewolf" : "Werewolves"}, so ${allies.length === 1 ? "it counts" : "they count"} for neither side.)`
     : "";
@@ -935,28 +996,27 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     winningTeam = ROLE[cards[decoy]].team;
     reason = `the ${ROLE[cards[decoy]].name} was eliminated`;
     headline = `The ${ROLE[cards[decoy]].name} was eliminated, so the Werewolf team wins${W ? ", even though a Werewolf fell too" : ""}.`;
-  } else if (!wolvesHeld) {
+  } else if (!wolvesHeld && !standIns) {
     if (!deaths.length) {
-      winningTeam = "centaur"; reason = "nobody held a Werewolf card and nobody was eliminated";
-      headline = "No player held a Werewolf card and nobody was eliminated. The Centaurs win.";
-    } else if (seatsOf("werewolf").some(i => !dead(i))) {
-      winningTeam = "werewolf"; reason = "nobody held a Werewolf card, yet someone was eliminated (only its surviving members win)";
-      headline = "No player held a Werewolf card, but the herd turned on itself. The Werewolf team's survivors win.";
+      winningTeam = "centaur"; reason = "nobody was on the Werewolf team and nobody was eliminated";
+      headline = "Nobody was on the Werewolf team and nobody was eliminated. The Centaurs win.";
     } else {
-      winningTeam = "nobody"; reason = "nobody held a Werewolf card, yet someone was eliminated";
-      headline = "No player held a Werewolf card, and someone was eliminated anyway. No main team wins.";
+      winningTeam = "nobody"; reason = "nobody was on the Werewolf team, yet someone was eliminated";
+      headline = "Nobody was on the Werewolf team, and someone was eliminated anyway. No main team wins.";
     }
   } else if (rules.bloodPrice ? W > C : W > 0) {
     winningTeam = "centaur"; byBloodCount = true;
     reason = C ? `more Werewolves than Centaurs were eliminated (${W} to ${C})` : W === 1 ? "a Werewolf was eliminated" : `${W} Werewolves were eliminated`;
-    headline = C
+    if (standIns) reason = `${reason} (with no Werewolf card held, the Werewolf team's players counted as Werewolves)`;
+    headline = standInNote + (C
       ? `More Werewolves than Centaurs were eliminated (${W} to ${C}: ${listCards(wolfSeats)} against ${listCards(centaurSeats)}).${alliesNote} The Centaurs win.`
-      : `${W === 1 ? "A Werewolf was" : `${W} Werewolves were`} eliminated.${alliesNote} The Centaurs win.`;
+      : `${W === 1 ? "A Werewolf was" : `${W} Werewolves were`} eliminated.${alliesNote} The Centaurs win.`);
   } else {
     winningTeam = "werewolf";
     if (!deaths.length) { reason = "nobody was eliminated"; headline = "Nobody was eliminated. The Werewolf team wins."; }
     else if (!W) { reason = "no Werewolf was eliminated"; headline = "No Werewolf was eliminated. The Werewolf team wins."; }
     else { reason = `as many Centaurs as Werewolves fell (${W} to ${C}), and the Blood Price makes that a Centaur loss`; headline = `${W === 1 ? "A Werewolf" : `${W} Werewolves`} fell (${listCards(wolfSeats)}), but so did ${C === 1 ? "a Centaur-team card" : `${C} Centaur-team cards`} (${listCards(centaurSeats)}), ${W} to ${C}.${alliesNote} The Werewolf team wins under the Blood Price.`; }
+    if (standIns) { reason = `${reason} (with no Werewolf card held, the Werewolf team's players counted as Werewolves)`; headline = standInNote + headline; }
   }
 
   // ── the burning ──
@@ -975,8 +1035,7 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     winningTeam = "nobody";
   }
   if (winningTeam === "centaur" || winningTeam === "werewolf") {
-    if (reason.includes("surviving members")) seatsOf("werewolf").filter(i => !dead(i)).forEach(i => winners.add(i));
-    else seatsOf(winningTeam).forEach(i => winners.add(i));
+    seatsOf(winningTeam).forEach(i => winners.add(i));
   }
   if (burned) seatsOf("pyre").forEach(i => winners.add(i));
   const pyreReason = burned
@@ -1007,7 +1066,7 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
       const t = teams[i], on = bittenSeats.has(i) ? `was bitten, so played for ${teamWord[t]}` : `held the ${ROLE[cards[i]].name}, on ${teamWord[t]}`;
       if (t === "pyre") why[i] = `${on}, which ${burned ? "won" : "lost"} because ${pyreReason}`;
       else if (winningTeam === "nobody") why[i] = `${on}, and no main team won because ${reason}`;
-      else if (t === winningTeam) why[i] = winners.has(i) ? `${on}, which won because ${reason}` : `${on}, which won because ${reason}, but only its surviving members win`;
+      else if (t === winningTeam) why[i] = `${on}, which won because ${reason}`;
       else why[i] = `${on}, which lost because ${reason}`;
     }
     why[i] = `${winners.has(i) ? "Won" : "Lost"}: ${why[i]}.`;

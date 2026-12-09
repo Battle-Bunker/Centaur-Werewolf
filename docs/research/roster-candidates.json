@@ -45,7 +45,7 @@
    "tags": [
     "wolfHeir"
    ],
-   "status": "proposed",
+   "status": "implemented",
    "tier": 1,
    "card": "Becomes a Werewolf if nobody holds one",
    "rules": "You are not a Werewolf, but you side with them and know nothing at night. If at dawn no player holds a Werewolf card, your card becomes a Werewolf for the rest of the game and whoever holds it is told (and is told the centre census). Otherwise you win when the Werewolf team wins.",
@@ -59,12 +59,12 @@
   },
   {
    "id": "apprentice",
-   "name": "Apprentice",
+   "name": "Apprentice Sage",
    "team": "centaur",
    "tags": [
     "seer"
    ],
-   "status": "proposed",
+   "status": "implemented",
    "tier": 1,
    "card": "Reads a card if the Sage is away",
    "rules": "In the Sage's turn: if no player was dealt the Sage, you read one other player's card exactly as the Sage would. If a Sage was dealt, you learn only that (not where). A shadow twin of the Sage passes for the Sage here too: you act only when the true Sage lies in the centre.",
@@ -82,7 +82,7 @@
    "name": "Bellwether",
    "team": "centaur",
    "tags": [],
-   "status": "proposed",
+   "status": "implemented",
    "tier": 1,
    "card": "Breaks a tie with their vote",
    "rules": "You have no night action. If the vote ends in a tie for the most votes and whoever holds this card voted for one of the tied seats, only that seat is eliminated. The power is the card's: if it is moved, its new holder has it, untold.",
@@ -101,10 +101,10 @@
    "tags": [
     "seer"
    ],
-   "status": "proposed",
+   "status": "implemented",
    "tier": 1,
-   "card": "Counts the Werewolves beside them",
-   "rules": "After the cards have moved, you learn how many of your two neighbours hold a Werewolf card: 0, 1 or 2, never which. Like the Herder's count it sees through disguises.",
+   "card": "Counts the wolf team beside them",
+   "rules": "At the end of the night (after every move and the bite) you learn how many of your two neighbours are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each actually plays for (the card held now, a wolf ally, a copy of one, or a bite); no disguise fools it.",
    "engineNeeds": [
     "`count` with zone \"neighbours\" (the effect exists for the centre)"
    ],
@@ -119,7 +119,7 @@
    "name": "Stray Outrider",
    "team": "werewolf",
    "tags": [],
-   "status": "proposed",
+   "status": "implemented",
    "tier": 1,
    "card": "Counts like an Outrider, passes as one",
    "rules": "A wolf ally, not a Werewolf. You act in the Outrider's turn and learn the same true count; every look at your card shows an Outrider.",
@@ -651,11 +651,8 @@
     "sentry"
    ],
    "rules": {},
-   "status": "needs-roles",
+   "status": "ready",
    "control": false,
-   "needsRoles": [
-    "apprentice"
-   ],
    "basedOn": "LP5",
    "priority": 2,
    "thesis": "Centaur -> Apprentice: a stranded Sage's read is taken by the Apprentice, so the no-read class shrinks from 3 deals in 8 to 1 in 9. (An Alpha was dropped here: the pre-screen shows a lone bite at 5 leaves the Centaurs outvoted in most deals.)",
@@ -1126,12 +1123,8 @@
     "bellwether"
    ],
    "rules": {},
-   "status": "needs-roles",
+   "status": "ready",
    "control": false,
-   "needsRoles": [
-    "apprentice",
-    "bellwether"
-   ],
    "basedOn": "PY6",
    "priority": 2,
    "thesis": "Pyre Six without its Moonsage and Centaur: an Apprentice for the stranded Sage and a Bellwether against forced ties (so the default Blood Price can stay).",
@@ -1581,9 +1574,7 @@
    "status": "needs-roles",
    "control": false,
    "needsRoles": [
-    "apprentice",
-    "ashwarden",
-    "bellwether"
+    "ashwarden"
    ],
    "basedOn": "P7",
    "priority": 2,
@@ -2045,10 +2036,7 @@
    "control": false,
    "needsRoles": [
     "alpha",
-    "changeling",
-    "apprentice",
-    "outrider",
-    "bellwether"
+    "changeling"
    ],
    "basedOn": "P8",
    "priority": 3,
@@ -2599,10 +2587,7 @@
     "alpha",
     "changeling",
     "ashwarden",
-    "apprentice",
-    "outrider",
-    "augur",
-    "bellwether"
+    "augur"
    ],
    "priority": 3,
    "thesis": "The full proposed kit at 10: many small information sources instead of one big one, a universal twin, and a Pyre vote that can land on a wolf.",

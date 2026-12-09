@@ -43,10 +43,10 @@ function classes(c: Candidate): Record<string, number> {
       let wolves = held.filter(id => t(id).tags.includes("wolf")).length;
       let w = held.filter(id => t(id).team === "werewolf").length, p = held.filter(id => t(id).team === "pyre").length, ce = held.filter(id => t(id).team === "centaur").length;
       // A Whelp becomes a Werewolf when nobody holds one; a lone Alpha bites one player (taken here from the Centaurs).
-      if (!wolves && held.some(id => t(id).tags.includes("wolfHeir"))) wolves = 1;
+      if (!wolves && held.some(id => t(id).tags.includes("wolfHeir") || ROLE[id]?.heir === "werewolf")) wolves = 1;
       const pack = held.filter(id => t(id).tags.includes("pack"));
       if (pack.length === 1 && t(pack[0]).tags.includes("loneBite") && ce > 0) { w++; ce--; }
-      const phoenix = held.some(id => t(id).tags.includes("phoenix")) || held.some(id => ROLE[id]?.heir);
+      const phoenix = held.some(id => t(id).tags.includes("phoenix")) || held.some(id => ROLE[id]?.heir === "phoenix");
       const pyreInDeck = c.deck.some(id => t(id).team === "pyre");
       const noInfo = !held.some(id => INFO.has(id)) && !(held.includes("apprentice") && away.includes("sage"));
       const flags = { noWolfHeld: wolves === 0, wolfParity: w * 2 >= c.players, centaursOutvoted: ce <= w, noInfoHeld: noInfo };

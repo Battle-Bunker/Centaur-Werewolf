@@ -76,8 +76,17 @@ function sentence(ev: LogEvent, role: RoleId, step: string, who: string, self: n
       if (ev.unheld) return `Nobody held the ${roleName(role)}, so the game laid ${ev.label.toLowerCase()} on ${seatWord(ev.seat, v, viewer)} at random. It benefits nobody.`;
       return `${who} ${ev.public ? "laid" : "made"} ${ev.label.toLowerCase().replace(/^your /, mine ? "your " : "their ")} on ${seatWord(ev.seat, v, viewer)}${ev.public ? ". Everyone sees the egg at dawn, but not who laid it" : ""}.`;
     case "bitten": return mine ? `At dawn: you were bitten${ev.by === null ? "" : ` by ${seatWord(ev.by, v, viewer)}`}. You now win only with the Werewolf team. You are not a Werewolf, and you lose any creature rules.` : `${who} ${who === "You" ? "were" : "was"} bitten${ev.by === null ? "" : ` by ${seatWord(ev.by, v, viewer)}`} and joined the Werewolf team.`;
-    case "heir": return mine ? "At dawn: no player held a Phoenix, so the card you hold (an Heir's) has become a Phoenix. If you are eliminated, the Pyre wins." : `${who} held an Heir's card, which became a Phoenix at dawn (no player held one).`;
-    case "adopt": return `${who} became a copy of the ${roleName(ev.role)}${mine ? ": from now on you are that role (team, win, powers) and act in its turn" : ""}.`;
+    case "heir":
+      if (ev.role === "werewolf") return mine
+        ? `At dawn: no player held a Werewolf card, so the card you hold (a Whelp's) has become a Werewolf. You are a Werewolf now: if you are eliminated, that counts as a Werewolf eliminated.${ev.census ? ` The census: the roles dealt to the centre are ${ev.census.map(roleName).join(", ")} (not where).` : ""}`
+        : `${who} held a Whelp's card, which became a Werewolf at dawn (no player held one).`;
+      return mine ? "At dawn: no player held a Phoenix, so the card you hold (an Heir's) has become a Phoenix. If you are eliminated, the Pyre wins." : `${who} held an Heir's card, which became a Phoenix at dawn (no player held one).`;
+    case "dealt": return mine
+      ? ev.dealt ? `Another player was dealt ${aRole(ev.role)} (or a card that passes for one): you do not read a card tonight.` : `No other player was dealt ${aRole(ev.role)}: you read a card in its place.`
+      : `${who} learned that ${ev.dealt ? "another player was" : "no other player was"} dealt ${aRole(ev.role)}.`;
+    case "adopt":
+      if (ev.passive) return `${who} saw a card not on the Centaur team and became a passive copy of the ${roleName(ev.role)}${mine ? ": from now on you are on its team, count as a Werewolf if it does and win by its rule, but you perform none of its actions (you wake only with a group of it still to come tonight)" : ""}.`;
+      return `${who} became a copy of the ${roleName(ev.role)}${mine ? ": from now on you are that role (team, win, powers) and act in its turn" : ""}.`;
     case "void": return mine ? ev.why : `${who}: ${ev.why.replace(/\byou were\b/g, "they were").replace(/\byou\b/g, "they")}`;
     case "daySwap": return `${who} swapped the cards of ${seatWord(ev.a, v, viewer)} and ${seatWord(ev.b, v, viewer)} as the vote phase ended.`;
     case "skip": {

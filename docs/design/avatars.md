@@ -280,6 +280,12 @@ to be redrawn for this (grid 14).
 | Nomad | C | wanderer in a wide hat walking with a staff (grid 17) |
 | Stablemate | C | two horses side by side, heads together (grid 17) |
 | Stalwart | C | centaur standing square behind a tall kite shield (grid 17) |
+| Apprentice Sage | C | young hooded apprentice holding a small lantern up, a book under the arm (grid 18) |
+| Bellwether | C | ram with curled horns and a bell at its neck (grid 18) |
+| Outrider | C | scout galloping with a pennant on a spear (grid 18) |
+| Turncoat | C | cloaked figure striding off, cape swirling, holding a mask aside (grid 18) |
+| Whelp | W | wolf cub sitting, howling (grid 18) |
+| Stray Outrider (twin of Outrider) | W | mounted scout in a wolf-eared hood with a spear (grid 18) |
 | Sentry | C | guard with a tall spear and round shield |
 | Chiron | C | centaur rearing, drawing a bow at the sky |
 | Signet | C | a sealed envelope with a rosette seal and two ribbon tails |
@@ -296,7 +302,7 @@ to be redrawn for this (grid 14).
 | Cuckoo | L | cuckoo on a nest's rim with one big egg |
 | Oxpecker | L | ox head with a small bird on its horn |
 
-All 56 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
+All 62 are final (none is a placeholder). The five weakest at 20 px (Signet, Fogbank, Echo, Hush, Pickpocket) were
 redrawn in grid 15 at the owner's request, with the meaning moved into the outline.
 
 ## 5. Descriptions

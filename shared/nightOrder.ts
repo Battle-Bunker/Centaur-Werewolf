@@ -134,6 +134,11 @@ export const ORDER_RULES: OrderRule[] = [
     why: (mover, watch) => `${watch} would come before ${mover}, and would not notice the cards it moves.`,
   },
   {
+    id: "moves-before-flank", level: "warn", says: "A count of the neighbours' teams comes after every move that could change it.",
+    first: moves, then: t => has(t, "countNeighbours"),
+    why: (mover, count) => `${count} would come before ${mover}, and would count the neighbours' teams before that move changes them.`,
+  },
+  {
     id: "night-before-listen", level: "warn", says: "An overheard copy comes after everything it could copy.",
     first: overhearable, then: t => has(t, "overhear"),
     why: (heard, listen) => `${listen} copies only what has already happened: placed before ${heard}, it would hear nothing of it.`,

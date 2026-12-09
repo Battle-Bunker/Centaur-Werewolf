@@ -96,16 +96,21 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 1. **Swap.** The Moon-Thief's queued swap, only if the day-swap rule is on (off by default).
 2. **Tally.** Each vote weighs by the voter's HELD card (Chiron and Heavy Hand: 2). Every seat tied on the most votes is
    eliminated, if that is at least the "Votes to eliminate" rule (default 2). Otherwise nobody is.
+   The Bellwether: if several seats tie on the most votes and whoever HOLDS the Bellwether voted for one of them, only
+   that seat is eliminated. Then protections and immunity apply.
 3. **Teams.** A bitten seat is on the Werewolf team; everyone else is on the team of the card they hold (a copier's
    card: the team of what it copied).
 4. **Main result** (Centaurs v. Werewolves).
    - (a) If an eliminated player holds a decoy (Stalking Horse), the Werewolf team wins.
-   - (b) Else, if no player holds a Werewolf card: Centaurs win if nobody is eliminated; otherwise the surviving
-     Werewolf-team players win; if there are none, no main team wins.
-   - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolf cards eliminated, C = Centaur-team players
-     eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins.
-   - Every member of the winning team wins, alive or dead. Pyre and loner cards and bitten players count in neither W
-     nor C. Eliminating a Werewolf-team card that is not a Werewolf never wins for the Centaurs.
+   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten): Centaurs win if
+     nobody is eliminated; otherwise no main team wins.
+   - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolves eliminated, C = Centaur-team players
+     eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins (nobody eliminated included).
+   - **No Werewolf held.** If no player holds a Werewolf card at the count (after a Whelp's turn at dawn) but someone is
+     on the Werewolf team, every Werewolf-team player (a wolf ally's holder, a bitten player) counts as a Werewolf in W.
+   - Every member of the winning team wins, alive or dead. Pyre and loner cards count in neither W nor C; while a
+     Werewolf is held, neither do bitten players and Werewolf-team cards that are not Werewolves (eliminating one then
+     never wins for the Centaurs).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
    count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With
@@ -115,7 +120,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
    wins if its card's bonded seat is a winner.
 
 **Count as Werewolves:** Werewolf, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Dun Centaur, Dusk Rustler, Hollow Sage, Mirage.
-**Werewolf team but not Werewolves:** Stalking Horse, Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Mistweaver, Fogbank, Poacher, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Grey Herder.
+**Werewolf team but not Werewolves:** Stalking Horse, Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Poacher, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider, Grey Herder.
 
 ## 6. Calibration: abilities act on beliefs, not on the result
 
@@ -184,9 +189,12 @@ cannot be run and is not accepted):
 - Reads of the table as the movers left it come after the steals and swaps. (warning)
 - The late mover moves after the other steals and swaps. (warning)
 - The watch comes after every move it could notice. (warning)
+- A count of the neighbours' teams comes after every move that could change it. (warning)
 - An overheard copy comes after everything it could copy. (warning)
 - The bite comes after the cards have stopped moving. (warning)
+- "Read in the Sage's place" comes after "Read a card". The Apprentice Sage wakes in the Sage's turn, right after it: placed elsewhere, its read no longer stands in for the Sage's, and a claim of either can be told apart by timing. (warning)
 - "Forge a proclamation" comes after "Proclaim". The forger sees the proclamations made so far before forging its own. Placed before "Proclaim", it would see none, and could not shape its forgery around the real one. (warning)
+- "Count the flanks" comes after "Bite". The count is of the team each neighbour plays for when it wakes: placed before the bite, a neighbour bitten later is not counted. (warning)
 
 **The copy phase.** Every copy action (any action with the copy effect) belongs to the copy phase, which opens the
 night and holds nothing else; within it the copy entries can be reordered. It coincides with planning: a copier's
@@ -243,6 +251,8 @@ decided by the game when the action resolves. What each action needs:
 | Hear a name (`whisper`) | Hear a name | nothing to decide |
 | Lay the egg (`egg`) | Look at a player's card; Lay your egg on a player | fixed targets or a target rule; may branch on the card seen at its earlier step |
 | Read a card (`read`) | Read a player's card | fixed targets or a target rule |
+| Read in the Sage's place (`apprentice`) | Learn whether a Sage was dealt; Read a player's card | fixed targets or a target rule |
+| Look for a side (`turn`) | Look at a player's card; Look at a second card? | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
 | Read two cards (`attest`) | Read two players' cards | fixed targets or a target rule |
 | Look at the centre (`glance`) | Look at a centre card | fixed targets or a target rule |
 | Proclaim (`proclaim`) | Proclaim two centre cards | fixed targets or a target rule |
@@ -265,6 +275,7 @@ decided by the game when the action resolves. What each action needs:
 | Check the watch (`watch`) | Check the watch | nothing to decide |
 | Overhear a role (`listen`) | Name a role to overhear | a named role |
 | Bite (`bite`) | Look at a player's true card; Bite them? | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
+| Count the flanks (`flank`) | Count the Werewolf team beside you | nothing to decide |
 
 Every existing action can be written as rules in advance. The one loss against a night played live: a second
 decision can branch only on a card seen earlier in the SAME action (the Rustler's trade, the Farrier's gift, the
@@ -301,28 +312,31 @@ How the special cases map onto actions:
 | 15 | Hear a name (`whisper`) | Gathering and disguises | read-only | Whisperer | Is told the seat of one player dealt a Werewolf card. *Automatic.* |
 | 16 | Lay the egg (`egg`) | Looks | mutating | Cuckoo | Looks at one player's card, then lays an egg on a player; everyone sees the egg at dawn. |
 | 17 | Read a card (`read`) | Looks | read-only | Sage, Moonsage, Hollow Sage | Looks at one other player's card. |
-| 18 | Read two cards (`attest`) | Looks | read-only | Notary | Looks at two other players' cards. A sealed report by day comes from this look. |
-| 19 | Look at the centre (`glance`) | Looks | read-only | Centaur, Dun Centaur | Looks at one centre card. |
-| 20 | Proclaim (`proclaim`) | Looks | mutating | Herald, Pale Herald | Chooses two centre cards: at dawn everyone is shown that at least one of them is a certain role. |
-| 21 | Forge a proclamation (`forge`) | Looks | mutating | Forger | Sees what has been proclaimed tonight, then adds a forged proclamation that looks exactly the same. |
-| 22 | Poach a card (`poach`) | Steals and swaps | mutating | Poacher | Must swap cards with a player, then looks at the card taken. |
-| 23 | Peek and trade (`rustle`) | Steals and swaps | mutating | Rustler, Dusk Rustler | Looks at one other player's card, then may trade cards with them. |
-| 24 | Cut a purse (`steal`) | Steals and swaps | mutating | Cutpurse | Must swap cards with a player, then looks at the card taken. |
-| 25 | Pick a pocket (`lift`) | Steals and swaps | mutating | Pickpocket | Must swap cards with a player, blind. |
-| 26 | Jostle a neighbour (`jostle`) | Steals and swaps | mutating | Stablemate | Must swap cards with a neighbour, blind. |
-| 27 | Drift to the centre (`drift`) | Steals and swaps | mutating | Drifter | Must swap its card with a centre card, then looks at the card taken. |
-| 28 | Wander off (`wander`) | Steals and swaps | mutating | Nomad | Must swap cards with a centre card, blind. |
-| 29 | Shoe a horse (`shoe`) | Steals and swaps | mutating | Farrier | Looks at one centre card, then may give it to itself or to the next seat clockwise. |
-| 30 | Stable a horse (`stable`) | Steals and swaps | mutating | Ostler | Looks at a centre card, then must swap it with any player's card. |
-| 31 | Wrangle two cards (`wrangle`) | Steals and swaps | mutating | Wrangler | Must swap two other players' cards, seeing neither. |
-| 32 | Stampede (`stampede`) | Steals and swaps | mutating | Spooker, Drover | Moves three cards one place along, seeing none of them. |
-| 33 | Count the strays (`count`) | After the moves | read-only | Herder, Stray Herder, Grey Herder | Learns how many Werewolf cards lie in the centre at that moment. *Automatic.* |
-| 34 | Keep the den (`den`) | After the moves | read-only | Den Keeper | Looks at the cards of the players who, by now, believe they are Werewolves. *Automatic.* |
-| 35 | Bond to a player (`bond`) | After the moves | mutating | Oxpecker | Looks at one player's card and bonds to that seat. |
-| 36 | Arrive late (`lateswap`) | Late movers | mutating | Latecomer | Must swap cards with a player, blind, after the other movers. |
-| 37 | Check the watch (`watch`) | Last word | read-only | Sentry | Learns whether its own card and each neighbour's card has been moved tonight. *Automatic.* |
-| 38 | Overhear a role (`listen`) | Last word | read-only | Eavesdropper | Names a role and gets a copy of everything its holder has learned tonight. |
-| 39 | Bite (`bite`) | Last word | mutating | Biter | Looks at one player's true card, then may bite them: at dawn they join the Werewolf team. |
+| 18 | Read in the Sage's place (`apprentice`) | Looks | read-only | Apprentice Sage | Learns whether a player was dealt a Sage; if none was, looks at one other player's card. *Conditional.* |
+| 19 | Look for a side (`turn`) | Looks | mutating | Turncoat | Looks at up to two other players' cards, one at a time; at the first that is not on the Centaur team, becomes a passive copy of it and stops. *Conditional.* |
+| 20 | Read two cards (`attest`) | Looks | read-only | Notary | Looks at two other players' cards. A sealed report by day comes from this look. |
+| 21 | Look at the centre (`glance`) | Looks | read-only | Centaur, Dun Centaur | Looks at one centre card. |
+| 22 | Proclaim (`proclaim`) | Looks | mutating | Herald, Pale Herald | Chooses two centre cards: at dawn everyone is shown that at least one of them is a certain role. |
+| 23 | Forge a proclamation (`forge`) | Looks | mutating | Forger | Sees what has been proclaimed tonight, then adds a forged proclamation that looks exactly the same. |
+| 24 | Poach a card (`poach`) | Steals and swaps | mutating | Poacher | Must swap cards with a player, then looks at the card taken. |
+| 25 | Peek and trade (`rustle`) | Steals and swaps | mutating | Rustler, Dusk Rustler | Looks at one other player's card, then may trade cards with them. |
+| 26 | Cut a purse (`steal`) | Steals and swaps | mutating | Cutpurse | Must swap cards with a player, then looks at the card taken. |
+| 27 | Pick a pocket (`lift`) | Steals and swaps | mutating | Pickpocket | Must swap cards with a player, blind. |
+| 28 | Jostle a neighbour (`jostle`) | Steals and swaps | mutating | Stablemate | Must swap cards with a neighbour, blind. |
+| 29 | Drift to the centre (`drift`) | Steals and swaps | mutating | Drifter | Must swap its card with a centre card, then looks at the card taken. |
+| 30 | Wander off (`wander`) | Steals and swaps | mutating | Nomad | Must swap cards with a centre card, blind. |
+| 31 | Shoe a horse (`shoe`) | Steals and swaps | mutating | Farrier | Looks at one centre card, then may give it to itself or to the next seat clockwise. |
+| 32 | Stable a horse (`stable`) | Steals and swaps | mutating | Ostler | Looks at a centre card, then must swap it with any player's card. |
+| 33 | Wrangle two cards (`wrangle`) | Steals and swaps | mutating | Wrangler | Must swap two other players' cards, seeing neither. |
+| 34 | Stampede (`stampede`) | Steals and swaps | mutating | Spooker, Drover | Moves three cards one place along, seeing none of them. |
+| 35 | Count the strays (`count`) | After the moves | read-only | Herder, Stray Herder, Grey Herder | Learns how many Werewolf cards lie in the centre at that moment. *Automatic.* |
+| 36 | Keep the den (`den`) | After the moves | read-only | Den Keeper | Looks at the cards of the players who, by now, believe they are Werewolves. *Automatic.* |
+| 37 | Bond to a player (`bond`) | After the moves | mutating | Oxpecker | Looks at one player's card and bonds to that seat. |
+| 38 | Arrive late (`lateswap`) | Late movers | mutating | Latecomer | Must swap cards with a player, blind, after the other movers. |
+| 39 | Check the watch (`watch`) | Last word | read-only | Sentry | Learns whether its own card and each neighbour's card has been moved tonight. *Automatic.* |
+| 40 | Bite (`bite`) | Last word | mutating | Biter | Looks at one player's true card, then may bite them: at dawn they join the Werewolf team. |
+| 41 | Count the flanks (`flank`) | Last word | read-only | Outrider, Stray Outrider | Learns how many of its two neighbours are on the Werewolf team at that moment (bitten players included). *Automatic.* |
+| 42 | Overhear a role (`listen`) | Last word | read-only | Eavesdropper | Names a role and gets a copy of everything its holder has learned tonight. |
 
 ### Every character and its actions
 
@@ -334,31 +348,34 @@ How the special cases map onto actions:
 | Moon-Thief | The pack wakes (7) |
 | Tracker | The pack wakes (7); Pick up a trail (11) |
 | Whisperer | Hear a name (15) |
-| Forger | Forge a proclamation (21) |
-| Spooker | Stampede (32) |
-| Eavesdropper | The pack wakes (7); Overhear a role (38) |
-| Biter | The pack wakes (7); Bite (39) |
+| Forger | Forge a proclamation (23) |
+| Spooker | Stampede (34) |
+| Eavesdropper | The pack wakes (7); Overhear a role (42) |
+| Biter | The pack wakes (7); Bite (40) |
 | Will-o'-Wisp | Lead a look astray (10) |
-| Den Keeper | Keep the den (34) |
+| Den Keeper | Keep the den (36) |
 | Mistweaver | Veil a player's eyes (12) |
 | Fogbank | Fog a player's eyes (13) |
-| Poacher | Poach a card (22) |
+| Poacher | Poach a card (24) |
 | Sage | Read a card (17) |
-| Centaur | Look at the centre (19) |
-| Herald | Proclaim (20) |
-| Notary | Read two cards (18) |
-| Rustler | Peek and trade (23) |
-| Farrier | Shoe a horse (29) |
-| Cutpurse | Cut a purse (24) |
-| Pickpocket | Pick a pocket (25) |
-| Stablemate | Jostle a neighbour (26) |
-| Nomad | Wander off (28) |
-| Ostler | Stable a horse (30) |
-| Drifter | Drift to the centre (27) |
-| Herder | Count the strays (33) |
-| Latecomer | Arrive late (36) |
-| Wrangler | Wrangle two cards (31) |
-| Sentry | Check the watch (37) |
+| Apprentice Sage | Read in the Sage's place (18) |
+| Centaur | Look at the centre (21) |
+| Herald | Proclaim (22) |
+| Notary | Read two cards (20) |
+| Turncoat | Look for a side (19) |
+| Rustler | Peek and trade (25) |
+| Farrier | Shoe a horse (31) |
+| Cutpurse | Cut a purse (26) |
+| Pickpocket | Pick a pocket (27) |
+| Stablemate | Jostle a neighbour (28) |
+| Nomad | Wander off (30) |
+| Ostler | Stable a horse (32) |
+| Drifter | Drift to the centre (29) |
+| Herder | Count the strays (35) |
+| Outrider | Count the flanks (41) |
+| Latecomer | Arrive late (38) |
+| Wrangler | Wrangle two cards (33) |
+| Sentry | Check the watch (39) |
 | Phoenix | Know your kin (4) |
 | Kindler | The brood gathers (3) |
 | Lure | The brood gathers (3); Dress a card for the pyre (5) |
@@ -367,20 +384,21 @@ How the special cases map onto actions:
 | Heavy Hand | The brood gathers (3) |
 | Heir | The brood gathers (3) |
 | Cuckoo | Lay the egg (16) |
-| Oxpecker | Bond to a player (35) |
+| Oxpecker | Bond to a player (37) |
 | Gleaner | Glean a role (1) |
 | Echo | Echo a role (2) |
 | Moonsage | Read a card (17) |
-| Dun Centaur | Look at the centre (19) |
-| Pale Herald | Proclaim (20) |
-| Dusk Rustler | Peek and trade (23) |
+| Dun Centaur | Look at the centre (21) |
+| Pale Herald | Proclaim (22) |
+| Dusk Rustler | Peek and trade (25) |
 | Hollow Sage | Read a card (17) |
-| Stray Herder | Count the strays (33) |
+| Stray Herder | Count the strays (35) |
+| Stray Outrider | Count the flanks (41) |
 | Mirage | The pack wakes (7); Cast a mirage (14) |
-| Grey Herder | The pack wakes (7); Count the strays (33) |
-| Drover | Stampede (32) |
+| Grey Herder | The pack wakes (7); Count the strays (35) |
+| Drover | Stampede (34) |
 
-Roles with no night action: Counterfeiter, Hush, Stalwart, Chiron, Signet.
+Roles with no night action: Whelp, Counterfeiter, Hush, Stalwart, Bellwether, Chiron, Signet.
 
 ## 9. Every card
 
@@ -464,7 +482,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees the Herald's news, forges more.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Forge a proclamation (`forge`; entry 21 of the full roster's default night order).
+- **Night:** performs Forge a proclamation (`forge`; entry 23 of the full roster's default night order).
   - *See the Herald's proclamation* (automatic): sees what the Herald proclaimed so far tonight (or that nothing was).
   - *Forge a proclamation* (MANDATORY): chooses 2 different cards (each a centre card); names any role in the deck; adds a forged proclamation "at least one of the two chosen centre cards is a <named role>", published at dawn exactly as the Herald's, in random order with the real ones.
 - **A look at this card shows:** this card, unless distorted.
@@ -476,7 +494,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Shuffles three cards, unseen.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Stampede (`stampede`; entry 32 of the full roster's default night order, with Drover).
+- **Night:** performs Stampede (`stampede`; entry 34 of the full roster's default night order, with Drover).
   - *Stampede three cards* (MANDATORY): chooses 3 different cards (each another player's card or a centre card); moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -487,7 +505,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Overhears one role's night.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Biter, Mirage, Grey Herder); and Overhear a role (`listen`; entry 38 of the full roster's default night order).
+- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Biter, Mirage, Grey Herder); and Overhear a role (`listen`; entry 42 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Name a role to overhear* (MANDATORY): names a role in the deck that acts at night and is not of the pack (not itself); names a role; receives a copy of everything the first player clockwise who was DEALT it learned tonight (or, if nobody was, a ghost result per the table rule).
 - **A look at this card shows:** this card, unless distorted.
@@ -499,7 +517,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees a player's card, may bite them.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
-- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Mirage, Grey Herder); and Bite (`bite`; entry 39 of the full roster's default night order).
+- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Mirage, Grey Herder); and Bite (`bite`; entry 40 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Look at a player's true card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Bite them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately).
@@ -523,12 +541,22 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees the cards of would-be wolves.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Keep the den (`den`; entry 34 of the full roster's default night order).
+- **Night:** performs Keep the den (`den`; entry 36 of the full roster's default night order).
   - *Keep the den* (automatic): sees the card, as it is now, of every other player who believes they hold a card tagged "wolf" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "Players who believe they are Werewolves").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
 - **Card text:** You are not a Werewolf, but you side with them: you are not a Werewolf if eliminated. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.
+
+### Whelp (`whelp`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Becomes a Werewolf if nobody holds one.
+- **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
+- **Night:** no night action.
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** none.
+- **Win:** with the Werewolf team; if no player holds a Werewolf card at dawn, this card becomes a Werewolf for the rest of the game (its holder is told, with the census under the Den Census rule).
+- **Card text:** You are not a Werewolf, but you side with them. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins.
 
 ### Mistweaver (`mistweaver`)
 
@@ -556,7 +584,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Must swap with a player, then looks.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Poach a card (`poach`; entry 22 of the full roster's default night order).
+- **Night:** performs Poach a card (`poach`; entry 24 of the full roster's default night order).
   - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -598,7 +626,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Werewolf who looks at a centre card.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** performs Look at the centre (`glance`; entry 19 of the full roster's default night order, with Centaur). A shadow twin of the Centaur.
+- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Centaur). A shadow twin of the Centaur.
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -609,7 +637,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Proclaims like a Herald, passes as one.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Proclaim (`proclaim`; entry 20 of the full roster's default night order, with Herald). A shadow twin of the Herald.
+- **Night:** performs Proclaim (`proclaim`; entry 22 of the full roster's default night order, with Herald). A shadow twin of the Herald.
   - *Proclaim two centre cards* (MANDATORY): chooses 2 different cards (each a centre card); publishes to everyone "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's.
 - **A look at this card shows:** a Herald (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
@@ -620,7 +648,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Werewolf who peeks, may trade.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** performs Peek and trade (`rustle`; entry 23 of the full roster's default night order, with Rustler). A shadow twin of the Rustler.
+- **Night:** performs Peek and trade (`rustle`; entry 25 of the full roster's default night order, with Rustler). A shadow twin of the Rustler.
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
@@ -643,12 +671,23 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Counts centre wolves. Passes as a Herder.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Count the strays (`count`; entry 33 of the full roster's default night order, with Herder, Grey Herder). A shadow twin of the Herder.
+- **Night:** performs Count the strays (`count`; entry 35 of the full roster's default night order, with Herder, Grey Herder). A shadow twin of the Herder.
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
 - **Card text:** You act in the Herder's turn and do exactly what the Herder does: Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins.
+
+### Stray Outrider (`strayoutrider`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Counts like an Outrider, passes as one.
+- **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
+- **Night:** performs Count the flanks (`flank`; entry 41 of the full roster's default night order, with Outrider). A shadow twin of the Outrider.
+  - *Count the Werewolf team beside you* (automatic): learns how many of their two neighbours are on the Werewolf team right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "Neighbours on the Werewolf team").
+- **A look at this card shows:** a Outrider (it passes for its original), except to Werewolf-team looks.
+- **Day / vote / chat powers:** none.
+- **Win:** with the Werewolf team.
+- **Card text:** You act in the Outrider's turn and do exactly what the Outrider does: You wake at the end of the night, after every move and the bite. You learn how many of your two neighbours (the players on your left and right) are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each neighbour actually plays for then: the card they hold now (a Werewolf, a wolf ally, a copy of one), or a bite. No disguise fools it. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Outrider. You win when the Werewolf team wins.
 
 ### Mirage (`mirage`)
 
@@ -666,7 +705,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Knows the pack, counts centre wolves.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. **Pack:** wakes knowing the other pack seats and gets the census. Tags: pack. Copies allowed: up to 12.
-- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage); and Count the strays (`count`; entry 33 of the full roster's default night order, with Herder, Stray Herder). A shadow twin of the Herder.
+- **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage); and Count the strays (`count`; entry 35 of the full roster's default night order, with Herder, Stray Herder). A shadow twin of the Herder.
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
@@ -687,11 +726,23 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Win:** with the Centaur team.
 - **Card text:** Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it).
 
+### Apprentice Sage (`apprentice`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Reads a card if the Sage is away.
+- **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
+- **Night:** performs Read in the Sage's place (`apprentice`; entry 18 of the full roster's default night order).
+  - *Learn whether a Sage was dealt* (automatic): learns whether another player was DEALT a Sage or a card that passes for one (yes or no, never where).
+  - *Read a player's card* (MANDATORY): only if no other player was dealt a Sage or a card that passes for one; chooses another player's card; sees the role of the chosen card.
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** none.
+- **Win:** with the Centaur team.
+- **Card text:** You wake in the Sage's turn and learn whether another player was dealt a Sage (a card that passes for one counts: a Moonsage or a Hollow Sage), never where. If none was, you look at one other player's card exactly as the Sage would: you see it as it is at that moment (a disguise, if one is on it). If one was, you learn only that.
+
 ### Centaur (`centaur`)
 
 - **Library:** primary (shown first when building a deck). **In one line:** Looks at one centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Look at the centre (`glance`; entry 19 of the full roster's default night order, with Dun Centaur).
+- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Dun Centaur).
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -702,7 +753,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Announces a role in two centre cards.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** performs Proclaim (`proclaim`; entry 20 of the full roster's default night order, with Pale Herald).
+- **Night:** performs Proclaim (`proclaim`; entry 22 of the full roster's default night order, with Pale Herald).
   - *Proclaim two centre cards* (MANDATORY): chooses 2 different cards (each a centre card); publishes to everyone "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -713,18 +764,30 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Reads two cards, may post a report.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** performs Read two cards (`attest`; entry 18 of the full roster's default night order).
+- **Night:** performs Read two cards (`attest`; entry 20 of the full roster's default night order).
   - *Read two players' cards* (MANDATORY): chooses 2 different cards (each another player's card); sees the role of the chosen cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it posts a sealed report the game composes from its night look, "at least one of <A>'s and <B>'s cards was a <role>", with no name on it (chat_sendReport).
 - **Win:** with the Centaur team.
 - **Card text:** Look at two other players' cards. Once during the day you may post a sealed report the game composes from what you saw: "at night, at least one of <A>'s and <B>'s cards was a <role>", naming one of the two roles you saw (your choice). It is sealed "the Notary" and carries no name: nobody learns who posted it until the game ends. A deck with a Notary always holds a seal forger (Counterfeiter or False Witness), whose forged reports look exactly the same.
 
+### Turncoat (`turncoat`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Joins the first foe it looks at.
+- **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
+- **Night:** performs Look for a side (`turn`; entry 19 of the full roster's default night order).
+  - *Look at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card; then if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power).
+  - *Look at a second card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if it has not already become a copy tonight; chooses another player's card; sees the role of the chosen card; then if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power).
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** none.
+- **Win:** with the Centaur team.
+- **Card text:** Look at another player's card. If it shows a character not on the Centaur team, you become a passive copy of it for the rest of the game and look no further: you are on its team, you count as a Werewolf if it does, you win by its rule, and your card's vote counts as its card's would. You perform none of its night actions and get none of its chat or day powers, but if a group it belongs to (the pack, the brood) wakes later tonight, you wake with it. If the first card is on the Centaur team, you may look at a second player's card, with the same rule. You copy what you are SHOWN (a disguise fools you). If you become nothing, you stay on the Centaur team. A look at your card shows the Turncoat, and if your card is moved its new holder holds the copy.
+
 ### Rustler (`rustler`)
 
 - **Library:** primary (shown first when building a deck). **In one line:** Peeks at a card, may trade for it.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Peek and trade (`rustle`; entry 23 of the full roster's default night order, with Dusk Rustler).
+- **Night:** performs Peek and trade (`rustle`; entry 25 of the full roster's default night order, with Dusk Rustler).
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
   - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
@@ -736,7 +799,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees a centre card, may swap it in.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Shoe a horse (`shoe`; entry 29 of the full roster's default night order).
+- **Night:** performs Shoe a horse (`shoe`; entry 31 of the full roster's default night order).
   - *Peek at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
   - *Give that card to…* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses your own card or the card of the player clockwise of you; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
@@ -748,7 +811,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Must swap with a player, then looks.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Cut a purse (`steal`; entry 24 of the full roster's default night order).
+- **Night:** performs Cut a purse (`steal`; entry 26 of the full roster's default night order).
   - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -759,7 +822,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Must swap blind with a player.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Pick a pocket (`lift`; entry 25 of the full roster's default night order).
+- **Night:** performs Pick a pocket (`lift`; entry 27 of the full roster's default night order).
   - *Swap blind with a player* (MANDATORY): chooses another player's card; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -770,7 +833,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps blind with a neighbour.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Jostle a neighbour (`jostle`; entry 26 of the full roster's default night order).
+- **Night:** performs Jostle a neighbour (`jostle`; entry 28 of the full roster's default night order).
   - *Swap blind with a neighbour* (MANDATORY): chooses the card of the player counter-clockwise of you or the card of the player clockwise of you; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -781,7 +844,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps blind with a centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Wander off (`wander`; entry 28 of the full roster's default night order).
+- **Night:** performs Wander off (`wander`; entry 30 of the full roster's default night order).
   - *Swap blind with a centre card* (MANDATORY): chooses a centre card; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -792,7 +855,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees a centre card, must give it out.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Stable a horse (`stable`; entry 30 of the full roster's default night order).
+- **Night:** performs Stable a horse (`stable`; entry 32 of the full roster's default night order).
   - *Peek at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
   - *Give that card to…* (MANDATORY): chooses your own card or another player's card; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
@@ -804,7 +867,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps with a centre card, then looks.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Drift to the centre (`drift`; entry 27 of the full roster's default night order).
+- **Night:** performs Drift to the centre (`drift`; entry 29 of the full roster's default night order).
   - *Swap with a centre card* (MANDATORY): chooses a centre card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -815,18 +878,29 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Counts the wolves in the centre.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
-- **Night:** performs Count the strays (`count`; entry 33 of the full roster's default night order, with Stray Herder, Grey Herder).
+- **Night:** performs Count the strays (`count`; entry 35 of the full roster's default night order, with Stray Herder, Grey Herder).
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
 - **Card text:** Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count.
 
+### Outrider (`outrider`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Counts the wolf team beside them.
+- **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer. Copies allowed: up to 12.
+- **Night:** performs Count the flanks (`flank`; entry 41 of the full roster's default night order, with Stray Outrider).
+  - *Count the Werewolf team beside you* (automatic): learns how many of their two neighbours are on the Werewolf team right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "Neighbours on the Werewolf team").
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** none.
+- **Win:** with the Centaur team.
+- **Card text:** You wake at the end of the night, after every move and the bite. You learn how many of your two neighbours (the players on your left and right) are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each neighbour actually plays for then: the card they hold now (a Werewolf, a wolf ally, a copy of one), or a bite. No disguise fools it.
+
 ### Latecomer (`latecomer`)
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps blind with a player, late.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Arrive late (`lateswap`; entry 36 of the full roster's default night order).
+- **Night:** performs Arrive late (`lateswap`; entry 38 of the full roster's default night order).
   - *Swap blind with a player* (MANDATORY): chooses another player's card; swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -843,11 +917,21 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Win:** with the Centaur team.
 - **Card text:** You have no night action. Whoever holds this card when the votes are counted cannot be eliminated, however many votes they get: if they have the most, the others tied with them still fall. The power is the card's: if it is moved to another player, they hold it instead.
 
+### Bellwether (`bellwether`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Breaks a tie with their vote.
+- **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
+- **Night:** no night action.
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** if the vote ties for the most and the holder voted for one of the tied seats, only that seat is eliminated (before the Blood Price; a protection still applies).
+- **Win:** with the Centaur team.
+- **Card text:** You have no night action. If the vote ends in a tie for the most votes (enough to eliminate) and whoever holds this card voted for one of the tied players, only that player is eliminated (a protection still applies to them). This happens before the Blood Price is counted. The power is the card's: if it is moved to another player, they hold it instead, untold.
+
 ### Wrangler (`wrangler`)
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps two other players' cards, blind.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Wrangle two cards (`wrangle`; entry 31 of the full roster's default night order).
+- **Night:** performs Wrangle two cards (`wrangle`; entry 33 of the full roster's default night order).
   - *Swap two players' cards, blind* (MANDATORY): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -858,7 +942,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Learns if nearby cards were moved.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Check the watch (`watch`; entry 37 of the full roster's default night order).
+- **Night:** performs Check the watch (`watch`; entry 39 of the full roster's default night order).
   - *Check the watch* (automatic): learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -911,7 +995,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** primary (shown first when building a deck). **In one line:** Centaur who shuffles three cards, unseen.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Stampede (`stampede`; entry 32 of the full roster's default night order, with Spooker). A shadow twin of the Spooker.
+- **Night:** performs Stampede (`stampede`; entry 34 of the full roster's default night order, with Spooker). A shadow twin of the Spooker.
   - *Stampede three cards* (MANDATORY): chooses 3 different cards (each another player's card or a centre card); moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -1017,7 +1101,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Bonds to a player. Wins with them.
 - **Team:** Loner (wins alone). **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Bond to a player (`bond`; entry 35 of the full roster's default night order).
+- **Night:** performs Bond to a player (`bond`; entry 37 of the full roster's default night order).
   - *Bond to a player* (MANDATORY): chooses another player's card; sees the role of the chosen card; then binds this card to the chosen player's seat (your bond, private).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.

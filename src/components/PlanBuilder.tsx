@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isAuto, legalTargets, uncovered, type Decision, type LogEntry, type Plan, type Progress, type RandomPick, type StepPlan } from "../../shared/engine";
 import { NIGHT_ACTION } from "../../shared/nightActions";
-import { condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
+import { aRole, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describe, randomLabel, slotLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
@@ -116,10 +116,12 @@ function Steps({ v, role, as, plan, progress, open, outcomes, shape, publish, jo
               <h3>{step.title}</h3>
               <span className={`step-pill pill-${state}`}>{{ done: "Done", auto: isAuto(step) ? "Automatic" : "Waiting", live: "Choose now", queued: "Rule set", partial: "Partly set", open: "Left to chance" }[state]}</span>
             </header>
-            {!done && (step.onlyIfAlone || step.ifRule || mandatoryHere) && (
+            {!done && (step.onlyIfAlone || step.ifRule || step.ifNotDealt || step.unlessCopied || mandatoryHere) && (
               <p className="step-note">
                 {step.onlyIfAlone && "Only happens if no other player was dealt a card like yours. "}
                 {step.ifRule && "Only happens under a table rule. "}
+                {step.ifNotDealt && `Only happens if no other player was dealt ${aRole(step.ifNotDealt)} (or a card that passes for one). `}
+                {step.unlessCopied && "Only happens if your first look did not make you a copy. "}
                 {mandatoryHere && "It cannot be declined at this table (the \"Mandatory night steps\" rule)."}
               </p>
             )}

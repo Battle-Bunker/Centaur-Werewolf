@@ -121,12 +121,13 @@ export function notices(v: View): { tone: "bite" | "phoenix" | "copy"; title: st
   const mine = v.game?.mine;
   if (!mine) return [];
   const out: ReturnType<typeof notices> = [];
-  if (mine.status.became) out.push({ tone: "copy", role: mine.status.became, title: `You became the ${roleName(mine.status.became)}`, text: `Your card is a copy of the ${roleName(mine.status.became)} for the rest of the game: its team, its win, its powers.` });
+  if (mine.status.became) out.push({ tone: "copy", role: mine.status.became, title: `You became the ${roleName(mine.status.became)}`, text: mine.status.passive ? `Your card is a passive copy of the ${roleName(mine.status.became)} for the rest of the game: its team and its win (a Werewolf if it is one), but none of its actions or powers.` : `Your card is a copy of the ${roleName(mine.status.became)} for the rest of the game: its team, its win, its powers.` });
   if (mine.status.bitten) {
     const e = mine.journal.find(x => x.ev.kind === "bitten");
     const by = e?.ev.kind === "bitten" ? e.ev.by : null;
     out.push({ tone: "bite", title: "You were bitten", text: `${by === null ? "" : `${v.players[by]?.name ?? `Seat ${by}`} bit you. `}You now win only with the Werewolf team, whatever card you hold. You are not a Werewolf.` });
   }
-  if (mine.status.heir) out.push({ tone: "phoenix", role: "phoenix", title: "Your card became a Phoenix", text: "No player held a Phoenix at dawn, so the Heir's card you hold has become one. If you are eliminated, the Pyre wins." });
+  if (mine.status.heir === "werewolf") out.push({ tone: "bite", role: "werewolf", title: "Your card became a Werewolf", text: "No player held a Werewolf card at dawn, so the Whelp's card you hold has become one. You are a Werewolf now: if you are eliminated, that counts as a Werewolf eliminated." });
+  else if (mine.status.heir) out.push({ tone: "phoenix", role: "phoenix", title: "Your card became a Phoenix", text: "No player held a Phoenix at dawn, so the Heir's card you hold has become one. If you are eliminated, the Pyre wins." });
   return out;
 }

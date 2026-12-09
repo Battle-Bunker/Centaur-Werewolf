@@ -1,6 +1,6 @@
 # The card library: primary and extended
 
-The game has 56 roles, which is too many to scan when building a deck. Each role has a `library` field in
+The game has 62 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
 - **primary**: a lean set of 19 roles: 18 chosen from the balance research, plus the Hush, which the owner asked for. The deck builder, the roles gallery and the
@@ -106,6 +106,12 @@ Primary roles: 19. Extended roles: 31.
 | Nomad | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a chosen centre card; the Drifter without the look); never tested |
 | Stablemate | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a neighbour); never tested |
 | Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated); never tested |
+| Apprentice Sage | C | extended | added 9 Dec 2026 from docs/research/roster-candidates.md (reads a card in the Sage's turn only if no Sage was dealt to a player); never tested |
+| Bellwether | C | extended | added 9 Dec 2026 from the roster candidates (its holder's vote breaks a tie for the most votes); never tested |
+| Outrider | C | extended | added 9 Dec 2026 from the roster candidates (last in the night, counts neighbours on the Werewolf team); never tested |
+| Turncoat | C | extended | added 9 Dec 2026 at the owner's request (looks at up to two cards, passively joins the first non-Centaur one); never tested |
+| Whelp | W | extended | added 9 Dec 2026 from the roster candidates (a wolf ally that becomes a Werewolf at dawn if no player holds one); never tested |
+| Stray Outrider | W | extended | added 9 Dec 2026 from the roster candidates (the Outrider's twin: same count, passes as one); never tested |
 | Signet | C | extended | M3 coarse only (2 games); needs a seal forger |
 | Gleaner | C | extended | results contaminated by the Gleaner leak (before 13:00 UTC); Q4 copiers talk-dead (path 1.0); see question 2 |
 | Phoenix | P | **primary** | (a)(c) the Pyre's core; in two of the three top rosters |

@@ -35,7 +35,7 @@ export function heldInstances(final: Final): number[] {
   return seat;
 }
 /** The role a card instance plays as (its copy, if it is a copier that copied). */
-const effective = (final: Final, inst: number) => final.adopted[String(inst)] ?? [...final.dealt, ...final.dealtCenter][inst];
+const effective = (final: Final, inst: number) => final.turned?.[String(inst)] ?? final.adopted[String(inst)] ?? [...final.dealt, ...final.dealtCenter][inst];
 
 export function Result() {
   const { view } = useApp();
