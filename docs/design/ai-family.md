@@ -102,18 +102,19 @@ family drift while the labels stayed put.
 
 ### One model for players, deals and rosters
 
-Every full game, whoever asked for it, appends one row per seat to a shared ledger: deal id, roster id, member id,
-dealt and held card, side, won or lost, votes and leans, tokens. Skill is fitted from all rows at once:
+Every full game, whoever asked for it, appends one row to the gym's shared ledger (`gym.md`): roster, draw (the
+deal, the night seed and any scripted plans), and per seat the member (`player`), dealt and held card, team, won or
+lost, vote and leans, plus tokens. Skill is fitted from all rows of one harness epoch at once:
 
 ```
-logit P(seat wins) = offset[roster, deal, side] + skill[member, side] + mean(skill of teammates) - mean(skill of opponents)
+logit P(seat wins) = offset[roster, draw, side] + skill[member, side] + mean(skill of teammates) - mean(skill of opponents)
 ```
 
 `skill[member, side]` has a zero-mean normal prior (ridge), so members with few games stay near the family mean and
 come with an honest interval. Sides are Centaur team, Werewolf team, and Pyre-and-loners pooled. The fit is a few
 dozen lines of regularised logistic regression; no rating library is needed.
 
-Two things follow. First, the deal offsets are exactly what the roster gym wants: an offset far from zero is a draw
+Two things follow. First, the draw offsets are exactly what the roster gym wants: an offset far from zero is a draw
 that heavily favours one team. Roster balance and player skill come from the same games, and neither is confounded
 by the other. Second, a member's skill is side-specific, so a brilliant wolf who is a poor Centaur is visible as such.
 
@@ -122,7 +123,7 @@ A member's headline number is the mean of its side skills, weighted by how often
 ### Anchors
 
 Skill in a co-evolving population has no fixed zero: if wolves and Centaurs both improve, win rates stay at 50%.
-A **frozen anchor panel** fixes the scale. It contains `ledger@0` (today's pack v2, unchanged, forever) and, from
+A **frozen anchor panel** fixes the scale. It is the gym's `anchor@v2` panel: `ledger@0` (today's pack v2, unchanged, forever) and, from
 generation 3, one frozen copy of each cell's champion at that time. Anchors are never mutated or retired. Every
 generation plays some games against them, so "the family is 0.4 logits better than pack v2 on the Werewolf side" is
 a statement that stays meaningful. The roster gym records the family snapshot (`family@g<n>`) with every game for
@@ -180,8 +181,8 @@ Talk volume is never penalised or capped. A terse member and a chatty one are di
 
 ## 7. The loop
 
-A generation is a resumable unit of work with a manifest (job list and status) under the gym's state root. A fresh
-session reads the manifest and runs only what is missing. Two tracks run in each generation.
+A generation is a gym campaign of kind `family-generation`: a manifest of deterministic unit ids whose status is
+derived from the ledger, so a fresh session runs only what is missing. Two tracks run in each generation.
 
 ### Niche track: improve each member inside its cell
 
@@ -299,16 +300,20 @@ New gym modules (names follow `gym.md` if it differs):
 | `generation` | Writes and executes the manifest for the two tracks; idempotent steps |
 | `report` | Per generation: skill against anchors by side, coverage, spread, identifiability, cost, promotions and reverts |
 
-State (all in the repository, so a new session can resume from a clone):
+State follows `gym.md`. Reviewed definitions live in the repository; the live ledger is append-only under
+`/mnt/project-files/gym/ledger/` (one file per session, snapshotted into `gym/ledger/` at session end); `archive.json`
+and `skill.json` are outputs of a pure fold over the ledger and are never edited by hand.
 
 ```
-gym/family/players/<id>.json          current revision of each member
-gym/family/history/<id>@<rev>.json    every past revision
-gym/family/archive.json               cells, champions, bench marks, anchors, thresholds, epoch
-gym/family/snapshots/family@g<n>.json frozen member revisions per generation
-gym/family/skill.json                 latest fit
-gym/family/generations/g<n>/          manifest.json, diagnoses, candidates, report.md
-gym/situations/                       the situation library and its held-out split
+gym/family/players/<id>.json          current revision of each member                     (definition)
+gym/family/history/<id>@<rev>.json    every past revision                                 (definition)
+gym/family/thresholds.json            frozen cell thresholds, measurement epoch           (definition)
+gym/family/snapshots/family@g<n>.json frozen member revisions per generation; anchor@v2   (definition)
+gym/campaigns/family-g<n>.json        the generation's manifest                           (definition)
+gym/family/generations/g<n>/          diagnoses, candidates, report.md                    (definition)
+gym/family/archive.json               cells, champions, bench marks                       (derived)
+gym/family/skill.json                 latest fit                                          (derived)
+gym/situations/                       the situation library and its held-out split        (derived from the ledger's calls)
 ```
 
 Build order: per-seat specs and the ledger row first (everything depends on them), then descriptors and the skill
