@@ -495,7 +495,7 @@ tiers of invention:
   should be tried in, a prediction). `sim/gym/roles.ts` validates it and generates an entry in an
   `EXPERIMENTAL_ROLES` list that `shared/roles.ts` includes with `library: "experimental"`: dealable on play-test
   tables and in the sim, hidden from the deck builder and the gallery. Adding experimental roles is one PR per batch,
-  **merged between runs, never while games are in flight** (the local backend hot-reloads on changes to `shared/`).
+  **merged between runs, never while games are in flight** (the local backend should hot-reload on changes to `shared/`, but on 22 Nov an edit to `shared/roles.ts` was not picked up: touch a file under `convex/` and wait for "Convex functions ready"; see CR-23).
   It does not bump the harness epoch, because existing rosters do not contain the new roles.
 - **Tier B, needs the engine**: a new primitive effect, win rule or day power. Written up as a change request
   (`docs/research/change-requests.md`) with `engineNeeds`, built in an ordinary feature thread with tests, and it

@@ -360,7 +360,7 @@ for every command under a blackout and, for lighter effects, every command whose
 endpoint answers a bare HTTP 503. Their heartbeats fail too, so their `lastSeenAt` stops exactly as in a real drop:
 others see the same lag before "offline" and the return on the first heartbeat after the window. Nothing about an
 effect leaves the server before the game ends (then: `final.seatEffects`, `result.seats[].cutOff`, a log line).
-What happens to attempts in the window is the same in both cases: nothing sent is queued or delivered later, a vote not
+What happens to attempts in the window is the same in both cases: nothing sent is queued or delivered later (one unverified edge: a message sent at the instant of an unnoticed drop may be retried by the client and land later; CR-20), a vote not
 cast before the vote ends becomes a random one, readiness cannot change.
 
 **Contract for the client.** The client must render the unreachable error and a lost connection identically (keep the

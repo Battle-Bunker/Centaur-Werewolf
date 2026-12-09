@@ -237,3 +237,52 @@ no longer includes the Herald or the Notary (a Drifter and a Latecomer take thei
   `slot` field (the first of the two) only so older clients do not break; `slots` is the truth.
 - Tournament stage files are regenerated through the amended deck rules (sim/tournaments/make-stages.ts amends older
   decks: a lone Herald gives way to a Farrier, a lone Notary to a Herder, a lone Signet to a Sentry).
+
+## 13. The night model (30 Nov - 1 Dec)
+
+Recorded 9 Dec from the owner's messages in the original build session; all of it is built (PR #7, #25), and this
+section makes it binding.
+
+- **A planned night.** Everyone sets their night rules in one planning window; the night then resolves at once, with
+  no per-role turns.
+- **Night actions are entities separate from characters.** Several copies of a role form a stack the host can unpack;
+  read-only actions have no meaningful order among themselves.
+- **Copying is turn zero only.** A copied action runs right after the original's; a copier that copies a copier gets
+  no action.
+- **The order editor is an advanced setting** (now its own setup section, PR #25), and whole configurations save as
+  presets.
+- **Instance secrecy is deliberate:** which copy of a role a player holds stays hidden, to give "plausible deniability
+  for relatively junior players".
+
+## 14. Night noise (1 Dec)
+
+- Noise affects **card views only, for now**, and never a copier's look at the card it copies. When it triggers, the
+  view shows a card drawn uniformly from the deck (it may match the truth); actions always use the real card. Noise is
+  "just a probability of wrong information", roughly.
+- **Intent:** a few percent of noise "should barely directly impact what actually happens in a game, but massively
+  impact the metagame"; "the hard part of noise should always be detecting deliberate lies". Sealed reports are about
+  what a player really saw, not bedrock reality.
+- Open (owner's "for now"): whether non-card information (Herder count, census, Sentry's movement notice, a Forger's
+  view of a proclamation) should ever be noisy. Not decided.
+
+## 15. Cards, library and names (30 Nov - 1 Dec)
+
+- Cards follow a simple card-game look: team colour, team letter, a silhouette, a two-colour gradient; readable at a
+  glance, our own imagery (detail in avatars.md; the generated-art pilots were rejected).
+- A **primary** card set, with the rest in an extended library.
+- A player's name is always their full Google display name; no name prompt and no renaming (PR #8, #9).
+
+## 16. How the owner wants the work run
+
+Standing process directions from the owner, gathered 9 Dec from the original sessions and project memory.
+
+- Agents decide routine and low-consequence questions themselves and declare the judgement call ("just make and
+  declare judgement calls about your open questions", 1 Dec); ask the owner only for high-consequence calls.
+- Take responsibility for exploring the game's rules; don't wait for the owner's judgement (22 Nov).
+- Assume the owner has not read anything he has not replied to (22 Nov).
+- Use exact terminology for subagents versus separate sessions (22 Nov).
+- Only full games with strong AI players count as balance evidence; random-play simulation does not (22 Nov; also
+  research/charter.md).
+- Spend quota deliberately; cheap AI players come from compact state and modest reasoning, not from capping their
+  talk (30 Nov, 9 Dec).
+- Run all work in the cloud, never on the owner's computer.
