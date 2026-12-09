@@ -203,7 +203,7 @@ action with the group. Several copiers of the same card act in the order of thei
 (within a stack of copiers, in the order fixed at the deal). For a mutating X: the original cards in their order,
 then the copiers.
 
-**A table may set its own order** (the host, in the lobby, in the Advanced configuration panel:
+**A table may set its own order** (the host, in the lobby, in the setup's Night order panel:
 `setup.setNightOrder`, `setup.moveNightAction`, `setup.unpackNightAction`, `setup.resetNightOrder`). It is the
 room setting `nightOrder`, a list of entries. Entries that are unknown or not in the deck are ignored; an action of
 the deck that the list leaves out (for instance one added to the deck later) goes just before the first listed entry

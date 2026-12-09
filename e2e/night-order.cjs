@@ -53,7 +53,7 @@ const stored = async (t, code) => (await view(t, code)).settings.nightOrder;
   const DEFAULT = ['Glean a role', 'The pack wakes', 'Cast a glamour', 'Read a card', 'Look at the centre', 'Peek and trade×2', 'Check the watch'];
 
   console.log('\nthe basic setup');
-  check('the basic setup shows no night-order editor, only a way into Advanced', await host.locator('.night-order').count() === 0 && await host.locator('[data-open-advanced]').isVisible());
+  check('the basic setup shows no night-order editor, only a way into the Night order panel', await host.locator('.night-order').count() === 0 && await host.locator('[data-open-advanced]').isVisible());
   check('and no word about the night order while it is the default', await host.locator('.advanced-entry [role="status"]').count() === 0);
   await host.locator('[data-open-advanced]').scrollIntoViewIfNeeded();
   await shot(host, '01-basic-setup');

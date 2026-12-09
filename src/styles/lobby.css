@@ -33,7 +33,7 @@
 @media (max-width: 860px) {
   .setup-grid { display: flex; flex-direction: column; gap: 12px; padding: 12px 10px 18px; }
   .setup-aside { display: contents; }
-  .setup-presets { order: 1; } .setup-people { order: 2; } .setup-centre { order: 3; } .setup-deck { order: 4; } .setup-rules { order: 5; } .setup-timers { order: 6; } .setup-fixdeal { order: 7; }
+  .setup-presets { order: 1; } .setup-people { order: 2; } .setup-centre { order: 3; } .setup-deck { order: 4; } .setup-rules { order: 5; } .setup-timers { order: 6; } .setup-nightorder { order: 7; } .setup-fixdeal { order: 8; }
   .setup-card > section { padding: 14px 14px; }
   .lobby-tabs { padding: 0 4px; gap: 0; }
   .lobby-tab { flex: 1 1 0; padding: 0 6px; font-size: 13.5px; gap: 5px; }
