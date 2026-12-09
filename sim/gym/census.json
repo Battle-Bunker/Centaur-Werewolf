@@ -1,0 +1,2473 @@
+{
+ "defaults": {
+  "playtest": true,
+  "timers": {
+   "dusk": 150,
+   "day": 900,
+   "vote": 180
+  },
+  "note": "family census g0"
+ },
+ "games": [
+  {
+   "label": "c1-1",
+   "wave": 1,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1010,
+    "seed": 1010
+   },
+   "players": [
+    "ledger",
+    "sphinx",
+    "storyteller",
+    "shepherd",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c1-2",
+   "wave": 1,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1010,
+    "seed": 1010
+   },
+   "players": [
+    "skeptic",
+    "prosecutor",
+    "gambler",
+    "mouse",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c1-3",
+   "wave": 1,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1012,
+    "seed": 1012
+   },
+   "players": [
+    "mouse",
+    "gambler",
+    "sphinx",
+    "ledger",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c1-4",
+   "wave": 1,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1012,
+    "seed": 1012
+   },
+   "players": [
+    "shepherd",
+    "prosecutor",
+    "storyteller",
+    "skeptic",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c2-1",
+   "wave": 2,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1020,
+    "seed": 1020
+   },
+   "players": [
+    "sphinx",
+    "storyteller",
+    "mouse",
+    "shepherd",
+    "ledger",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c2-2",
+   "wave": 2,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1020,
+    "seed": 1020
+   },
+   "players": [
+    "skeptic",
+    "prosecutor",
+    "gambler",
+    "ledger",
+    "shepherd",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c2-3",
+   "wave": 2,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1022,
+    "seed": 1022
+   },
+   "players": [
+    "shepherd",
+    "sphinx",
+    "mouse",
+    "gambler",
+    "storyteller",
+    "skeptic"
+   ],
+   "twin": "c6-3"
+  },
+  {
+   "label": "c3-1",
+   "wave": 3,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1030,
+    "seed": 1030
+   },
+   "players": [
+    "storyteller",
+    "sphinx",
+    "prosecutor",
+    "gambler",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c3-2",
+   "wave": 3,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1030,
+    "seed": 1030
+   },
+   "players": [
+    "mouse",
+    "skeptic",
+    "ledger",
+    "shepherd",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c3-3",
+   "wave": 3,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1032,
+    "seed": 1032
+   },
+   "players": [
+    "sphinx",
+    "shepherd",
+    "ledger",
+    "skeptic",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c3-4",
+   "wave": 3,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1032,
+    "seed": 1032
+   },
+   "players": [
+    "mouse",
+    "prosecutor",
+    "storyteller",
+    "gambler",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c4-1",
+   "wave": 4,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1040,
+    "seed": 1040
+   },
+   "players": [
+    "gambler",
+    "shepherd",
+    "ledger",
+    "sphinx",
+    "mouse",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c4-2",
+   "wave": 4,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1040,
+    "seed": 1040
+   },
+   "players": [
+    "prosecutor",
+    "skeptic",
+    "storyteller",
+    "mouse",
+    "sphinx",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c4-3",
+   "wave": 4,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1042,
+    "seed": 1042
+   },
+   "players": [
+    "ledger",
+    "prosecutor",
+    "mouse",
+    "shepherd",
+    "skeptic",
+    "storyteller"
+   ],
+   "twin": "c8-3"
+  },
+  {
+   "label": "c5-1",
+   "wave": 5,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1050,
+    "seed": 1050
+   },
+   "players": [
+    "gambler",
+    "sphinx",
+    "ledger",
+    "prosecutor",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c5-2",
+   "wave": 5,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1050,
+    "seed": 1050
+   },
+   "players": [
+    "storyteller",
+    "mouse",
+    "shepherd",
+    "skeptic",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c5-3",
+   "wave": 5,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1052,
+    "seed": 1052
+   },
+   "players": [
+    "mouse",
+    "ledger",
+    "sphinx",
+    "storyteller",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c5-4",
+   "wave": 5,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1052,
+    "seed": 1052
+   },
+   "players": [
+    "prosecutor",
+    "skeptic",
+    "shepherd",
+    "gambler",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c6-1",
+   "wave": 6,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1060,
+    "seed": 1060
+   },
+   "players": [
+    "mouse",
+    "gambler",
+    "storyteller",
+    "prosecutor",
+    "skeptic",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c6-2",
+   "wave": 6,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1060,
+    "seed": 1060
+   },
+   "players": [
+    "shepherd",
+    "ledger",
+    "sphinx",
+    "skeptic",
+    "prosecutor",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c6-3",
+   "wave": 6,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1022,
+    "seed": 1022
+   },
+   "players": [
+    "storyteller",
+    "gambler",
+    "ledger",
+    "mouse",
+    "skeptic",
+    "prosecutor"
+   ],
+   "twin": "c2-3"
+  },
+  {
+   "label": "c7-1",
+   "wave": 7,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1070,
+    "seed": 1070
+   },
+   "players": [
+    "mouse",
+    "gambler",
+    "ledger",
+    "sphinx",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c7-2",
+   "wave": 7,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1070,
+    "seed": 1070
+   },
+   "players": [
+    "prosecutor",
+    "skeptic",
+    "storyteller",
+    "shepherd",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c7-3",
+   "wave": 7,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1072,
+    "seed": 1072
+   },
+   "players": [
+    "storyteller",
+    "ledger",
+    "gambler",
+    "mouse",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c7-4",
+   "wave": 7,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1072,
+    "seed": 1072
+   },
+   "players": [
+    "shepherd",
+    "sphinx",
+    "prosecutor",
+    "skeptic",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c8-1",
+   "wave": 8,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1080,
+    "seed": 1080
+   },
+   "players": [
+    "shepherd",
+    "ledger",
+    "storyteller",
+    "sphinx",
+    "gambler",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c8-2",
+   "wave": 8,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1080,
+    "seed": 1080
+   },
+   "players": [
+    "skeptic",
+    "mouse",
+    "prosecutor",
+    "gambler",
+    "sphinx",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c8-3",
+   "wave": 8,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1042,
+    "seed": 1042
+   },
+   "players": [
+    "gambler",
+    "ledger",
+    "skeptic",
+    "storyteller",
+    "shepherd",
+    "prosecutor"
+   ],
+   "twin": "c4-3"
+  },
+  {
+   "label": "c9-1",
+   "wave": 9,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1090,
+    "seed": 1090
+   },
+   "players": [
+    "sphinx",
+    "storyteller",
+    "gambler",
+    "skeptic",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c9-2",
+   "wave": 9,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1090,
+    "seed": 1090
+   },
+   "players": [
+    "ledger",
+    "mouse",
+    "prosecutor",
+    "shepherd",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c9-3",
+   "wave": 9,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1092,
+    "seed": 1092
+   },
+   "players": [
+    "gambler",
+    "shepherd",
+    "sphinx",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c9-4",
+   "wave": 9,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1092,
+    "seed": 1092
+   },
+   "players": [
+    "prosecutor",
+    "skeptic",
+    "ledger",
+    "mouse",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c10-1",
+   "wave": 10,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1100,
+    "seed": 1100
+   },
+   "players": [
+    "storyteller",
+    "sphinx",
+    "gambler",
+    "ledger",
+    "shepherd",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c10-2",
+   "wave": 10,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1100,
+    "seed": 1100
+   },
+   "players": [
+    "skeptic",
+    "prosecutor",
+    "mouse",
+    "shepherd",
+    "ledger",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c10-3",
+   "wave": 10,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1102,
+    "seed": 1102
+   },
+   "players": [
+    "shepherd",
+    "sphinx",
+    "skeptic",
+    "gambler",
+    "mouse",
+    "prosecutor"
+   ],
+   "twin": "c14-3"
+  },
+  {
+   "label": "c11-1",
+   "wave": 11,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1110,
+    "seed": 1110
+   },
+   "players": [
+    "shepherd",
+    "ledger",
+    "storyteller",
+    "sphinx",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c11-2",
+   "wave": 11,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1110,
+    "seed": 1110
+   },
+   "players": [
+    "gambler",
+    "skeptic",
+    "mouse",
+    "prosecutor",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c11-3",
+   "wave": 11,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1112,
+    "seed": 1112
+   },
+   "players": [
+    "prosecutor",
+    "skeptic",
+    "sphinx",
+    "gambler",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c11-4",
+   "wave": 11,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1112,
+    "seed": 1112
+   },
+   "players": [
+    "ledger",
+    "storyteller",
+    "shepherd",
+    "mouse",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c12-1",
+   "wave": 12,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1120,
+    "seed": 1120
+   },
+   "players": [
+    "gambler",
+    "skeptic",
+    "mouse",
+    "storyteller",
+    "prosecutor",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c12-2",
+   "wave": 12,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1120,
+    "seed": 1120
+   },
+   "players": [
+    "sphinx",
+    "shepherd",
+    "ledger",
+    "prosecutor",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c12-3",
+   "wave": 12,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1122,
+    "seed": 1122
+   },
+   "players": [
+    "gambler",
+    "skeptic",
+    "shepherd",
+    "prosecutor",
+    "mouse",
+    "storyteller"
+   ],
+   "twin": "c16-3"
+  },
+  {
+   "label": "c13-1",
+   "wave": 13,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1130,
+    "seed": 1130
+   },
+   "players": [
+    "storyteller",
+    "mouse",
+    "skeptic",
+    "shepherd",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c13-2",
+   "wave": 13,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1130,
+    "seed": 1130
+   },
+   "players": [
+    "sphinx",
+    "ledger",
+    "gambler",
+    "prosecutor",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c13-3",
+   "wave": 13,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1132,
+    "seed": 1132
+   },
+   "players": [
+    "ledger",
+    "skeptic",
+    "storyteller",
+    "prosecutor",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c13-4",
+   "wave": 13,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1132,
+    "seed": 1132
+   },
+   "players": [
+    "shepherd",
+    "sphinx",
+    "gambler",
+    "mouse",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c14-1",
+   "wave": 14,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1140,
+    "seed": 1140
+   },
+   "players": [
+    "gambler",
+    "mouse",
+    "shepherd",
+    "sphinx",
+    "skeptic",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c14-2",
+   "wave": 14,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1140,
+    "seed": 1140
+   },
+   "players": [
+    "storyteller",
+    "ledger",
+    "prosecutor",
+    "skeptic",
+    "sphinx",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c14-3",
+   "wave": 14,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1102,
+    "seed": 1102
+   },
+   "players": [
+    "storyteller",
+    "skeptic",
+    "prosecutor",
+    "gambler",
+    "mouse",
+    "ledger"
+   ],
+   "twin": "c10-3"
+  },
+  {
+   "label": "c15-1",
+   "wave": 15,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1150,
+    "seed": 1150
+   },
+   "players": [
+    "prosecutor",
+    "gambler",
+    "ledger",
+    "sphinx",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c15-2",
+   "wave": 15,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1150,
+    "seed": 1150
+   },
+   "players": [
+    "mouse",
+    "shepherd",
+    "skeptic",
+    "storyteller",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c15-3",
+   "wave": 15,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1152,
+    "seed": 1152
+   },
+   "players": [
+    "gambler",
+    "prosecutor",
+    "mouse",
+    "sphinx",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c15-4",
+   "wave": 15,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1152,
+    "seed": 1152
+   },
+   "players": [
+    "skeptic",
+    "storyteller",
+    "ledger",
+    "shepherd",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c16-1",
+   "wave": 16,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1160,
+    "seed": 1160
+   },
+   "players": [
+    "gambler",
+    "ledger",
+    "prosecutor",
+    "skeptic",
+    "mouse",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c16-2",
+   "wave": 16,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1160,
+    "seed": 1160
+   },
+   "players": [
+    "shepherd",
+    "storyteller",
+    "sphinx",
+    "mouse",
+    "skeptic",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c16-3",
+   "wave": 16,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1122,
+    "seed": 1122
+   },
+   "players": [
+    "skeptic",
+    "gambler",
+    "storyteller",
+    "shepherd",
+    "mouse",
+    "ledger"
+   ],
+   "twin": "c12-3"
+  },
+  {
+   "label": "c17-1",
+   "wave": 17,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1170,
+    "seed": 1170
+   },
+   "players": [
+    "ledger",
+    "skeptic",
+    "gambler",
+    "mouse",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c17-2",
+   "wave": 17,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1170,
+    "seed": 1170
+   },
+   "players": [
+    "storyteller",
+    "shepherd",
+    "prosecutor",
+    "sphinx",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c17-3",
+   "wave": 17,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1172,
+    "seed": 1172
+   },
+   "players": [
+    "skeptic",
+    "shepherd",
+    "sphinx",
+    "prosecutor",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c17-4",
+   "wave": 17,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1172,
+    "seed": 1172
+   },
+   "players": [
+    "ledger",
+    "mouse",
+    "gambler",
+    "storyteller",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c18-1",
+   "wave": 18,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1180,
+    "seed": 1180
+   },
+   "players": [
+    "prosecutor",
+    "gambler",
+    "ledger",
+    "shepherd",
+    "storyteller",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c18-2",
+   "wave": 18,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1180,
+    "seed": 1180
+   },
+   "players": [
+    "sphinx",
+    "mouse",
+    "skeptic",
+    "storyteller",
+    "shepherd",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c18-3",
+   "wave": 18,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1182,
+    "seed": 1182
+   },
+   "players": [
+    "sphinx",
+    "storyteller",
+    "mouse",
+    "shepherd",
+    "gambler",
+    "ledger"
+   ],
+   "twin": "c22-3"
+  },
+  {
+   "label": "c19-1",
+   "wave": 19,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1190,
+    "seed": 1190
+   },
+   "players": [
+    "mouse",
+    "sphinx",
+    "shepherd",
+    "gambler",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c19-2",
+   "wave": 19,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1190,
+    "seed": 1190
+   },
+   "players": [
+    "skeptic",
+    "ledger",
+    "prosecutor",
+    "storyteller",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c19-3",
+   "wave": 19,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1192,
+    "seed": 1192
+   },
+   "players": [
+    "skeptic",
+    "ledger",
+    "storyteller",
+    "gambler",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c19-4",
+   "wave": 19,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1192,
+    "seed": 1192
+   },
+   "players": [
+    "mouse",
+    "prosecutor",
+    "sphinx",
+    "shepherd",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c20-1",
+   "wave": 20,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1200,
+    "seed": 1200
+   },
+   "players": [
+    "skeptic",
+    "mouse",
+    "ledger",
+    "shepherd",
+    "prosecutor",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c20-2",
+   "wave": 20,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1200,
+    "seed": 1200
+   },
+   "players": [
+    "gambler",
+    "sphinx",
+    "storyteller",
+    "prosecutor",
+    "shepherd",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c20-3",
+   "wave": 20,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1202,
+    "seed": 1202
+   },
+   "players": [
+    "storyteller",
+    "shepherd",
+    "prosecutor",
+    "sphinx",
+    "ledger",
+    "mouse"
+   ],
+   "twin": "c24-3"
+  },
+  {
+   "label": "c21-1",
+   "wave": 21,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1210,
+    "seed": 1210
+   },
+   "players": [
+    "sphinx",
+    "storyteller",
+    "gambler",
+    "skeptic",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c21-2",
+   "wave": 21,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1210,
+    "seed": 1210
+   },
+   "players": [
+    "shepherd",
+    "ledger",
+    "mouse",
+    "prosecutor",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c21-3",
+   "wave": 21,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1212,
+    "seed": 1212
+   },
+   "players": [
+    "shepherd",
+    "prosecutor",
+    "mouse",
+    "sphinx",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c21-4",
+   "wave": 21,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1212,
+    "seed": 1212
+   },
+   "players": [
+    "storyteller",
+    "ledger",
+    "gambler",
+    "skeptic",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c22-1",
+   "wave": 22,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1220,
+    "seed": 1220
+   },
+   "players": [
+    "shepherd",
+    "mouse",
+    "storyteller",
+    "prosecutor",
+    "gambler",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c22-2",
+   "wave": 22,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1220,
+    "seed": 1220
+   },
+   "players": [
+    "ledger",
+    "sphinx",
+    "skeptic",
+    "gambler",
+    "prosecutor",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c22-3",
+   "wave": 22,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1182,
+    "seed": 1182
+   },
+   "players": [
+    "skeptic",
+    "storyteller",
+    "prosecutor",
+    "mouse",
+    "shepherd",
+    "gambler"
+   ],
+   "twin": "c18-3"
+  },
+  {
+   "label": "c23-1",
+   "wave": 23,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1230,
+    "seed": 1230
+   },
+   "players": [
+    "ledger",
+    "storyteller",
+    "skeptic",
+    "sphinx",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c23-2",
+   "wave": 23,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1230,
+    "seed": 1230
+   },
+   "players": [
+    "gambler",
+    "mouse",
+    "prosecutor",
+    "shepherd",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c23-3",
+   "wave": 23,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1232,
+    "seed": 1232
+   },
+   "players": [
+    "prosecutor",
+    "shepherd",
+    "mouse",
+    "storyteller",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c23-4",
+   "wave": 23,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1232,
+    "seed": 1232
+   },
+   "players": [
+    "gambler",
+    "ledger",
+    "skeptic",
+    "sphinx",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c24-1",
+   "wave": 24,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1240,
+    "seed": 1240
+   },
+   "players": [
+    "gambler",
+    "prosecutor",
+    "skeptic",
+    "storyteller",
+    "mouse",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c24-2",
+   "wave": 24,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1240,
+    "seed": 1240
+   },
+   "players": [
+    "ledger",
+    "shepherd",
+    "sphinx",
+    "mouse",
+    "storyteller",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c24-3",
+   "wave": 24,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1202,
+    "seed": 1202
+   },
+   "players": [
+    "mouse",
+    "sphinx",
+    "gambler",
+    "skeptic",
+    "ledger",
+    "prosecutor"
+   ],
+   "twin": "c20-3"
+  },
+  {
+   "label": "c25-1",
+   "wave": 25,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1250,
+    "seed": 1250
+   },
+   "players": [
+    "mouse",
+    "storyteller",
+    "ledger",
+    "sphinx",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c25-2",
+   "wave": 25,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1250,
+    "seed": 1250
+   },
+   "players": [
+    "skeptic",
+    "gambler",
+    "shepherd",
+    "prosecutor",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c25-3",
+   "wave": 25,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1252,
+    "seed": 1252
+   },
+   "players": [
+    "ledger",
+    "mouse",
+    "sphinx",
+    "skeptic",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c25-4",
+   "wave": 25,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1252,
+    "seed": 1252
+   },
+   "players": [
+    "shepherd",
+    "gambler",
+    "storyteller",
+    "prosecutor",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c26-1",
+   "wave": 26,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1260,
+    "seed": 1260
+   },
+   "players": [
+    "ledger",
+    "skeptic",
+    "prosecutor",
+    "storyteller",
+    "shepherd",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c26-2",
+   "wave": 26,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1260,
+    "seed": 1260
+   },
+   "players": [
+    "gambler",
+    "mouse",
+    "sphinx",
+    "shepherd",
+    "storyteller",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c26-3",
+   "wave": 26,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1262,
+    "seed": 1262
+   },
+   "players": [
+    "ledger",
+    "storyteller",
+    "mouse",
+    "prosecutor",
+    "sphinx",
+    "gambler"
+   ],
+   "twin": "c30-3"
+  },
+  {
+   "label": "c27-1",
+   "wave": 27,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1270,
+    "seed": 1270
+   },
+   "players": [
+    "sphinx",
+    "skeptic",
+    "mouse",
+    "prosecutor",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c27-2",
+   "wave": 27,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1270,
+    "seed": 1270
+   },
+   "players": [
+    "storyteller",
+    "ledger",
+    "shepherd",
+    "gambler",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c27-3",
+   "wave": 27,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1272,
+    "seed": 1272
+   },
+   "players": [
+    "storyteller",
+    "gambler",
+    "ledger",
+    "prosecutor",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c27-4",
+   "wave": 27,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1272,
+    "seed": 1272
+   },
+   "players": [
+    "mouse",
+    "skeptic",
+    "sphinx",
+    "shepherd",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c28-1",
+   "wave": 28,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1280,
+    "seed": 1280
+   },
+   "players": [
+    "storyteller",
+    "sphinx",
+    "mouse",
+    "skeptic",
+    "gambler",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c28-2",
+   "wave": 28,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1280,
+    "seed": 1280
+   },
+   "players": [
+    "shepherd",
+    "ledger",
+    "prosecutor",
+    "gambler",
+    "skeptic",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c28-3",
+   "wave": 28,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1282,
+    "seed": 1282
+   },
+   "players": [
+    "skeptic",
+    "mouse",
+    "sphinx",
+    "ledger",
+    "shepherd",
+    "prosecutor"
+   ],
+   "twin": "c32-3"
+  },
+  {
+   "label": "c29-1",
+   "wave": 29,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1290,
+    "seed": 1290
+   },
+   "players": [
+    "prosecutor",
+    "gambler",
+    "mouse",
+    "storyteller",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c29-2",
+   "wave": 29,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1290,
+    "seed": 1290
+   },
+   "players": [
+    "ledger",
+    "sphinx",
+    "shepherd",
+    "skeptic",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c29-3",
+   "wave": 29,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1292,
+    "seed": 1292
+   },
+   "players": [
+    "sphinx",
+    "ledger",
+    "mouse",
+    "gambler",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c29-4",
+   "wave": 29,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1292,
+    "seed": 1292
+   },
+   "players": [
+    "shepherd",
+    "prosecutor",
+    "skeptic",
+    "storyteller",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c30-1",
+   "wave": 30,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1300,
+    "seed": 1300
+   },
+   "players": [
+    "prosecutor",
+    "ledger",
+    "skeptic",
+    "mouse",
+    "storyteller",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c30-2",
+   "wave": 30,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1300,
+    "seed": 1300
+   },
+   "players": [
+    "gambler",
+    "shepherd",
+    "sphinx",
+    "storyteller",
+    "mouse",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c30-3",
+   "wave": 30,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1262,
+    "seed": 1262
+   },
+   "players": [
+    "ledger",
+    "skeptic",
+    "mouse",
+    "gambler",
+    "sphinx",
+    "shepherd"
+   ],
+   "twin": "c26-3"
+  },
+  {
+   "label": "c31-1",
+   "wave": 31,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1310,
+    "seed": 1310
+   },
+   "players": [
+    "prosecutor",
+    "shepherd",
+    "mouse",
+    "ledger",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c31-2",
+   "wave": 31,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1310,
+    "seed": 1310
+   },
+   "players": [
+    "sphinx",
+    "gambler",
+    "storyteller",
+    "skeptic",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c31-3",
+   "wave": 31,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1312,
+    "seed": 1312
+   },
+   "players": [
+    "sphinx",
+    "shepherd",
+    "prosecutor",
+    "gambler",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c31-4",
+   "wave": 31,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1312,
+    "seed": 1312
+   },
+   "players": [
+    "skeptic",
+    "storyteller",
+    "ledger",
+    "mouse",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c32-1",
+   "wave": 32,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1320,
+    "seed": 1320
+   },
+   "players": [
+    "ledger",
+    "skeptic",
+    "prosecutor",
+    "gambler",
+    "shepherd",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c32-2",
+   "wave": 32,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1320,
+    "seed": 1320
+   },
+   "players": [
+    "sphinx",
+    "mouse",
+    "storyteller",
+    "shepherd",
+    "gambler",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c32-3",
+   "wave": 32,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1282,
+    "seed": 1282
+   },
+   "players": [
+    "gambler",
+    "skeptic",
+    "ledger",
+    "sphinx",
+    "shepherd",
+    "prosecutor"
+   ],
+   "twin": "c28-3"
+  },
+  {
+   "label": "c33-1",
+   "wave": 33,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1330,
+    "seed": 1330
+   },
+   "players": [
+    "skeptic",
+    "gambler",
+    "prosecutor",
+    "mouse",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c33-2",
+   "wave": 33,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1330,
+    "seed": 1330
+   },
+   "players": [
+    "shepherd",
+    "storyteller",
+    "sphinx",
+    "ledger",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c33-3",
+   "wave": 33,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1332,
+    "seed": 1332
+   },
+   "players": [
+    "skeptic",
+    "sphinx",
+    "storyteller",
+    "shepherd",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c33-4",
+   "wave": 33,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1332,
+    "seed": 1332
+   },
+   "players": [
+    "prosecutor",
+    "ledger",
+    "mouse",
+    "gambler",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c34-1",
+   "wave": 34,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1340,
+    "seed": 1340
+   },
+   "players": [
+    "gambler",
+    "shepherd",
+    "ledger",
+    "prosecutor",
+    "storyteller",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c34-2",
+   "wave": 34,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1340,
+    "seed": 1340
+   },
+   "players": [
+    "mouse",
+    "skeptic",
+    "sphinx",
+    "storyteller",
+    "prosecutor",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c34-3",
+   "wave": 34,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1342,
+    "seed": 1342
+   },
+   "players": [
+    "skeptic",
+    "ledger",
+    "shepherd",
+    "sphinx",
+    "gambler",
+    "mouse"
+   ],
+   "twin": "c38-3"
+  },
+  {
+   "label": "c35-1",
+   "wave": 35,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1350,
+    "seed": 1350
+   },
+   "players": [
+    "mouse",
+    "prosecutor",
+    "gambler",
+    "ledger",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c35-2",
+   "wave": 35,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1350,
+    "seed": 1350
+   },
+   "players": [
+    "sphinx",
+    "skeptic",
+    "shepherd",
+    "storyteller",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c35-3",
+   "wave": 35,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1352,
+    "seed": 1352
+   },
+   "players": [
+    "skeptic",
+    "storyteller",
+    "prosecutor",
+    "shepherd",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c35-4",
+   "wave": 35,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1352,
+    "seed": 1352
+   },
+   "players": [
+    "mouse",
+    "sphinx",
+    "gambler",
+    "ledger",
+    "shepherd"
+   ]
+  },
+  {
+   "label": "c36-1",
+   "wave": 36,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1360,
+    "seed": 1360
+   },
+   "players": [
+    "mouse",
+    "storyteller",
+    "skeptic",
+    "shepherd",
+    "sphinx",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c36-2",
+   "wave": 36,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1360,
+    "seed": 1360
+   },
+   "players": [
+    "ledger",
+    "prosecutor",
+    "gambler",
+    "sphinx",
+    "shepherd",
+    "skeptic"
+   ]
+  },
+  {
+   "label": "c36-3",
+   "wave": 36,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1362,
+    "seed": 1362
+   },
+   "players": [
+    "ledger",
+    "gambler",
+    "shepherd",
+    "mouse",
+    "storyteller",
+    "prosecutor"
+   ],
+   "twin": "c40-3"
+  },
+  {
+   "label": "c37-1",
+   "wave": 37,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1370,
+    "seed": 1370
+   },
+   "players": [
+    "gambler",
+    "prosecutor",
+    "sphinx",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c37-2",
+   "wave": 37,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1370,
+    "seed": 1370
+   },
+   "players": [
+    "shepherd",
+    "skeptic",
+    "ledger",
+    "mouse",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c37-3",
+   "wave": 37,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1372,
+    "seed": 1372
+   },
+   "players": [
+    "gambler",
+    "sphinx",
+    "mouse",
+    "prosecutor",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c37-4",
+   "wave": 37,
+   "recommended": 5,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1372,
+    "seed": 1372
+   },
+   "players": [
+    "skeptic",
+    "shepherd",
+    "ledger",
+    "storyteller",
+    "prosecutor"
+   ]
+  },
+  {
+   "label": "c38-1",
+   "wave": 38,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1380,
+    "seed": 1380
+   },
+   "players": [
+    "mouse",
+    "skeptic",
+    "ledger",
+    "shepherd",
+    "gambler",
+    "sphinx"
+   ]
+  },
+  {
+   "label": "c38-2",
+   "wave": 38,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1380,
+    "seed": 1380
+   },
+   "players": [
+    "storyteller",
+    "prosecutor",
+    "sphinx",
+    "gambler",
+    "shepherd",
+    "ledger"
+   ]
+  },
+  {
+   "label": "c38-3",
+   "wave": 38,
+   "recommended": 6,
+   "model": "opus",
+   "scenario": {
+    "dealSeed": 1342,
+    "seed": 1342
+   },
+   "players": [
+    "gambler",
+    "skeptic",
+    "shepherd",
+    "prosecutor",
+    "storyteller",
+    "mouse"
+   ],
+   "twin": "c34-3"
+  },
+  {
+   "label": "c39-1",
+   "wave": 39,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1390,
+    "seed": 1390
+   },
+   "players": [
+    "prosecutor",
+    "ledger",
+    "sphinx",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c39-2",
+   "wave": 39,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1390,
+    "seed": 1390
+   },
+   "players": [
+    "skeptic",
+    "gambler",
+    "shepherd",
+    "mouse",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c39-3",
+   "wave": 39,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1392,
+    "seed": 1392
+   },
+   "players": [
+    "prosecutor",
+    "gambler",
+    "ledger",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c39-4",
+   "wave": 39,
+   "recommended": 5,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1392,
+    "seed": 1392
+   },
+   "players": [
+    "sphinx",
+    "shepherd",
+    "skeptic",
+    "mouse",
+    "storyteller"
+   ]
+  },
+  {
+   "label": "c40-1",
+   "wave": 40,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1400,
+    "seed": 1400
+   },
+   "players": [
+    "shepherd",
+    "prosecutor",
+    "mouse",
+    "storyteller",
+    "skeptic",
+    "gambler"
+   ]
+  },
+  {
+   "label": "c40-2",
+   "wave": 40,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1400,
+    "seed": 1400
+   },
+   "players": [
+    "sphinx",
+    "ledger",
+    "gambler",
+    "skeptic",
+    "storyteller",
+    "mouse"
+   ]
+  },
+  {
+   "label": "c40-3",
+   "wave": 40,
+   "recommended": 6,
+   "model": "sonnet",
+   "scenario": {
+    "dealSeed": 1362,
+    "seed": 1362
+   },
+   "players": [
+    "sphinx",
+    "ledger",
+    "skeptic",
+    "gambler",
+    "prosecutor",
+    "storyteller"
+   ],
+   "twin": "c36-3"
+  }
+ ]
+}

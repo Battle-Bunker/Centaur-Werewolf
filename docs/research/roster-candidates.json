@@ -1,0 +1,2675 @@
+{
+ "version": 1,
+ "written": "2026-12-09",
+ "about": "Candidate rosters and proposed characters, with predictions registered before any game. Reasoning: docs/research/roster-candidates.md. Validate and recompute dealClasses: npx tsx sim/research/roster-candidates.ts",
+ "metrics": {
+  "source": "docs/design/gym.md (agreed with the gym design thread, 9 Dec 2026)",
+  "draw": "seating + deal + every night decision + the night's random draws; only the day is replayed",
+  "winShare": "p_t per draw = share of replays whose winners include team t (shared wins count for both, voids for nobody); a roster's winShare.t is the mean over natural draws",
+  "presentTeams": "teams with at least one seat on them at dawn; Centaurs always count",
+  "lopsided": "one team has p_t >= 0.80",
+  "live": "every present team has p_t >= 0.20 (two present teams) or >= 0.15 (three); one present team: 0.20 <= p <= 0.80",
+  "liveShare": "mean over natural draws of P(live), Dirichlet(0.5) posterior per draw",
+  "lopsidedShare": "mean over natural draws of P(lopsided)",
+  "absentShare": "share of deals where a team of the deck has nobody at the table (dealClasses.absentShare: exact, no play needed)",
+  "prediction": "the true value lies in [low, high] with the stated confidence (scored by the gym with a Brier score); comparisons have low 0 and no high"
+ },
+ "proposedRoles": [
+  {
+   "id": "alpha",
+   "name": "Alpha",
+   "team": "werewolf",
+   "tags": [
+    "wolf",
+    "pack",
+    "loneBite"
+   ],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Werewolf. Alone, may bite a player.",
+   "rules": "You are a Werewolf and wake with the pack. If no other pack card was dealt, you wake again last: look at one other player's card, then decide whether to bite them (the Biter's bite: they join the Werewolf team at dawn, are told, and are not a Werewolf). With another pack card dealt you are a plain Werewolf. A deck uses Alphas in place of its Werewolves, so that any lone wolf can bite. For 8 or more players: the deal pre-screen shows that at 5 to 7 with a Pyre a bite leaves the Centaurs outvoted.",
+   "engineNeeds": [
+    "a night action made of the Biter's two steps with onlyIfAlone: \"pack\" (no new effect)",
+    "decide whether the lone Alpha also keeps the scent (proposed: no)"
+   ],
+   "targets": [
+    "V1 wolves held varies 0/1/2",
+    "V4 voter arithmetic"
+   ],
+   "prediction": "In lone-wolf draws the Werewolf team's win share rises from about 15% to 30-40%; pair draws are unchanged, so the gap between the two classes narrows."
+  },
+  {
+   "id": "whelp",
+   "name": "Whelp",
+   "team": "werewolf",
+   "tags": [
+    "wolfHeir"
+   ],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Becomes a Werewolf if nobody holds one",
+   "rules": "You are not a Werewolf, but you side with them and know nothing at night. If at dawn no player holds a Werewolf card, your card becomes a Werewolf for the rest of the game and whoever holds it is told (and is told the centre census). Otherwise you win when the Werewolf team wins.",
+   "engineNeeds": [
+    "generalise the `heir` flag to name what it inherits (a tag), read at dawn after the moves"
+   ],
+   "targets": [
+    "V1 no-wolf draws"
+   ],
+   "prediction": "Removes the no-wolf draw class (10% of deals at 5 players with two wolf cards) without adding a third pack voter in ordinary draws."
+  },
+  {
+   "id": "apprentice",
+   "name": "Apprentice",
+   "team": "centaur",
+   "tags": [
+    "seer"
+   ],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Reads a card if the Sage is away",
+   "rules": "In the Sage's turn: if no player was dealt the Sage, you read one other player's card exactly as the Sage would. If a Sage was dealt, you learn only that (not where). A shadow twin of the Sage passes for the Sage here too: you act only when the true Sage lies in the centre.",
+   "engineNeeds": [
+    "a step condition `ifNotDealt: <role>` beside `onlyIfAlone`",
+    "a `learnDealt` effect (yes/no)"
+   ],
+   "targets": [
+    "V2 lumpy information: the Sage stranded in the centre"
+   ],
+   "prediction": "The class 'no read at the table' falls from 3 in 8 deals to about 1 in 9 at 5 players, and the class 'two reads' does not grow. The Sage twin can claim Apprentice with a true night, so the claim is contestable."
+  },
+  {
+   "id": "bellwether",
+   "name": "Bellwether",
+   "team": "centaur",
+   "tags": [],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Breaks a tie with their vote",
+   "rules": "You have no night action. If the vote ends in a tie for the most votes and whoever holds this card voted for one of the tied seats, only that seat is eliminated. The power is the card's: if it is moved, its new holder has it, untold.",
+   "engineNeeds": [
+    "a vote modifier `breaksTie` in resolveVote, applied before Blood Price"
+   ],
+   "targets": [
+    "V4 parity bloc and split votes"
+   ],
+   "prediction": "A wolf bloc can no longer win a parity draw by arithmetic unless it holds or neutralises the Bellwether; the Centaurs' free hedge stays dead (a tie still takes exactly one seat). Centaur win share in draws where wolf-team hands >= Centaur hands rises from under 10% to 25-40%."
+  },
+  {
+   "id": "outrider",
+   "name": "Outrider",
+   "team": "centaur",
+   "tags": [
+    "seer"
+   ],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Counts the Werewolves beside them",
+   "rules": "After the cards have moved, you learn how many of your two neighbours hold a Werewolf card: 0, 1 or 2, never which. Like the Herder's count it sees through disguises.",
+   "engineNeeds": [
+    "`count` with zone \"neighbours\" (the effect exists for the centre)"
+   ],
+   "targets": [
+    "V2 lumpy information"
+   ],
+   "twin": "strayoutrider",
+   "prediction": "A small fact in every draw instead of a hit-or-miss read: with an Outrider in place of the Sage, the spread of Centaur win share across draws narrows. Never convicts alone (1 of 2 is a coin), so it feeds talk."
+  },
+  {
+   "id": "strayoutrider",
+   "name": "Stray Outrider",
+   "team": "werewolf",
+   "tags": [],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Counts like an Outrider, passes as one",
+   "rules": "A wolf ally, not a Werewolf. You act in the Outrider's turn and learn the same true count; every look at your card shows an Outrider.",
+   "engineNeeds": [
+    "twinOf outrider, looksAs outrider"
+   ],
+   "targets": [
+    "keeps the Outrider's count contestable (heuristic 6)"
+   ]
+  },
+  {
+   "id": "augur",
+   "name": "Augur",
+   "team": "centaur",
+   "tags": [
+    "seer"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Learns if two players are on one team",
+   "rules": "Pick two other players. You learn whether their cards, as dealt, are on the same team or on different teams (a disguise shows its own team). You learn no role and no team.",
+   "engineNeeds": [
+    "a `compare` effect"
+   ],
+   "targets": [
+    "V2 lumpy information"
+   ],
+   "prediction": "Relational facts cannot convict without an anchor, so no single Augur result decides a draw; chains of two honest facts do. Expect fewer Centaur sweeps than with a Sage and more judged theory of mind."
+  },
+  {
+   "id": "hackles",
+   "name": "Hackles",
+   "team": "werewolf",
+   "tags": [
+    "wolf",
+    "pack"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Werewolf who feels every look",
+   "rules": "You are a Werewolf and wake with the pack. At the end of the night you learn which seats looked at your card tonight (not what they are).",
+   "engineNeeds": [
+    "a `learnLookers` effect in the last phase"
+   ],
+   "targets": [
+    "V3 the true read of the only Werewolf"
+   ],
+   "prediction": "The sweep class 'Sage reads the only wolf' (20 of 20 Centaur wins in hub S3) becomes a duel: the wolf knows who read it and can accuse first with a mirrored read. Centaur share in that class falls to 60-75%. Risk (heuristic 8): the table knows the card exists, so a pre-emptive counter-read is itself evidence; pair with a Hollow Sage so the mirror is believable."
+  },
+  {
+   "id": "changeling",
+   "name": "Changeling",
+   "team": "werewolf",
+   "tags": [
+    "wolf"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Werewolf who takes a player's shape",
+   "rules": "You are a Werewolf outside the pack. You wake with the copiers and look at one other player's card: for the rest of the night you perform that role's night action in its turn, and every look at your card shows that role. You stay a Werewolf. If the card you saw wakes with the pack, you learn only that seat and do nothing more.",
+   "engineNeeds": [
+    "`adopt` with a kept team and wolf tag (a copier that does not change sides)",
+    "looksAs set at night"
+   ],
+   "targets": [
+    "V2/V3 the wolf twin stranded without its original",
+    "claim counting at 8+ seats"
+   ],
+   "prediction": "A twin of whatever was dealt: its claim always duplicates a HELD role, so a duel exists in every draw and eliminating either duellist can win. At 8 players the claim-count win path falls from near-certain to contested."
+  },
+  {
+   "id": "ashwarden",
+   "name": "Ash Warden",
+   "team": "pyre",
+   "tags": [
+    "kindler"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Kindler who also wins with the Centaurs",
+   "rules": "You are a Kindler: you learn the Phoenix's seat and the brood. You win when the Phoenix burns, and also whenever the Centaur team wins the main result.",
+   "engineNeeds": [
+    "a second win condition on a card (`alsoWinsWith: \"centaur\"`)"
+   ],
+   "targets": [
+    "V4 Pyre votes never land on wolves"
+   ],
+   "dialPair": "cinderhound",
+   "prediction": "Swapping one Kindler-kind for an Ash Warden moves about 8-12 points of win share from the Werewolf team to the Centaurs in Pyre rosters at 7+ seats (the Pyre's votes stop being dead votes)."
+  },
+  {
+   "id": "cinderhound",
+   "name": "Cinder Hound",
+   "team": "pyre",
+   "tags": [
+    "kindler"
+   ],
+   "status": "proposed",
+   "tier": 3,
+   "card": "Kindler who also wins with the Werewolves",
+   "rules": "You are a Kindler. You win when the Phoenix burns, and also whenever the Werewolf team wins the main result.",
+   "engineNeeds": [
+    "`alsoWinsWith: \"werewolf\"`"
+   ],
+   "targets": [
+    "a balance dial, the Ash Warden's opposite"
+   ],
+   "dialPair": "ashwarden",
+   "prediction": "Moves win share toward the Werewolf team by a similar amount; for Centaur-heavy rosters (two-team style tables at 8+)."
+  },
+  {
+   "id": "tinder",
+   "name": "Tinder",
+   "team": "pyre",
+   "tags": [
+    "kindler",
+    "phoenix"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Kindler whose fall is a burning too",
+   "rules": "You are a Kindler: you learn the Phoenix's seat and the brood. If whoever holds this card is eliminated, that is a burning, exactly as if a Phoenix fell.",
+   "engineNeeds": [
+    "probably none: a card with both the kindler and the phoenix tag; check `learnSeats` and the Heir"
+   ],
+   "targets": [
+    "V1 the Pyre's goal changes with the deal; the Kindler as a free wolf decoy (CR-15)"
+   ],
+   "prediction": "The wolves stop pushing the Kindler (its fall now denies them), so the F6 class stops being wolf-heavy; the Pyre's share rises by up to 10 points, so use it in place of the Lure, not beside it."
+  },
+  {
+   "id": "crier",
+   "name": "Crier",
+   "team": "centaur",
+   "tags": [],
+   "status": "proposed",
+   "tier": 3,
+   "card": "May call one show of hands",
+   "rules": "You do nothing at night. Once during the day you may call a show of hands: every player names a seat in secret, and all the names are shown together. It binds nobody.",
+   "engineNeeds": [
+    "a day power and a short table-wide prompt (the opening-statements machinery)"
+   ],
+   "targets": [
+    "V4 Centaur votes split under a closed vote"
+   ],
+   "prediction": "Vote concentration rises (median c +0.1) and split-vote Centaur losses fall by a third at 7+ seats; the pack reads the same poll, so wolf ties get easier at parity. Also worth testing as a table rule (`strawPoll`)."
+  }
+ ],
+ "proposedRules": [
+  {
+   "id": "dealFloor",
+   "summary": "Redeal until every team in the deck has a card in a hand (at least one Werewolf held; with a Pyre, at least one Pyre card held).",
+   "why": "Removes the absent-team draws (absentShare in dealClasses) at no cost in play; the research sessions already redealt until a wolf was held. Common knowledge that a wolf is held makes 'eliminate nobody' unplayable, which tables already treat as a tell.",
+   "prediction": "absentShare to 0; liveShare rises by roughly the old absentShare times the roster's liveShare."
+  },
+  {
+   "id": "strawPoll",
+   "summary": "One table-wide show of hands at a fixed point of the day (the Crier's power as a rule).",
+   "why": "Split votes are the Centaurs' main way to lose at 7+ seats.",
+   "prediction": "As for the Crier, in every draw rather than only when it is dealt."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "LP5",
+   "name": "Little Pyre (control)",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": true,
+   "priority": 1,
+   "thesis": "The built-in 5-player deck. Known weak classes: both wolves held with Sage and Rustler in the centre (wolves 10 of 15), and opening statements tip the burn class to the Centaurs.",
+   "predictions": [
+    {
+     "id": "LP5.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.65,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "LP5.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.65,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "LP5.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "LP5.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "LP5.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.107,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.429,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "GP5",
+   "name": "Gleaned Pyre",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "gleaner"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "LP5",
+   "priority": 1,
+   "thesis": "Centaur -> Gleaner. The Gleaner brings one centre card back into play, so the centre lottery matters less: a stranded Sage, Rustler, Phoenix or second wolf returns in a third of nights each.",
+   "predictions": [
+    {
+     "id": "GP5.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.45,
+     "high": 0.7,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.45-0.7"
+    },
+    {
+     "id": "GP5.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.1,
+     "high": 0.3,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.1-0.3"
+    },
+    {
+     "id": "GP5.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.48,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP5.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP5.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.33,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP5>LP5.live",
+     "metric": "liveShare(GP5) > liveShare(LP5)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "liveShare of GP5 is not above LP5's",
+     "why": "centre lottery equalised"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.107,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.429,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "MP5",
+   "name": "Mirage Pyre",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "mirage",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "LP5",
+   "priority": 2,
+   "thesis": "One Werewolf -> Mirage. 54% of deals hold exactly one wolf; a lone Mirage can frame a Centaur for the Sage, which gives the lone wolf a credible story.",
+   "predictions": [
+    {
+     "id": "MP5.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.65,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.4-0.65"
+    },
+    {
+     "id": "MP5.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.12,
+     "high": 0.32,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.12-0.32"
+    },
+    {
+     "id": "MP5.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP5.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP5.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP5>LP5.wolf1",
+     "metric": "winShare.werewolf in wolves1 draws(MP5) > winShare.werewolf in wolves1 draws(LP5)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "winShare.werewolf in wolves1 draws of MP5 is not above LP5's",
+     "why": "lone-wolf credibility"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.107,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.429,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "HD5",
+   "name": "Hollow Drover (two teams)",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "hollowsage",
+    "spooker",
+    "sage",
+    "drover",
+    "sentry",
+    "centaur",
+    "rustler"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "Q1D Moon and Drover",
+   "priority": 3,
+   "thesis": "The two-team probe at 5: Q1D with a Hollow Sage, so voting the fake Sage can win. Three wolf-team cards: all three held in 18% of deals is a wolf majority.",
+   "predictions": [
+    {
+     "id": "HD5.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "HD5.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.3-0.55"
+    },
+    {
+     "id": "HD5.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.7,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HD5.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.625,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0.179,
+    "centaursOutvoted": 0.179,
+    "noInfoHeld": 0.107,
+    "structuralFlag": 0.339,
+    "meanWolfTeamHands": 1.875,
+    "meanCentaurHands": 3.125,
+    "meanPyreHands": 0,
+    "absentShare": 0.107
+   }
+  },
+  {
+   "id": "SP5",
+   "name": "Steady Pyre",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "apprentice",
+    "rustler",
+    "sentry"
+   ],
+   "rules": {},
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "apprentice"
+   ],
+   "basedOn": "LP5",
+   "priority": 2,
+   "thesis": "Centaur -> Apprentice: a stranded Sage's read is taken by the Apprentice, so the no-read class shrinks from 3 deals in 8 to 1 in 9. (An Alpha was dropped here: the pre-screen shows a lone bite at 5 leaves the Centaurs outvoted in most deals.)",
+   "predictions": [
+    {
+     "id": "SP5.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.55,
+     "high": 0.75,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.55-0.75"
+    },
+    {
+     "id": "SP5.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.05,
+     "high": 0.2,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.05-0.2"
+    },
+    {
+     "id": "SP5.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.47,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "SP5.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.47,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "SP5.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.28,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "SP5>LP5.live",
+     "metric": "liveShare(SP5) > liveShare(LP5)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "liveShare of SP5 is not above LP5's",
+     "why": "information lottery damped"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.018,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.393,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "PY6",
+   "name": "Pyre Six (control)",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": true,
+   "priority": 1,
+   "thesis": "The built-in 6-player deck. Known weak classes: wolves near-spectators when one wolf is held; Pyre-heavy when both Sages are in the centre.",
+   "predictions": [
+    {
+     "id": "PY6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.65,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "PY6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.65,
+     "falsifier": "lopsidedShare outside 0.2-0.4"
+    },
+    {
+     "id": "PY6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PY6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PY6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.45,
+     "confidence": 0.65,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "MP6",
+   "name": "Veiled Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "mirage",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY6",
+   "priority": 1,
+   "thesis": "One Werewolf -> Mirage: the lone wolf gets credibility power, the fix the 6-player session never tried for its starved wolves.",
+   "predictions": [
+    {
+     "id": "MP6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.62,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.4-0.62"
+    },
+    {
+     "id": "MP6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "MP6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.22,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MP6>PY6.wolf",
+     "metric": "winShare.werewolf(MP6) > winShare.werewolf(PY6)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.65,
+     "falsifier": "winShare.werewolf of MP6 is not above PY6's",
+     "why": "lone-wolf credibility"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "GP6",
+   "name": "Gleaned Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "gleaner",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY6",
+   "priority": 2,
+   "thesis": "Centaur -> Gleaner: the same centre-lottery equaliser as GP5, at 6.",
+   "predictions": [
+    {
+     "id": "GP6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.62,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.4-0.62"
+    },
+    {
+     "id": "GP6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "GP6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.48,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.33,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.42,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP6>PY6.live",
+     "metric": "liveShare(GP6) > liveShare(PY6)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.55,
+     "falsifier": "liveShare of GP6 is not above PY6's",
+     "why": "centre lottery equalised"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "HS6",
+   "name": "Hollow Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY6",
+   "priority": 2,
+   "thesis": "Moonsage -> Hollow Sage: voting the fake Sage can now win, and the no-wolf deal almost disappears. Cost: three Werewolf cards, all held in 24% of deals.",
+   "predictions": [
+    {
+     "id": "HS6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "HS6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.2-0.4"
+    },
+    {
+     "id": "HS6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HS6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.42,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HS6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.36,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.012,
+    "wolves1": 0.214,
+    "wolves2plus": 0.774,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.012,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.464,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.095
+   }
+  },
+  {
+   "id": "SP6",
+   "name": "Steady Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "apprentice",
+    "rustler",
+    "pickpocket",
+    "bellwether"
+   ],
+   "rules": {},
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "apprentice",
+    "bellwether"
+   ],
+   "basedOn": "PY6",
+   "priority": 2,
+   "thesis": "Pyre Six without its Moonsage and Centaur: an Apprentice for the stranded Sage and a Bellwether against forced ties (so the default Blood Price can stay).",
+   "predictions": [
+    {
+     "id": "SP6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.72,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.5-0.72"
+    },
+    {
+     "id": "SP6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.08,
+     "high": 0.22,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.08-0.22"
+    },
+    {
+     "id": "SP6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.47,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "SP6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.28,
+     "high": 0.42,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "SP6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.119,
+    "noInfoHeld": 0.012,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.202,
+    "meanWolfTeamHands": 1.333,
+    "meanCentaurHands": 3.333,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "P7",
+   "name": "Pyre Seven (control)",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": true,
+   "priority": 1,
+   "thesis": "The built-in 7-player deck; its ember scenario was W 6, Pyre 3, C 2 of 10. Centaurs average 3.5 hands of 7 and lose to split votes.",
+   "predictions": [
+    {
+     "id": "P7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.6,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "P7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.6,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "P7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.55,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P7.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.083,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.008,
+    "pyreWithoutPhoenix": 0.292,
+    "structuralFlag": 0.192,
+    "meanWolfTeamHands": 1.4,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 2.1,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "CH7",
+   "name": "Pyre Seven with Chiron",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "rustler",
+    "sentry",
+    "chiron",
+    "pickpocket"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "P7",
+   "priority": 1,
+   "thesis": "Centaur -> Chiron: a double vote in (usually) Centaur hands lets three Centaurs outvote two wolves and a stray Pyre vote. Held, not dealt, so a moved Chiron cuts both ways.",
+   "predictions": [
+    {
+     "id": "CH7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.65,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.4-0.65"
+    },
+    {
+     "id": "CH7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.12,
+     "high": 0.3,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.12-0.3"
+    },
+    {
+     "id": "CH7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.28,
+     "high": 0.42,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.48,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH7.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH7>P7.centaur",
+     "metric": "winShare.centaur(CH7) > winShare.centaur(P7)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.65,
+     "falsifier": "winShare.centaur of CH7 is not above P7's",
+     "why": "vote weight against split votes"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.083,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.008,
+    "pyreWithoutPhoenix": 0.292,
+    "structuralFlag": 0.192,
+    "meanWolfTeamHands": 1.4,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 2.1,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "EM7",
+   "name": "Ember Seven",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "embercarrier",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket",
+    "echo"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "P7",
+   "priority": 2,
+   "thesis": "Lure -> Echo: a two-card Pyre (4.2 Centaur hands of 7 instead of 3.5) and no dressed-Phoenix class. The risk is a Pyre that rarely wins.",
+   "predictions": [
+    {
+     "id": "EM7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "EM7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "EM7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM7.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.1,
+     "high": 0.22,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM7>P7.centaur",
+     "metric": "winShare.centaur(EM7) > winShare.centaur(P7)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.7,
+     "falsifier": "winShare.centaur of EM7 is not above P7's",
+     "why": "more Centaur voters"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.075,
+    "meanWolfTeamHands": 1.4,
+    "meanCentaurHands": 4.2,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "KH7",
+   "name": "Hollow Court (two teams)",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "strayherder",
+    "sage",
+    "herder",
+    "rustler",
+    "sentry",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "K7 Shadow Court",
+   "priority": 3,
+   "thesis": "Shadow Court with the fix its own write-up proposed and never ran: Moonsage -> Hollow Sage. K7 itself went 19-0 to the Centaurs on its duel night.",
+   "predictions": [
+    {
+     "id": "KH7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.25-0.5"
+    },
+    {
+     "id": "KH7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.35-0.6"
+    },
+    {
+     "id": "KH7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.6,
+     "high": 0.8,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "KH7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.008,
+    "wolves1": 0.175,
+    "wolves2plus": 0.817,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.008,
+    "wolfParity": 0.167,
+    "centaursOutvoted": 0.167,
+    "noInfoHeld": 0.008,
+    "structuralFlag": 0.175,
+    "meanWolfTeamHands": 2.8,
+    "meanCentaurHands": 4.2,
+    "meanPyreHands": 0,
+    "absentShare": 0.008
+   }
+  },
+  {
+   "id": "WS7",
+   "name": "Warden Seven",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "ashwarden",
+    "sage",
+    "apprentice",
+    "rustler",
+    "pickpocket",
+    "bellwether"
+   ],
+   "rules": {},
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "apprentice",
+    "ashwarden",
+    "bellwether"
+   ],
+   "basedOn": "P7",
+   "priority": 2,
+   "thesis": "Pyre Seven with the Ember-Carrier's seat given to an Ash Warden (a Pyre vote that can land on a wolf) with an Apprentice and a Bellwether.",
+   "predictions": [
+    {
+     "id": "WS7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.72,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.5-0.72"
+    },
+    {
+     "id": "WS7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.08,
+     "high": 0.22,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.08-0.22"
+    },
+    {
+     "id": "WS7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.32,
+     "high": 0.45,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "WS7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.43,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "WS7.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.33,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.083,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.008,
+    "pyreWithoutPhoenix": 0.292,
+    "structuralFlag": 0.15,
+    "meanWolfTeamHands": 1.4,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 2.1,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "P8",
+   "name": "Pyre Eight (control)",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": true,
+   "priority": 1,
+   "thesis": "The built-in 8-player deck: C 4, W 6, nobody 4 in 14 natural games. Three Werewolf cards and three Pyre cards leave 3.6 Centaur hands of 8.",
+   "predictions": [
+    {
+     "id": "P8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.6,
+     "falsifier": "liveShare outside 0.3-0.5"
+    },
+    {
+     "id": "P8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.6,
+     "falsifier": "lopsidedShare outside 0.2-0.4"
+    },
+    {
+     "id": "P8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P8.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.6,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.242,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.006,
+    "pyreWithoutPhoenix": 0.267,
+    "structuralFlag": 0.248,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 3.636,
+    "meanPyreHands": 2.182,
+    "absentShare": 0.012
+   }
+  },
+  {
+   "id": "EM8",
+   "name": "Ember Eight",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "P8",
+   "priority": 1,
+   "thesis": "Lure -> Pickpocket: a fourth Centaur voter on average, and the ember gets the innocent mover it needs to stay hidden (heuristic 18).",
+   "predictions": [
+    {
+     "id": "EM8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.38,
+     "high": 0.6,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.38-0.6"
+    },
+    {
+     "id": "EM8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "EM8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.48,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.47,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM8.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.12,
+     "high": 0.25,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "EM8>P8.centaur",
+     "metric": "winShare.centaur(EM8) > winShare.centaur(P8)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.7,
+     "falsifier": "winShare.centaur of EM8 is not above P8's",
+     "why": "more Centaur voters"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "CH8",
+   "name": "Pyre Eight with Chiron",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "chiron",
+    "rustler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "P8",
+   "priority": 2,
+   "thesis": "Centaur -> Chiron, the same lever as CH7.",
+   "predictions": [
+    {
+     "id": "CH8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.55,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.35-0.55"
+    },
+    {
+     "id": "CH8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.36,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.18-0.36"
+    },
+    {
+     "id": "CH8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.27,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.32,
+     "high": 0.46,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH8.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CH8>P8.centaur",
+     "metric": "winShare.centaur(CH8) > winShare.centaur(P8)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "winShare.centaur of CH8 is not above P8's",
+     "why": "vote weight"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.242,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.006,
+    "pyreWithoutPhoenix": 0.267,
+    "structuralFlag": 0.248,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 3.636,
+    "meanPyreHands": 2.182,
+    "absentShare": 0.012
+   }
+  },
+  {
+   "id": "HH8",
+   "name": "Horse Hall (two teams)",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "mirage",
+    "stalkinghorse",
+    "sage",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "centaur",
+    "pickpocket",
+    "echo"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "priority": 2,
+   "thesis": "Two teams with the never-tested Stalking Horse: a pack member whose elimination wins for the wolves, so a caught pack card is a dilemma, and a Mirage that can dress the Werewolf as the Horse.",
+   "predictions": [
+    {
+     "id": "HH8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "HH8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.25-0.5"
+    },
+    {
+     "id": "HH8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.7,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HH8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.055,
+    "wolves1": 0.436,
+    "wolves2plus": 0.509,
+    "lonePack": 0.145,
+    "noWolfHeld": 0.055,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0,
+    "structuralFlag": 0.055,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 5.818,
+    "meanPyreHands": 0,
+    "absentShare": 0.055
+   }
+  },
+  {
+   "id": "CG8",
+   "name": "Shifting Eight",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "alpha",
+    "alpha",
+    "changeling",
+    "phoenix",
+    "lure",
+    "sage",
+    "apprentice",
+    "outrider",
+    "rustler",
+    "pickpocket",
+    "bellwether"
+   ],
+   "rules": {},
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "alpha",
+    "changeling",
+    "apprentice",
+    "outrider",
+    "bellwether"
+   ],
+   "basedOn": "P8",
+   "priority": 3,
+   "thesis": "Pyre Eight with a Changeling instead of the Hollow Sage (a twin of whatever was dealt) and the dampers.",
+   "predictions": [
+    {
+     "id": "CG8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.45,
+     "high": 0.7,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.45-0.7"
+    },
+    {
+     "id": "CG8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.1,
+     "high": 0.25,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.1-0.25"
+    },
+    {
+     "id": "CG8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CG8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CG8.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.32,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.303,
+    "noInfoHeld": 0,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.309,
+    "meanWolfTeamHands": 2.618,
+    "meanCentaurHands": 3.927,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "P9",
+   "name": "Pyre Eight topped up (control)",
+   "players": 9,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": true,
+   "priority": 2,
+   "thesis": "What the app recommends at 9 today (Pyre Eight plus a Pickpocket). Never tested.",
+   "predictions": [
+    {
+     "id": "P9.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.3-0.5"
+    },
+    {
+     "id": "P9.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.2-0.4"
+    },
+    {
+     "id": "P9.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P9.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P9.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.005,
+    "wolves1": 0.123,
+    "wolves2plus": 0.873,
+    "lonePack": 0.409,
+    "noWolfHeld": 0.005,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.091,
+    "noInfoHeld": 0.005,
+    "pyreAbsent": 0.005,
+    "pyreWithoutPhoenix": 0.245,
+    "structuralFlag": 0.095,
+    "meanWolfTeamHands": 2.25,
+    "meanCentaurHands": 4.5,
+    "meanPyreHands": 2.25,
+    "absentShare": 0.009
+   }
+  },
+  {
+   "id": "GP9",
+   "name": "Grand Pyre",
+   "players": 9,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "heir",
+    "sage",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "echo",
+    "chiron"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "priority": 2,
+   "thesis": "An Heir instead of the Ember-Carrier (the Pyre always has a Phoenix, fewer hidden swaps to rebuild) and a Chiron instead of the plain Centaur.",
+   "predictions": [
+    {
+     "id": "GP9.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.38,
+     "high": 0.6,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.38-0.6"
+    },
+    {
+     "id": "GP9.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "GP9.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP9.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP9.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP9>P9.live",
+     "metric": "liveShare(GP9) > liveShare(P9)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.55,
+     "falsifier": "liveShare of GP9 is not above P9's",
+     "why": "Pyre always present, Centaur vote weight"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.005,
+    "wolves1": 0.123,
+    "wolves2plus": 0.873,
+    "lonePack": 0.409,
+    "noWolfHeld": 0.005,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.091,
+    "noInfoHeld": 0.005,
+    "pyreAbsent": 0.005,
+    "pyreWithoutPhoenix": 0.041,
+    "structuralFlag": 0.095,
+    "meanWolfTeamHands": 2.25,
+    "meanCentaurHands": 4.5,
+    "meanPyreHands": 2.25,
+    "absentShare": 0.009
+   }
+  },
+  {
+   "id": "TH9",
+   "name": "Twin Hall (two teams)",
+   "players": 9,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "strayherder",
+    "spooker",
+    "sage",
+    "herder",
+    "drover",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "priority": 3,
+   "thesis": "Every information claim has a wolf-side twin (Sage, Herder, the rotation). Five wolf-team cards: all five held in 16% of deals is a wolf majority.",
+   "predictions": [
+    {
+     "id": "TH9.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.3-0.5"
+    },
+    {
+     "id": "TH9.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.55,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.35-0.55"
+    },
+    {
+     "id": "TH9.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.55,
+     "high": 0.75,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "TH9.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.005,
+    "wolves1": 0.123,
+    "wolves2plus": 0.873,
+    "lonePack": 0.409,
+    "noWolfHeld": 0.005,
+    "wolfParity": 0.159,
+    "centaursOutvoted": 0.159,
+    "noInfoHeld": 0.005,
+    "structuralFlag": 0.164,
+    "meanWolfTeamHands": 3.75,
+    "meanCentaurHands": 5.25,
+    "meanPyreHands": 0,
+    "absentShare": 0.005
+   }
+  },
+  {
+   "id": "P10",
+   "name": "Pyre Eight topped up (control)",
+   "players": 10,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": true,
+   "priority": 3,
+   "thesis": "What the app recommends at 10 today. Never tested.",
+   "predictions": [
+    {
+     "id": "P10.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.3-0.5"
+    },
+    {
+     "id": "P10.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.2-0.4"
+    },
+    {
+     "id": "P10.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P10.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P10.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.003,
+    "wolves1": 0.105,
+    "wolves2plus": 0.892,
+    "lonePack": 0.385,
+    "noWolfHeld": 0.003,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0.003,
+    "pyreAbsent": 0.003,
+    "pyreWithoutPhoenix": 0.227,
+    "structuralFlag": 0.007,
+    "meanWolfTeamHands": 2.308,
+    "meanCentaurHands": 5.385,
+    "meanPyreHands": 2.308,
+    "absentShare": 0.007
+   }
+  },
+  {
+   "id": "GP10",
+   "name": "Grand Pyre Ten",
+   "players": 10,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "phoenix",
+    "lure",
+    "heir",
+    "sage",
+    "sage",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "echo",
+    "chiron"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "priority": 3,
+   "thesis": "Grand Pyre with a second Sage: at 10 seats two reads are needed to keep the Centaurs' information per voter level.",
+   "predictions": [
+    {
+     "id": "GP10.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.38,
+     "high": 0.6,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.38-0.6"
+    },
+    {
+     "id": "GP10.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "GP10.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.33,
+     "high": 0.48,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP10.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.28,
+     "high": 0.42,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "GP10.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.32,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.003,
+    "wolves1": 0.105,
+    "wolves2plus": 0.892,
+    "lonePack": 0.385,
+    "noWolfHeld": 0.003,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0,
+    "pyreAbsent": 0.003,
+    "pyreWithoutPhoenix": 0.035,
+    "structuralFlag": 0.003,
+    "meanWolfTeamHands": 2.308,
+    "meanCentaurHands": 5.385,
+    "meanPyreHands": 2.308,
+    "absentShare": 0.007
+   }
+  },
+  {
+   "id": "CG10",
+   "name": "Shifting Ten",
+   "players": 10,
+   "center": 3,
+   "deck": [
+    "alpha",
+    "alpha",
+    "changeling",
+    "phoenix",
+    "lure",
+    "ashwarden",
+    "sage",
+    "apprentice",
+    "outrider",
+    "augur",
+    "rustler",
+    "pickpocket",
+    "bellwether"
+   ],
+   "rules": {},
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "alpha",
+    "changeling",
+    "ashwarden",
+    "apprentice",
+    "outrider",
+    "augur",
+    "bellwether"
+   ],
+   "priority": 3,
+   "thesis": "The full proposed kit at 10: many small information sources instead of one big one, a universal twin, and a Pyre vote that can land on a wolf.",
+   "predictions": [
+    {
+     "id": "CG10.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.45,
+     "high": 0.7,
+     "confidence": 0.35,
+     "falsifier": "liveShare outside 0.45-0.7"
+    },
+    {
+     "id": "CG10.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.1,
+     "high": 0.25,
+     "confidence": 0.35,
+     "falsifier": "lopsidedShare outside 0.1-0.25"
+    },
+    {
+     "id": "CG10.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.35,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CG10.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.35,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "CG10.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.18,
+     "high": 0.32,
+     "confidence": 0.35,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.003,
+    "wolves1": 0.105,
+    "wolves2plus": 0.892,
+    "lonePack": 0.385,
+    "noWolfHeld": 0.003,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0,
+    "pyreAbsent": 0.003,
+    "pyreWithoutPhoenix": 0.227,
+    "structuralFlag": 0.003,
+    "meanWolfTeamHands": 2.692,
+    "meanCentaurHands": 5,
+    "meanPyreHands": 2.308,
+    "absentShare": 0.007
+   }
+  }
+ ]
+}

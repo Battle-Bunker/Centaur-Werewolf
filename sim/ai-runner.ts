@@ -21,6 +21,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { tmpdir } from "node:os";
+import { memberLayer } from "../shared/aiPrompt";
 import { SITE_URL, connectSeat, run, token, tool, view } from "./lib";
 import { Budget } from "./budget";
 
@@ -246,7 +247,7 @@ function agentBrain(dir: string) {
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
-async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; aids?: string[]; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
+async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; aids?: string[]; layer?: (seat: number) => string; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
   const inFlight = new Set<string>();
   // Cache warming: the first call with a new system prompt writes it to the prompt cache; calls started at the same
   // moment would each write it again. So the first turn with a new system prompt goes alone, the rest wait for it.
@@ -265,6 +266,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
     for (const t of turns) {
       if (inFlight.has(t.turn)) continue;
       inFlight.add(t.turn);
+      if (opts.layer) t.request.system += opts.layer(t.seat);
       void (async () => {
         let a: Answered;
         const fixed = opts.scripted?.(t);
@@ -284,7 +286,14 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
+
+/** Appends each seat's own family layer (gym/family/players/<id>.json) to its system prompt. */
+function memberLayers(g: GameSpec): ((seat: number) => string) | undefined {
+  if (!g.players?.length) return undefined;
+  const layers = g.players.map(id => memberLayer(JSON.parse(readFileSync(resolve(`gym/family/players/${id}.json`), "utf8"))));
+  return seat => layers[seat % layers.length];
+}
 
 async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
   const seats = g.recommended ?? g.deck.length - g.center;
@@ -330,7 +339,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
       if (phase === "ended" || Date.now() - t0 > (timers.dusk + timers.day + timers.vote + 120) * 1000) ended = true;
     }
   })();
-  await serve(key, brainFor(g), { stop: () => ended, scripted, heuristics: g.heuristics, aids: g.aids, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
+  await serve(key, brainFor(g), { layer: memberLayers(g), stop: () => ended, scripted, heuristics: g.heuristics, aids: g.aids, budget, onAnswer: a => { answers.push(a); writeFileSync(`${dir}/answers.json`, JSON.stringify(answers, null, 1)); }, onRequest: (t, a) => appendFileSync(`${dir}/requests.jsonl`, JSON.stringify({ seat: t.seat, kind: t.kind, system: t.request.system, user: t.request.user, answer: a.text, error: a.error }) + "\n") });
   await watcher;
   if (BRAIN === "file") writeFileSync(resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_"), "DONE"), "game over");
   if (BRAIN === "queue") for (let i = 0; i < seats; i++) { const d = `${QDIR}/${g.label}/seat${i}`; mkdirSync(d, { recursive: true }); writeFileSync(`${d}/done`, "game over\n"); }
@@ -356,9 +365,9 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
-    seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
+    seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, player: g.players?.length ? g.players[(s.seat as number) % g.players.length] : undefined, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,
     usd: answers.reduce((x, a) => x + a.costUsd, 0), turns: answers.length, errors: answers.filter(a => a.error).map(a => `${a.kind}@${a.seat}: ${a.error}`), byKind,
     messages: chat.length, seconds: ms / 1000, fingerprint: r.scenario?.fingerprint ?? null,

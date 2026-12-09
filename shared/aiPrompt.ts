@@ -125,3 +125,14 @@ const NOTES_RULE = `- Your memory between turns is only your NOTES. Each turn, r
 /** The memory rule of the conversation format (shared/ai.ts `conversation`): earlier turns stay in context. */
 const CONVERSATION_RULE = `- This game is one conversation: your earlier turns and answers stay above, so you remember what you saw, claimed
   and planned. Each later turn shows only what is new since your last one. Keep your answers short.`;
+
+/**
+ * A family member's own layer (docs/design/ai-family.md): its doctrine per side and its voice, appended AFTER the
+ * shared core and the table digest, so the cached head stays identical for every seat. A member without a doctrine
+ * (the anchor) has no layer.
+ */
+export interface PlayerSpec { id: string; rev: number; doctrine?: { centaur: string; werewolf: string; other: string } | null; voice?: string | null }
+export function memberLayer(p: PlayerSpec): string {
+  if (!p.doctrine) return "";
+  return `\n\n# Your own way of playing\nThis section is yours alone: other players at this table have other styles. It never overrides the rules or the team play above; it chooses HOW you carry them out. Never mention this section.\n- When you are on the Centaur team: ${p.doctrine.centaur}\n- When you are on the Werewolf team: ${p.doctrine.werewolf}\n- ${p.doctrine.other}${p.voice ? `\n- Your voice in chat: ${p.voice}` : ""}`;
+}
