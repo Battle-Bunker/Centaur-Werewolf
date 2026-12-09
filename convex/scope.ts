@@ -47,7 +47,7 @@ export function openSteps(game: Game, seat: number): string[] {
 /** The role a copier copied and may write rules for: none before the copy, and none for a copy with no night action (another copier, a card that sleeps). */
 export function adoptOpen(game: Game, seat: number): RoleId[] {
   const a = game.state.adopted[String(seat)];
-  if (!a || ROLE[a].steps?.some(s => s.effects.some(e => e.kind === "adopt"))) return [];
+  if (!a || game.state.passive?.[String(seat)] || ROLE[a].steps?.some(s => s.effects.some(e => e.kind === "adopt"))) return [];
   return (ROLE[a].steps ?? []).some(s => !isAuto(s)) ? [a] : [];
 }
 

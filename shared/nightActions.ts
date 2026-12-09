@@ -174,6 +174,23 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "read", title: "Read a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] }],
   },
   {
+    id: "apprentice", name: "Read in the Sage's place", phase: "look",
+    description: "Learns whether a player was dealt a Sage; if none was, looks at one other player's card.",
+    after: [{ action: "read", level: "warn", why: "The Apprentice Sage wakes in the Sage's turn, right after it: placed elsewhere, its read no longer stands in for the Sage's, and a claim of either can be told apart by timing." }],
+    steps: [
+      { id: "sense", title: "Learn whether a Sage was dealt", effects: [{ kind: "learnDealt", role: "sage" }] },
+      { id: "read", title: "Read a player's card", ifNotDealt: "sage", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
+    ],
+  },
+  {
+    id: "turn", name: "Look for a side", phase: "look",
+    description: "Looks at up to two other players' cards, one at a time; at the first that is not on the Centaur team, becomes a passive copy of it and stops.",
+    steps: [
+      { id: "look1", title: "Look at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "convert" }] },
+      { id: "look2", title: "Look at a second card?", unlessCopied: true, optional: true, doLabel: "Look", skipLabel: "Stop here", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "convert" }] },
+    ],
+  },
+  {
     id: "attest", name: "Read two cards", phase: "look",
     description: "Looks at two other players' cards. A sealed report by day comes from this look.",
     steps: [{ id: "read", title: "Read two players' cards", pick: { pools: ["others"], count: 2 }, effects: [look("picks")] }],
@@ -307,7 +324,14 @@ export const NIGHT_ACTIONS: NightAction[] = [
       { id: "bite", title: "Bite them?", optional: true, doLabel: "Bite", skipLabel: "Let them be", effects: [{ kind: "bite", target: { from: "sniff", pick: 0 } }] },
     ],
   },
-
+  {
+    id: "flank", name: "Count the flanks", phase: "last",
+    description: "Learns how many of its two neighbours are on the Werewolf team at that moment (bitten players included).",
+    after: [
+      { action: "bite", level: "warn", why: "The count is of the team each neighbour plays for when it wakes: placed before the bite, a neighbour bitten later is not counted." },
+    ],
+    steps: [{ id: "flank", title: "Count the Werewolf team beside you", effects: [{ kind: "countNeighbours", team: "werewolf", label: "Neighbours on the Werewolf team" }] }],
+  },
 ];
 
 export const NIGHT_ACTION: Record<ActionId, NightAction> = Object.fromEntries(NIGHT_ACTIONS.map(a => [a.id, a]));
@@ -316,7 +340,7 @@ export const actionName = (id: ActionId) => NIGHT_ACTION[id]?.name ?? id;
 export const TURN_ACTIONS = NIGHT_ACTIONS;
 
 /** The effects that change what later actions or the result depend on, or that others come to see. */
-const MUTATING: Effect["kind"][] = ["swap", "rotate", "distort", "bite", "mark", "adopt", "announce", "forge"];
+const MUTATING: Effect["kind"][] = ["swap", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge"];
 /**
  * Whether an action changes the game (a swap, a disguise, a bite, a mark, a copy, a proclamation) or only reveals
  * information to its performer (looks, counts, recognition). Derived from its effects, never hand-labelled.
@@ -325,8 +349,8 @@ export const isMutating = (a: NightAction): boolean => a.steps.some(s => s.effec
 /** A copy action: one whose script makes its performer a copy of a card. All of them belong to the copy phase. */
 export const isCopy = (a: NightAction): boolean => a.steps.some(s => s.effects.some(e => e.kind === "adopt"));
 
-/** What a script asks of its performer. automatic: nothing to decide. optional: every decision may be declined. conditional: some step happens only under a table rule or when the performer is alone. */
+/** What a script asks of its performer. automatic: nothing to decide. optional: every decision may be declined. conditional: some step happens only under a table rule, when the performer is alone, or when a role was not dealt. */
 export function actionTraits(a: NightAction): { automatic: boolean; optional: boolean; conditional: boolean } {
   const deciding = a.steps.filter(s => s.pick || s.optional || s.names);
-  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule) };
+  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule || s.ifNotDealt || s.unlessCopied) };
 }

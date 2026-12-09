@@ -9,7 +9,7 @@
  * them). A loner with a condition of its own (the Cuckoo: `win: "markEliminated"`) stays a loner, and the condition and
  * its target are named. Whether anyone won is never decided here.
  */
-import { ROLE, TEAM_NAME, roleName, type RoleId, type Team } from "../../shared/roles";
+import { aRole, ROLE, TEAM_NAME, roleName, type RoleId, type Team } from "../../shared/roles";
 import type { View } from "./store";
 
 type Final = NonNullable<NonNullable<View["game"]>["final"]>;
@@ -23,6 +23,8 @@ export interface SeatEnding {
   role: RoleId;
   /** The copier card behind `role`, when the held card is a copy. */
   copier: RoleId | null;
+  /** The card behind `role` when the held card turned at dawn (a Whelp's, now a Werewolf). */
+  turned: RoleId | null;
   /** The team the seat ended on by the engine's count (a bonded Oxpecker is still a loner here). */
   ownTeam: Team;
   /** The effective team: the side whose result decided this seat's (the bonded seat's, for an Oxpecker). */
@@ -44,7 +46,7 @@ export interface SeatEnding {
 }
 
 /** The character a seat's held card plays as (a copier's card plays as its copy). */
-const playsAs = (final: Final, seat: number) => (final.adopted[String(final.inst[seat])] as RoleId | undefined) ?? final.cards[seat];
+const playsAs = (final: Final, seat: number) => ((final.turned?.[String(final.inst[seat])] ?? final.adopted[String(final.inst[seat])]) as RoleId | undefined) ?? final.cards[seat];
 /** A loner's mark, as the engine reads it: by the card the seat holds, and only while the seat counts as a loner. */
 function markOf(final: Final, seat: number): SeatEnding["mark"] {
   const win = ROLE[playsAs(final, seat)]?.win;
@@ -62,10 +64,10 @@ function effectiveTeam(final: Final, seat: number, seen: number[] = []): Team {
 export function seatEnding(final: Final, seat: number): SeatEnding {
   const o = final.outcome;
   const held = final.cards[seat], inst = final.inst[seat];
-  const role = playsAs(final, seat);
+  const role = playsAs(final, seat), turned = !!final.turned?.[String(inst)];
   const team = effectiveTeam(final, seat);
   return {
-    dealt: final.dealt[seat], held, role, copier: role !== held ? held : null,
+    dealt: final.dealt[seat], held, role, copier: role !== held && !turned ? held : null, turned: turned ? held : null,
     ownTeam: o.teams[seat], team, teamChanged: ROLE[role]?.team !== team, mark: markOf(final, seat),
     bitten: final.bitten.some(b => b.seat === seat),
     phoenix: final.phoenixInst.includes(inst),
@@ -78,7 +80,7 @@ export function seatEnding(final: Final, seat: number): SeatEnding {
 /** "Werewolf team", "Centaur team", "The Pyre", "Loner". */
 export const teamLabel = (t: Team) => (t === "pyre" ? "The Pyre" : t === "loner" ? "Loner" : TEAM_NAME[t]);
 /** The final character in words: "Whisperer", or "Heir, now a Phoenix". */
-export const endingRole = (e: SeatEnding) => `${roleName(e.role)}${e.phoenix && !ROLE[e.role]?.tags.includes("phoenix") ? ", now a Phoenix" : ""}`;
+export const endingRole = (e: SeatEnding) => (e.turned ? `${roleName(e.turned)}, now ${aRole(e.role)}` : `${roleName(e.role)}${e.phoenix && !ROLE[e.role]?.tags.includes("phoenix") ? ", now a Phoenix" : ""}`);
 /**
  * Why the seat's side is what it is, when the card alone does not say: "bonded to Pejman", "bitten",
  * "egged Di: wins if Di is eliminated". `name` gives a seat's player name.

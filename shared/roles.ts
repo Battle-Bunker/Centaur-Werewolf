@@ -59,6 +59,20 @@ export type Effect =
   | { kind: "announce" }
   /** The actor learns how many cards with `tag` are in the centre right now: a number, never which. Sees the truth. */
   | { kind: "count"; zone: "center"; tag: string; label: string }
+  /**
+   * The actor learns how many of their two neighbours are on `team` right now: a number, never which. Sees the truth:
+   * the team each neighbour actually plays for at that moment (a bite, a copy and every move applied; no disguise).
+   */
+  | { kind: "countNeighbours"; team: Team; label: string }
+  /** The actor learns whether another player was DEALT a card that passes for `role` (the role itself or a twin that looks as it): yes or no, never where. */
+  | { kind: "learnDealt"; role: RoleId }
+  /**
+   * If the role the actor was just shown at this step's pick is not on the Centaur team, the actor becomes a PASSIVE copy
+   * of it for the rest of the game: its team, whether it is a Werewolf, its win rule and the vote powers of its card, and
+   * it wakes with that role's group actions still to come tonight (the pack, the brood), but performs none of its own
+   * actions and gets none of its chat or day powers. Recorded on the actor's card (instance), like a copy.
+   */
+  | { kind: "convert" }
   /** The actor learns which roles were dealt to the centre, not where (the table's Den Census rule says how many). */
   | { kind: "census" }
   /**
@@ -118,6 +132,10 @@ export interface StepDef {
   skipLabel?: string;
   /** The step only happens when no other player was dealt a role sharing this tag (the lone wolf's step). */
   onlyIfAlone?: string;
+  /** The step only happens when no other player was DEALT a card that passes for this role (the role, or a twin that looks as it). */
+  ifNotDealt?: RoleId;
+  /** The step only happens if the actor has not become a copy earlier tonight (the Turncoat's second look). */
+  unlessCopied?: boolean;
   /** The step only happens when this table rule is on. */
   ifRule?: string;
   effects: Effect[];
@@ -164,13 +182,16 @@ export interface RoleDef {
   /** DERIVED, never written in a role definition: the role's whole night script, the steps of its `night` actions in order. */
   steps?: StepDef[];
   /** Day-vote modifiers, applied by the card a player HOLDS when the vote is counted. */
-  vote?: { weight?: number; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
+  vote?: { weight?: number; /** If the vote ties for the most, and the holder voted for one of the tied seats, only that seat is eliminated (before Blood Price). */ breaksTie?: boolean; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
   /** How a loner's holder wins (a bitten holder loses it). */
   win?: WinRule;
   /** If the holder is eliminated, this card's team wins the main result, whatever else falls. */
   decoy?: boolean;
-  /** If no player holds a Phoenix at dawn, this card becomes a Phoenix. */
-  heir?: boolean;
+  /**
+   * An heir: what this card becomes at dawn if no player holds one. phoenix: if the deck's Phoenix is held by no player
+   * (the Heir). werewolf: if no player holds a Werewolf card (the Whelp). Its holder is told.
+   */
+  heir?: "phoenix" | "werewolf";
   /**
    * A once-per-game chat power of the player DEALT this card. signed: a free-text post sealed as from the player dealt
    * this card. report: a sealed post the game composes from the actor's night look. forge: a post carrying any seal of
@@ -279,6 +300,13 @@ export const ROLES: RoleDef[] = [
     rules: "You are not a Werewolf, but you side with them: you are not a Werewolf if eliminated. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.",
   },
   {
+    id: "whelp", name: "Whelp", team: "werewolf", tags: [], max: 12, heir: "werewolf",
+    card: "Becomes a Werewolf if nobody holds one",
+    library: "extended",
+    blurb: "A wolf ally who knows nothing at night; if no player holds a Werewolf card at dawn, its card becomes one.",
+    rules: "You are not a Werewolf, but you side with them. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins.",
+  },
+  {
     id: "mistweaver", name: "Mistweaver", team: "werewolf", tags: [], max: 12, night: ["veil"],
     card: "Picks what one player sees in the centre",
     library: "extended",
@@ -322,6 +350,13 @@ export const ROLES: RoleDef[] = [
     rules: "Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it).",
   },
   {
+    id: "apprentice", name: "Apprentice Sage", team: "centaur", tags: ["seer"], max: 12, night: ["apprentice"],
+    card: "Reads a card if the Sage is away",
+    library: "extended",
+    blurb: "Learns whether a Sage was dealt; if not, reads one other player's card in the Sage's place.",
+    rules: "You wake in the Sage's turn and learn whether another player was dealt a Sage (a card that passes for one counts: a Moonsage or a Hollow Sage), never where. If none was, you look at one other player's card exactly as the Sage would: you see it as it is at that moment (a disguise, if one is on it). If one was, you learn only that.",
+  },
+  {
     id: "centaur", name: "Centaur", team: "centaur", tags: [], max: 12, night: ["glance"],
     card: "Looks at one centre card",
     library: "primary",
@@ -341,6 +376,13 @@ export const ROLES: RoleDef[] = [
     library: "extended",
     blurb: "Reads two players' cards; once in the day, posts a sealed report that at least one of them was a certain role.",
     rules: "Look at two other players' cards. Once during the day you may post a sealed report the game composes from what you saw: \"at night, at least one of <A>'s and <B>'s cards was a <role>\", naming one of the two roles you saw (your choice). It is sealed \"the Notary\" and carries no name: nobody learns who posted it until the game ends. A deck with a Notary always holds a seal forger (Counterfeiter or False Witness), whose forged reports look exactly the same.",
+  },
+  {
+    id: "turncoat", name: "Turncoat", team: "centaur", tags: [], max: 12, night: ["turn"],
+    card: "Joins the first foe it looks at",
+    library: "extended",
+    blurb: "Looks at up to two other players' cards, one at a time; the first one it sees that is not on the Centaur team, it becomes (passively).",
+    rules: "Look at another player's card. If it shows a character not on the Centaur team, you become a passive copy of it for the rest of the game and look no further: you are on its team, you count as a Werewolf if it does, you win by its rule, and your card's vote counts as its card's would. You perform none of its night actions and get none of its chat or day powers, but if a group it belongs to (the pack, the brood) wakes later tonight, you wake with it. If the first card is on the Centaur team, you may look at a second player's card, with the same rule. You copy what you are SHOWN (a disguise fools you). If you become nothing, you stay on the Centaur team. A look at your card shows the Turncoat, and if your card is moved its new holder holds the copy.",
   },
   {
     id: "rustler", name: "Rustler", team: "centaur", tags: [], max: 12, night: ["rustle"],
@@ -406,6 +448,13 @@ export const ROLES: RoleDef[] = [
     rules: "Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count.",
   },
   {
+    id: "outrider", name: "Outrider", team: "centaur", tags: ["seer"], max: 12, night: ["flank"],
+    card: "Counts the wolf team beside them",
+    library: "extended",
+    blurb: "At the end of the night, learns how many of their two neighbours are on the Werewolf team.",
+    rules: "You wake at the end of the night, after every move and the bite. You learn how many of your two neighbours (the players on your left and right) are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each neighbour actually plays for then: the card they hold now (a Werewolf, a wolf ally, a copy of one), or a bite. No disguise fools it.",
+  },
+  {
     id: "latecomer", name: "Latecomer", team: "centaur", tags: [], max: 12, night: ["lateswap"],
     card: "Swaps blind with a player, late",
     library: "extended",
@@ -418,6 +467,13 @@ export const ROLES: RoleDef[] = [
     library: "extended",
     blurb: "Whoever holds this card at the vote cannot be eliminated.",
     rules: "You have no night action. Whoever holds this card when the votes are counted cannot be eliminated, however many votes they get: if they have the most, the others tied with them still fall. The power is the card's: if it is moved to another player, they hold it instead.",
+  },
+  {
+    id: "bellwether", name: "Bellwether", team: "centaur", tags: [], max: 12, vote: { breaksTie: true },
+    card: "Breaks a tie with their vote",
+    library: "extended",
+    blurb: "If the vote ties for the most, and whoever holds this card voted for one of the tied seats, only that seat falls.",
+    rules: "You have no night action. If the vote ends in a tie for the most votes (enough to eliminate) and whoever holds this card voted for one of the tied players, only that player is eliminated (a protection still applies to them). This happens before the Blood Price is counted. The power is the card's: if it is moved to another player, they hold it instead, untold.",
   },
   {
     id: "wrangler", name: "Wrangler", team: "centaur", tags: [], max: 12, night: ["wrangle"],
@@ -492,7 +548,7 @@ export const ROLES: RoleDef[] = [
     rules: `${KINDLER_RULE} Whoever holds this card when the votes are counted has a vote that counts twice, whoever it goes to (so a misplaced vote costs the Pyre too).`,
   },
   {
-    id: "heir", name: "Heir", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], heir: true,
+    id: "heir", name: "Heir", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], heir: "phoenix",
     card: "Kindler who becomes the Phoenix if none",
     library: "extended",
     blurb: "A Kindler whose card becomes a Phoenix if no player holds one at dawn.",
@@ -542,6 +598,7 @@ const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; 
   { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf (outside the pack) who peeks and may trade in the Rustler's turn." },
   { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "Werewolf who reads a card, passes as Sage", blurb: "A Werewolf (outside the pack) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
   { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Counts centre wolves. Passes as a Herder.", blurb: "A wolf ally who counts the centre's wolves in the Herder's turn and shows as a Herder to every look." },
+  { id: "strayoutrider", name: "Stray Outrider", of: "outrider", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Counts like an Outrider, passes as one", blurb: "A wolf ally who counts the Werewolf team beside it in the Outrider's turn and shows as an Outrider to every look." },
 ];
 for (const t of TWINS) {
   const o = ROLES.find(r => r.id === t.of)!;

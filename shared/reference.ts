@@ -28,6 +28,8 @@ function effectWords(e: Effect, s: StepDef): string {
     case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
+    case "countNeighbours": return `learns how many of their two neighbours are on the ${TEAM_NAME[e.team]} right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "${e.label}")`;
+    case "learnDealt": return `learns whether another player was DEALT a ${ROLE[e.role]?.name ?? e.role} or a card that passes for one (yes or no, never where)`;
     case "census": return "learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule";
     case "distort": return e.target === "card"
       ? `distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows ${e.value === "chosen" ? "the role they name" : "one random other role from the deck, drawn once"}; it travels with the card`
@@ -37,6 +39,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "overhear": return "names a role; receives a copy of everything the first player clockwise who was DEALT it learned tonight (or, if nobody was, a ghost result per the table rule)";
     case "bite": return "bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately)";
     case "adopt": return "becomes a copy of that card for the rest of the game (the card as dealt, never a distortion): team, Werewolf or not, win rule, vote/chat/day powers, and its night action, performed right after that card's own entry in the night order; a copy of another copier's card has no night action";
+    case "convert": return "if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power)";
     case "mark": return e.public ? `lays ${e.label.toLowerCase()} on the chosen player (bound to THIS card; shown to everyone at dawn, not who laid it)` : `binds this card to the chosen player's seat (${e.label.toLowerCase()}, private)`;
   }
 }
@@ -44,6 +47,8 @@ function effectWords(e: Effect, s: StepDef): string {
 function stepWords(s: StepDef): string {
   const parts: string[] = [];
   if (s.onlyIfAlone) parts.push(`only if no other player was dealt a "${s.onlyIfAlone}" card`);
+  if (s.unlessCopied) parts.push("only if it has not already become a copy tonight");
+  if (s.ifNotDealt) parts.push(`only if no other player was dealt a ${ROLE[s.ifNotDealt]?.name ?? s.ifNotDealt} or a card that passes for one`);
   if (s.pick) parts.push(`chooses ${targets(s)}`);
   if (s.names) parts.push(s.names === "deck" ? "names any role in the deck" : "names a role in the deck that acts at night and is not of the pack (not itself)");
   parts.push(s.effects.map(e => effectWords(e, s)).join("; then "));
@@ -72,6 +77,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   if (r.vote?.protectsTarget) powers.push("the holder's vote target cannot be eliminated");
   if (r.vote?.immune) powers.push("whoever holds it cannot be eliminated, however many votes they get");
   if (r.vote?.takesTargetDown) powers.push("if the holder is eliminated, their vote target is too");
+  if (r.vote?.breaksTie) powers.push("if the vote ties for the most and the holder voted for one of the tied seats, only that seat is eliminated (before the Blood Price; a protection still applies)");
   if (r.chat === "signed") powers.push("once, the player DEALT it posts a free-text message sealed \"the Signet\", with no name on it (chat_sendSigned)");
   if (r.chat === "report") powers.push("once, the player DEALT it posts a sealed report the game composes from its night look, \"at least one of <A>'s and <B>'s cards was a <role>\", with no name on it (chat_sendReport)");
   if (r.chat === "forge") powers.push("once, the player DEALT it posts a forged Signet or Notary seal, identical to a real one until the end (chat_forgeSeal)");
@@ -83,7 +89,8 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   else if (r.team === "pyre") win.push("with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5)");
   else win.push(`with the ${TEAM_NAME[r.team]}`);
   if (r.decoy) win.push(`if its holder is eliminated, the ${TEAM_NAME[r.team]} wins the main result outright (unless a burning denies it)`);
-  if (r.heir) win.push("if the deck's Phoenix is not held by any player at dawn, this card becomes a Phoenix (its holder is told)");
+  if (r.heir === "phoenix") win.push("if the deck's Phoenix is not held by any player at dawn, this card becomes a Phoenix (its holder is told)");
+  if (r.heir === "werewolf") win.push("if no player holds a Werewolf card at dawn, this card becomes a Werewolf for the rest of the game (its holder is told, with the census under the Den Census rule)");
   if (r.vote?.weightAgainst) win.push(`its holder's vote counts ${r.vote.weightAgainst.weight} when cast for a holder of a "${r.vote.weightAgainst.tag}" card`);
   lines.push(`- **Win:** ${win.join("; ")}.`);
   lines.push(`- **Card text:** ${r.rules}`);
@@ -175,16 +182,21 @@ ${ruleRows.join("\n")}
 1. **Swap.** The Moon-Thief's queued swap, only if the day-swap rule is on (off by default).
 2. **Tally.** Each vote weighs by the voter's HELD card (Chiron and Heavy Hand: 2). Every seat tied on the most votes is
    eliminated, if that is at least the "Votes to eliminate" rule (default 2). Otherwise nobody is.
+   The Bellwether: if several seats tie on the most votes and whoever HOLDS the Bellwether voted for one of them, only
+   that seat is eliminated. Then protections and immunity apply.
 3. **Teams.** A bitten seat is on the Werewolf team; everyone else is on the team of the card they hold (a copier's
    card: the team of what it copied).
 4. **Main result** (Centaurs v. Werewolves).
    - (a) If an eliminated player holds a decoy (Stalking Horse), the Werewolf team wins.
-   - (b) Else, if no player holds a Werewolf card: Centaurs win if nobody is eliminated; otherwise the surviving
-     Werewolf-team players win; if there are none, no main team wins.
-   - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolf cards eliminated, C = Centaur-team players
-     eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins.
-   - Every member of the winning team wins, alive or dead. Pyre and loner cards and bitten players count in neither W
-     nor C. Eliminating a Werewolf-team card that is not a Werewolf never wins for the Centaurs.
+   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten): Centaurs win if
+     nobody is eliminated; otherwise no main team wins.
+   - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolves eliminated, C = Centaur-team players
+     eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins (nobody eliminated included).
+   - **No Werewolf held.** If no player holds a Werewolf card at the count (after a Whelp's turn at dawn) but someone is
+     on the Werewolf team, every Werewolf-team player (a wolf ally's holder, a bitten player) counts as a Werewolf in W.
+   - Every member of the winning team wins, alive or dead. Pyre and loner cards count in neither W nor C; while a
+     Werewolf is held, neither do bitten players and Werewolf-team cards that are not Werewolves (eliminating one then
+     never wins for the Centaurs).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
    count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With

@@ -143,8 +143,12 @@ What it already says:
 
 ## 5. New characters
 
-**None of these is implemented.** Each entry is a proposal with a prediction; the JSON holds the same text under
-`proposedRoles`. Heuristic numbers refer to docs/research/log.md.
+**Implemented (9 Dec 2026):** the Apprentice (built as the **Apprentice Sage**), the Bellwether, the Whelp, the
+Outrider and the Stray Outrider, in the extended library; their `proposedRoles` status in the JSON is `implemented`.
+The others are still proposals. Each entry is a proposal with a prediction; the JSON holds the same text under
+`proposedRoles`. Where the build differs from the proposal it says so under **Built**. Two owner rules came with the
+build: the Outrider counts the Werewolf TEAM, and with no Werewolf held the Werewolf team stands in for the wolves
+(below, after the Stray Outrider). The same batch added a new character, the Turncoat (after the Stray Outrider too). Heuristic numbers refer to docs/research/log.md.
 
 ### Tier 1: cheap to build from existing primitives
 
@@ -179,8 +183,12 @@ What it already says:
   is one more Werewolf-team seat whose elimination is a non-event, a free decoy (heuristic 16), like the Spooker or
   Moonsage; count it in the voter arithmetic. When it turns it is a wolf with no cover story except the census it is
   handed at dawn.
+- **Built:** as proposed. `heir` now names what the card becomes (`"phoenix"` for the Heir, `"werewolf"` for the
+  Whelp); a turned card is recorded in `GameState.turned` (by card instance), so it stays a Werewolf wherever it moves.
+  It turns only if no player HOLDS a Werewolf card at dawn, whatever the deck holds. The census it is told follows the
+  table's Den Census rule (none when that is off). Several held Whelps all turn.
 
-#### Apprentice (`apprentice`, Centaur team)
+#### Apprentice Sage (`apprentice`, Centaur team)
 
 - **Card:** "Reads a card if the Sage is away". In the Sage's turn: if no player was dealt the Sage, you read one
   other player's card exactly as the Sage would. If a Sage was dealt, you learn only that (not where). A shadow twin of
@@ -193,6 +201,11 @@ What it already says:
   check and the table cannot; a wolf that contradicts it reveals its census (heuristic 8 working against the wolves).
   The Sage twin has a true Sage night and can claim Apprentice, so the read stays contestable, and at most one true read
   exists per draw, which keeps heuristic 3 (two honest looks end the game) from firing more often.
+- **Built:** named Apprentice Sage. Its own entry right after the Sage's (`apprentice`, declared to follow `read`), so
+  it wakes in the Sage's turn in the default order. Step 1 (automatic) tells it whether ANOTHER player was dealt a card
+  that passes for a Sage (the Sage, a Moonsage or a Hollow Sage: `learnDealt`); step 2, the read, happens only if none
+  was (`ifNotDealt: "sage"`). So it acts exactly when no Sage-looking card was dealt to a player; a twin dealt with the
+  Sage in the centre also blocks it (the twin "passes for the Sage here too").
 
 #### Bellwether (`bellwether`, Centaur team)
 
@@ -208,6 +221,10 @@ What it already says:
   the pack whom to steal from or whose target to avoid tying with, and a wolf can claim it without cost because the
   claim is uncheckable until a tie happens. It is not after-talk power in the sense of heuristic 2: it is committed with
   the ballot, and its holder can be targeted (heuristic 10).
+- **Built:** `vote.breaksTie`, applied to the tally's tie before protections, immunity and the Blood Price. Edge cases
+  decided: the tie must be for the most votes and reach the "Votes to eliminate" threshold; if the seat it picks is
+  protected or immune, nobody falls (the card says "only that seat"); with several Bellwethers it applies only when all
+  holders who voted into the tie picked the same seat.
 
 #### Outrider (`outrider`, Centaur team)
 
@@ -222,6 +239,10 @@ What it already says:
   global, and its twin can state a different count with equal standing. A count of 1 never convicts alone. The risk is
   seat geometry: an Outrider between two claimed Centaurs who reports 0 clears both at once, so it must not sit in a
   deck without the Stray Outrider.
+- **Built, with the owner's change (9 Dec):** it counts neighbours who are actually on the Werewolf TEAM when it wakes,
+  not Werewolf cards: a Werewolf, a wolf ally, a copy of either, or a bitten player. So it wakes last (phase "last",
+  after the bite; a new order rule keeps it after every move), and an Eavesdropper's overhear now follows it. Effect
+  `countNeighbours`. The deck rule "an Outrider needs a Stray Outrider" is advice here, not enforced by the lobby.
 
 #### Stray Outrider (`strayoutrider`, Werewolf team)
 
@@ -232,6 +253,44 @@ What it already says:
 - **Tell analysis:** It knows the true count and may lie about it, exactly as the Stray Herder does for the Herder; it
   does not know the pack, so its lie can collide with a wolf's story (heuristic 5). It is not a Werewolf: a free decoy
   (heuristic 16).
+- **Built:** as proposed (a shadow twin: same action, passes as an Outrider).
+
+#### Rule: with no Werewolf held, the Werewolf team stands in (owner rule, 9 Dec, built)
+
+If no player holds a Werewolf card at the count (after any Whelp has turned at dawn) but someone is on the Werewolf
+team, every Werewolf-team player (a wolf ally's holder, or a bitten player) counts as a Werewolf for the result. How it
+fits the existing order of resolution (shared/engine.ts `resolveVote`):
+
+- The decoy (Stalking Horse) still comes first and still wins for the Werewolf team.
+- With stand-ins the ordinary rule applies, with W counting them: Blood Price W > C, or W >= 1 without it. So a
+  Centaur eliminated, or nobody eliminated, is a Werewolf-team win (before, nobody eliminated was a Centaur win and a
+  death handed the win to the Werewolf team's survivors only).
+- If nobody at all is on the Werewolf team, nothing changed: nobody eliminated is a Centaur win, a death is no main
+  team's win. The "surviving members" result is gone.
+- The Pyre is a separate team: a Kindler never stands in. The burning, "A burning denies the wolves" and the Kindler
+  rules read W as before (with stand-ins counted), so a burning still denies a Werewolf-team win and the Centaurs keep
+  a win that came from W.
+- "Condemned Blood Price" still discounts a Centaur only Werewolf-team players voted for.
+
+Prediction: draws with a wolf team but no Werewolf held stop being a near-free Centaur win (nobody eliminated) and
+become a hunt for the allies; with the Whelp in the deck they mostly vanish anyway.
+
+#### Turncoat (`turncoat`, Centaur team; owner request, 9 Dec, built)
+
+- **Card:** "Joins the first foe it looks at". Look at another player's card; if it shows a character not on the
+  Centaur team, become a PASSIVE copy of it and stop; otherwise you may look at a second player's card, with the same
+  rule. A passive copy has the copy's team, whether it is a Werewolf, its win rule and its card's vote powers; it wakes
+  with that role's GROUP actions still to come tonight (the pack, the brood) but performs none of its own actions and
+  gets no chat or day power. It copies what it is SHOWN (a disguise or night noise fools it). Seeing nothing hostile,
+  it stays on the Centaur team.
+- **Decided edge cases:** a loner counts as "not on the Centaur team" (it then holds a Cuckoo or Oxpecker with no mark,
+  and loses); copying the Phoenix makes its holder a Phoenix (the Pyre burns it); the second look may repeat the first
+  seat (it learns nothing new). Its turn sits in the look phase, after the Apprentice Sage's, so by default the groups
+  have already woken and it joins none; a host order that moves the pack later lets it wake with the pack.
+- **Engine:** effect `convert`, step flag `unlessCopied`, `GameState.passive`.
+- **Tell analysis:** it can claim two true looks, and a Turncoat that saw a foe is now on that side with a true read of
+  one enemy seat, which makes its claims the most dangerous on the table for the Centaurs. A Turncoat who stays
+  Centaur knows two seats showed Centaur-team cards.
 
 ### Tier 2: needs a new effect
 
@@ -362,7 +421,7 @@ Brier score. Comparisons predict the direction of a difference against the contr
 | GP5 | Gleaned Pyre | werewolf x2, phoenix, lure, sage, rustler, sentry, gleaner | defaults | ready | 1 |
 | MP5 | Mirage Pyre | werewolf, mirage, phoenix, lure, sage, rustler, sentry, centaur | defaults | ready | 2 |
 | HD5 | Hollow Drover (two teams) | werewolf, hollowsage, spooker, sage, drover, sentry, centaur, rustler | defaults | ready | 3 |
-| SP5 | Steady Pyre | werewolf x2, phoenix, lure, sage, apprentice, rustler, sentry | defaults | needs-roles (apprentice) | 2 |
+| SP5 | Steady Pyre | werewolf x2, phoenix, lure, sage, apprentice, rustler, sentry | defaults | ready | 2 |
 
 **LP5, Little Pyre (control).** The built-in 5-player deck. Known weak classes: both wolves held with Sage and Rustler
 in the centre (wolves 10 of 15), and opening statements tip the burn class to the Centaurs.
@@ -402,7 +461,7 @@ Comparison `SP5>LP5.live`: liveShare(SP5) > liveShare(LP5), confidence 0.6 (info
 | MP6 | Veiled Six | werewolf, mirage, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | `bloodPriceCondemned: true` | ready | 1 |
 | GP6 | Gleaned Six | werewolf x2, phoenix, lure, sage, moonsage, rustler, gleaner, pickpocket | `bloodPriceCondemned: true` | ready | 2 |
 | HS6 | Hollow Six | werewolf x2, phoenix, lure, sage, hollowsage, rustler, centaur, pickpocket | `bloodPriceCondemned: true` | ready | 2 |
-| SP6 | Steady Six | werewolf x2, phoenix, lure, sage, apprentice, rustler, pickpocket, bellwether | defaults | needs-roles (apprentice, bellwether) | 2 |
+| SP6 | Steady Six | werewolf x2, phoenix, lure, sage, apprentice, rustler, pickpocket, bellwether | defaults | ready | 2 |
 
 **PY6, Pyre Six (control).** The built-in 6-player deck. Known weak classes: wolves near-spectators when one wolf is
 held; Pyre-heavy when both Sages are in the centre.
@@ -438,7 +497,7 @@ werewolf 0.28-0.42; pyre 0.2-0.35.
 | CH7 | Pyre Seven with Chiron | werewolf x2, phoenix, lure, embercarrier, sage, rustler, sentry, chiron, pickpocket | defaults | ready | 1 |
 | EM7 | Ember Seven | werewolf x2, phoenix, embercarrier, sage, rustler, sentry, centaur, pickpocket, echo | defaults | ready | 2 |
 | KH7 | Hollow Court (two teams) | werewolf x2, hollowsage, strayherder, sage, herder, rustler, sentry, centaur x2 | defaults | ready | 3 |
-| WS7 | Warden Seven | werewolf x2, phoenix, lure, ashwarden, sage, apprentice, rustler, pickpocket, bellwether | defaults | needs-roles (apprentice, ashwarden, bellwether) | 2 |
+| WS7 | Warden Seven | werewolf x2, phoenix, lure, ashwarden, sage, apprentice, rustler, pickpocket, bellwether | defaults | needs-roles (ashwarden) | 2 |
 
 **P7, Pyre Seven (control).** The built-in 7-player deck; its ember scenario was W 6, Pyre 3, C 2 of 10. Centaurs
 average 3.5 hands of 7 and lose to split votes.
@@ -476,7 +535,7 @@ werewolf 0.3-0.43; pyre 0.2-0.33.
 | EM8 | Ember Eight | werewolf x2, phoenix, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 1 |
 | CH8 | Pyre Eight with Chiron | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, chiron, rustler | `bloodPriceCondemned: true` | ready | 2 |
 | HH8 | Horse Hall (two teams) | werewolf, mirage, stalkinghorse, sage x2, rustler, sentry, centaur x2, pickpocket, echo | defaults | ready | 2 |
-| CG8 | Shifting Eight | alpha x2, changeling, phoenix, lure, sage, apprentice, outrider, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling, apprentice, outrider, bellwether) | 3 |
+| CG8 | Shifting Eight | alpha x2, changeling, phoenix, lure, sage, apprentice, outrider, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling) | 3 |
 
 **P8, Pyre Eight (control).** The built-in 8-player deck: C 4, W 6, nobody 4 in 14 natural games. Three Werewolf cards
 and three Pyre cards leave 3.6 Centaur hands of 8.
@@ -534,7 +593,7 @@ werewolf 0.25-0.45.
 | --- | --- | --- | --- | --- | --- |
 | P10 | Pyre Eight topped up (control) | werewolf x2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur x2, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 3 |
 | GP10 | Grand Pyre Ten | werewolf x2, hollowsage, phoenix, lure, heir, sage x2, rustler, sentry, pickpocket, echo, chiron | `bloodPriceCondemned: true` | ready | 3 |
-| CG10 | Shifting Ten | alpha x2, changeling, phoenix, lure, ashwarden, sage, apprentice, outrider, augur, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling, ashwarden, apprentice, outrider, augur, bellwether) | 3 |
+| CG10 | Shifting Ten | alpha x2, changeling, phoenix, lure, ashwarden, sage, apprentice, outrider, augur, rustler, pickpocket, bellwether | defaults | needs-roles (alpha, changeling, ashwarden, augur) | 3 |
 
 **P10, Pyre Eight topped up (control).** What the app recommends at 10 today. Never tested.
 Registered (natural draws, confidence 0.45 each): liveShare 0.3-0.5; lopsidedShare 0.2-0.4; centaur 0.3-0.45; werewolf
@@ -563,8 +622,9 @@ werewolf 0.3-0.45; pyre 0.18-0.32.
   candidates (GP5, MP5, MP6, GP6, CH7, EM7 and EM8 above; CH8 and GP9 are two more of the same kind). If the one-card
   variants do not move the metric in the predicted direction in at least 4 of the 7, the variance framework of section
   2 is not predictive, and candidates should come from search rather than from this reasoning.
-- **Build order for the proposed roles.** Apprentice, Bellwether, Whelp and the Outrider with its twin first: they
-  are tier 1, they unlock SP5, SP6 and most of WS7, and each targets a different variance source. Then the Ash Warden
+- **Build order for the proposed roles.** Apprentice, Bellwether, Whelp and the Outrider with its twin first (built
+  9 Dec: SP5 and SP6 are now ready, WS7 needs only the Ash Warden): they are tier 1, and each targets a different
+  variance source. Then the Ash Warden
   and Tinder (the Pyre's vote and its decoy), then the Changeling and Hackles.
 - **What the pre-screen cannot see.** Copiers and movers change the classes after the deal. A Gleaner or Echo draw
   should have its night fingerprint checked on replay before its games are counted.

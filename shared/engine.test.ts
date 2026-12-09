@@ -40,7 +40,7 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "count", "den", "bond", "lateswap", "watch", "listen", "bite"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "listen"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
     expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
     expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
@@ -440,7 +440,7 @@ describe("creatures at night", () => {
   it("turns an Heir's card into a Phoenix at dawn when no player holds one, and tells its holder", () => {
     const s = state(["heir", "sage", "werewolf"], ["phoenix", "centaur", "sentry"]);
     const notes = dawn(s, [], 9, rng());
-    expect(notes).toEqual([{ turn: 9, seat: 0, role: "heir", step: "dawn", via: "auto", ev: { kind: "heir" } }]);
+    expect(notes).toEqual([{ turn: 9, seat: 0, role: "heir", step: "dawn", via: "auto", ev: { kind: "heir", role: "phoenix" } }]);
     expect(isPhoenix(s, 0)).toBe(true);
     const held = state(["heir", "phoenix", "werewolf"], ["sage", "centaur", "sentry"]);
     expect(dawn(held, [], 9, rng())).toEqual([]);
@@ -517,7 +517,8 @@ describe("shadow twins", () => {
     expect(read(1).ev).toMatchObject({ roles: ["sage"] });
     expect(read(1).hidden).toEqual({ truth: ["moonsage"] });
     expect(read(2).ev).toMatchObject({ roles: ["duncentaur"] });
-    expect(resolveVote(["moonsage", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("nobody"); // an ally falls, no wolf held
+    expect(resolveVote(["moonsage", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur"); // no wolf held: the ally stands in for one
+    expect(resolveVote(["moonsage", "werewolf", "sage"], [1, 0, 0]).winningTeam).toBe("werewolf"); // a wolf held: an ally is no Werewolf
     expect(resolveVote(["duncentaur", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur");
     expect(ROLE.moonsage.rules).toMatch(/Sage's turn.*not a Werewolf.*shows a Sage/);
   });
@@ -757,11 +758,30 @@ describe("vote", () => {
   it("counts Chiron's vote twice, by the card held", () => {
     expect(resolveVote(["chiron", "werewolf", "centaur", "centaur"], [1, 2, 3, 0])).toMatchObject({ tally: [1, 2, 1, 1], deaths: [1], winningTeam: "centaur" });
   });
-  it("with no wolf held, the Centaurs win only by eliminating nobody; otherwise the surviving wolf side wins, or nobody", () => {
+  it("with nobody on the Werewolf team, the Centaurs win only by eliminating nobody; otherwise nobody wins", () => {
     expect(resolveVote(["sage", "centaur", "centaur"], [1, 2, 0]).winningTeam).toBe("centaur");
     expect(resolveVote(["sage", "centaur", "centaur"], [1, 0, 1]).winningTeam).toBe("nobody");
-    expect(resolveVote(["spooker", "centaur", "centaur"], [1, 0, 1])).toMatchObject({ winningTeam: "werewolf", winners: [0] });
-    expect(resolveVote(["spooker", "centaur", "centaur"], [1, 0, 0])).toMatchObject({ winningTeam: "nobody", winners: [] });
+  });
+  it("with no Werewolf held, the Werewolf team's players count as Werewolves (allies and the bitten)", () => {
+    // A Centaur falls: the Werewolf team wins, as it would with a Werewolf held.
+    expect(resolveVote(["spooker", "centaur", "centaur"], [1, 0, 1])).toMatchObject({ winningTeam: "werewolf", winners: [0], wolvesDown: 0, centaursDown: 1 });
+    // The ally falls: it counts as a Werewolf eliminated.
+    const o = resolveVote(["spooker", "centaur", "centaur"], [1, 0, 0]);
+    expect(o).toMatchObject({ winningTeam: "centaur", winners: [1, 2], wolvesDown: 1, centaursDown: 0 });
+    expect(o.headline).toMatch(/No player held a Werewolf card, so the Werewolf team's players counted as Werewolves/);
+    // Nobody falls: no Werewolf was eliminated, so the Werewolf team wins.
+    expect(resolveVote(["spooker", "centaur", "centaur"], [1, 2, 0])).toMatchObject({ winningTeam: "werewolf", winners: [0] });
+    // Blood Price as usual: one stand-in and one Centaur tied and eliminated is a Werewolf-team win.
+    expect(resolveVote(["moonsage", "centaur", "sage", "centaur"], [1, 0, 0, 1])).toMatchObject({ deaths: [0, 1], winningTeam: "werewolf", wolvesDown: 1, centaursDown: 1 });
+    expect(resolveVote(["moonsage", "spooker", "sage", "centaur", "centaur"], [1, 0, 0, 1, 2])).toMatchObject({ deaths: [0, 1], winningTeam: "centaur", wolvesDown: 2 });
+    // A bitten player is on the Werewolf team, so stands in too (here the only one).
+    expect(resolveVote(["sage", "centaur", "centaur"], [1, 0, 0], { bitten: { seat: 0, by: 1 } })).toMatchObject({ winningTeam: "centaur", wolvesDown: 1 });
+    // With a Werewolf held, nothing changes: an ally's fall is no Werewolf's.
+    expect(resolveVote(["spooker", "werewolf", "centaur"], [1, 0, 0]).winningTeam).toBe("werewolf");
+    // The Pyre is not the Werewolf team: a Kindler never stands in, and a burning still denies the wolves.
+    expect(resolveVote(["kindler", "spooker", "sage", "centaur"], [1, 0, 0, 0]).winningTeam).toBe("nobody");
+    expect(resolveVote(["phoenix", "spooker", "sage", "centaur"], [1, 0, 0, 0])).toMatchObject({ deaths: [0], burned: true, winningTeam: "nobody" });
+    expect(resolveVote(["phoenix", "spooker", "sage", "centaur"], [1, 0, 0, 1])).toMatchObject({ deaths: [0, 1], burned: true, winningTeam: "centaur" });
   });
   describe("Blood Price", () => {
     const cards = ["werewolf", "centaur", "sage", "centaur"];
@@ -1259,5 +1279,99 @@ describe("night noise (rule nightNoise)", () => {
     const g = state(["eavesdropper", "centaur", "centaur"], ["sage", "forger", "sentry"], { nightNoise: 100 });
     const ghost = night(g, { 0: { listen: decide({ kind: "name", role: "sage" }) } }).find(e => e.ev.kind === "overhear")!;
     expect(ghost.hidden).toMatchObject({ source: "ghost", copied: [{ truth: ["centaur"], noise: ["centaur"] }] });
+  });
+});
+
+describe("the 9 Dec characters (docs/research/roster-candidates.md): Apprentice Sage, Bellwether, Whelp, Outrider, Turncoat", () => {
+  it("the Apprentice Sage reads a card only if no player was dealt a Sage (or a card passing for one)", () => {
+    const away = state(["apprentice", "werewolf", "centaur", "rustler"], ["sage", "centaur", "sentry"]);
+    const log = act(away, 0, { read: always(P(1)) });
+    expect(log.map(e => e.ev)).toEqual([{ kind: "dealt", role: "sage", dealt: false }, { kind: "look", slots: [P(1)], roles: ["werewolf"] }]);
+    const home = state(["apprentice", "werewolf", "sage", "rustler"], ["centaur", "centaur", "sentry"]);
+    const l2 = act(home, 0, { read: always(P(1)) });
+    expect(l2.map(e => e.ev.kind)).toEqual(["dealt", "void"]);
+    expect(l2[0].ev).toEqual({ kind: "dealt", role: "sage", dealt: true });
+    expect(say(l2[1], names, 0)).toMatch(/another player was dealt a Sage/);
+    // A Moonsage or Hollow Sage passes for the Sage here too; a Dun Centaur does not.
+    for (const twin of ["moonsage", "hollowsage"]) expect(act(state(["apprentice", twin, "centaur", "rustler"], ["sage", "centaur", "sentry"]), 0, { read: always(P(2)) }).map(e => e.ev.kind), twin).toEqual(["dealt", "void"]);
+    // It wakes right after the Sage's turn, before any move.
+    expect(nightTurns(["sage", "apprentice", "rustler", "werewolf"])).toEqual(["pack", "scent", "read", "apprentice", "rustle"]);
+  });
+  it("the Bellwether's vote breaks a tie for the most votes, before the Blood Price; the power is the card's", () => {
+    // Werewolf (0) and Sage (1) tied 2-2: with the Bellwether's holder (2) on the Werewolf, only the Werewolf falls.
+    const cards = ["werewolf", "sage", "bellwether", "centaur", "spooker"];
+    expect(resolveVote(cards, [1, 0, 4, 1, 0])).toMatchObject({ deaths: [0, 1], winningTeam: "werewolf" }); // no tie-break: holder voted off the tie
+    const o = resolveVote(cards, [1, 0, 0, 1, 2]);
+    expect(o).toMatchObject({ deaths: [0], winningTeam: "centaur" });
+    expect(o.notes.join(" ")).toMatch(/Bellwether's holder voted for seat 0/);
+    // Whoever holds it has it: the wolf holding it after a move breaks the tie their way.
+    expect(resolveVote(["bellwether", "sage", "werewolf", "centaur"], [1, 2, 1, 2])).toMatchObject({ deaths: [1], winningTeam: "werewolf" });
+    // No tie, no effect; a protection still saves the seat it picked.
+    expect(resolveVote(cards, [0, 0, 0, 1, 0]).deaths).toEqual([0]);
+    expect(resolveVote(["bellwether", "sage", "stalwart", "centaur"], [2, 2, 1, 1]).deaths).toEqual([]);
+  });
+  it("the Whelp's card becomes a Werewolf at dawn if no player holds one, and its holder is told with the census", () => {
+    const s = state(["whelp", "sage", "centaur"], ["werewolf", "werewolf", "sentry"]);
+    const notes = dawn(s, [], 9, rng());
+    expect(notes).toEqual([{ turn: 9, seat: 0, role: "whelp", step: "dawn", via: "auto", ev: { kind: "heir", role: "werewolf", census: ["sentry", "werewolf", "werewolf"] } }]);
+    expect(heldRoles(s)).toEqual(["werewolf", "sage", "centaur"]);
+    expect(say(notes[0], names, 0)).toMatch(/has become a Werewolf.*census/);
+    // It is a Werewolf for the count: eliminating it wins for the Centaurs.
+    expect(resolveVote(heldRoles(s), [1, 0, 0]).winningTeam).toBe("centaur");
+    // A wolf held: the Whelp stays a Whelp (a wolf ally, not a Werewolf).
+    const held = state(["whelp", "werewolf", "centaur"], ["sage", "centaur", "sentry"]);
+    expect(dawn(held, [], 9, rng())).toEqual([]);
+    expect(heldRoles(held)[0]).toBe("whelp");
+    // The turned card travels: a day swap carries the Werewolf it became.
+    daySwap(s, 0, 2);
+    expect(heldRoles(s)).toEqual(["centaur", "sage", "werewolf"]);
+  });
+  it("the Outrider counts its neighbours on the Werewolf team when it wakes, after the bite, and sees through disguises", () => {
+    const s = state(["outrider", "spooker", "centaur", "werewolf"], ["sage", "centaur", "sentry"]);
+    expect(act(s, 0).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 2 }]); // a wolf ally and a Werewolf
+    const t = state(["centaur", "outrider", "sage", "rustler"], ["werewolf", "centaur", "sentry"]);
+    expect(act(t, 1).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 0 }]);
+    t.bitten.push({ seat: 2, by: 3 });
+    expect(act(t, 1).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 1 }]);
+    // The Stray Outrider gets the same true count in the same turn, and passes for an Outrider.
+    const u = state(["strayoutrider", "werewolf", "sage", "centaur"], ["outrider", "centaur", "sentry"]);
+    expect(act(u, 0).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 1 }]);
+    expect(act(u, 2, { read: always(P(0)) })[0].ev).toMatchObject({ roles: ["outrider"] });
+    // Last in the night: after every move and the bite (an overheard copy waits for it).
+    expect(nightTurns(["outrider", "biter", "latecomer", "sentry", "eavesdropper", "centaur"])).toEqual(["pack", "glance", "lateswap", "watch", "bite", "flank", "listen"]);
+  });
+  it("the Turncoat looks at up to two cards and becomes a passive copy of the first not on the Centaur team", () => {
+    // First look shows a Centaur-team card: it may look again; the second shows a Werewolf: it becomes one, passively.
+    const s = state(["turncoat", "sage", "werewolf", "centaur"], ["centaur", "rustler", "sentry"]);
+    const log = act(s, 0, { look1: always(P(1)), look2: always(P(2)) });
+    expect(log.map(e => e.ev)).toEqual([{ kind: "look", slots: [P(1)], roles: ["sage"] }, { kind: "look", slots: [P(2)], roles: ["werewolf"] }, { kind: "adopt", role: "werewolf", passive: true }]);
+    expect(heldRoles(s)[0]).toBe("werewolf");
+    expect(actingRole(s, 0)).toBe("turncoat"); // no actions or powers of the copy
+    expect(resolveVote(heldRoles(s), [1, 0, 0, 0]).winningTeam).toBe("centaur"); // eliminating it is a Werewolf eliminated
+    // Seeing a foe first: no second look.
+    const t = state(["turncoat", "spooker", "sage", "centaur"], ["werewolf", "rustler", "sentry"]);
+    const l2 = act(t, 0, { look1: always(P(1)), look2: always(P(2)) });
+    expect(l2.map(e => e.ev.kind)).toEqual(["look", "adopt", "void"]);
+    expect(heldRoles(t)[0]).toBe("spooker");
+    // A disguise fools it: it copies what it is shown.
+    const u = state(["turncoat", "lure", "centaur", "werewolf"], ["sage", "rustler", "phoenix"]);
+    u.tokens.p2 = { distort: "werewolf" };
+    act(u, 0, { look1: always(P(2)) });
+    expect(heldRoles(u)[0]).toBe("werewolf");
+    // Two Centaur-team looks: it stays a Turncoat, on the Centaur team.
+    const v = state(["turncoat", "sage", "centaur", "werewolf"], ["centaur", "rustler", "sentry"]);
+    act(v, 0, { look1: always(P(1)), look2: always(P(2)) });
+    expect(heldRoles(v)[0]).toBe("turncoat");
+  });
+  it("a passive copy wakes with a group still to come, but performs none of the copy's own actions", () => {
+    // A custom order puts the pack after the Turncoat's turn: the passive Werewolf wakes with it, but does not scent.
+    const s = state(["turncoat", "werewolf", "sage", "centaur"], ["centaur", "rustler", "sentry"]);
+    s.order = ["turn", "read", "pack", "scent"];
+    const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: (i === 0 ? { look1: always(P(1)) } : {}) as Plan, progress: freshProgress(), adoptPlans: {} }));
+    const log: LogEntry[] = [];
+    s.order.forEach((e, k) => log.push(...runTurn(s, e, seats, k + 1, rng(), log, { force: true })));
+    const mine = log.filter(e => e.seat === 0);
+    expect(mine.map(e => e.ev.kind)).toEqual(["look", "adopt", "seats", "census"]);
+    expect(mine.some(e => e.step === "scent")).toBe(false);
   });
 });

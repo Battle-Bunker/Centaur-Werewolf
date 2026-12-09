@@ -132,7 +132,7 @@ export const view = query({
           timeline: game.state.dawn ? nightTimeline(orderOf(game.state), [...game.state.dealt, ...game.state.dealtCenter], game.log.filter(e => e.seat === seat), game.state.rules.revealInstance, ended ? e => e : redact) : null,
           vote: game.votes[seat],
           /** Told at dawn. */
-          status: { bitten: game.state.dawn && game.state.bitten.some(b => b.seat === seat), heir: game.log.some(e => e.seat === seat && e.ev.kind === "heir"), became: game.state.adopted[String(seat)] ?? null },
+          status: { bitten: game.state.dawn && game.state.bitten.some(b => b.seat === seat), heir: (ev => (ev?.kind === "heir" ? ev.role ?? "phoenix" : null))(game.log.find(e => e.seat === seat && e.ev.kind === "heir")?.ev), became: game.state.adopted[String(seat)] ?? null, passive: !!game.state.passive?.[String(seat)] },
           adoptPlans: game.adoptPlans?.[seat] ?? {},
           adoptProgress: game.adoptProgress?.[seat] ?? null,
           daySwap: game.daySwap?.by === seat ? { a: game.daySwap.a, b: game.daySwap.b } : null,
@@ -155,6 +155,7 @@ export const view = query({
           bitten: game.state.bitten,
           adopted: game.state.adopted,
           phoenixInst: game.state.phoenixInst,
+          turned: game.state.turned ?? {},
           shown: game.state.shown.map(x => ({ ...x, slot: x.slots[0] })),
           daySwap: game.daySwap ?? null,
           seatEffects: game.seatEffects ?? [],

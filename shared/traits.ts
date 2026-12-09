@@ -90,6 +90,9 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
     case "learnMoved": return at("see", ["own", "players"]);
     case "lookBelievers": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);
+    case "countNeighbours": return at("see", ["players"]);
+    case "learnDealt": return at("learn", ["players"]);
+    case "convert": return at("copy", picks(step));
     case "overhear": return at("see", ["players"]);
     case "distort": return at("deceive", e.target === "viewer" ? ["players"] : picks(step));
     case "forge": return at("deceive", ["centre"]);
@@ -106,7 +109,7 @@ function derive(r: RoleDef): Profile {
   for (const s of steps) if (!s.onlyIfAlone && !s.ifRule) for (const e of s.effects) for (const d of deeds(e, s, steps)) if (!night.some(x => x.verb === d.verb && x.zone === d.zone)) night.push(d);
   if (!night.length) night.push({ verb: "sleep" });
   const day: DayTrait[] = [];
-  if (r.vote && (r.vote.weight || r.vote.weightAgainst || r.vote.protectsTarget || r.vote.takesTargetDown)) day.push("vote"); // immunity is what it IS (nature), not a vote power
+  if (r.vote && (r.vote.weight || r.vote.weightAgainst || r.vote.breaksTie || r.vote.protectsTarget || r.vote.takesTargetDown)) day.push("vote"); // immunity is what it IS (nature), not a vote power
   if (r.chat) day.push("seal");
   if (r.dayPower) day.push("act");
   const nature: NatureTrait[] = [];

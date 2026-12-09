@@ -69,6 +69,10 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   nomad: { a: "#7494b1", b: "#553a86", dir: "anti" },
   ostler: { a: "#0160b6", b: "#aebfef", dir: "diag" },
   stalwart: { a: "#c1bbf1", b: "#7a38c4", dir: "down" },
+  apprentice: { a: "#c698ff", b: "#5841cb", dir: "radial" },
+  bellwether: { a: "#3887bd", b: "#8c69fa", dir: "right" },
+  outrider: { a: "#02519b", b: "#5fbbff", dir: "right" },
+  turncoat: { a: "#4053c7", b: "#038de5", dir: "diag" },
   // Werewolf team: wolves
   werewolf: { a: "#f6342b", b: "#920102", dir: "down" },
   biter: { a: "#fe3d5f", b: "#af021f", dir: "anti" },
@@ -96,6 +100,8 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   paleherald: { a: "#fe968d", b: "#ac4a49", dir: "right" },
   strayherder: { a: "#ed7868", b: "#aa4335", dir: "down" },
   greyherder: { a: "#ff698e", b: "#82013f", dir: "down" },
+  strayoutrider: { a: "#8f0702", b: "#f9756e", dir: "right" },
+  whelp: { a: "#ff958b", b: "#df0150", dir: "down" },
   // The Pyre: orange, gold and yellow
   phoenix: { a: "#e16502", b: "#eb980b", dir: "anti" },
   kindler: { a: "#ffec85", b: "#c98734", dir: "down" },

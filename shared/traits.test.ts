@@ -37,7 +37,11 @@ describe("character traits (the gallery's taxonomy)", () => {
   });
 
   it("files the powers people ask for", () => {
-    expect(find({ night: ["copy"] }).sort()).toEqual(["echo", "gleaner"]);
+    expect(find({ night: ["copy"] }).sort()).toEqual(["echo", "gleaner", "turncoat"]);
+    expect(find({ day: ["vote"] })).toContain("bellwether");
+    expect(find({ nature: ["fate"] })).toContain("whelp");
+    expect(find({ night: ["see"], touches: ["players"] })).toEqual(expect.arrayContaining(["apprentice", "outrider", "strayoutrider"]));
+    expect(find({ nature: ["twin"] })).toContain("strayoutrider");
     expect(find({ day: ["vote"] })).toEqual(expect.arrayContaining(["chiron", "heavyhand"]));
     expect(find({ nature: ["wolf"] })).toEqual(expect.arrayContaining(["werewolf", "hollowsage", "duncentaur"]));
     expect(find({ nature: ["wolf"] })).not.toContain("stalkinghorse");
@@ -60,7 +64,7 @@ describe("character traits (the gallery's taxonomy)", () => {
     const a = find({ night: ["copy"] }), b = find({ night: ["mark"] });
     expect(find({ night: ["copy", "mark"] }).length).toBe(a.length + b.length);
     expect(find({ night: ["copy"], day: ["vote"] })).toEqual([]);
-    expect(countWith(ids, {}, "night", "copy")).toBe(2);
+    expect(countWith(ids, {}, "night", "copy")).toBe(3);
     const s = toggle(toggle({}, "night", "copy"), "night", "copy");
     expect(s.night).toEqual([]);
   });
