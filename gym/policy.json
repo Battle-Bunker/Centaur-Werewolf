@@ -1,0 +1,26 @@
+{
+ "campaign": "c2",
+ "timers": {
+  "dusk": 150,
+  "day": 600,
+  "vote": 150
+ },
+ "claimTtlMin": 45,
+ "stop": {
+  "minReplays": 3,
+  "maxReplays": 8,
+  "maxReplays3": 6,
+  "live": 0.2,
+  "live3": 0.15,
+  "lopsided": 0.8,
+  "confidence": 0.85
+ },
+ "budget": {
+  "tokenCap": 2000000000,
+  "tokensPerSeatGame": {
+   "opus": 80000,
+   "sonnet": 80000
+  }
+ },
+ "stopNewGamesAt": "2026-12-09T14:00:00Z"
+}

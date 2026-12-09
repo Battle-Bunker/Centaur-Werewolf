@@ -1,0 +1,20 @@
+{
+ "id": "HS6",
+ "name": "Hollow Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "rustler",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json"
+}

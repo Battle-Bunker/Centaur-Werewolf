@@ -1,0 +1,23 @@
+{
+ "id": "GP9",
+ "name": "Grand Pyre",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "phoenix",
+  "lure",
+  "heir",
+  "sage",
+  "rustler",
+  "sentry",
+  "pickpocket",
+  "echo",
+  "chiron"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json"
+}

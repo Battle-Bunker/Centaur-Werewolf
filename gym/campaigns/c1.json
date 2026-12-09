@@ -1,0 +1,18 @@
+{
+ "id": "c1",
+ "rosters": [
+  "rec5",
+  "rec6",
+  "rec7"
+ ],
+ "draws": 6,
+ "players": [
+  "opus-plain",
+  "sonnet-plain",
+  "opus-ledger",
+  "sonnet-pressure",
+  "opus-coalition",
+  "sonnet-quiet"
+ ],
+ "mix": "random"
+}

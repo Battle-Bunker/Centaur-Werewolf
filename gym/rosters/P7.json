@@ -1,0 +1,19 @@
+{
+ "id": "P7",
+ "name": "Pyre Seven (control)",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

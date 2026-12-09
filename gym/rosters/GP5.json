@@ -1,0 +1,17 @@
+{
+ "id": "GP5",
+ "name": "Gleaned Pyre",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "gleaner"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "TH9",
+ "name": "Twin Hall (two teams)",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "strayherder",
+  "spooker",
+  "sage",
+  "herder",
+  "drover",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

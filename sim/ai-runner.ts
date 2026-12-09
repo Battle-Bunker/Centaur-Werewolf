@@ -121,13 +121,18 @@ function queueBrain(label: string) {
   };
 }
 
+/** Night rules that pick every target at random (the server draws them from the table's night seed), for each step a
+ * plan request offers. With a fixed deal and night seed this makes the whole night a fixed, reproducible draw. */
+function randomNightRules(user: string) {
+  return [...user.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: [] } } } }));
+}
+
 /** A scripted brain for tests: valid decisions, no model. Plans random target rules; speaks once; votes the first seat listed. */
 async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kind">> {
   const u = t.request.user;
   let answer: unknown;
   if (t.kind === "plan") {
-    const rules = [...u.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: [] } } } }));
-    answer = { notes: "fake: random targets", rules };
+    answer = { notes: "fake: random targets", rules: randomNightRules(u) };
   } else if (t.kind === "speak") {
     const said = /\(yours\)|You may post 3/.test(u);
     answer = { notes: "fake", say: said ? "" : `Seat ${t.seat} here. I have nothing to hide.`, ready: said, lean: (t.seat + 1) % 3 };
@@ -281,7 +286,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
 
 /** Appends each seat's own family layer (gym/family/players/<id>.json) to its system prompt. */
 function memberLayers(g: GameSpec): ((seat: number) => string) | undefined {
@@ -322,7 +327,10 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   const answers: Answered[] = [];
   let phase = "night", ended = false;
   if (BRAIN === "file") { const d = resolve(QUEUE, g.label.replace(/[^\w#.-]/g, "_")); mkdirSync(d, { recursive: true }); writeFileSync(`${d}/STARTED`, String(seats)); }
-  const scripted = (t: Turn) => (t.kind === "plan" && g.scenario?.plans?.[String(t.seat)] ? { notes: "This night was fixed by the scenario: these were your rules.", rules: g.scenario.plans[String(t.seat)] } : undefined);
+  const scripted = (t: Turn) => (t.kind !== "plan" ? undefined
+    : g.scenario?.plans?.[String(t.seat)] ? { notes: "This night was fixed by the scenario: these were your rules.", rules: g.scenario.plans[String(t.seat)] }
+    : g.scenario?.night === "random" ? { notes: "This night was drawn at random for the test (your targets were picked for you).", rules: randomNightRules(t.request.user) }
+    : undefined);
   const watcher = (async () => {
     while (!ended) {
       await sleep(2000);

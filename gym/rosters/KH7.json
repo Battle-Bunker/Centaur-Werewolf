@@ -1,0 +1,19 @@
+{
+ "id": "KH7",
+ "name": "Hollow Court (two teams)",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "strayherder",
+  "sage",
+  "herder",
+  "rustler",
+  "sentry",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json"
+}

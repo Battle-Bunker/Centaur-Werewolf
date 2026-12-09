@@ -1,0 +1,22 @@
+{
+ "id": "CH8",
+ "name": "Pyre Eight with Chiron",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "chiron",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json"
+}
