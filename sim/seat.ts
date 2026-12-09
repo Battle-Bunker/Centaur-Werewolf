@@ -1,5 +1,5 @@
 /**
- * One seat's door into a queue brain (sim/ai-runner.ts --brain queue): an agent that plays a whole game for ONE seat
+ * One seat's door into the agent brain (sim/ai-runner.ts --brain agent): an agent that plays a whole game for ONE seat
  * runs this, answers the turn it prints, and runs it again until the game is over.
  *   npx tsx sim/seat.ts <queueDir> <roomCode or game label> <seat>
  * Blocks until this seat has a turn without an answer (or about 90 seconds pass: a longer call may be moved to the

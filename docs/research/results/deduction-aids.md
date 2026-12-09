@@ -25,7 +25,7 @@ Unit tests: `shared/claims.test.ts`.
 ## Method
 
 All games used Pyre Eight (8 seats, 3 centre cards) on a local Convex backend in a cloud container. Each of the 8
-seats was a separate Claude Opus subagent, driven by `sim/ai-runner.ts --brain queue` and `sim/seat.ts`. Timers were
+seats was a separate Claude Opus subagent, driven by `sim/ai-runner.ts --brain agent` and `sim/seat.ts`. Timers were
 dusk 150 s, day 900 s and vote 180 s on playtest tables.
 
 There were three arms:
@@ -94,7 +94,7 @@ The losses are mostly structural rather than errors of deduction:
 
 ## Tooling added
 
-- `sim/ai-runner.ts --brain queue --queue DIR` lets agents (for example Claude Code subagents) answer each turn
+- `sim/ai-runner.ts --brain agent --queue DIR` lets agents (for example Claude Code subagents) answer each turn
   through files. Specs gain `aids` and `playtest`.
 - `sim/seat.ts DIR <code|label> <seat>` serves a seat's next turn (question first) and waits up to 90 s.
 - `sim/run-pair.sh` starts runners for game labels.
