@@ -8,7 +8,7 @@ import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
-import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type Grant } from "../../shared/commands";
+import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type AccountScope } from "../../shared/commands";
 import type { RoleId, Slot } from "../../shared/roles";
 import { useAccount } from "./account";
 import { mediaBus } from "./mediaSession";
@@ -36,10 +36,10 @@ export interface Ui { assistant: boolean; sidebar: boolean; dock: number }
 export interface PaletteInit { page?: string }
 export type Tab = "mine" | "chat";
 /** A key just made, shown once. */
-export interface FreshKey { key: string; permission: Grant; label: string }
+export interface FreshKey { key: string; scopes: AccountScope[]; label: string }
 export type Dialog = { kind: "roles"; role?: RoleId } | { kind: "connect"; fresh?: FreshKey } | { kind: "presets" } | { kind: "advanced" } | { kind: "inplay" } | null;
 export interface ExecOptions {
-  /** Run against this room instead of the one in view (the Connect page answers for a room chosen there). */
+  /** Run against this room instead of the one in view (the grant page answers for the request's room). */
   code?: string;
   /** Do not navigate after creating or joining a room. */
   stay?: boolean;

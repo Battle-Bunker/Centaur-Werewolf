@@ -13,6 +13,7 @@ import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import { SIGNED_OUT, userOf } from "./identity";
 import { sha256 } from "./mcpAuth";
+import { seatGrants } from "./grants";
 import { nightLength, type Game } from "./game";
 import { orderOf, publicMarks, visibleShown, type LogEntry } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
@@ -60,7 +61,7 @@ export const view = query({
     };
     const ended = room.phase === "ended";
     const rows = await ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", talkGame(room))).order("desc").take(200);
-    const creds = me ? await ctx.db.query("credentials").withIndex("player", q => q.eq("player", me._id)).collect() : [];
+    const grantsHere = me ? await seatGrants(ctx, me._id) : [];
     return {
       code: room.code,
       phase: room.phase,
@@ -88,8 +89,8 @@ export const view = query({
         const own = me?._id === m.player;
         return { id: m._id, at: m._creationTime, round: m.round, phase: m.phase, text: m.text, mark: m.mark ?? null, seal, sealNote: seal ? sealNote(seal) : null, forged: revealed && m.forged ? true : null, via: hidden ? null : m.via, name: hidden ? null : m.name, seat: hidden || !game ? null : game.seats.indexOf(m.player), mine: hidden ? (seal ? own : false) : own };
       }),
-      /** The viewer's own assistant connections, and where an MCP client connects. */
-      connections: creds.filter(c => !c.revokedAt && (c.kind === "oauth" ? (c.refreshExpiresAt ?? 0) : c.expiresAt) > Date.now()).map(c => ({ id: c._id, label: c.label, permission: c.permission, kind: c.kind, lastUsedAt: c.lastUsedAt ?? null, createdAt: c._creationTime })),
+      /** The assistants' live grants to the viewer's own seat (convex/grants.ts), and where an MCP client connects. */
+      connections: grantsHere,
       mcpUrl: `${site()}/mcp`,
       /** Video and audio: whether this server has it, and what the viewer may send and receive in this phase (convex/media.ts `accessOf`). */
       media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
@@ -192,6 +193,6 @@ export const connectRequest = query({
     const keyHash = await sha256(request);
     const r = await ctx.db.query("oauthRequests").withIndex("key", q => q.eq("keyHash", keyHash)).unique();
     if (!r || r.expiresAt < Date.now()) return null;
-    return { client: r.clientName, redirectHost: new URL(r.redirectUri).host, asks: r.scope, status: r.status, completeUrl: `${site()}/oauth/complete` };
+    return { client: r.clientName, redirectHost: new URL(r.redirectUri).host, asks: r.scopes ?? [], status: r.status, completeUrl: `${site()}/oauth/complete` };
   },
 });

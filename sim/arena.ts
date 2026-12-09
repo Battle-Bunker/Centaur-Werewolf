@@ -45,7 +45,7 @@ import { basename, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { nightTurns } from "../shared/engine";
 import { ROLE } from "../shared/roles";
-import { MCP_URL, run, setupTable, tool, type Table, type TableConfig } from "./lib";
+import { grantOf, MCP_URL, run, setupTable, tool, type Table, type TableConfig } from "./lib";
 import { startShim } from "./mcp-shim";
 
 // ── configuration ──
@@ -171,7 +171,7 @@ function launchExternal(dir: string, sr: SeatRun, key: string, prompt: string, d
   mkdirSync(box, { recursive: true });
   const seatFile = `${box}/${sr.name}.seat.json`, debriefFile = `${box}/${sr.name}.debrief.json`;
   const denied = [...DENIED, ...(fixedNight ? NIGHT_TOOLS : [])].map(t => t.replace("mcp__werewolf__", ""));
-  writeFileSync(seatFile, JSON.stringify({ name: sr.name, table: basename(dir), key, mcpUrl: AGENT_MCP_URL, prompt, denied, debriefFile, log: `${box}/${sr.name}.calls.jsonl`, at: now() }, null, 1));
+  writeFileSync(seatFile, JSON.stringify({ name: sr.name, table: basename(dir), key, ...(DIRECT ? { grant: grantOf(key) } : {}), mcpUrl: AGENT_MCP_URL, prompt, denied, debriefFile, log: `${box}/${sr.name}.calls.jsonl`, at: now() }, null, 1));
   sr.segments++; sr.isolationOk = undefined;
   log(basename(dir), `external seat file ready: ${seatFile}`);
   return new Promise(res => {
@@ -221,7 +221,7 @@ async function playTable(t: TableSpec) {
     const fixedNight = !!t.scenario;
     const sr: SeatRun = { name: seat.name, model: spec.model, effort: spec.effort, segments: 0, exits: [], killed: false, startedAt: now(), costUsd: 0, turns: 0, toolCalls: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
     runs.push(sr);
-    const first = `You are ${seat.name} at table ${table.code}${seat.host ? ", and you are the host" : ""}. ${started ? "The game has already started: skip the lobby step and go straight to the night." : "The game is in the lobby."}${fixedNight ? " Your night decisions were already made for you and queued (this table replays a fixed night): you cannot change them, so do not plan anything; just wait for the day. At day, `learned` tells you what you did and saw, and you play the day as your own." : ""} Play now, following your instructions, until the phase is ended; then give your debrief.`;
+    const first = `You are ${seat.name} at table ${table.code}${seat.host ? ", and you are the host" : ""}. ${started ? "The game has already started: skip the lobby step and go straight to the night." : "The game is in the lobby."}${fixedNight ? " Your night decisions were already made for you and queued (this table replays a fixed night): you cannot change them, so do not plan anything; just wait for the day. At day, `learned` tells you what you did and saw, and you play the day as your own." : ""} Play now, following your instructions, until the phase is ended; then give your debrief.${DIRECT ? ` Every game tool needs your grant code for this table: pass "grant": "${seat.grant}" with each call.` : ""}`;
     return (async () => {
       let prompt = first;
       for (let i = 0; i <= RELAUNCHES; i++) {
@@ -326,7 +326,7 @@ mkdirSync(OUT, { recursive: true });
 // Agents reach the server through the room_wait shim (see mcp-shim.ts) unless --direct.
 const DIRECT = argv.includes("--direct");
 const EXTERNAL = flag("external") ? resolve(flag("external")!) : undefined;
-const shim = DIRECT ? null : await startShim(MCP_URL);
+const shim = DIRECT ? null : await startShim(MCP_URL, grantOf);
 const AGENT_MCP_URL = shim?.url ?? MCP_URL;
 spec.tables = spec.tables.flatMap(t => (t.replays ? Array.from({ length: t.replays }, (_, k) => ({ ...t, label: `${t.label}#${k + 1}` })) : [t]));
 const queue = spec.tables.filter(t => !ONLY || ONLY.some(o => t.label === o || t.label.replace(/#\d+$/, "") === o));

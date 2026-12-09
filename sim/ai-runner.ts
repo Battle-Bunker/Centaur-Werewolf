@@ -21,7 +21,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { tmpdir } from "node:os";
-import { SITE_URL, run, token, tool, view } from "./lib";
+import { SITE_URL, connectSeat, run, token, tool, view } from "./lib";
 import { Budget } from "./budget";
 
 const argv = process.argv.slice(2);
@@ -307,7 +307,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   const players = ((await view(code, host))!.players as { id: string; name: string; ai: boolean; sittingOut?: boolean }[]).filter(p => p.ai);
   if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), ...(g.scenario.cards ? { cards: g.scenario.cards } : {}), ...(g.scenario.dealSeed !== undefined ? { seed: g.scenario.dealSeed } : {}), nightSeed: g.scenario.seed ?? 1 });
   if (BRAIN === "agent") writeFileSync(`${resolve(flag("queue", "sim/runs/agent-queue")!)}/${g.label}.code`, code);
-  const hostKey = ((await run("connect.createKey", host, code, { permission: "read", label: "spectator" })) as { key: string }).key;
+  const hostKey = (await connectSeat(host, code, "read", "spectator", 168)).key;
   const t0 = Date.now();
   await run("game.start", host, code);
   const answers: Answered[] = [];

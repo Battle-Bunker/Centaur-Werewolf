@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMAND, grantAllows, HOME_CONTEXT, toolDefinitions, type CommandContext } from "./commands";
+import { COMMAND, HOME_CONTEXT, mcpAccess, toolDefinitions, type CommandContext } from "./commands";
 import { deckProblem } from "./engine";
 import { loadConfig, loadNotice } from "./presetLoad";
 import {
@@ -264,11 +264,14 @@ describe("the registry", () => {
     for (const id of ids) expect(COMMAND[id], id).toBeDefined();
     expect(ids.filter(id => COMMAND[id].perceivable)).toEqual(["preset.load"]);
   });
-  it("gives an assistant the list, the export and (as host) the load, and never a change to the owner's presets", () => {
-    const tools = (g: "read" | "act" | "host") => toolDefinitions(g).map(t => t.name).filter(n => n.startsWith("preset_")).sort();
-    expect(tools("read")).toEqual(["preset_export", "preset_list"]);
-    expect(tools("act")).toEqual(["preset_export", "preset_list"]);
-    expect(tools("host")).toEqual(["preset_export", "preset_list", "preset_load"]);
-    for (const id of ["preset.save", "preset.rename", "preset.duplicate", "preset.delete", "preset.import"]) expect(grantAllows(COMMAND[id], "host"), id).toBe(false);
+  it("gives an assistant the presets by account permission: reading, changing, and (with a host grant) loading into a table", () => {
+    const tools = (scopes: Parameters<typeof toolDefinitions>[0]) => toolDefinitions(scopes).map(t => t.name).filter(n => n.startsWith("preset_")).sort();
+    expect(tools(["presets:read"])).toEqual(["preset_export", "preset_list"]);
+    expect(tools(["presets:write"])).toEqual(["preset_delete", "preset_duplicate", "preset_import", "preset_rename"]);
+    expect(tools(["grants:request"])).toEqual(["preset_export", "preset_list", "preset_load"]);
+    expect(tools(["grants:request", "presets:read", "presets:write"])).toEqual(["preset_delete", "preset_duplicate", "preset_export", "preset_import", "preset_list", "preset_load", "preset_rename", "preset_save"]);
+    expect(mcpAccess("preset_load")).toMatchObject({ kind: "room", permission: "host" });
+    expect(mcpAccess("preset_save")).toMatchObject({ kind: "room", permission: "view", scope: "presets:write" });
+    expect(mcpAccess("preset_rename")).toMatchObject({ kind: "tool", tool: { scope: "presets:write" } });
   });
 });

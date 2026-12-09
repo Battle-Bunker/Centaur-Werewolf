@@ -7,7 +7,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
 import { presetCode, RECOMMENDED_ID } from "../shared/presets";
 import { RESEARCH_DECKS, recommendedDeck } from "../shared/roles";
-import { CONVEX_URL, Refusal, rpc, run, token, tool, view } from "./lib";
+import { CONVEX_URL, Refusal, connectSeat, rpc, run, token, tool, view } from "./lib";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail: unknown = "") => { console.log(`${ok ? "  ok  " : " FAIL "} ${name}${ok || !detail ? "" : `  →  ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`); if (!ok) failed++; };
@@ -118,15 +118,15 @@ const many = await (async () => { for (let i = 0; i < 40; i++) { const r = await
 check("one person keeps at most 30", many?.i === 30 && /most one person can keep/.test(many.r), many);
 
 console.log("\nan assistant");
-const hostKey = ((await run("connect.createKey", ada, code, { permission: "host", label: "presets" })) as { key: string }).key;
-const actKey = ((await run("connect.createKey", bo, code, { permission: "act", label: "presets" })) as { key: string }).key;
+const hostKey = (await connectSeat(ada, code, "host", "presets")).key;
+const actKey = (await connectSeat(bo, code, "act", "presets")).key;
 const names = async (key: string) => ((await rpc(key, "tools/list")).body.result.tools as { name: string }[]).map(t => t.name).filter(n => n.startsWith("preset_")).sort().join();
-check("host grant: list, export, load; never save, rename, duplicate, delete or import", (await names(hostKey)) === "preset_export,preset_list,preset_load" && (await names(actKey)) === "preset_export,preset_list");
+check("a connection without presets:write sees list, export and load (load needs a host grant), and none of save, rename, duplicate, delete or import", (await names(hostKey)) === "preset_export,preset_list,preset_load" && (await names(actKey)) === "preset_export,preset_list,preset_load");
 const seen = await tool<{ mine: { id: string; name: string }[]; builtIn: unknown[]; loaded: { name: string } }>(hostKey, "preset_list");
 check("it lists its person's presets and the built-in ones", seen.mine.map(p => p.name).join() === "Saturday,Saturday 2" && seen.builtIn.length === 5 && seen.loaded.name === "From long ago", seen);
 await tool(hostKey, "preset_load", { preset: seen.mine[0].id });
 check("it loads one as host", (await view(code, ada))!.preset?.name === "Saturday" && (await view(code, ada))!.settings.duskSeconds === 1);
-check("a play grant cannot load, and no grant can save", /host permission/.test((await refused(tool(actKey, "preset_load", { preset: "builtin:pyre-six" }))) ?? "") && !!(await refused(tool(hostKey, "preset_save", { name: "x" }))));
+check("a play grant cannot load, and saving needs the account permission presets:write", /does not include "host"/.test((await refused(tool(actKey, "preset_load", { preset: "builtin:pyre-six" }))) ?? "") && /presets:write/.test((await refused(tool(hostKey, "preset_save", { name: "x" }))) ?? ""));
 check("it can export the table's current setup", (await tool<{ code: string }>(hostKey, "preset_export")).code.startsWith("cwp."));
 
 console.log("\nonly in the lobby");

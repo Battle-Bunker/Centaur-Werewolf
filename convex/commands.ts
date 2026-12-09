@@ -11,7 +11,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { availability, COMMAND, type CommandId } from "../shared/commands";
+import { availability, COMMAND, isAccountCommand, type CommandId } from "../shared/commands";
 import { advance, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, validPlan, type StepPlan } from "../shared/engine";
 import { isCopy, NIGHT_ACTION } from "../shared/nightActions";
 import { defaultOrder, entryAction, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder, stepTurns, unpackInOrder } from "../shared/nightOrder";
@@ -24,6 +24,7 @@ import { gateOf, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, talkGame, type Scope } from "./scope";
 import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey, secret, sha256 } from "./mcpAuth";
+import * as grants from "./grants";
 import { onMessage, onNight } from "./ai";
 import { aiName } from "../shared/ai";
 import { issueToken, saveReport, syncMedia } from "./media";
@@ -215,24 +216,22 @@ const HANDLERS: Record<ServerId, Handler> = {
     const text = a.as === "signet" ? a.text : reportText([a.seat, a.seat2], a.card, await seatNames(ctx, game));
     await sealedPost(ctx, s!, text, a.as, true, via);
   },
-  "connect.createKey": async (ctx, s, a) => {
-    const { key, id } = await createKey(ctx, s!.me!, a.permission, a.label);
+  "connect.createKey": async (ctx, _s, a, user) => {
+    const { key, id } = await createKey(ctx, user!, a.scopes, a.label);
     return { key, connection: id };
   },
-  "connect.revoke": async (ctx, s, a) => {
-    const id = ctx.db.normalizeId("credentials", a.connection);
-    const cred = id && (await ctx.db.get(id));
-    if (!cred || cred.player !== s!.me!._id) return fail("That is not one of your connections.");
-    await ctx.db.patch(cred._id, { revokedAt: Date.now() });
-  },
-  "connect.approve": async (ctx, s, a) => {
-    const err = await answerRequest(ctx, a.request, a.completion, { player: s!.me!, permission: a.permission });
+  "connect.revoke": (ctx, _s, a, user) => grants.revokeConnection(ctx, user!, a.connection),
+  "connect.approve": async (ctx, _s, a, user) => {
+    const err = await answerRequest(ctx, a.request, a.completion, { user: user!, scopes: a.scopes });
     if (err) return fail(err);
   },
   "connect.deny": async (ctx, _s, a) => {
     const err = await answerRequest(ctx, a.request, a.completion, null);
     if (err) return fail(err);
   },
+  "grant.approve": (ctx, s, a, user) => grants.approve(ctx, s!, user!, a),
+  "grant.deny": (ctx, _s, a, user) => grants.deny(ctx, user!, a.request),
+  "grant.revoke": (ctx, _s, a, user) => grants.revoke(ctx, user!, a.grant),
   "game.start": async (ctx, s) => {
     const { room, players } = s!;
     const { deck, duskSeconds } = room.settings;
@@ -380,27 +379,32 @@ function fixedDealProblem(f: { seats?: string[]; cards?: string[] }, players: st
 }
 
 /**
- * Who is calling: the app, for the person signed in there (null: nobody is), or an assistant already authenticated as
- * one player (convex/mcp.ts), whose credential a signed-in person made or approved through this same dispatcher.
+ * Who is calling: the app, for the person signed in there (null: nobody is); an assistant acting for a person's
+ * account (`agent`, convex/mcp.ts: account commands only, under the account permissions of its connection); or an
+ * assistant at a table, acting as the seat its grant names (convex/grants.ts), or an AI player (convex/ai.ts).
  */
-export type Caller = { user: User | null } | { player: Id<"players">; ai?: boolean };
+export type Caller = { user: User | null; agent?: boolean } | { player: Id<"players">; ai?: boolean };
 
 /** The single path every command takes, whoever sends it. */
 export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | undefined, id: string, args: unknown) {
   const cmd = COMMAND[id];
   const handler = HANDLERS[id as ServerId];
   if (!cmd || cmd.runs !== "server" || !handler) return fail(`Unknown command ${id}.`);
-  const agent = "player" in caller;
+  const seatAgent = "player" in caller, accountAgent = !seatAgent && !!caller.agent;
   // The sign-in gate: nothing is created, joined, said or done from the app without a signed-in person.
-  if (!agent && !caller.user) return fail(SIGNED_OUT);
+  if (!seatAgent && !caller.user) return fail(SIGNED_OUT);
   const parsed = cmd.params.safeParse(args ?? {});
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return fail(issue ? `${issue.path.join(".") || "arguments"}: ${issue.message}` : "Those arguments are not valid.");
   }
-  // Creating and joining are done from outside a room, whatever page the caller is looking at.
-  const outside = cmd.contexts.length === 1 && cmd.contexts[0] === "home";
-  const scope = outside ? null : await loadScope(ctx, agent ? caller : { user: caller.user!.id }, code);
+  // Account commands (creating and joining a table, connecting assistants) are done outside any room, whatever page
+  // the caller is looking at. An assistant acting for an account reaches nothing else; one acting as a seat reaches
+  // nothing outside its room.
+  const outside = isAccountCommand(cmd);
+  if (outside && seatAgent) return fail("An assistant acts inside the room it was granted.");
+  if (!outside && accountAgent) return fail("A room needs a grant.");
+  const scope = outside ? null : await loadScope(ctx, seatAgent ? caller : { user: caller.user!.id }, code);
   if (!scope && !outside) return fail("That room no longer exists.");
   // The presence gate, before anything else is decided or revealed: a silenced player's calls fail as an unreachable
   // server's would. A blackout refuses every call; a lighter effect would refuse only what others can perceive.
@@ -411,15 +415,14 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   // A seat's name is the account's, not the player's to set. One that is something else (chosen or shortened under
   // earlier versions, or the account's name has changed since) is brought back to it, between games only, so a name
   // never changes under a game in progress. A development user's name is whatever its script gave when it sat down.
-  if (!agent && scope?.me && (scope.room.phase === "lobby" || scope.room.phase === "ended") && !caller.user!.id.startsWith("dev:") && !isAccountNameOf(caller.user!, scope.me.name)) {
+  if (!seatAgent && !accountAgent && scope?.me && (scope.room.phase === "lobby" || scope.room.phase === "ended") && !caller.user!.id.startsWith("dev:") && !isAccountNameOf(caller.user!, scope.me.name)) {
     const name = accountName(caller.user!, scope.players.filter(p => p._id !== scope.me!._id).map(p => p.name));
     await ctx.db.patch(scope.me._id, { name });
     scope.me.name = name;
   }
   const can = availability(cmd, contextOf(scope), parsed.data as Record<string, unknown>);
   if (!can.ok) return fail(can.reason);
-  if (outside && agent) return fail("An assistant acts inside the room it was connected to.");
-  return (await handler(ctx, scope, parsed.data, agent ? null : caller.user, agent ? (caller.ai ? "ai" : "agent") : "app")) ?? null;
+  return (await handler(ctx, scope, parsed.data, seatAgent ? null : caller.user, seatAgent ? (caller.ai ? "ai" : "agent") : accountAgent ? "agent" : "app")) ?? null;
 }
 
 /** The app's way in: the palette and every button call this. */
@@ -430,8 +433,14 @@ export const run = mutation({
   handler: async (ctx, { id, token, devName, code, args }) => dispatch(ctx, { user: await userOf(ctx, token, devName) }, code, id, args),
 });
 
-/** The assistant's way in: convex/mcp.ts authenticates a connection, then calls this as that connection's player. */
+/** An assistant at a table: convex/mcp.ts has checked its grant, and calls this as the seat the grant names. */
 export const runAs = internalMutation({
   args: { player: v.id("players"), code: v.string(), id: v.string(), args: v.optional(v.any()) },
   handler: (ctx, { player, code, id, args }) => dispatch(ctx, { player }, code, id, args),
+});
+
+/** An assistant acting for an account: convex/mcp.ts has checked the connection's account permission for the command. */
+export const runForAccount = internalMutation({
+  args: { user: v.string(), name: v.optional(v.string()), image: v.optional(v.string()), id: v.string(), args: v.optional(v.any()) },
+  handler: (ctx, { user, name, image, id, args }) => dispatch(ctx, { user: { id: user, name, image }, agent: true }, undefined, id, args),
 });

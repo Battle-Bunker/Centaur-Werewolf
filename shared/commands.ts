@@ -23,9 +23,38 @@ export type Caller = "anyone" | "member" | "seated" | "host";
 export type Group = "play" | "talk" | "room" | "setup" | "connect" | "view" | "help";
 /** The surfaces generated from the registry besides the server itself and the app's buttons. */
 export type Surface = "palette" | "mcp";
-/** What an assistant's connection may do: only look, play as the player, or also run the table as host. */
-export type Grant = "read" | "act" | "host";
-export const GRANTS: Record<Grant, string> = { read: "Look only", act: "Play for me", host: "Play and run the table" };
+/**
+ * Assistants over MCP (docs/auth.md, "Assistants"). A connection belongs to a person's ACCOUNT, not to a seat. What it
+ * may do outside any room is a set of account permissions, one per kind of account operation, chosen by the person
+ * when they connect it. Everything inside a room needs a GRANT: a code the person hands over for one room and a chosen
+ * set of room permissions, through the grant_request tool and the site's grant page. The code works only for that
+ * room, that seat, that connection and those permissions, until it expires or is revoked.
+ */
+export type AccountScope = "rooms:list" | "rooms:create" | "rooms:join" | "presets:read" | "presets:write" | "grants:request";
+export const ACCOUNT_SCOPES: Record<AccountScope, { label: string; detail: string }> = {
+  "grants:request": { label: "Ask for access to a table", detail: "It can ask you, on this site, for a grant to one of your tables. It does nothing in a room until you approve a grant for that room." },
+  "rooms:list": { label: "See which tables you sit at", detail: "Their codes, your name there, the phase and the number of players." },
+  "rooms:create": { label: "Open new tables", detail: "It can open a table with you as host." },
+  "rooms:join": { label: "Join tables by code", detail: "It can sit you down at a table whose code it has." },
+  "presets:read": { label: "Read your presets", detail: "List and export your saved setups." },
+  "presets:write": { label: "Change your presets", detail: "Import, save, rename, copy and delete your saved setups." },
+};
+export const SCOPE_ORDER = Object.keys(ACCOUNT_SCOPES) as AccountScope[];
+export const isAccountScope = (s: string): s is AccountScope => s in ACCOUNT_SCOPES;
+
+/** What a grant lets an assistant do at one table. `view` comes with every grant. */
+export type RoomPermission = "view" | "play" | "chat" | "host";
+export const ROOM_PERMISSIONS: Record<RoomPermission, { label: string; detail: string }> = {
+  view: { label: "See the table", detail: "What you see: your card, what you learned, the players, the chat. Every grant includes it." },
+  play: { label: "Play for you", detail: "Write your night rules, vote, use your day powers, sit out or leave." },
+  chat: { label: "Talk for you", detail: "Post in the table chat as you, including signed and sealed messages." },
+  host: { label: "Run the table", detail: "What the host does: the deck, rules, timers, presets, starting and ending games. Only if you are the host." },
+};
+export const PERMISSION_ORDER = Object.keys(ROOM_PERMISSIONS) as RoomPermission[];
+export const isRoomPermission = (s: string): s is RoomPermission => s in ROOM_PERMISSIONS;
+/** How long a grant may last, in hours: the person picks one on the grant page. */
+export const GRANT_HOURS = [1, 8, 24, 168] as const;
+export const GRANT_HOURS_DEFAULT = 24;
 export type Effect = "read" | "write" | "destructive";
 /** none: runs at once. inline: the palette asks for a second Enter and names the consequence. */
 export type Confirm = "none" | "inline";
@@ -103,6 +132,17 @@ export interface CommandDef<P extends z.ZodObject = z.ZodObject> {
    * changes something of the person's own that outlives the room (their saved presets), which a room-scoped grant does not cover.
    */
   surfaces?: { except: Surface[]; because: "consent" | "shown" | "agent" | "personal" };
+  /**
+   * An account command: it runs outside any room, for the signed-in person (or, over MCP, for the account a connection
+   * belongs to). The app may call it from any page; the room in view, if any, plays no part.
+   */
+  account?: boolean;
+  /** Over MCP, the account permission it needs: alone for an account command, besides the room grant for a room command. */
+  mcpScope?: AccountScope;
+  /** Over MCP, the room permission its grant needs, where the rule (`roomPermissionOf`) would pick another. */
+  grantPermission?: RoomPermission;
+  /** Over MCP, a room command that also runs without a grant, as an account operation (`mcpScope`, if any, applies then). */
+  grantOptional?: boolean;
   /** Arguments that are a seat number: the palette and the MCP description pair them with names. */
   seatArgs?: string[];
   /**
@@ -139,6 +179,11 @@ const stepPlan = z.object({
   otherwise: decision.optional().describe("The decision for every outcome no branch names. Alone, it is an unconditional decision."),
 }).strict();
 
+/** Every page: an account command may be run from the front page and from any room. */
+const ANYWHERE: Phase[] = ["home", "lobby", "night", "day", "vote", "ended"];
+const scopeList = z.array(z.enum(Object.keys(ACCOUNT_SCOPES) as [AccountScope, ...AccountScope[]])).min(1).max(6).describe("Account permissions.");
+const permissionList = z.array(z.enum(Object.keys(ROOM_PERMISSIONS) as [RoomPermission, ...RoomPermission[]])).min(1).max(4).describe("Room permissions: view, play, chat, host.");
+
 export const TIMERS = {
   dusk: { label: "Night planning (read your card, write your night rules)", min: 10, max: 600 },
   day: { label: "Day discussion", min: 30, max: 1800 },
@@ -148,14 +193,14 @@ export const TIMERS = {
 export const COMMANDS = [
   // ── room ──
   define({
-    id: "room.create", perceivable: false, title: "Create a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"],
-    description: "Creates a new room with the caller as host and returns its four-letter code. Others join with the code. `playtest: true` makes a play-test table (shown to everyone as such): its host can fix the deal and sees every card.",
+    id: "room.create", perceivable: false, title: "Create a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"], account: true, mcpScope: "rooms:create",
+    description: "Creates a new room with the caller (the person you act for) as host and returns its four-letter code. Others join with the code. To act in it, ask for a grant to it with grant_request. `playtest: true` makes a play-test table (shown to everyone as such): its host can fix the deal and sees every card.",
     tooltip: "Open a new table and invite others with its code.", keywords: ["new", "host", "table", "game"],
     params: z.object({ playtest: z.boolean().optional().describe("A play-test table: everyone sees the badge; the host may fix the deal and sees all cards. Default false.") }).strict(),
   }),
   define({
-    id: "room.join", perceivable: true, title: "Join a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"],
-    description: "Joins the room with this code. The caller is seated under their account's display name; nobody chooses a name. Joining a game in progress seats the caller as a spectator until the next round.",
+    id: "room.join", perceivable: true, title: "Join a room", group: "room", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ["home"], account: true, mcpScope: "rooms:join",
+    description: "Joins the room with this code. The caller is seated under their account's display name; nobody chooses a name. Joining a game in progress seats the caller as a spectator until the next round. To act in it, ask for a grant to it with grant_request.",
     tooltip: "Sit down at a table using its code.", keywords: ["enter", "code", "sit"],
     params: z.object({ code: z.string().trim().length(4).describe("The room's four-letter code.") }).strict(),
   }),
@@ -324,7 +369,8 @@ export const COMMANDS = [
   // ── presets: whole configurations, saved and loaded ──
   define({
     id: "preset.list", perceivable: false, title: "List the presets", group: "setup", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Lists the saved game configurations the caller can load: `mine` (the presets of the person the caller acts for) and `builtIn` (read-only: the research decks with their recommended rules, and \"builtin:recommended\" for this table's size), each with an id, a name and a summary (cards, players it fits, changed rules, whether it has a custom night order); and `loaded`, the preset this room was last loaded from and whether the setup has been modified since. A preset is the whole setup: the deck in its order, the centre cards, the timers, every rule, and the night-action order. A play-test scenario (a fixed deal, seeds) is never part of one.",
+    grantOptional: true, mcpScope: "presets:read",
+    description: "Lists the saved game configurations the caller can load: `mine` (the presets of the person the caller acts for) and `builtIn` (read-only: the research decks with their recommended rules, and \"builtin:recommended\" for this table's size), each with an id, a name and a summary (cards, players it fits, changed rules, whether it has a custom night order); and `loaded`, the preset this room was last loaded from and whether the setup has been modified since. A preset is the whole setup: the deck in its order, the centre cards, the timers, every rule, and the night-action order. A play-test scenario (a fixed deal, seeds) is never part of one. Without a grant it answers for your account alone: your presets and the built-ins, with no table-specific recommendation or `loaded`.",
     tooltip: "See the saved setups you can load.", keywords: ["preset", "saved", "configuration", "setup"], params: none,
     surfaces: { except: ["palette"], because: "shown" },
   }),
@@ -337,17 +383,19 @@ export const COMMANDS = [
   }),
   define({
     id: "preset.export", perceivable: false, title: "Export a preset as text", group: "setup", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Returns a preset as text to share by copy and paste: `code` (one unbroken token) and `json` (the same, readable). Arguments: { \"preset\": <id from preset_list> }, or none for this table's current setup. Either text can be given to preset_load { \"text\" } or imported by a person in the app.",
+    grantOptional: true, mcpScope: "presets:read",
+    description: "Returns a preset as text to share by copy and paste: `code` (one unbroken token) and `json` (the same, readable). Arguments: { \"preset\": <id from preset_list> }, or (with a grant) none for this table's current setup. Either text can be given to preset_load { \"text\" } or imported by a person in the app.",
     tooltip: "Get a preset as a code or JSON to share.", keywords: ["preset", "share", "code", "json", "copy"],
     params: z.object({ preset: presetRef.optional() }).strict(),
     surfaces: { except: ["palette"], because: "shown" },
   }),
   define({
     id: "preset.save", perceivable: false, title: "Save this setup as a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
-    description: `Saves this table's whole setup (deck, centre, timers, rules, night-action order) to the caller's own presets under a name, or over one of their presets with { "replace": <its id> }. A person keeps at most ${PRESET_LIMITS.perOwner}. For a person at the app only: a preset belongs to its owner and outlives the room, which an assistant's room-scoped connection does not cover.`,
+    description: `Saves this table's whole setup (deck, centre, timers, rules, night-action order) to the caller's own presets under a name, or over one of their presets with { "replace": <its id> }. A person keeps at most ${PRESET_LIMITS.perOwner}. Over MCP it needs both a grant to this room and the account permission to change your presets.`,
     tooltip: "Keep this table's whole setup under a name, to load at another table.", keywords: ["preset", "save", "store", "configuration", "setup", "keep"],
     params: z.object({ name: presetName, replace: presetRef.optional().describe("One of the caller's own presets to overwrite.") }).strict(),
-    surfaces: { except: ["mcp"], because: "personal" },
+    // It reads the table and writes only the person's own presets: seeing the table and the account permission suffice.
+    mcpScope: "presets:write", grantPermission: "view",
   }),
   define({
     id: "preset.rename", perceivable: false, title: "Rename a preset", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "ended"],
@@ -417,33 +465,50 @@ export const COMMANDS = [
       return OK;
     },
   }),
-  // ── connect an assistant ──
+  // ── connect an assistant: account connections, and grants to one room ──
   define({
-    id: "connect.createKey", perceivable: false, title: "Connect an assistant with a key", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Creates a key that lets an AI assistant act as the caller in this room over MCP. The key is shown once.",
-    tooltip: "Make a key your AI assistant can use to play as you in this room.", keywords: ["mcp", "ai", "agent", "claude", "api key", "token", "assistant"],
-    params: z.object({ permission: z.enum(["read", "act", "host"]), label: z.string().trim().min(1).max(40) }).strict(),
+    id: "connect.createKey", perceivable: false, title: "Connect an assistant with a key", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ANYWHERE, account: true,
+    description: "Creates a key that connects an AI assistant to the caller's account over MCP, with the chosen account permissions. It can act in a room only with a grant the person approves for that room. The key is shown once.",
+    tooltip: "Make a key that connects your AI assistant to your account.", keywords: ["mcp", "ai", "agent", "claude", "api key", "token", "assistant"],
+    params: z.object({ scopes: scopeList, label: z.string().trim().min(1).max(40) }).strict(),
     surfaces: { except: ["mcp"], because: "consent" },
-    available: (ctx, args) => (args?.permission === "host" && !ctx.host ? no("Only the host can hand over the table.") : OK),
   }),
   define({
-    id: "connect.revoke", perceivable: false, title: "Disconnect an assistant", group: "connect", runs: "server", effect: "destructive", confirm: "inline", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Revokes one of the caller's assistant connections at once.", tooltip: "Cut off one of your connected assistants.", keywords: ["revoke", "remove", "mcp", "key", "disconnect"],
+    id: "connect.revoke", perceivable: false, title: "Disconnect an assistant", group: "connect", runs: "server", effect: "destructive", confirm: "inline", caller: "anyone", contexts: ANYWHERE, account: true,
+    description: "Revokes one of the caller's assistant connections at once, with every grant it holds.", tooltip: "Cut off one of your connected assistants.", keywords: ["revoke", "remove", "mcp", "key", "disconnect"],
     params: z.object({ connection: z.string() }).strict(),
-    surfaces: { except: ["mcp"], because: "consent" },
-  }),
-  define({
-    id: "connect.approve", perceivable: false, title: "Approve an assistant's request to connect", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Approves a pending OAuth request so that assistant can act as the caller in this room.", tooltip: "Let the assistant that asked play as you in this room.", keywords: ["oauth", "allow"],
-    params: z.object({ request: z.string().min(20), permission: z.enum(["read", "act", "host"]), completion: z.string().min(20) }).strict(),
     surfaces: { except: ["mcp", "palette"], because: "consent" },
-    available: (ctx, args) => (args?.permission === "host" && !ctx.host ? no("Only the host can hand over the table.") : OK),
   }),
   define({
-    id: "connect.deny", perceivable: false, title: "Refuse an assistant's request to connect", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    id: "connect.approve", perceivable: false, title: "Approve an assistant's request to connect", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ANYWHERE, account: true,
+    description: "Approves a pending OAuth request: that assistant is connected to the caller's account with the chosen account permissions.", tooltip: "Connect the assistant that asked to your account.", keywords: ["oauth", "allow"],
+    params: z.object({ request: z.string().min(20), scopes: scopeList, completion: z.string().min(20) }).strict(),
+    surfaces: { except: ["mcp", "palette"], because: "consent" },
+  }),
+  define({
+    id: "connect.deny", perceivable: false, title: "Refuse an assistant's request to connect", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ANYWHERE, account: true,
     description: "Refuses a pending OAuth request.", tooltip: "Refuse the assistant that asked.", keywords: ["oauth", "deny"],
     params: z.object({ request: z.string().min(20), completion: z.string().min(20) }).strict(),
     surfaces: { except: ["mcp", "palette"], because: "consent" },
+  }),
+  define({
+    id: "grant.approve", perceivable: false, title: "Grant an assistant access to this table", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Approves an assistant's request for a grant to this room: it may act at this table, as the caller, with the chosen permissions, for the chosen number of hours.", tooltip: "Let the assistant that asked act for you at this table.", keywords: ["grant", "allow"],
+    params: z.object({ request: z.string().min(20), permissions: permissionList, hours: z.number().int().refine(h => (GRANT_HOURS as readonly number[]).includes(h), "Not one of the offered durations.") }).strict(),
+    surfaces: { except: ["mcp", "palette"], because: "consent" },
+    available: (ctx, args) => (Array.isArray(args?.permissions) && args.permissions.includes("host") && !ctx.host ? no("Only the host can hand over the table.") : OK),
+  }),
+  define({
+    id: "grant.deny", perceivable: false, title: "Refuse an assistant's request for a grant", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ANYWHERE, account: true,
+    description: "Refuses an assistant's pending request for a grant.", tooltip: "Refuse the assistant that asked.", keywords: ["grant", "deny"],
+    params: z.object({ request: z.string().min(20) }).strict(),
+    surfaces: { except: ["mcp", "palette"], because: "consent" },
+  }),
+  define({
+    id: "grant.revoke", perceivable: false, title: "Revoke an assistant's grant", group: "connect", runs: "server", effect: "destructive", confirm: "inline", caller: "anyone", contexts: ANYWHERE, account: true,
+    description: "Revokes one of the caller's grants at once: the assistant can no longer act in that room with it.", tooltip: "Take back an assistant's access to a table.", keywords: ["grant", "revoke", "remove", "disconnect"],
+    params: z.object({ grant: z.string() }).strict(),
+    surfaces: { except: ["mcp"], because: "consent" },
   }),
   // ── reading, for assistants (the app shows all of this on screen) ──
   define({
@@ -468,8 +533,8 @@ export const COMMANDS = [
     surfaces: { except: ["palette"], because: "shown" },
   }),
   define({
-    id: "rules.read", perceivable: false, title: "Read the rules", group: "help", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
-    description: "Returns how the game works, how to win (the resolution order), how plans and timers work, this table's rule settings with what each means, warnings about the deck (glamour, forgery, curse…), and the rule of every role in this room's deck. Read it once before playing, and again if the host changes the deck or the rules.",
+    id: "rules.read", perceivable: false, title: "Read the rules", group: "help", runs: "server", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"], grantOptional: true,
+    description: "Returns how the game works, how to win (the resolution order), how plans and timers work, and, with a grant to a room, this table's rule settings with what each means, warnings about the deck (glamour, forgery, curse…), and the rule of every role in this room's deck. Read it once before playing, and again if the host changes the deck or the rules.",
     tooltip: "How the game works.", keywords: ["help", "how to play"], params: none,
     surfaces: { except: ["palette"], because: "shown" },
   }),
@@ -644,13 +709,18 @@ export function availability(cmd: CommandDef, ctx: CommandContext, args?: Record
   return cmd.available?.(ctx, args) ?? OK;
 }
 
-/** Whether a connection's grant covers a command at all, whatever the moment. */
-export function grantAllows(cmd: CommandDef, grant: Grant): boolean {
-  if (cmd.runs !== "server" || cmd.surfaces?.except.includes("mcp")) return false;
-  if (grant === "read") return cmd.effect === "read";
-  if (grant === "act") return cmd.caller !== "host";
-  return true;
+/** The room permission a grant needs for a room command. */
+export function roomPermissionOf(cmd: CommandDef): RoomPermission {
+  if (cmd.grantPermission) return cmd.grantPermission;
+  if (cmd.caller === "host") return "host";
+  if (cmd.effect === "read") return "view";
+  if (cmd.group === "talk") return "chat";
+  return "play";
 }
+/** Whether a command is served over MCP at all. */
+export const onMcp = (cmd: CommandDef) => cmd.runs === "server" && !cmd.surfaces?.except.includes("mcp");
+/** An account command: no room, no grant. Room creation and joining, and the connect.* commands. */
+export const isAccountCommand = (cmd: CommandDef) => !!cmd.account || (cmd.contexts.length === 1 && cmd.contexts[0] === "home");
 export const toolName = (id: string) => id.replace(".", "_");
 
 /**
@@ -668,15 +738,92 @@ export function versionKey(version: string, until: string): string {
 }
 
 /**
- * The registry as MCP tool definitions for a grant. The list does not change with the phase, because MCP clients read
- * it once: a tool that cannot run now answers with the reason, as the palette's dimmed row does.
+ * Account tools: MCP operations of the account itself that are not app commands (the app shows all of this on its
+ * own pages). Each names the account permission it needs; none needs a grant. Served by convex/mcp.ts.
  */
-export function toolDefinitions(grant: Grant = "host") {
-  return COMMANDS.filter(c => grantAllows(c, grant)).map(c => ({
-    name: toolName(c.id),
-    title: c.title,
-    description: c.description,
-    inputSchema: z.toJSONSchema(c.params, { io: "input" }) as Record<string, unknown>,
-    annotations: { readOnlyHint: c.effect === "read", destructiveHint: c.effect === "destructive", openWorldHint: false },
-  }));
+export interface AccountTool { id: string; title: string; description: string; scope: AccountScope | null; effect: Effect; params: z.ZodObject }
+const grantCode = z.string().trim().min(20).max(120);
+export const ACCOUNT_TOOLS: AccountTool[] = [
+  {
+    id: "account.view", title: "See this connection", scope: null, effect: "read", params: none,
+    description: "Returns the person this connection acts for (their name), its account permissions, and the room grants it holds now (room code, permissions, when each expires; never the codes themselves). Start here.",
+  },
+  {
+    id: "rooms.list", title: "List your tables", scope: "rooms:list", effect: "read", params: none,
+    description: "Lists the tables the person sits at: each room's code, their name there, whether they host it, its phase and how many players it has. To act in one, get a grant for it with grant_request.",
+  },
+  {
+    id: "grant.request", title: "Ask for a grant to a room", scope: "grants:request", effect: "write",
+    params: z.object({
+      room: z.string().trim().length(4).describe("The room's four-letter code."),
+      permissions: permissionList.describe("What you ask to do there: \"view\" (see the table; always included), \"play\" (night rules, votes, day powers, sit out, leave), \"chat\" (talk at the table as the person), \"host\" (setup, presets, start and end games; only if they host it). Ask for no more than you need: the person may grant less."),
+      reason: z.string().trim().max(300).optional().describe("One sentence the person sees on the grant page: what you will do there."),
+    }).strict(),
+    description: "Asks the person you act for to grant you access to one room. Returns `url`, a page on the Centaur Werewolf site: give it to the person and ask them to open it, sign in, choose what to grant and approve. Then call grant_await with `request` to receive the grant code. Every room tool needs that code as its `grant` argument. A request lasts 10 minutes. The code works only in that room, only for the permissions granted, only through this connection, until it expires or the person revokes it.",
+  },
+  {
+    id: "grant.await", title: "Wait for a grant", scope: "grants:request", effect: "read",
+    params: z.object({
+      request: z.string().trim().min(20).max(120).describe("The request id grant_request returned."),
+      seconds: z.number().int().min(1).max(25).default(20).describe("How long to wait for the person's answer."),
+    }).strict(),
+    description: "Waits for the person's answer to a grant request. Returns `status`: \"pending\" (not answered yet: call again), \"denied\", \"expired\", or \"granted\" with `grant` (the code: pass it as the `grant` argument of every room tool for that room), the room, the permissions granted and when it expires. The code is given out once: keep it for as long as you play there.",
+  },
+  {
+    id: "grant.release", title: "Give up a grant", scope: "grants:request", effect: "destructive",
+    params: z.object({ grant: grantCode.describe("The grant code to give up.") }).strict(),
+    description: "Gives up one of this connection's grants at once (when you are done at a table).",
+  },
+  ...(["preset.import", "preset.rename", "preset.duplicate", "preset.delete"] as const).map(id => {
+    const c = COMMAND[id];
+    return { id, title: c.title, scope: "presets:write" as const, effect: c.effect, params: c.params, description: c.description };
+  }),
+];
+export const ACCOUNT_TOOL: Record<string, AccountTool> = Object.fromEntries(ACCOUNT_TOOLS.map(t => [toolName(t.id), t]));
+
+/** How a tool is reached over MCP: an account tool, an account command, or a room command (with its grant). */
+export type McpAccess =
+  | { kind: "tool"; tool: AccountTool }
+  | { kind: "account"; cmd: CommandDef; scope: AccountScope | null }
+  | { kind: "room"; cmd: CommandDef; permission: RoomPermission; scope: AccountScope | null; grantOptional: boolean };
+const BY_TOOL: Record<string, McpAccess> = Object.fromEntries([
+  ...COMMANDS.filter(c => onMcp(c)).map(c => [toolName(c.id), isAccountCommand(c)
+    ? { kind: "account", cmd: c, scope: c.mcpScope ?? null }
+    : { kind: "room", cmd: c, permission: roomPermissionOf(c), scope: c.mcpScope ?? null, grantOptional: !!c.grantOptional }] as const),
+  ...ACCOUNT_TOOLS.map(t => [toolName(t.id), { kind: "tool", tool: t }] as const),
+]);
+export const mcpAccess = (name: string): McpAccess | null => BY_TOOL[name] ?? null;
+
+const PERMISSION_WORDS: Record<RoomPermission, string> = { view: "view", play: "play", chat: "chat", host: "host" };
+const grantArg = (optional: boolean, permission: RoomPermission) =>
+  z.string().trim().min(20).max(120).describe(`A grant code for the room (from grant_request, then grant_await) that includes the "${PERMISSION_WORDS[permission]}" permission.${optional ? " Optional: without one this answers for your account alone." : ""}`);
+
+/**
+ * The MCP tool list for a connection's account permissions. It does not change with the phase or the grants held,
+ * because MCP clients read it once: a tool that cannot run now answers with the reason. Room tools are listed when the
+ * connection may ask for grants; each takes the grant code as its `grant` argument.
+ */
+export function toolDefinitions(scopes: readonly AccountScope[] = SCOPE_ORDER) {
+  const has = (s: AccountScope | null) => s === null || scopes.includes(s);
+  const annotations = (effect: Effect) => ({ readOnlyHint: effect === "read", destructiveHint: effect === "destructive", openWorldHint: false });
+  const out: { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: ReturnType<typeof annotations> }[] = [];
+  for (const [name, a] of Object.entries(BY_TOOL)) {
+    if (a.kind === "tool") {
+      if (has(a.tool.scope)) out.push({ name, title: a.tool.title, description: a.tool.description, inputSchema: z.toJSONSchema(a.tool.params, { io: "input" }) as Record<string, unknown>, annotations: annotations(a.tool.effect) });
+      continue;
+    }
+    const c = a.cmd;
+    if (a.kind === "account") {
+      if (has(a.scope)) out.push({ name, title: c.title, description: c.description, inputSchema: z.toJSONSchema(c.params, { io: "input" }) as Record<string, unknown>, annotations: annotations(c.effect) });
+      continue;
+    }
+    // A room tool: listed when the connection can get a grant, or (grant optional) when it may run without one.
+    const withGrant = scopes.includes("grants:request") && (a.grantOptional || has(a.scope));
+    const without = a.grantOptional && has(a.scope);
+    if (!withGrant && !without) continue;
+    const params = c.params.extend({ grant: withGrant ? (a.grantOptional ? grantArg(true, a.permission).optional() : grantArg(false, a.permission)) : grantArg(true, a.permission).optional() });
+    const needs = a.scope && !a.grantOptional ? ` It also needs the account permission "${a.scope}".` : "";
+    out.push({ name, title: c.title, description: `${c.description} [Room tool: pass \"grant\", a grant code for the room with the \"${a.permission}\" permission.${needs}]`, inputSchema: z.toJSONSchema(params, { io: "input" }) as Record<string, unknown>, annotations: annotations(c.effect) });
+  }
+  return out;
 }

@@ -17,7 +17,7 @@ const tables = JSON.parse(readFileSync(`${out}/tables.json`, "utf8")) as Table[]
 const WOLF = new Set(ROLES.filter(r => r.tags.includes("wolf")).map(r => r.name));
 const rows = [];
 for (const t of tables) {
-  const v = await tool<View>(t.seats[0].key, "room_view");
+  const v = await tool<View>(t.seats[0].key, "room_view", { grant: t.seats[0].grant });
   if (v.phase !== "ended" || !v.result) { console.log(`${t.config.label} (${t.code}): not finished, phase ${v.phase}`); continue; }
   const r = v.result, day = v.chat.filter(m => m.phase === "day");
   const wolvesAtTable = r.seats.filter(s => WOLF.has(s.endedHolding));

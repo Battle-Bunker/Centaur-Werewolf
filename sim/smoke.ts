@@ -1,10 +1,10 @@
 /**
- * End-to-end check of the assistant interface against a running server: authentication (pasted key and the full OAuth
- * 2.1 code flow), grants, and one whole game played only through MCP tools by scripted players who choose at random.
+ * End-to-end check of the assistant interface against a running server: authentication (pasted account key and the
+ * full OAuth 2.1 code flow), room grants, and one whole game played only through MCP tools by scripted players who choose at random.
  *   npx tsx sim/smoke.ts
  */
 import { createHash, randomBytes } from "node:crypto";
-import { MCP_URL, Refusal, rpc, run, setupTable, SITE_URL, token, tool, view } from "./lib";
+import { connectSeat, grantOf, MCP_URL, Refusal, rpc, run, setupTable, SITE_URL, token, tool, view } from "./lib";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => { console.log(`${ok ? "  ok  " : " FAIL "} ${name}${ok || !detail ? "" : `  →  ${detail}`}`); if (!ok) failed++; };
@@ -24,18 +24,21 @@ const anon = await rpc(null, "tools/list");
 check("no key → 401 naming the protected-resource metadata", anon.status === 401 && (anon.headers.get("WWW-Authenticate") ?? "").includes("/.well-known/oauth-protected-resource/mcp"));
 check("wrong key → 401", (await rpc("cwk_nope", "tools/list")).status === 401);
 const init = await rpc(host.key, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "smoke", version: "0" } });
-check("initialize names the seat and negotiates the version", init.body.result.protocolVersion === "2025-06-18" && init.body.result.instructions.includes(`Ada in room ${table.code}`));
+check("initialize names the account and explains grants, and negotiates the version", init.body.result.protocolVersion === "2025-06-18" && init.body.result.instructions.includes("grant_request"));
 check("a notification gets 202 and no body", (await fetch(MCP_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${host.key}` }, body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) })).status === 202);
 check("GET /mcp → 405", (await fetch(MCP_URL)).status === 405);
 check("a foreign browser origin is refused", (await fetch(MCP_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${host.key}`, Origin: "https://evil.example" }, body: "{}" })).status === 403);
 const names = async (key: string) => ((await rpc(key, "tools/list")).body.result.tools as { name: string }[]).map(t => t.name);
 const hostTools = await names(host.key), actTools = await names(rest[0].key);
-check("host key lists game_start; play key does not", hostTools.includes("game_start") && !actTools.includes("game_start"));
-check("no key lists connect_* or ui_* tools", ![...hostTools, ...actTools].some(n => /^(connect|ui)_/.test(n)));
-check("play key calling a host tool is told what it needs", /host permission/.test((await refused(tool(rest[0].key, "game_start"))) ?? ""));
-const readKey = ((await run("connect.createKey", rest[1].token, table.code, { permission: "read", label: "look only" })) as { key: string }).key;
-check("look-only key can view but not chat", !!(await tool(readKey, "room_view")).version && /play permission/.test((await refused(tool(readKey, "chat_send", { text: "hi" }))) ?? ""));
-check("a non-host cannot make a host key", await run("connect.createKey", rest[1].token, table.code, { permission: "host", label: "x" }).then(() => false, () => true));
+check("a connection that may ask for grants lists the room tools, each taking a grant", hostTools.includes("game_start") && hostTools.includes("grant_request") && actTools.includes("day_vote"));
+check("no connection lists connect_*, ui_* or media_* tools", ![...hostTools, ...actTools].some(n => /^(connect|ui|media)_/.test(n)));
+check("a play grant calling a host tool is told what it lacks", /does not include "host"/.test((await refused(tool(rest[0].key, "game_start"))) ?? ""));
+const bare = await rpc(rest[0].key, "tools/call", { name: "room_view", arguments: {} });
+check("a room tool without a grant is refused", bare.body.result.isError === true && /pass "grant"/.test(bare.body.result.content[0].text));
+check("another connection's grant code does not work", /does not work here/.test((await refused(tool(host.key, "room_view", { grant: grantOf(rest[0].key) }))) ?? ""));
+const look = await connectSeat(rest[1].token, table.code, "read", "look only");
+check("look-only grant can view but not chat", !!(await tool(look.key, "room_view")).version && /does not include "chat"/.test((await refused(tool(look.key, "chat_send", { text: "hi" }))) ?? ""));
+check("a non-host cannot grant host", await connectSeat(rest[1].token, table.code, "host", "x").then(() => false, () => true));
 
 console.log("\nOAuth 2.1 (dynamic registration, PKCE, rotating refresh)");
 const meta = await (await fetch(`${SITE_URL}/.well-known/oauth-authorization-server`)).json();
@@ -46,14 +49,14 @@ const reg = await (await fetch(meta.registration_endpoint, { method: "POST", hea
 check("client registered", /^cwo_/.test(reg.client_id));
 check("non-https redirect refused", (await fetch(meta.registration_endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ redirect_uris: ["http://evil.example/cb"] }) })).status === 400);
 const verifier = b64(randomBytes(32)), challenge = b64(createHash("sha256").update(verifier).digest());
-const authorize = (extra = "") => fetch(`${meta.authorization_endpoint}?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}&code_challenge_method=S256&scope=host&state=xyz&resource=${encodeURIComponent(MCP_URL)}${extra}`, { redirect: "manual" });
+const authorize = (extra = "") => fetch(`${meta.authorization_endpoint}?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}&code_challenge_method=S256&scope=${encodeURIComponent("grants:request rooms:list")}&state=xyz&resource=${encodeURIComponent(MCP_URL)}${extra}`, { redirect: "manual" });
 const sent = await authorize();
 const request = /#\/connect\/(.+)$/.exec(sent.headers.get("Location") ?? "")?.[1] ?? "";
 check("authorize sends the person to the app's Connect page", sent.status === 302 && request.startsWith("cwq_"));
 check("unknown redirect URI is not redirected to", (await fetch(`${meta.authorization_endpoint}?response_type=code&client_id=${reg.client_id}&redirect_uri=${encodeURIComponent("https://evil.example/cb")}&code_challenge=${challenge}&code_challenge_method=S256`, { redirect: "manual" })).status === 400);
 const completion = b64(randomBytes(32));
-// Cy (not host) approves; the client asked for host, so Cy can grant at most "act".
-await run("connect.approve", rest[1].token, table.code, { request, permission: "act", completion });
+// Cy approves for her account; the client asked for two account permissions, and she grants one more than it asked.
+await run("connect.approve", rest[1].token, undefined, { request, scopes: ["grants:request", "rooms:list", "rooms:create"], completion });
 check("another browser cannot collect the code", (await fetch(`${SITE_URL}/oauth/complete?request=${request}&completion=${b64(randomBytes(32))}`, { redirect: "manual" })).status === 403);
 const back = new URL((await fetch(`${SITE_URL}/oauth/complete?request=${request}&completion=${completion}`, { redirect: "manual" })).headers.get("Location")!);
 const code = back.searchParams.get("code")!;
@@ -61,14 +64,19 @@ check("approving browser is sent back with code, state and iss", back.origin + b
 const tokenCall = (body: Record<string, string>) => fetch(meta.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
 check("wrong PKCE verifier is refused", (await tokenCall({ grant_type: "authorization_code", code, client_id: reg.client_id, redirect_uri: redirectUri, code_verifier: b64(randomBytes(32)) })).status === 400);
 const tok = await (await tokenCall({ grant_type: "authorization_code", code, client_id: reg.client_id, redirect_uri: redirectUri, code_verifier: verifier })).json();
-check("code exchanged for access and refresh tokens", tok.token_type === "Bearer" && tok.scope === "act" && tok.room_code === table.code && tok.expires_in === 3600);
-const seen = await tool<{ you: { name: string } }>(tok.access_token, "room_view");
-check("the access token acts as the approving player", seen.you.name === "Cy");
+check("code exchanged for access and refresh tokens, with no more than was asked", tok.token_type === "Bearer" && tok.scope === "grants:request rooms:list" && tok.expires_in === 3600);
+check("the access token acts for the approving account", ((await tool<{ rooms: { code: string; name: string }[] }>(tok.access_token, "rooms_list")).rooms).some(r => r.code === table.code && r.name === "Cy"));
+check("it may not do what was not granted", /rooms:create/.test((await refused(tool(tok.access_token, "room_create"))) ?? ""));
+const asked = await tool<{ request: string; url: string }>(tok.access_token, "grant_request", { room: table.code, permissions: ["view"] });
+await run("grant.approve", rest[1].token, table.code, { request: asked.request, permissions: ["view"], hours: 1 });
+const oauthGrant = (await tool<{ grant: string }>(tok.access_token, "grant_await", { request: asked.request, seconds: 1 })).grant;
+const seen = await tool<{ you: { name: string } }>(tok.access_token, "room_view", { grant: oauthGrant });
+check("with a grant it acts as the approving player at that table", seen.you.name === "Cy" && asked.url.includes(`/#/grant/${asked.request}`));
 const fresh = await (await tokenCall({ grant_type: "refresh_token", refresh_token: tok.refresh_token, client_id: reg.client_id })).json();
-check("refresh rotates: new token works, old access token does not", !!(await tool(fresh.access_token, "room_view")).version && (await rpc(tok.access_token, "tools/list")).status === 401);
+check("refresh rotates: new token works (with the same grant), old access token does not", !!(await tool(fresh.access_token, "room_view", { grant: oauthGrant })).version && (await rpc(tok.access_token, "tools/list")).status === 401);
 check("replaying the code revokes nothing it should not, and is refused", (await tokenCall({ grant_type: "authorization_code", code, client_id: reg.client_id, redirect_uri: redirectUri, code_verifier: verifier })).status === 400);
 await tokenCall({ grant_type: "refresh_token", refresh_token: tok.refresh_token, client_id: reg.client_id });
-check("replaying a retired refresh token revokes the grant", (await rpc(fresh.access_token, "tools/list")).status === 401);
+check("replaying a retired refresh token revokes the connection", (await rpc(fresh.access_token, "tools/list")).status === 401);
 
 console.log("\nrule settings and the play-test hooks");
 await tool(host.key, "setup_setRule", { rule: "daySwap", value: true });
@@ -77,7 +85,7 @@ check("a bad rule value is refused with the reason", /one of/.test((await refuse
 await tool(host.key, "setup_setRule", { rule: "thiefMinPlayers", value: 5 });
 const ruleView = await tool<{ table: { rules: { rule: string; value: unknown; means: string }[] } }>(rest[0].key, "room_view");
 check("every player sees the table rules with what they mean", ruleView.table.rules.find(r => r.rule === "thiefMinPlayers")?.value === 5 && ruleView.table.rules.find(r => r.rule === "bloodPrice")?.means.includes("more Werewolves than Centaurs") === true);
-check("the play-test hooks are not tools for a play key", !actTools.includes("setup_fixDeal") && !actTools.includes("game_abandon") && hostTools.includes("setup_fixDeal"));
+check("the play-test hooks need a host grant", /does not include "host"/.test((await refused(tool(rest[0].key, "setup_fixDeal", { seed: 1 }))) ?? "") && hostTools.includes("setup_fixDeal"));
 const plain = token();
 const { code: plainCode } = (await run("room.create", plain, undefined, { name: "Zed" })) as { code: string };
 check("an ordinary table cannot fix the deal", await run("setup.fixDeal", plain, plainCode, { seed: 1 }).then(() => false, e => /play-test table/.test(String(e))));

@@ -10,9 +10,9 @@ import { deckProblem } from "../shared/engine";
 import { loadConfig, loadNotice } from "../shared/presetLoad";
 import {
   BUILT_IN, builtIn, canonical, cleanName, configBytes, defaultSettings, freeName, isBuiltIn, migrate, NOT_IN_PRESET, parsePreset, presetCode, presetJson,
-  PRESET_LIMITS, PRESET_VERSION, recommendedFor, snapshotConfig, summarize, hasNightOrder, type Config, type Preset,
+  PRESET_LIMITS, PRESET_VERSION, RECOMMENDED_ID, recommendedFor, snapshotConfig, summarize, hasNightOrder, type Config, type Preset,
 } from "../shared/presets";
-import type { RoleId } from "../shared/roles";
+import { CENTER_DEFAULT, type RoleId } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { SIGNED_OUT, userOf } from "./identity";
 import schema from "./schema";
@@ -40,12 +40,13 @@ export const ownedBy = (preset: { owner: string } | null | undefined, owner: str
 const NOT_YOURS = "That is not one of your presets.";
 
 const library = (ctx: QueryCtx, owner: string | null) => (owner === null ? Promise.resolve([]) : ctx.db.query("presets").withIndex("owner", q => q.eq("owner", owner)).collect());
-async function own(ctx: QueryCtx, s: Scope, id: string): Promise<Doc<"presets">> {
+async function ownBy(ctx: QueryCtx, owner: string | null, id: string): Promise<Doc<"presets">> {
   const key = ctx.db.normalizeId("presets", id);
   const row = key && (await ctx.db.get(key));
-  if (!row || !ownedBy(row, ownerKey(s.me))) return fail(NOT_YOURS);
+  if (!row || !ownedBy(row, owner)) return fail(NOT_YOURS);
   return row;
 }
+const own = (ctx: QueryCtx, s: Scope, id: string) => ownBy(ctx, ownerKey(s.me), id);
 const asPreset = (row: Doc<"presets">): Preset => migrate({ v: row.version, name: row.name, config: row.config as Config });
 const nameOf = (raw: string) => cleanName(raw) || fail("A preset needs a name.");
 const clash = (rows: Doc<"presets">[], name: string, except?: string) => rows.some(r => r._id !== except && r.name.toLowerCase() === name.toLowerCase());
@@ -129,15 +130,17 @@ export const claimLegacy = mutation({
   },
 });
 
-/** A preset by id, for this caller at this table: a built-in, or one of their own. */
-async function find(ctx: QueryCtx, s: Scope, id: string): Promise<{ preset: Preset; source: "builtin" | "mine"; ref: string }> {
+/** A preset by id, for this owner (at this table, which "builtin:recommended" follows): a built-in, or one of their own. */
+async function findBy(ctx: QueryCtx, owner: string | null, table: { players: number; center: number } | null, id: string): Promise<{ preset: Preset; source: "builtin" | "mine"; ref: string }> {
   if (isBuiltIn(id)) {
-    const b = builtIn(id, seating(s.players), s.room.settings.centerCount) ?? fail("There is no such built-in preset.");
+    if (!table && id === RECOMMENDED_ID) return fail("The recommended setup follows a table: give a grant to one, or name a built-in for a size.");
+    const b = builtIn(id, table?.players ?? 5, table?.center ?? CENTER_DEFAULT) ?? fail("There is no such built-in preset.");
     return { preset: { v: PRESET_VERSION, name: b.name, config: b.config }, source: "builtin", ref: id };
   }
-  const r = await own(ctx, s, id);
+  const r = await ownBy(ctx, owner, id);
   return { preset: asPreset(r), source: "mine", ref: r._id };
 }
+const find = (ctx: QueryCtx, s: Scope, id: string) => findBy(ctx, ownerKey(s.me), { players: seating(s.players), center: s.room.settings.centerCount }, id);
 
 export async function exportPreset(ctx: QueryCtx, s: Scope, id: string | undefined) {
   const preset = id === undefined ? { v: PRESET_VERSION, name: s.room.preset?.name ?? `Room ${s.room.code}`, config: snapshotConfig(s.room.settings) } : (await find(ctx, s, id)).preset;
@@ -205,31 +208,55 @@ export async function save(ctx: MutationCtx, s: Scope, a: { name: string; replac
 }
 
 export async function rename(ctx: MutationCtx, s: Scope, a: { preset: string; name: string }) {
-  const target = await own(ctx, s, a.preset), name = nameOf(a.name);
+  const r = await renameFor(ctx, ownerKey(s.me), a);
+  if (s.room.preset?.ref === r.id) await ctx.db.patch(s.room._id, { preset: { ...s.room.preset, name: r.name } });
+  return r;
+}
+export const duplicate = (ctx: MutationCtx, s: Scope, a: { preset: string; name?: string }) => duplicateFor(ctx, ownerOf(s), { players: seating(s.players), center: s.room.settings.centerCount }, a);
+export const remove = (ctx: MutationCtx, s: Scope, a: { preset: string }) => removeFor(ctx, ownerKey(s.me), a);
+export const importText = (ctx: MutationCtx, s: Scope, a: { text: string; name?: string }) => importFor(ctx, ownerOf(s), a);
+
+// ── the same, for an owner outside any room (an assistant acting for an account: convex/mcp.ts) ──
+
+export async function renameFor(ctx: MutationCtx, owner: string | null, a: { preset: string; name: string }) {
+  const target = await ownBy(ctx, owner, a.preset), name = nameOf(a.name);
   if (clash(await library(ctx, target.owner), name, target._id)) return fail(`You already have a preset named “${name}”.`);
   await ctx.db.patch(target._id, { name, updatedAt: Date.now() });
-  if (s.room.preset?.ref === target._id) await ctx.db.patch(s.room._id, { preset: { ...s.room.preset, name } });
   return { id: target._id, name };
 }
 
-export async function duplicate(ctx: MutationCtx, s: Scope, a: { preset: string; name?: string }) {
-  const owner = ownerOf(s), rows = await library(ctx, owner);
-  const { preset } = await find(ctx, s, a.preset);
+export async function duplicateFor(ctx: MutationCtx, owner: string, table: { players: number; center: number } | null, a: { preset: string; name?: string }) {
+  const rows = await library(ctx, owner);
+  const { preset } = await findBy(ctx, owner, table, a.preset);
   const name = freeName(a.name === undefined ? cleanName(`${preset.name.slice(0, PRESET_LIMITS.name - 5)} copy`) : nameOf(a.name), rows.map(r => r.name));
   return { id: await insert(ctx, owner, rows, { ...preset, name }), name };
 }
 
-export async function remove(ctx: MutationCtx, s: Scope, a: { preset: string }) {
-  const target = await own(ctx, s, a.preset);
+export async function removeFor(ctx: MutationCtx, owner: string | null, a: { preset: string }) {
+  const target = await ownBy(ctx, owner, a.preset);
   await ctx.db.delete(target._id);
   return { deleted: target.name };
 }
 
-export async function importText(ctx: MutationCtx, s: Scope, a: { text: string; name?: string }) {
-  const owner = ownerOf(s), rows = await library(ctx, owner);
+export async function importFor(ctx: MutationCtx, owner: string, a: { text: string; name?: string }) {
+  const rows = await library(ctx, owner);
   const parsed = parsePreset(a.text);
   if (!parsed.ok) return fail(parsed.problem);
   const name = freeName(a.name === undefined ? parsed.preset.name : nameOf(a.name), rows.map(r => r.name));
   return { id: await insert(ctx, owner, rows, { ...parsed.preset, name }), name, summary: summarize(parsed.preset.config), newer: parsed.newer };
 }
 
+/** An account's presets without a table: its own, and the built-ins for their sizes (no table-specific recommendation). */
+export async function listForOwner(ctx: QueryCtx, owner: string) {
+  const mine = (await library(ctx, owner)).sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    mine: mine.map(r => ({ ...row(r._id, r.name, r.config as Config), updatedAt: r.updatedAt })),
+    builtIn: BUILT_IN.map(b => ({ ...row(b.id, b.name, b.config), about: b.about, forPlayers: b.players, recommended: false })),
+    limit: PRESET_LIMITS.perOwner,
+  };
+}
+export async function exportForOwner(ctx: QueryCtx, owner: string, id: string | undefined) {
+  if (id === undefined) return fail("Name a preset (an id from preset_list). Without a grant there is no table to export.");
+  const { preset } = await findBy(ctx, owner, null, id);
+  return { name: preset.name, code: presetCode(preset), json: presetJson(preset) };
+}

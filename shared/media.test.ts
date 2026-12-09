@@ -158,7 +158,7 @@ describe("the video commands in the registry", () => {
   it("makes joining perceivable, so every seat effect that silences a player refuses it", () => {
     expect(COMMAND["media.join"].perceivable).toBe(true);
   });
-  it("never reaches an assistant: no grant lists a media tool", () => {
-    for (const g of ["read", "act", "host"] as const) expect(toolDefinitions(g).some(t => t.name.startsWith("media_"))).toBe(false);
+  it("never reaches an assistant: no media tool is listed", () => {
+    expect(toolDefinitions().some(t => t.name.startsWith("media_"))).toBe(false);
   });
 });

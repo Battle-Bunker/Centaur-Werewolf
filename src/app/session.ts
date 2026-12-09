@@ -28,13 +28,18 @@ export const legacyPresets = {
 export const readNumber = (k: string, fallback: number) => { const n = Number(read(k)); return Number.isFinite(n) && n > 0 ? n : fallback; };
 export const saveNumber = (k: string, n: number) => write(k, String(Math.round(n)));
 
-/** Where the address bar points: a room (`#/ABCD`), an assistant's request to connect (`#/connect/<key>`), or the front page. */
-export type Route = { kind: "home" } | { kind: "room"; code: string } | { kind: "connect"; request: string };
+/**
+ * Where the address bar points: a room (`#/ABCD`), an assistant's request to connect to the account
+ * (`#/connect/<key>`), an assistant's request for a grant to one room (`#/grant/<key>`), or the front page.
+ */
+export type Route = { kind: "home" } | { kind: "room"; code: string } | { kind: "connect"; request: string } | { kind: "grant"; request: string };
 export function routeFromHash(): Route {
   const room = /^#\/([A-Za-z]{4})$/.exec(location.hash);
   if (room) return { kind: "room", code: room[1].toUpperCase() };
   const connect = /^#\/connect\/([A-Za-z0-9_\-.~]+)$/.exec(location.hash);
   if (connect) return { kind: "connect", request: connect[1] };
+  const grant = /^#\/grant\/([A-Za-z0-9_\-.~]+)$/.exec(location.hash);
+  if (grant) return { kind: "grant", request: grant[1] };
   return { kind: "home" };
 }
 

@@ -35,10 +35,10 @@ describe("the sign-in gate", () => {
     await expect(t.mutation(api.commands.run, { id: "room.join", args: { code } })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "chat.send", code, args: { text: "hello" } })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "presence.heartbeat", code, args: {} })).rejects.toThrow(SIGNED_OUT);
-    await expect(t.mutation(api.commands.run, { id: "connect.createKey", code, args: { permission: "act", label: "x" } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "connect.createKey", code, args: { scopes: ["grants:request"], label: "x" } })).rejects.toThrow(SIGNED_OUT);
     // The video call's token is a command like any other: no signed-in person, no token.
     await expect(t.mutation(api.commands.run, { id: "media.join", code, args: {} })).rejects.toThrow(SIGNED_OUT);
-    await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: { request: "cwq_x", permission: "act", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
+    await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: { request: "cwq_x", scopes: ["grants:request"], completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
     await expect(t.mutation(api.commands.run, { id: "connect.deny", code, args: { request: "cwq_x", completion: "c".repeat(43) } })).rejects.toThrow(SIGNED_OUT);
     expect(await t.run(ctx => ctx.db.query("players").collect())).toHaveLength(1);
   });
@@ -125,30 +125,30 @@ describe("a seat belongs to the signed-in person", () => {
 describe("assistants' credentials", () => {
   const sha256 = async (text: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))), b => b.toString(16).padStart(2, "0")).join("");
 
-  test("a signed-in player can make a key, and it resolves to their seat", async () => {
+  test("a signed-in person can make a key, and it resolves to their account with the chosen permissions", async () => {
     const t = convexTest(schema, modules);
     const asAda = t.withIdentity(ada);
-    const code = await create(asAda, "Ada");
-    const { key } = (await asAda.mutation(api.commands.run, { id: "connect.createKey", code, args: { permission: "act", label: "my assistant" } })) as { key: string };
+    await expect(asAda.mutation(api.commands.run, { id: "connect.createKey", args: { scopes: ["grants:request", "rooms:everything"], label: "my assistant" } })).rejects.toThrow(/scopes/);
+    const { key } = (await asAda.mutation(api.commands.run, { id: "connect.createKey", args: { scopes: ["grants:request", "rooms:list"], label: "my assistant" } })) as { key: string };
     expect(key).toMatch(/^cwk_/);
-    expect(await t.query(internal.mcpAuth.resolve, { tokenHash: await sha256(key) })).toMatchObject({ name: "Ada Lovelace", code, permission: "act" });
+    expect(await t.query(internal.mcpAuth.resolve, { tokenHash: await sha256(key) })).toMatchObject({ user: "user-ada", userName: "Ada Lovelace", scopes: ["grants:request", "rooms:list"] });
   });
 
-  test("only a signed-in member can approve an OAuth request, and a visitor cannot", async () => {
+  test("only the signed-in person can approve an OAuth request, for their own account and no more than was asked", async () => {
     const t = convexTest(schema, modules);
-    const asAda = t.withIdentity(ada), asBo = t.withIdentity(bo);
-    const code = await create(asAda, "Ada");
+    const asAda = t.withIdentity(ada);
     const request = "cwq_request-key-0123456789abcdef";
-    await t.mutation(internal.mcpAuth.startRequest, { keyHash: await sha256(request), clientId: "cwo_x", clientName: "A client", redirectUri: "https://client.test/cb", challenge: "c".repeat(43), scope: "act" });
-    const answer = { request, permission: "act", completion: "s".repeat(43) };
-    await expect(t.mutation(api.commands.run, { id: "connect.approve", code, args: answer })).rejects.toThrow(SIGNED_OUT);
-    await expect(asBo.mutation(api.commands.run, { id: "connect.approve", code, args: answer })).rejects.toThrow();
+    await t.mutation(internal.mcpAuth.startRequest, { keyHash: await sha256(request), clientId: "cwo_x", clientName: "A client", redirectUri: "https://client.test/cb", challenge: "c".repeat(43), scopes: ["grants:request", "rooms:list"] });
+    const answer = { request, scopes: ["grants:request", "rooms:create"], completion: "s".repeat(43) };
+    await expect(t.mutation(api.commands.run, { id: "connect.approve", args: answer })).rejects.toThrow(SIGNED_OUT);
     expect((await asAda.query(api.rooms.connectRequest, { request }))!.status).toBe("pending");
-    await asAda.mutation(api.commands.run, { id: "connect.approve", code, args: answer });
+    await asAda.mutation(api.commands.run, { id: "connect.approve", args: answer });
     expect((await asAda.query(api.rooms.connectRequest, { request }))!.status).toBe("approved");
+    const row = await t.run(async ctx => (await ctx.db.query("oauthRequests").collect())[0]);
+    expect(row).toMatchObject({ user: "user-ada", granted: ["grants:request"] });
   });
 
-  test("a credential of a player from before accounts no longer works", async () => {
+  test("a credential from before account connections (bound to one seat) no longer works", async () => {
     const t = convexTest(schema, modules);
     const tokenHash = await sha256("cwk_old");
     await t.run(async ctx => {
