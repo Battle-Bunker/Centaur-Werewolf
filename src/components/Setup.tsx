@@ -1,5 +1,5 @@
 /**
- * The lobby: who is here, the presets (whole setups to load and save), the table's rules, the deck (built by team, with art), the centre and the timers, the
+ * The lobby's setup page (shown full width by Lobby.tsx): who is here, the presets (whole setups to load and save), the table's rules, the deck (built by team, with art), the centre and the timers, the
  * play-test deal (play-test tables only), then Start. Every control is a registry command; everything is drawn from
  * the role and rule data, so new cards and new rules appear here without changes.
  */
@@ -28,7 +28,7 @@ export function Setup() {
   const problem = deckProblem(v.settings.deck, players, center, v.settings.rules);
   const gap = need - have;
   const people = (
-    <section key="people">
+    <section>
       <h2 className="section-title">At the table <span className="count">{players}</span></h2>
       <ul className="people">
         {v.players.map(p => (
@@ -53,6 +53,7 @@ export function Setup() {
       {players < 3 && <p className="hint">You need at least 3 players. Invite friends with the link, or add practice bots to try it alone.</p>}
     </section>
   );
+  // Three columns on a wide screen (the table's people and basics, the deck, the rules), two on a laptop, one on a phone.
   return (
     <div className="panel setup">
       {v.playtest && (
@@ -61,46 +62,53 @@ export function Setup() {
           <p><b>A play-test table.</b> {ctx.host ? "You may fix the next deal below, and you will see every card during the game." : "The host may fix the deal and sees every card during the game."} {v.fixedDeal ? <b>The next deal is fixed.</b> : "The next deal is random."}</p>
         </section>
       )}
-      {players < 3 && people}
-      <PresetsControl />
-      <section>
-        <h2 className="section-title">Centre cards</h2>
-        <p className="quiet small">Cards that lie face down in the middle, held by nobody. More of them means more roles that might not be at the table, so claims are harder to check.</p>
-        <div className="segmented" role="radiogroup" aria-label="Centre cards">
-          {Array.from({ length: CENTER_MAX - CENTER_MIN + 1 }, (_, k) => CENTER_MIN + k).map(n => <CentreOption key={n} n={n} on={center === n} />)}
+      <div className="setup-grid">
+        <div className="setup-col setup-aside">
+          <div className="setup-card setup-presets"><PresetsControl /></div>
+          <div className="setup-card setup-people">{people}</div>
+          <div className="setup-card setup-centre">
+            <section>
+              <h2 className="section-title">Centre cards</h2>
+              <p className="quiet small">Cards that lie face down in the middle, held by nobody. More of them means more roles that might not be at the table, so claims are harder to check.</p>
+              <div className="segmented" role="radiogroup" aria-label="Centre cards">
+                {Array.from({ length: CENTER_MAX - CENTER_MIN + 1 }, (_, k) => CENTER_MIN + k).map(n => <CentreOption key={n} n={n} on={center === n} />)}
+              </div>
+            </section>
+          </div>
+          <div className="setup-card setup-timers">
+            <section>
+              <h2 className="section-title">Timers</h2>
+              {(Object.keys(TIMERS) as (keyof typeof TIMERS)[]).map(t => <TimerField key={t} timer={t} value={v.settings[`${t}Seconds`] ?? 20} playtest={v.playtest} />)}
+              <p className="quiet small">The night is one planning phase for everyone, then it plays at once: its length does not depend on the number of roles. It ends early when every player is ready, as the discussion does; the vote ends early when everyone has voted. A night step left without a rule, or a vote not cast in time, is decided at random.</p>
+            </section>
+            <AdvancedEntry v={v} />
+          </div>
+          {v.playtest && ctx.host && <div className="setup-card setup-fixdeal"><FixDeal v={v} /></div>}
         </div>
-      </section>
-
-      <section>
-        <div className="section-head">
-          <h2 className="section-title">Deck</h2>
-          <span className={`meter${gap === 0 ? " is-ok" : ""}`} aria-label={`${have} of ${need} cards`}>
-            <span className="meter-text"><b>{have}</b> / {need}</span>
-            <span className="meter-bar"><span style={{ transform: `scaleX(${Math.min(1, have / Math.max(1, need))})` }} /></span>
-          </span>
+        <div className="setup-card setup-deck">
+          <section>
+            <div className="section-head">
+              <h2 className="section-title">Deck</h2>
+              <span className={`meter${gap === 0 ? " is-ok" : ""}`} aria-label={`${have} of ${need} cards`}>
+                <span className="meter-text"><b>{have}</b> / {need}</span>
+                <span className="meter-bar"><span style={{ transform: `scaleX(${Math.min(1, have / Math.max(1, need))})` }} /></span>
+              </span>
+            </div>
+            <p className="quiet small">One card per player plus {center} for the centre. Any card may appear more than once. {gap > 0 ? <b className="warn-text">Add {gap} more.</b> : gap < 0 ? <b className="warn-text">Take {-gap} out.</b> : "Just right."}</p>
+            {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
+            <DeckBuilder v={v} host={ctx.host} />
+          </section>
         </div>
-        <p className="quiet small">One card per player plus {center} for the centre. Any card may appear more than once. {gap > 0 ? <b className="warn-text">Add {gap} more.</b> : gap < 0 ? <b className="warn-text">Take {-gap} out.</b> : "Just right."}</p>
-        {problem && gap === 0 && <p className="foot-problem" role="status">{problem}</p>}
-        <DeckBuilder v={v} host={ctx.host} />
-      </section>
-
-      <RulesSection v={v} />
-
-      <section>
-        <h2 className="section-title">Timers</h2>
-        {(Object.keys(TIMERS) as (keyof typeof TIMERS)[]).map(t => <TimerField key={t} timer={t} value={v.settings[`${t}Seconds`] ?? 20} playtest={v.playtest} />)}
-        <p className="quiet small">The night is one planning phase for everyone, then it plays at once: its length does not depend on the number of roles. It ends early when every player is ready, as the discussion does; the vote ends early when everyone has voted. A night step left without a rule, or a vote not cast in time, is decided at random.</p>
-      </section>
-
-      <AdvancedEntry v={v} />
-
-      {v.playtest && ctx.host && <FixDeal v={v} />}
-
-      {players >= 3 && people}
+        <div className="setup-card setup-rules"><RulesSection v={v} /></div>
+      </div>
       <section className="panel-foot">
-        {problem ? <p className="foot-problem"><b>Before you can start:</b> {problem}</p> : <p className="foot-ready">Everything is ready.</p>}
-        <CommandButton id="game.start" variant="primary" className="btn-block">{ctx.host ? "Deal the cards and begin" : "Waiting for the host to start"}</CommandButton>
-        <CommandButton id="room.leave" variant="quiet" />
+        <div className="panel-foot-inner">
+          {problem ? <p className="foot-problem"><b>Before you can start:</b> {problem}</p> : <p className="foot-ready">Everything is ready.</p>}
+          <div className="panel-foot-actions">
+            <CommandButton id="room.leave" variant="quiet" />
+            <CommandButton id="game.start" variant="primary" className="btn-block">{ctx.host ? "Deal the cards and begin" : "Waiting for the host to start"}</CommandButton>
+          </div>
+        </div>
       </section>
     </div>
   );

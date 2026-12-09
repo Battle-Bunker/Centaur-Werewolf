@@ -23,7 +23,7 @@ async function open(browser, token, code, viewport, extra = {}) {
   const page = await ctx.newPage();
   page.on('pageerror', e => { console.log('[pageerror]', String(e).slice(0, 300)); failed++; });
   await page.goto(APP + '/#/' + code);
-  await page.waitForSelector('.table .seat');
+  await page.waitForSelector('.lobby .setup, .table .seat');
   return page;
 }
 /** The rail as a reader would say it: "Werewolf 3: Werewolf ×2, Glamour | …". */

@@ -1,8 +1,9 @@
 /**
- * This player's own panel. Two tabs: their own things for the phase (table setup, their card and night plan, what
- * they know and their vote, the result) and the table's chat. On a very wide screen both show at once.
+ * This player's own panel during a game. Two tabs: their own things for the phase (their card and night plan, what
+ * they know and their vote, the result) and the table's chat. On a very wide screen both show at once. The lobby has
+ * no side panel: it is a page of its own (Lobby.tsx).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ROLE, roleName, type RoleId } from "../../shared/roles";
 import { noiseWarning } from "../../shared/settings";
 import { actionName } from "../../shared/nightActions";
@@ -11,11 +12,10 @@ import { looseFacts, notices, shownSentence } from "../app/knowledge";
 import { useApp, usePrevious, type View } from "../app/store";
 import { deckWarnings, proclamationForgers } from "../app/teams";
 import { Avatar, CommandButton, RoleCard, TurnHead, ordinal } from "./bits";
-import { Chat } from "./Chat";
+import { Chat, useUnread } from "./Chat";
 import { IconChat, IconCheck, IconEye, IconFlame, IconHand, IconScissors, IconSeal, IconSwap, IconUndo, IconUser } from "./icons";
 import { PlanBuilder, safeDescribe } from "./PlanBuilder";
 import { Result } from "./Result";
-import { Setup } from "./Setup";
 import type { LogEntry } from "../../shared/engine";
 import { RoleIcon } from "../cards/RoleIcon";
 
@@ -37,13 +37,9 @@ export function SidePanel() {
   }, [v.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chatVisible = split || tab === "chat";
-  const others = v.messages.filter(m => !m.mine).length;
-  const seen = useRef(others);
-  // The talk starts again with each game: a count that fell is a new chat, not unread messages owed.
-  if (chatVisible || others < seen.current) seen.current = others;
-  const unread = Math.max(0, others - seen.current);
+  const unread = useUnread(chatVisible);
 
-  const label = v.phase === "lobby" ? "Table setup" : !v.game?.mine && v.phase !== "ended" ? "Watching" : v.phase === "night" ? "Your night" : v.phase === "day" ? "Your day" : v.phase === "vote" ? "Your vote" : "Result";
+  const label = !v.game?.mine && v.phase !== "ended" ? "Watching" : v.phase === "night" ? "Your night" : v.phase === "day" ? "Your day" : v.phase === "vote" ? "Your vote" : "Result";
   return (
     <aside className={`side${split ? " is-split" : ""}`} aria-label="Your panel">
       {!split && (
@@ -61,7 +57,6 @@ export function SidePanel() {
 }
 
 function Mine({ v }: { v: View }) {
-  if (v.phase === "lobby") return <Setup />;
   if (v.phase === "ended") return <Result />;
   if (!v.game?.mine) return (
     <div className="panel">

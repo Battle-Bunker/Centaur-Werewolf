@@ -11,6 +11,7 @@ export const IconMenu = (p: P) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16"
 export const IconMoon = (p: P) => <Icon {...p}><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" /></Icon>;
 export const IconSun = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></Icon>;
 export const IconChat = (p: P) => <Icon {...p}><path d="M4 5.5h16v10H9l-5 4v-14Z" /></Icon>;
+export const IconTable = (p: P) => <Icon {...p}><ellipse cx="12" cy="12" rx="6" ry="4" /><circle cx="12" cy="4" r="1.4" /><circle cx="12" cy="20" r="1.4" /><circle cx="3.5" cy="12" r="1.4" /><circle cx="20.5" cy="12" r="1.4" /></Icon>;
 export const IconUser = (p: P) => <Icon {...p}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5" /></Icon>;
 export const IconPlug = (p: P) => <Icon {...p}><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5" /></Icon>;
 export const IconSpark = (p: P) => <Icon {...p}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16Z" /></Icon>;

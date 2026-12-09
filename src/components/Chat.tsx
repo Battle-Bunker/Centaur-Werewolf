@@ -12,6 +12,15 @@ import { Avatar } from "./bits";
 import { IconMask, IconSeal, IconSend, IconSpark } from "./icons";
 import { RoleIcon } from "../cards/RoleIcon";
 
+/** Messages from others not yet seen while the talk was out of view. The talk starts again with each game: a count that fell is a new chat, not unread messages owed. */
+export function useUnread(visible: boolean) {
+  const { view } = useApp();
+  const others = view!.messages.filter(m => !m.mine).length;
+  const seen = useRef(others);
+  if (visible || others < seen.current) seen.current = others;
+  return Math.max(0, others - seen.current);
+}
+
 const PHASE_TITLE: Record<string, string> = { lobby: "In the lobby", night: "Night", day: "Day", vote: "The vote", ended: "After the game" };
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
