@@ -126,6 +126,9 @@ own, the game ends, and no AI vote was random.
    (3 instead of 4) would cut about 20% of game cost. Its effect on outcomes is untested.
 3. **Deceived Centaurs.** The remaining losses are mostly good lies, not mistakes. Further intelligence gains likely
    need deduction support (for example a claim-count summary in the table digest), not more prompt rules.
+   *Tested 9 Dec:* a claim ledger (claim counts, over-claims, look clashes) did not help: re-asking 98 Centaur vote
+   turns with and without it changed about 7 votes with no net gain, and Centaurs mostly lose on numbers and split
+   votes. See [results/deduction-aids.md](results/deduction-aids.md). The aid is opt-in (`aids` in sim specs), off by default.
 4. **The fast tier.** Checked 9 Dec in `results/tier-check.md` (30 paired games, subagent seats): Sonnet is
    coherent but Centaurs vote worse (53% vs Opus 78% on wolf-team seats); Haiku leaks pack roles aloud. Sonnet at
    low effort is still unmeasured.
