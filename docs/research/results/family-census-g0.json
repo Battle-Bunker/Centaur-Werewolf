@@ -1,0 +1,1198 @@
+{
+ "games": 217,
+ "errors": 2,
+ "outcomes": {
+  "opus 5p": {
+   "n": 60,
+   "pyre": 17,
+   "nobody": 4,
+   "centaur": 16,
+   "werewolf": 23
+  },
+  "opus 6p": {
+   "n": 48,
+   "werewolf": 20,
+   "pyre": 8,
+   "centaur": 20
+  },
+  "sonnet 5p": {
+   "n": 64,
+   "centaur": 19,
+   "werewolf": 23,
+   "pyre": 18,
+   "nobody": 4
+  },
+  "sonnet 6p": {
+   "n": 45,
+   "pyre": 14,
+   "werewolf": 12,
+   "nobody": 1,
+   "centaur": 18
+  }
+ },
+ "members": {
+  "ledger": {
+   "games": 139,
+   "bySide": {
+    "centaur": {
+     "n": 53,
+     "w": 21
+    },
+    "pyre": {
+     "n": 41,
+     "w": 14
+    },
+    "werewolf": {
+     "n": 45,
+     "w": 16
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 31,
+     "w": 12
+    },
+    "opus/pyre": {
+     "n": 20,
+     "w": 5
+    },
+    "opus/werewolf": {
+     "n": 18,
+     "w": 7
+    },
+    "sonnet/centaur": {
+     "n": 22,
+     "w": 9
+    },
+    "sonnet/werewolf": {
+     "n": 27,
+     "w": 9
+    },
+    "sonnet/pyre": {
+     "n": 21,
+     "w": 9
+    }
+   },
+   "msgs": 489,
+   "chars": 93507,
+   "first": 17,
+   "claimFirst": 73,
+   "spoke": 139,
+   "cVotes": 53,
+   "cHits": 25,
+   "randomVotes": 0
+  },
+  "sphinx": {
+   "games": 147,
+   "bySide": {
+    "centaur": {
+     "n": 69,
+     "w": 28
+    },
+    "pyre": {
+     "n": 34,
+     "w": 11
+    },
+    "werewolf": {
+     "n": 44,
+     "w": 18
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 35,
+     "w": 15
+    },
+    "opus/pyre": {
+     "n": 14,
+     "w": 4
+    },
+    "opus/werewolf": {
+     "n": 23,
+     "w": 11
+    },
+    "sonnet/centaur": {
+     "n": 34,
+     "w": 13
+    },
+    "sonnet/werewolf": {
+     "n": 21,
+     "w": 7
+    },
+    "sonnet/pyre": {
+     "n": 20,
+     "w": 7
+    }
+   },
+   "msgs": 511,
+   "chars": 90921,
+   "first": 26,
+   "claimFirst": 57,
+   "spoke": 147,
+   "cVotes": 69,
+   "cHits": 38,
+   "randomVotes": 0
+  },
+  "storyteller": {
+   "games": 148,
+   "bySide": {
+    "pyre": {
+     "n": 35,
+     "w": 14
+    },
+    "centaur": {
+     "n": 71,
+     "w": 28
+    },
+    "werewolf": {
+     "n": 42,
+     "w": 15
+    }
+   },
+   "byModelSide": {
+    "opus/pyre": {
+     "n": 19,
+     "w": 7
+    },
+    "opus/centaur": {
+     "n": 34,
+     "w": 13
+    },
+    "opus/werewolf": {
+     "n": 23,
+     "w": 10
+    },
+    "sonnet/centaur": {
+     "n": 37,
+     "w": 15
+    },
+    "sonnet/werewolf": {
+     "n": 19,
+     "w": 5
+    },
+    "sonnet/pyre": {
+     "n": 16,
+     "w": 7
+    }
+   },
+   "msgs": 510,
+   "chars": 110447,
+   "first": 24,
+   "claimFirst": 95,
+   "spoke": 148,
+   "cVotes": 71,
+   "cHits": 36,
+   "randomVotes": 0
+  },
+  "shepherd": {
+   "games": 145,
+   "bySide": {
+    "centaur": {
+     "n": 78,
+     "w": 33
+    },
+    "pyre": {
+     "n": 31,
+     "w": 10
+    },
+    "werewolf": {
+     "n": 36,
+     "w": 18
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 39,
+     "w": 18
+    },
+    "opus/pyre": {
+     "n": 14,
+     "w": 5
+    },
+    "sonnet/pyre": {
+     "n": 17,
+     "w": 5
+    },
+    "sonnet/werewolf": {
+     "n": 17,
+     "w": 5
+    },
+    "sonnet/centaur": {
+     "n": 39,
+     "w": 15
+    },
+    "opus/werewolf": {
+     "n": 19,
+     "w": 13
+    }
+   },
+   "msgs": 518,
+   "chars": 104448,
+   "first": 32,
+   "claimFirst": 83,
+   "spoke": 145,
+   "cVotes": 78,
+   "cHits": 41,
+   "randomVotes": 0
+  },
+  "mouse": {
+   "games": 155,
+   "bySide": {
+    "centaur": {
+     "n": 84,
+     "w": 32
+    },
+    "werewolf": {
+     "n": 36,
+     "w": 16
+    },
+    "pyre": {
+     "n": 35,
+     "w": 10
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 39,
+     "w": 13
+    },
+    "opus/werewolf": {
+     "n": 24,
+     "w": 11
+    },
+    "sonnet/centaur": {
+     "n": 45,
+     "w": 19
+    },
+    "sonnet/pyre": {
+     "n": 20,
+     "w": 5
+    },
+    "sonnet/werewolf": {
+     "n": 12,
+     "w": 5
+    },
+    "opus/pyre": {
+     "n": 15,
+     "w": 5
+    }
+   },
+   "msgs": 536,
+   "chars": 87344,
+   "first": 26,
+   "claimFirst": 101,
+   "spoke": 154,
+   "cVotes": 84,
+   "cHits": 47,
+   "randomVotes": 0
+  },
+  "skeptic": {
+   "games": 149,
+   "bySide": {
+    "centaur": {
+     "n": 63,
+     "w": 25
+    },
+    "werewolf": {
+     "n": 56,
+     "w": 20
+    },
+    "pyre": {
+     "n": 30,
+     "w": 11
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 33,
+     "w": 11
+    },
+    "opus/werewolf": {
+     "n": 29,
+     "w": 11
+    },
+    "opus/pyre": {
+     "n": 17,
+     "w": 4
+    },
+    "sonnet/centaur": {
+     "n": 30,
+     "w": 14
+    },
+    "sonnet/werewolf": {
+     "n": 27,
+     "w": 9
+    },
+    "sonnet/pyre": {
+     "n": 13,
+     "w": 7
+    }
+   },
+   "msgs": 514,
+   "chars": 102171,
+   "first": 32,
+   "claimFirst": 62,
+   "spoke": 149,
+   "cVotes": 63,
+   "cHits": 35,
+   "randomVotes": 0
+  },
+  "prosecutor": {
+   "games": 146,
+   "bySide": {
+    "centaur": {
+     "n": 72,
+     "w": 24
+    },
+    "werewolf": {
+     "n": 39,
+     "w": 19
+    },
+    "pyre": {
+     "n": 35,
+     "w": 12
+    }
+   },
+   "byModelSide": {
+    "opus/centaur": {
+     "n": 32,
+     "w": 9
+    },
+    "opus/werewolf": {
+     "n": 19,
+     "w": 9
+    },
+    "opus/pyre": {
+     "n": 17,
+     "w": 6
+    },
+    "sonnet/werewolf": {
+     "n": 20,
+     "w": 10
+    },
+    "sonnet/centaur": {
+     "n": 40,
+     "w": 15
+    },
+    "sonnet/pyre": {
+     "n": 18,
+     "w": 6
+    }
+   },
+   "msgs": 517,
+   "chars": 95529,
+   "first": 24,
+   "claimFirst": 94,
+   "spoke": 146,
+   "cVotes": 72,
+   "cHits": 36,
+   "randomVotes": 0
+  },
+  "gambler": {
+   "games": 149,
+   "bySide": {
+    "pyre": {
+     "n": 30,
+     "w": 11
+    },
+    "werewolf": {
+     "n": 48,
+     "w": 17
+    },
+    "centaur": {
+     "n": 71,
+     "w": 30
+    }
+   },
+   "byModelSide": {
+    "opus/pyre": {
+     "n": 17,
+     "w": 4
+    },
+    "opus/werewolf": {
+     "n": 24,
+     "w": 9
+    },
+    "opus/centaur": {
+     "n": 33,
+     "w": 15
+    },
+    "sonnet/pyre": {
+     "n": 13,
+     "w": 7
+    },
+    "sonnet/centaur": {
+     "n": 38,
+     "w": 15
+    },
+    "sonnet/werewolf": {
+     "n": 24,
+     "w": 8
+    }
+   },
+   "msgs": 531,
+   "chars": 104703,
+   "first": 36,
+   "claimFirst": 95,
+   "spoke": 149,
+   "cVotes": 71,
+   "cHits": 42,
+   "randomVotes": 0
+  }
+ },
+ "pairs": {
+  "total": 104,
+  "same": 47,
+  "differ": 57,
+  "byModel": {
+   "opus": {
+    "total": 52,
+    "differ": 31
+   },
+   "sonnet": {
+    "total": 52,
+    "differ": 26
+   }
+  }
+ },
+ "modelVotes": {
+  "opus": {
+   "n": 276,
+   "w": 153
+  },
+  "sonnet": {
+   "n": 285,
+   "w": 147
+  }
+ },
+ "sideWinsByDraw": [
+  {
+   "draw": "opus|5|1010",
+   "outcomes": [
+    "pyre",
+    "nobody"
+   ]
+  },
+  {
+   "draw": "opus|5|1012",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1100",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|6|1102",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1110",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1112",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|2110",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|2112",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|2120",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|2130",
+   "outcomes": [
+    "nobody",
+    "nobody"
+   ]
+  },
+  {
+   "draw": "opus|5|2132",
+   "outcomes": [
+    "centaur",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|6|2140",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|2150",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|2152",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|2160",
+   "outcomes": [
+    "pyre",
+    "nobody"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1120",
+   "outcomes": [
+    "centaur",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1122",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1130",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1132",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|6|1140",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1150",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1152",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1160",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1170",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1172",
+   "outcomes": [
+    "centaur",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|6|1180",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1182",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1190",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1192",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1020",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1022",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1200",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1202",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1210",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1212",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1220",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1230",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1232",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1240",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1250",
+   "outcomes": [
+    "centaur",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1252",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1260",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1262",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1270",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1272",
+   "outcomes": [
+    "nobody",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1280",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1282",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1290",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1292",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1030",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1032",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1300",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1310",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1312",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1320",
+   "outcomes": [
+    "centaur",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1330",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1332",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1340",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1342",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1350",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1352",
+   "outcomes": [
+    "nobody",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1360",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1362",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1370",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1372",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|6|1380",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1390",
+   "outcomes": [
+    "nobody",
+    "nobody"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1392",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1040",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1042",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1400",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1410",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1412",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1420",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1422",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1430",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1432",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1440",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1450",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1452",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1460",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1470",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1472",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1050",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1052",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|6|1060",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1610",
+   "outcomes": [
+    "werewolf",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|5|1612",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1620",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1630",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1632",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1640",
+   "outcomes": [
+    "centaur",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1070",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1072",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1080",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "opus|6|1860",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1870",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "sonnet|5|1872",
+   "outcomes": [
+    "pyre",
+    "werewolf"
+   ]
+  },
+  {
+   "draw": "sonnet|6|1880",
+   "outcomes": [
+    "werewolf",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1890",
+   "outcomes": [
+    "pyre",
+    "pyre"
+   ]
+  },
+  {
+   "draw": "opus|5|1892",
+   "outcomes": [
+    "centaur",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1090",
+   "outcomes": [
+    "werewolf",
+    "centaur"
+   ]
+  },
+  {
+   "draw": "opus|5|1092",
+   "outcomes": [
+    "pyre",
+    "nobody"
+   ]
+  },
+  {
+   "draw": "opus|6|1900",
+   "outcomes": [
+    "pyre",
+    "centaur"
+   ]
+  }
+ ]
+}
