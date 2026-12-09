@@ -22,7 +22,7 @@ crashes every live game. Merge only between runs.
 
 ## 1. A coarse batch (natural deals)
 
-Tournament file (see sim/tournaments/research/coarse1.json):
+Tournament file (see sim/tournaments/research/coarse1.json; a pre-amendment record: some of its tables now fail the deck rules, see CR-18):
 ```json
 { "timers": { "dusk": 60, "turn": 8, "day": 240, "vote": 60 },
   "agents": { "model": "opus", "effort": "medium" },

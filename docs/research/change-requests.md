@@ -136,3 +136,90 @@ helped. Prediction on S5c (Lure fix, openings off): from wolves 4 / Centaurs 1 t
 control rule off, 6 games: wolves 4, Centaurs 2. Wolves part confirmed, Centaurs part falsified: the table still votes
 out the Lure as often, and those games become voids. Decision 9 Dec: keep it a table option, default off; next step is
 making the Lure readable, not voiding.
+
+---
+
+Entries CR-16 to CR-24 were gathered on 9 Dec 2026 from the Claude Code sessions that ran before the project
+threads (22 Nov - 1 Dec): loose ends their final reports left that no doc tracked. Sources: the original
+coordinator session, the 22 Nov roster and build sessions, and the 30 Nov - 1 Dec feature sessions (PRs #1-#11).
+
+## CR-16. Open owner questions from PRs #2, #6 and #7, settled as judgement calls [declared 9 Dec; owner may overrule]
+None of these PRs got an answer on record. Under owner direction §16 ("make and declare judgement calls"), the
+built defaults stand as decisions unless the owner says otherwise:
+- **Video (PR #2):** media fully closed at night; vote-phase mics follow `chatDuringVote`; watchers see and hear the
+  day but cannot send; lobby and results fully open; a frozen picture is held 20 s. (video.md.)
+- **Presets (PR #6):** the Pyre Six and Pyre Eight built-ins turn on `bloodPriceCondemned`; "use the recommended
+  setup" resets all rules, not only the deck; the table sees which preset the setup came from.
+- **Night order (PR #7 and the 1 Dec relay):** the Ember-Carrier's blind `carry` runs right after the brood, before
+  every look; the Oxpecker looks before the Latecomer moves; recognition and disguises stay one phase; a partial
+  `setup.setNightOrder` list from MCP places unlisted actions before the first listed action that follows them by
+  default (so `["watch"]` alone does not move the watch first); an unruled plan step is decided at random and a player
+  may ready up with steps open (no pre-filled default rules); `room_wait {until:"turn"}` stays as a compatibility
+  alias for "night resolves or phase changes" (deprecate when no client uses it).
+Still genuinely open, needing the owner (cost or account access): **LiveKit webhook hardening** against a tampered
+client (needs a webhook URL in the LiveKit project; video.md "remaining differences"), and **recording storage and
+retention** (video.md "Recording plan", suggests R2 and 30 or 180 days; nothing built).
+
+## CR-17. PR #11 (Convex Auth 2) has gone stale [open draft; owner step pending]
+`feature/google-auth` is one commit (6163a60) ahead of develop but ~75 behind and conflicts. Before merging: rebase
+on develop; the owner adds `https://dashing-clam-318.ap-southeast-2.convex.site/api/auth/google/callback` to the
+Google client's redirect URIs (keeping the old one). Untested: the migration against the live Better Auth rows
+(rehearsed locally only; if the inferred row shape is wrong, people return as new users with empty presets, recoverable
+because the old rows stay), the built app served from the deployment origin, and `e2e:video`. Consequences to accept
+on merge: Google's account chooser can no longer be forced; no email is stored, so the account menu stops showing it;
+a deploy without the Google variables is refused instead of showing "sign-in is not configured"; everyone is signed
+out once and user ids change. Afterwards: delete `BETTER_AUTH_SECRET`, and remove `convex/legacyBetterAuth/` (its rows
+still hold emails). docs/auth.md on develop still describes Better Auth.
+
+## CR-18. Checks and old files that the evidence amendment broke [bug]
+- `sim/deal-check.ts` (listed as an L0 check in design/gym.md) fails: its DECK has a Herald and no Forger, which
+  `deckProblem` refuses. Add a Forger or swap the Herald.
+- Pre-amendment tournament files fail the current deck rules: `sim/tournaments/research/coarse1.json` (tables 2, 9),
+  `fine1.json` (table 3), `round1.json` (10 tables), `round2.json` (18 tables). They are records of games already run;
+  do not re-run them as they are (make-stages.ts amends decks when regenerating stages).
+
+## CR-19. Built but never exercised [test gaps]
+- The "you were bitten" notice (only a unit test of the ending), the palette's copier-plan page and the Notary report
+  page (`src/palette/pages.ts`): typechecked only, no e2e.
+- README screenshots `docs/screenshots/day-chat-seals.webp`, `day-discussion.webp`, `ended.webp`,
+  `end-night-log.webp`, `phone-day.webp` predate the evidence amendment (named seals, one-card proclamations); retake.
+- `spectator-result.jpg` was taken mid card-flip (one blank tile); the script waits longer now but was not re-run.
+- The server-side AI driver has never called the live API: it runs only with `ANTHROPIC_API_KEY` set on a deployment
+  (owner step; docs/ai-players.md).
+- `sim/arena-player*.md` and `sim/PLAYER.md` were reworded for the planned night but never run since.
+
+## CR-20. A message sent at the instant of an unnoticed drop may arrive later [possible bug, unverified]
+Reported by the 22 Nov app session: the client retries the mutation, so a message sent exactly as the connection
+drops could be delivered after the reconnect, against the contract in architecture.md (Hush section). Check whether a
+Hush cut window can leak a message this way.
+
+## CR-21. Small cleanups [low priority]
+- Proclamations still carry the single `slot` field (`convex/rooms.ts`, fallback in `src/app/knowledge.ts`) kept for
+  old clients; the UI uses `slots`, so it can go.
+- `src/components/Result.tsx` `heldInstances()` still replays the night log to find held cards; the backend now
+  exposes `final.inst`/`cinst` (already used by `src/app/ending.ts`).
+
+## CR-22. Video: muted-mic badge and speaker selection [proposal, small]
+Listed under "Not in this PR" in PR #2 and never built: a muted-microphone badge on seat tiles, and choosing the audio
+output device in the A/V settings.
+
+## CR-23. Local Convex backend quirks [ops]
+- `npx convex dev` may crash while downloading its dashboard while the backend keeps running (kill and rerun).
+- An edit to `shared/roles.ts` was not hot-reloaded on 22 Nov; touch a file under `convex/` and wait for "Convex
+  functions ready" before dealing tables that need the change.
+
+## CR-24. Roster ideas from the 22 Nov request files, not yet in roster-candidates.md [proposals]
+Each is written up in `docs/research/results/players-N-requests.md` or `players-6b-predictions.md`:
+- R5-2 movement witness: a deck with several blind movers should hold a Sentry, or the Sentry should see more of a
+  rotation (with no Sentry, a Spooker hid behind the Drover's harmless move; wolves 5-0).
+- R6-7 a Werewolf-team late mover (wolf twin of the Latecomer).
+- R6-6 coarse AI games lose early-turn plans to forced random moves (asked for a longer dusk); probably superseded by
+  the planned night (PR #7), confirm.
+- 7 players: a Lure that acts after the ember; census `allButOne` for P7's vote scatter; R7-R2 (Sentry plus census
+  gives a dealt wolf too clean a reason to defect); R7-R3 (drop the lone Herder at 7 or pair it with a twin).
+- Grey Herder: verdict "not recommended" (prediction falsified) but still in `shared/roles.ts`; keep or retire.
+- 8 players: R8-3 census leaks through vocabulary (slips in 10 of 58 games, decisive in 8); R8-4 a Lure whose disguise
+  fails on the second look; R8-6 self-incriminating movers cannot carry a counter-story.
+- Never played: PYS6 (PY6 with the Stalking Horse for the Moonsage), HC6 "Hollow Court" at 6, M1 "Mirage Court" at 8
+  (M1H with one Werewolf replaced by a Mirage), and any Hush roster since the harness fix (G7 with the Hush, HU6).
+These are inputs for the gym's roster discovery (design/gym.md), not separate runs.

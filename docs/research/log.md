@@ -454,3 +454,19 @@ headline text. Details: docs/research/results/cr15-hush-2026-12-09.md.
 with the 22 Nov games. Results and verdicts: docs/research/results/confirm2.md. K7 Shadow Court does not hold up
 (Centaurs 19/19 on its duel scenario); P7 ember holds up; F5 and PY6 weaker than they looked; F8's Pyre-heavy result
 did not reproduce; `bloodPriceCondemned` does not stop F6's wolves. The 7-player built-in is now Pyre Seven (P7 ember).
+
+## 2026-12-09 — Loose ends from the pre-project sessions (no games)
+The 17 Claude Code sessions that worked on the game outside the project (22 Nov - 1 Dec) were digested and archived;
+their loose ends are CR-16 to CR-24 and owner-directions §13-16. Findings worth keeping:
+- **Lost 8-player round 2 (22 Nov).** The session stopped on the weekly limit at 13:58 UTC with its files committed
+  only locally (players-8b-*, sim/tournaments/research/p8b); nothing reached the remote. Results survive only in its
+  messages: A1 (H1 with opening statements and `bloodPriceCondemned`) Centaurs 4, wolves 1, the same as H1 without
+  them, so openings removed the timing tell without moving balance; A2 (strict covers, lone wolf on a clean Sentry
+  cover) Centaurs 5-0 against a 3-2 prediction, the cover rule itself became the tell; A3 (Hollow Sage reads the true
+  Sage) Centaurs 5-0, its later flip read as the tell. Across H1, A1-A3 a first-hand Sage read on a wolf won 18 of 20
+  replays. Natural games: Hollow Court 4-0 Centaurs (one 4-wolf parity tie went to the Centaurs through
+  `bloodPriceCondemned`), Lone Hollow 1-0. M1 "Mirage Court" never ran.
+- **6-player round 2 (22 Nov)** stopped at 13:59 UTC on the same limit: about 9 games finished (PYH6-S5h #1 a Pyre win,
+  #2 a Centaur win) but no results were pushed; only predictions and the builder (78dab7b). overnight-summary.md's
+  promised 6b refresh never happened.
+- **Confirm the leading rosters (22 Nov)** stopped after about 15 games; fully redone by PR #18 (confirm2.md).
