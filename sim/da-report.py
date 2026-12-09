@@ -5,7 +5,7 @@ rows = []
 for d in sorted(glob.glob("sim/runs/da*/da-*/game.json")):
     g = json.load(open(d))
     if g["errors"]: continue
-    arm = "ledger" if "led" in g["label"] else "control"
+    arm = "ledger" if "led" in g["label"] else "ledger+liars" if "-lt-" in g["label"] else "control"
     seats = g["seatsResult"]
     held = {s["seat"]: s["held"] for s in seats}
     cent = [s for s in seats if s["team"] == "Centaur team"]
@@ -15,7 +15,7 @@ for d in sorted(glob.glob("sim/runs/da*/da-*/game.json")):
     wolf_out = any(s["eliminated"] and s["held"] in WOLFISH for s in seats)
     rows.append((arm, g["label"], g["winningTeam"] + ("+pyre" if g["pyreWon"] else ""), len(cent), good, phx, wolf_out))
 for r in rows: print(*r)
-for arm in ("control", "ledger"):
+for arm in ("control", "ledger", "ledger+liars"):
     rs = [r for r in rows if r[0] == arm]
     if not rs: continue
     n = len(rs); c = sum(r[2].startswith("centaur") for r in rs); w = sum(r[2].startswith("werewolf") for r in rs); p = sum("pyre" in r[2] for r in rs)
