@@ -44,6 +44,7 @@ function sentence(ev: LogEvent, role: RoleId, step: string, who: string, self: n
   const own = (s: Slot) => (!mine && s.k === "p" && s.i === self ? "their own card" : cardOf(s, v, viewer));
   switch (ev.kind) {
     case "look": {
+      if (!ev.slots.length) return `${who} found no card to look at.`;
       const parts = ev.slots.map((s, i) => `${own(s)}: ${ev.roles ? roleName(ev.roles[i]) : teamWords(ev.teams![i])}`);
       return `${who} ${ev.roles ? "looked at" : "learned the team of"} ${parts.join("; ")}.`;
     }

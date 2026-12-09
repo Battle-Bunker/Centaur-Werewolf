@@ -33,7 +33,7 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   pickpocket: [47, "lift"], drifter: [48, "drift"], herder: [80, "tally"], latecomer: [88, "swap"], sentry: [90, "watch"], phoenix: [5, "kin"], kindler: [5, "gather"], lure: [5, "gather", "lure"],
   falsewitness: [5, "gather"], embercarrier: [5, "gather", "carry"], heavyhand: [5, "gather"], heir: [5, "gather"], cuckoo: [25, "peek", "egg"], oxpecker: [85, "bond"], gleaner: [2, "glean"], echo: [3, "echo"],
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
-  greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"],
+  greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"], stablemate: [47, "jostle"], nomad: [49, "wander"], ostler: [51, "peek", "stable"], denkeeper: [82, "den"],
 };
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
 
@@ -83,7 +83,7 @@ describe("night actions are entities of their own", () => {
   });
   it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
     const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
-    expect(mutating).toEqual(["glean", "echo", "lure", "carry", "glamour", "wisp", "veil", "fog", "mirage", "egg", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "wrangle", "stampede", "bond", "lateswap", "bite"]);
+    expect(mutating).toEqual(["glean", "echo", "lure", "carry", "glamour", "wisp", "veil", "fog", "mirage", "egg", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "bond", "lateswap", "bite"]);
     for (const a of NIGHT_ACTIONS) {
       const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
       expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "rotate", "distort", "bite", "mark", "adopt", "announce", "forge"].includes(k)));
@@ -107,8 +107,8 @@ describe("the default night order is derived", () => {
       "glean", "echo",
       "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper",
       "egg", "read", "attest", "glance", "proclaim", "forge",
-      "poach", "rustle", "steal", "lift", "drift", "shoe", "wrangle", "stampede",
-      "count", "bond",
+      "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede",
+      "count", "den", "bond",
       "lateswap",
       "watch", "listen", "bite",
     ]);

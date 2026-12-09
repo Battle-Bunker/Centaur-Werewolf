@@ -42,6 +42,10 @@ describe("character traits (the gallery's taxonomy)", () => {
     expect(find({ nature: ["wolf"] })).toEqual(expect.arrayContaining(["werewolf", "hollowsage", "duncentaur"]));
     expect(find({ nature: ["wolf"] })).not.toContain("stalkinghorse");
     expect(find({ nature: ["fate"] })).toEqual(expect.arrayContaining(["phoenix", "stalkinghorse", "heir"]));
+    expect(find({ nature: ["immune"] })).toEqual(["stalwart"]);
+    expect(profileOf("stalwart").day).toEqual([]);
+    expect(find({ night: ["move"], touches: ["own"] })).toEqual(expect.arrayContaining(["stablemate", "nomad", "ostler"]));
+    expect(find({ night: ["see"], touches: ["players"] })).toContain("denkeeper");
     expect(find({ night: ["sleep"] })).toEqual(expect.arrayContaining(["chiron", "signet", "hush", "counterfeiter"]));
     expect(find({ night: ["mark"] })).toEqual(expect.arrayContaining(["cuckoo", "oxpecker", "biter"]));
   });

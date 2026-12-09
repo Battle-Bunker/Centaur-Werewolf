@@ -223,9 +223,19 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "lift", title: "Swap blind with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }] }],
   },
   {
+    id: "jostle", name: "Jostle a neighbour", phase: "move",
+    description: "Must swap cards with a neighbour, blind.",
+    steps: [{ id: "jostle", title: "Swap blind with a neighbour", pick: { pools: ["ccw", "cw"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }] }],
+  },
+  {
     id: "drift", name: "Drift to the centre", phase: "move",
     description: "Must swap its card with a centre card, then looks at the card taken.",
     steps: [{ id: "drift", title: "Swap with a centre card", pick: { pools: ["center"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
+  },
+  {
+    id: "wander", name: "Wander off", phase: "move",
+    description: "Must swap cards with a centre card, blind.",
+    steps: [{ id: "wander", title: "Swap blind with a centre card", pick: { pools: ["center"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }] }],
   },
   {
     id: "shoe", name: "Shoe a horse", phase: "move",
@@ -233,6 +243,14 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [
       { id: "peek", title: "Peek at a centre card", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] },
       { id: "shoe", title: "Give that card to…", optional: true, skipLabel: "Nobody", pick: { pools: ["self", "cw"], count: 1 }, effects: [{ kind: "swap", a: { from: "peek", pick: 0 }, b: { pick: 0 } }] },
+    ],
+  },
+  {
+    id: "stable", name: "Stable a horse", phase: "move",
+    description: "Looks at a centre card, then must swap it with any player's card.",
+    steps: [
+      { id: "peek", title: "Peek at a centre card", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] },
+      { id: "stable", title: "Give that card to…", pick: { pools: ["self", "others"], count: 1 }, effects: [{ kind: "swap", a: { from: "peek", pick: 0 }, b: { pick: 0 } }] },
     ],
   },
   {
@@ -251,6 +269,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "count", name: "Count the strays", phase: "aftermath",
     description: "Learns how many Werewolf cards lie in the centre at that moment.",
     steps: [{ id: "tally", title: "Count the strays", effects: [{ kind: "count", zone: "center", tag: "wolf", label: "Werewolf cards in the centre" }] }],
+  },
+  {
+    id: "den", name: "Keep the den", phase: "aftermath",
+    description: "Looks at the cards of the players who, by now, believe they are Werewolves.",
+    steps: [{ id: "den", title: "Keep the den", effects: [{ kind: "lookBelievers", tag: "wolf", label: "Players who believe they are Werewolves" }] }],
   },
   {
     id: "bond", name: "Bond to a player", phase: "aftermath",

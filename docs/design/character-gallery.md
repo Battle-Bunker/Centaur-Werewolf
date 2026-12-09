@@ -1,6 +1,6 @@
 # The character gallery: how the roles are organised for browsing
 
-The game has 51 characters built from about twenty kinds of night effect, three day powers and a handful of flags
+The game has 56 characters built from about twenty kinds of night effect, three day powers and a handful of flags
 (`shared/roles.ts`, `shared/nightActions.ts`). A deck builder does not think in those terms. They ask questions like
 "what can swap its own card?", "who looks at the centre?", "which cards count as a Werewolf?", "what gets extra
 votes?". The gallery answers those with **one set of tabs and four facets**.
@@ -16,9 +16,9 @@ Code: `shared/traits.ts` (the taxonomy, derived from the role data, tested in `s
 | **At night it…** | What does its night do? | Sees · Learns who · Swaps · Deceives · Copies · Marks a player · Sleeps |
 | **…touching** | Whose card does it act on? | Other players' cards · Its own card · The centre |
 | **By day it…** | Does it do anything in the day? | Has extra vote power · Posts a sealed message · Acts in the day |
-| **It is…** | What is it, whatever it does? | A Werewolf · In the pack · A shadow twin · Special when eliminated |
+| **It is…** | What is it, whatever it does? | A Werewolf · In the pack · A shadow twin · Special when eliminated · Cannot be eliminated |
 
-Twenty values in all, under five headings, each worded so that heading plus value reads as a sentence: "At night it
+Twenty-one values in all, under five headings, each worded so that heading plus value reads as a sentence: "At night it
 swaps, touching its own card". That is the whole vocabulary; there are no hidden tags.
 
 ### Why these dimensions

@@ -40,7 +40,7 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "drift", "shoe", "wrangle", "stampede", "count", "bond", "lateswap", "watch", "listen", "bite"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "stampede", "count", "den", "bond", "lateswap", "watch", "listen", "bite"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
     expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
     expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
@@ -539,6 +539,51 @@ describe("card stealers", () => {
     expect(ROLE.wrangler.steps!.every(st => !st.optional)).toBe(true);
     expect(ROLE.wrangler.steps![0].pick).toEqual({ pools: ["others"], count: 2 });
     expect(resolveVote(s.cards, [1, 0, 0, 1]).teams).toEqual(["centaur", "werewolf", "centaur", "centaur"]);
+  });
+  it("the Stablemate swaps blind with a neighbour only; the Nomad swaps blind with a centre card", () => {
+    const s = state(["sage", "stablemate", "werewolf", "nomad"], ["herald", "centaur", "sentry"]);
+    expect(legalTargets(ROLE.stablemate.steps![0], 1, shapeOf(s))).toEqual([P(0), P(2)]);
+    expect(legalTargets(ROLE.stablemate.steps![0], 0, { players: 2, center: 3 })).toEqual([P(1)]); // one neighbour, not listed twice
+    expect(act(s, 1, { jostle: always(P(2)) }).map(e => e.ev.kind)).toEqual(["swap"]);
+    expect(s.cards.slice(0, 4)).toEqual(["sage", "werewolf", "stablemate", "nomad"]);
+    expect(act(s, 3, { wander: always(C(1)) }).map(e => e.ev.kind)).toEqual(["swap"]);
+    expect(cardAt(s, P(3))).toBe("centaur");
+    expect(cardAt(s, C(1))).toBe("nomad");
+    for (const r of ["stablemate", "nomad", "ostler"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
+  });
+  it("the Ostler sees a centre card and must give it to any player, itself included", () => {
+    const s = state(["ostler", "sage", "werewolf"], ["herald", "centaur", "sentry"]);
+    expect(legalTargets(ROLE.ostler.steps![1], 0, shapeOf(s))).toEqual([P(0), P(1), P(2)]);
+    expect(act(s, 0, { peek: always(C(1)), stable: always(P(2)) }).map(e => e.ev)).toEqual([{ kind: "look", slots: [C(1)], roles: ["centaur"] }, { kind: "swap", a: C(1), b: P(2) }]);
+    expect(cardAt(s, P(2))).toBe("centaur");
+    expect(cardAt(s, C(1))).toBe("werewolf");
+    const t = state(["ostler", "sage", "werewolf"], ["herald", "centaur", "sentry"]);
+    act(t, 0, { peek: always(C(0)), stable: always(P(0)) });
+    expect(t.beliefs![0]).toBe("herald"); // it knows what it took
+  });
+  it("the Stalwart's holder cannot be eliminated; the others tied with them still fall", () => {
+    expect(resolveVote(["stalwart", "werewolf", "sage"], [0, 0, 0]).deaths).toEqual([]);
+    expect(resolveVote(["stalwart", "werewolf", "sage", "centaur"], [1, 0, 0, 1]).deaths).toEqual([1]);
+    expect(resolveVote(["stalwart", "werewolf", "sage", "centaur"], [1, 0, 0, 1]).winningTeam).toBe("centaur");
+  });
+  it("the Den Keeper sees the cards of the players who believe they are Werewolves, as they are now", () => {
+    // Believers: seat 1 (dealt a Werewolf, swapped away blind), seat 3 (the Rustler, traded for seat 6's Werewolf and saw
+    // it), seat 4 (dealt a Werewolf, robbed without knowing), seat 5 (the Cutpurse, took seat 4's Werewolf and saw it),
+    // seat 6 (dealt a Werewolf, traded away without knowing). Seat 2, the Pickpocket, swapped blind: it believes nothing.
+    const s = state(["denkeeper", "werewolf", "pickpocket", "rustler", "werewolf", "cutpurse", "werewolf"], ["sage", "centaur", "sentry"]);
+    act(s, 2, { lift: always(P(1)) }); // seat 1 now holds the Pickpocket, still believing Werewolf
+    act(s, 3, { peek: always(P(6)), trade: decide({ kind: "do" }) }); // seat 3 holds the Werewolf, knowing it
+    act(s, 5, { steal: always(P(4)) }); // the Cutpurse (seat 5) takes the Werewolf and sees it
+    expect(s.beliefs).toEqual(["denkeeper", "werewolf", null, "werewolf", "werewolf", "werewolf", "werewolf"]);
+    const den = act(s, 0)[0].ev;
+    expect(den).toEqual({ kind: "look", slots: [P(1), P(3), P(4), P(5), P(6)], roles: ["pickpocket", "werewolf", "cutpurse", "werewolf", "rustler"] });
+    expect(ROLE.denkeeper.team).toBe("werewolf");
+    expect(ROLE.denkeeper.tags).not.toContain("wolf");
+  });
+  it("the Den Keeper finds no card when nobody believes they are a Werewolf", () => {
+    const s = state(["denkeeper", "sage", "centaur"], ["werewolf", "werewolf", "sentry"]);
+    expect(act(s, 0)[0].ev).toEqual({ kind: "look", slots: [], roles: [] });
+    expect(say({ seat: 0, role: "denkeeper", step: "den", turn: 1, ev: { kind: "look", slots: [], roles: [] } } as unknown as LogEntry, { players: [] }, 0)).toMatch(/no card/);
   });
   it("the Poacher's swap carries the Werewolf team to its victim", () => {
     const s = state(["poacher", "sage", "werewolf"], ["herald", "centaur", "sentry"]);

@@ -125,6 +125,13 @@ export interface GameState {
   adopted: Record<string, RoleId>;
   /** Card instances that became a Phoenix at dawn (an Heir's card, when no player held a Phoenix). */
   phoenixInst: number[];
+  /**
+   * What each player believes their own card is, by seat: the role they were dealt, updated only by what they learn
+   * about their own card tonight (a look at it, a swap into a card they had just seen, a copy); null once they know it
+   * changed but not to what (a blind swap). Moves made by others never change it. Internal: never shown to a player.
+   * Absent in games dealt before it existed: then the dealt roles.
+   */
+  beliefs?: (RoleId | null)[];
   /** The night is over. */
   dawn: boolean;
   rules: Rules;
@@ -263,7 +270,10 @@ export function legalTargets(step: StepDef, seat: number, { players, center }: S
   for (const pool of step.pick.pools) {
     if (pool === "self") out.push({ k: "p", i: seat });
     if (pool === "others") for (let i = 0; i < players; i++) if (i !== seat) out.push({ k: "p", i });
-    if (pool === "cw") out.push({ k: "p", i: (seat + 1) % players });
+    // A neighbour is listed once, even at a table of two where both neighbours are the same seat.
+    const add = (i: number) => { if (!out.some(s => s.k === "p" && s.i === i)) out.push({ k: "p", i }); };
+    if (pool === "cw") add((seat + 1) % players);
+    if (pool === "ccw") add((seat + players - 1) % players);
     if (pool === "center") for (let i = 0; i < center; i++) out.push({ k: "c", i });
   }
   return out;
@@ -442,7 +452,7 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 }
 
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
-const INFORMATION: Effect["kind"][] = ["look", "learnSeats", "learnMoved", "count", "census", "witness"];
+const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "census", "witness"];
 
 interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
 
@@ -464,6 +474,16 @@ function applyEffect(e: Effect, c: Ctx): Applied {
   const ref = (r: Ref) => resolveRef(r, seat, players, picks, progress);
   /** Information that is not a single card view: through the gate as the event it will be in the journal. */
   const told = <E extends InfoEvent>(ev: E): E => inform(state, c.rng, { kind: "event", ev }).ev;
+  const beliefs = () => (state.beliefs ??= [...state.dealt]);
+  const own = (s: Slot) => s.k === "p" && s.i === seat;
+  /** The role the actor saw at `slot` earlier in this script (as told), if they looked at it. */
+  const sawAt = (slot: Slot): RoleId | null => {
+    for (const [step, roles] of Object.entries(progress.seen)) {
+      const at = (step === c.stepId ? picks : progress.picks[step] ?? []).findIndex(s => sameSlot(s, slot));
+      if (at >= 0 && roles[at]) return roles[at];
+    }
+    return null;
+  };
   switch (e.kind) {
     case "look": {
       const slots = e.targets === "picks" ? picks : e.targets.map(ref);
@@ -474,13 +494,19 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       const roles = seen.map(x => x.shown);
       const noisy = seen.some(x => x.unnoised !== undefined);
       const hidden = noisy || seen.some(x => x.shown !== x.truth) ? { truth: seen.map(x => x.truth), ...(noisy ? { noise: seen.map(x => x.unnoised ?? null) } : {}) } : undefined;
-      if (e.reveal === "role") { progress.seen[c.stepId] = roles; return { ev: { kind: "look", slots, roles }, hidden }; }
+      if (e.reveal === "role") {
+        progress.seen[c.stepId] = roles;
+        slots.forEach((s, i) => { if (own(s)) beliefs()[seat] = roles[i]; });
+        return { ev: { kind: "look", slots, roles }, hidden };
+      }
       return { ev: { kind: "look", slots, teams: roles.map(r => ROLE[r].team) }, hidden };
     }
     case "swap": {
       const a = ref(e.a), b = ref(e.b);
       if (sameSlot(a, b)) return null;
       const ca = cardAt(state, a), ia = instAt(state, a);
+      // The actor's belief about their own card follows a swap into a card they had just seen; otherwise it is lost.
+      if (own(a) || own(b)) beliefs()[seat] = sawAt(own(a) ? b : a);
       setCard(state, a, cardAt(state, b), instAt(state, b)); setCard(state, b, ca, ia);
       moveTokens(state, [a, b], [b, a]);
       touch(a); touch(b);
@@ -489,6 +515,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     case "rotate": {
       const held = picks.map(s => cardAt(state, s)), insts = picks.map(s => instAt(state, s));
       const next = picks.map((_, i) => picks[(i + 1) % picks.length]);
+      if (picks.some(own)) beliefs()[seat] = null;
       picks.forEach((s, i) => { setCard(state, next[i], held[i], insts[i]); touch(s); });
       moveTokens(state, picks, next);
       return { ev: { kind: "rotate", slots: picks } };
@@ -508,6 +535,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       // copier is becoming. A copier that copies a copier card is a copy of that card: its team, and no night action.
       const role = state.instRole[instAt(state, picks[0])];
       state.adopted[String(seat)] = role; // the actor's dealt card is instance `seat`
+      beliefs()[seat] = role;
       return { ev: told({ kind: "adopt", role }) };
     }
     case "census": {
@@ -575,6 +603,11 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       let seats = state.dealt.flatMap((r, i) => (i !== seat && ROLE[r].tags.includes(e.tag) ? [i] : []));
       if (e.limit !== undefined) seats = shuffle(seats, c.rng).slice(0, e.limit);
       return { ev: told({ kind: "seats", label: e.label, seats }) };
+    }
+    case "lookBelievers": {
+      const b = beliefs();
+      const slots: Slot[] = b.flatMap((r, i) => (i !== seat && r && ROLE[r]?.tags.includes(e.tag) ? [{ k: "p" as const, i }] : []));
+      return applyEffect({ kind: "look", targets: "picks", reveal: "role" }, { ...c, picks: slots });
     }
     case "learnMoved": {
       const slots: Slot[] = [...new Set([(seat + players - 1) % players, seat, (seat + 1) % players])].map(i => ({ k: "p" as const, i }));
@@ -858,11 +891,11 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   const top = Math.max(...tally);
   let deaths = top >= rules.eliminationVotes ? tally.flatMap((t, i) => (t === top ? [i] : [])) : [];
   const protectedSeats = new Set(votes.flatMap((v, i) => (v !== null && ROLE[cards[i]].vote?.protectsTarget ? [v] : [])));
-  deaths = deaths.filter(d => !protectedSeats.has(d));
+  deaths = deaths.filter(d => !protectedSeats.has(d) && !ROLE[cards[d]].vote?.immune);
   const notes: string[] = [];
   for (let i = 0; i < deaths.length; i++) {
     const d = deaths[i], v = votes[d];
-    if (ROLE[cards[d]].vote?.takesTargetDown && v !== null && !deaths.includes(v) && !protectedSeats.has(v)) { deaths.push(v); notes.push(`${ROLE[cards[d]].name} fell and took their target down too.`); }
+    if (ROLE[cards[d]].vote?.takesTargetDown && v !== null && !deaths.includes(v) && !protectedSeats.has(v) && !ROLE[cards[v]].vote?.immune) { deaths.push(v); notes.push(`${ROLE[cards[d]].name} fell and took their target down too.`); }
   }
   deaths.sort((a, b) => a - b);
   const dead = (i: number) => deaths.includes(i);

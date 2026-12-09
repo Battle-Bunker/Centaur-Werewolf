@@ -65,6 +65,10 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   signet: { a: "#c1b9e6", b: "#ab6bf8", dir: "diag" },
   gleaner: { a: "#c6d5ff", b: "#b6a5fe", dir: "down" },
   wrangler: { a: "#0280fe", b: "#2e34a3", dir: "right" },
+  stablemate: { a: "#8c71b8", b: "#004ec7", dir: "right" },
+  nomad: { a: "#7494b1", b: "#553a86", dir: "anti" },
+  ostler: { a: "#0160b6", b: "#aebfef", dir: "diag" },
+  stalwart: { a: "#c1bbf1", b: "#7a38c4", dir: "down" },
   // Werewolf team: wolves
   werewolf: { a: "#f6342b", b: "#920102", dir: "down" },
   biter: { a: "#fe3d5f", b: "#af021f", dir: "anti" },
@@ -74,6 +78,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   eavesdropper: { a: "#8b014b", b: "#e01266", dir: "right" },
   mirage: { a: "#ff6fba", b: "#f22a63", dir: "diag" },
   hollowsage: { a: "#a70262", b: "#781831", dir: "radial" },
+  denkeeper: { a: "#741d4b", b: "#e382b2", dir: "anti" },
   duncentaur: { a: "#be5b4e", b: "#963549", dir: "down" },
   duskrustler: { a: "#be057c", b: "#7e0151", dir: "diag" },
   // Werewolf team: allies
@@ -86,9 +91,9 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   fogbank: { a: "#ff9591", b: "#ff586f", dir: "right" },
   poacher: { a: "#ab3f32", b: "#7f1007", dir: "down" },
   counterfeiter: { a: "#ff62b6", b: "#b30154", dir: "anti" },
-  hush: { a: "#fa74b9", b: "#832c5a", dir: "radial" },
+  hush: { a: "#ff73bb", b: "#822859", dir: "radial" },
   moonsage: { a: "#ff7d81", b: "#b80054", dir: "radial" },
-  paleherald: { a: "#ff968d", b: "#ac4a49", dir: "right" },
+  paleherald: { a: "#fe968d", b: "#ac4a49", dir: "right" },
   strayherder: { a: "#ed7868", b: "#aa4335", dir: "down" },
   greyherder: { a: "#ff698e", b: "#82013f", dir: "down" },
   // The Pyre: orange, gold and yellow

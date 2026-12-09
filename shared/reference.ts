@@ -10,7 +10,7 @@ import { TIMERS } from "./commands";
 import { NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, actionTraits, isCopy, isMutating } from "./nightActions";
 import { defaultOrder, ORDER_RULES, performersOf } from "./nightOrder";
 
-const POOL: Record<string, string> = { self: "your own card", others: "another player's card", center: "a centre card", cw: "the card of the player clockwise of you" };
+const POOL: Record<string, string> = { self: "your own card", others: "another player's card", center: "a centre card", cw: "the card of the player clockwise of you", ccw: "the card of the player counter-clockwise of you" };
 const pools = (s: StepDef) => s.pick!.pools.map(p => POOL[p]).join(" or ");
 const targets = (s: StepDef) => {
   const n = s.pick!.count, wide = s.pick!.wideCenter;
@@ -24,6 +24,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "swap": return e.a === "self" ? "swaps their own card with it" : "swaps the two cards";
     case "rotate": return "moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them";
     case "learnSeats": return `learns which other seats were DEALT a card tagged "${e.tag}"${e.limit ? ` (only ${e.limit}, chosen at random)` : ""} (journal label "${e.label}")`;
+    case "lookBelievers": return `sees the card, as it is now, of every other player who believes they hold a card tagged "${e.tag}" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "${e.label}")`;
     case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
@@ -69,6 +70,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   const powers: string[] = [];
   if (r.vote?.weight) powers.push(`the holder's vote counts ${r.vote.weight} times`);
   if (r.vote?.protectsTarget) powers.push("the holder's vote target cannot be eliminated");
+  if (r.vote?.immune) powers.push("whoever holds it cannot be eliminated, however many votes they get");
   if (r.vote?.takesTargetDown) powers.push("if the holder is eliminated, their vote target is too");
   if (r.chat === "signed") powers.push("once, the player DEALT it posts a free-text message sealed \"the Signet\", with no name on it (chat_sendSigned)");
   if (r.chat === "report") powers.push("once, the player DEALT it posts a sealed report the game composes from its night look, \"at least one of <A>'s and <B>'s cards was a <role>\", with no name on it (chat_sendReport)");
