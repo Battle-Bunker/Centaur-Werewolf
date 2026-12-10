@@ -11,7 +11,8 @@ import { writeFileSync } from "node:fs";
 import { deckProblem } from "../shared/engine";
 import { connectSeat, run, token, tool, view } from "./lib";
 
-const N = Number(process.argv[2] ?? 200), outFile = process.argv[3], VIA_MCP = process.argv.includes("--mcp"); // --mcp: start through the MCP game_start tool, as agents do
+const args = process.argv.slice(2).filter(a => !a.startsWith("--")); // flags may come anywhere
+const N = Number(args[0] ?? 200), outFile = args[1], VIA_MCP = process.argv.includes("--mcp"); // --mcp: start through the MCP game_start tool, as agents do
 // Round1 deck A with its Herald swapped for a plain Centaur: since the evidence amendment a Herald needs a Forger, and
 // this check is about where cards land, not what they do. Change the deck freely, but keep two Werewolves (the summary
 // below reports wolf placement) and keep it legal: the guard refuses a deck the server would refuse.
