@@ -9,7 +9,7 @@ import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
 import { actionName } from "../../shared/nightActions";
 import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
-import { endingLine, endingRole, seatEnding, teamLabel } from "../app/ending";
+import { endingLine, endingRole, randomNight, seatEnding, teamLabel } from "../app/ending";
 import { Avatar, TurnHead } from "./bits";
 import { PlayAgain, verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
@@ -71,6 +71,7 @@ export function Result() {
             <b>The votes.</b> {o.tally.some(t => t > 0) ? o.tally.map((t, i) => (t ? `${name(i)} ${t}` : null)).filter(Boolean).join(", ") : "No votes"}. {o.deaths.length ? `Eliminated: ${o.deaths.map(name).join(", ")}.` : `Nobody reached ${final.rules.eliminationVotes} votes with the most: nobody was eliminated.`}
             {final.forcedVotes.length > 0 && <span className="decided-random"> Voted at random (not in time): {final.forcedVotes.map(name).join(", ")}.</span>}
           </li>
+          {randomNight(final.log).length > 0 && <li><b>Left to chance.</b> <span className="decided-random">Night decisions made at random (no rule written in time): {randomNight(final.log).map(r => `${name(r.seat)}${r.count > 1 ? ` (${r.count})` : ""}`).join(", ")}.</span> Marked "random: no rule" in the night below.</li>}
           {final.bitten.length > 0 && <li><b>The bitten.</b> {final.bitten.map(b => name(b.seat)).join(", ")} played for the Werewolf team, whatever card they held.</li>}
           <li><b>Centaurs and Werewolves.</b> {o.headline.replace(/ A Phoenix burned[^.]*\./, "")}</li>
           <li className={o.burned ? "is-burn" : ""}><b>The Pyre.</b> {o.burned ? <><IconFlame size={14} /> A Phoenix burned: every Pyre card's holder wins{final.rules.burningDeniesWolves ? ", and the burning denies the Werewolf team" : ""}.</> : "No Phoenix burned."}</li>

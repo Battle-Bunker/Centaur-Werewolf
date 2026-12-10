@@ -114,3 +114,13 @@ export const endingSentence = (name: string, e: SeatEnding) =>
 /** How an elimination counted, in a word or two for a result tile (the full sentence is `counted.text`). */
 export const countedShort = (c: Counted) =>
   c.as === "werewolf" ? "counts as Werewolf" : c.as === "centaur" ? "counts as Centaur" : c.as === "ally" || c.as === "other" ? "counts for neither" : "not counted";
+
+/**
+ * The seats that had something of their night decided at random because they left no rule (`via: "forced"` in the
+ * log), in seat order, with how many decisions each. The result names them beside the random votes.
+ */
+export function randomNight(log: readonly { seat: number; via: string }[]): { seat: number; count: number }[] {
+  const n = new Map<number, number>();
+  for (const e of log) if (e.via === "forced" && e.seat >= 0) n.set(e.seat, (n.get(e.seat) ?? 0) + 1);
+  return [...n].sort((a, b) => a[0] - b[0]).map(([seat, count]) => ({ seat, count }));
+}

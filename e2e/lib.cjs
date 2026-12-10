@@ -10,6 +10,7 @@ const os = require('os');
 const ROOT = path.resolve(__dirname, '..');
 const CONVEX = /VITE_CONVEX_URL=(.*)/.exec(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8'))[1].trim();
 const APP = process.env.E2E_APP || 'http://localhost:5173';
+/** The dev server's own origin, as a WebSocket URL (its hot-reload socket): whatever port E2E_APP names. */
 // A development user has no account to take a name from: for room.create and room.join, `name` is sent as `devName`.
 async function run(id, token, code, args = {}) {
   const seating = (id === 'room.create' || id === 'room.join') && typeof args.name === 'string';

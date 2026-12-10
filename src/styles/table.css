@@ -203,6 +203,9 @@ button.centre-card { cursor: pointer; }
 .media-leave:hover:not(:disabled) { background: var(--danger); color: #fff; }
 .media-note { font-size: 13.5px; color: var(--ink-2); padding: 0 10px 0 4px; line-height: 1.2; max-width: 300px; }
 .media-devices { position: absolute; left: 0; top: calc(100% + 8px); width: min(290px, calc(100vw - 40px)); display: grid; gap: 10px; padding: 12px; border-radius: var(--r3); background: var(--card); box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+/* Our camera could not be used (held by another app or tab, missing, stopped): why, and "Try camera again". */
+.media-problem { position: absolute; left: 0; top: calc(100% + 8px); width: min(320px, calc(100vw - 40px)); display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: var(--r3); background: var(--amber-soft); color: var(--amber-text); font-size: 14px; line-height: 1.3; box-shadow: var(--shadow-2), 0 0 0 1px var(--amber); }
+.media-retry { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .media-devices label { display: grid; gap: 4px; font: 700 12px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .media-devices select { width: 100%; font: 400 15px var(--font); letter-spacing: 0; text-transform: none; }
 @media (max-width: 560px) {

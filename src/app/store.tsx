@@ -11,6 +11,7 @@ import { api } from "../../convex/_generated/api";
 import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type AccountScope } from "../../shared/commands";
 import type { RoleId, Slot } from "../../shared/roles";
 import { useAccount } from "./account";
+import { reportBroken, reportPhase } from "./build";
 import { mediaBus } from "./mediaSession";
 import { readNumber, routeFromHash, saveNumber, TOKEN, type Route } from "./session";
 
@@ -108,6 +109,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   // A failing view keeps the last one on screen; it is not itself a signal (the heartbeat's deadline is).
   const viewFailing = raw instanceof Error;
   if (!viewFailing && raw !== undefined && raw !== last.current.view) last.current = { code, view: raw, at: Date.now(), offset: raw ? raw.serverNow - Date.now() : 0 };
+  if (raw && !viewFailing) noteClock(raw.serverNow - Date.now());
   const view = last.current.view;
   const mutate = useMutation(api.commands.run);
   const [ui, setUiState] = useState<Ui>(() => ({ assistant: false, sidebar: true, dock: readNumber("cw.dock", 220) }));
@@ -184,6 +186,11 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   const linkRef = useRef(link);
   linkRef.current = link;
   const ctx = view?.context ?? HOME_CONTEXT;
+  // Where this tab is, for the stale-build watch (src/app/build.tsx): a round in progress is never reloaded by itself.
+  // A failing room view on an old build is the mismatch showing, so it counts as broken.
+  const watchPhase = !code ? "home" : view === undefined ? "unknown" : view === null ? "home" : ctx.phase;
+  useEffect(() => { reportPhase(watchPhase); }, [watchPhase]);
+  useEffect(() => { if (viewFailing) reportBroken(); }, [viewFailing]);
   const exec = useCallback(async (id: CommandId, args: Record<string, unknown> = {}, opts: ExecOptions = {}) => {
     const cmd = COMMAND[id];
     if (cmd.runs === "client") {
@@ -195,6 +202,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (id === "ui.goHome") go(null);
       if (id === "ui.toggleMic") mediaBus.current?.toggleMic();
       if (id === "ui.toggleCamera") mediaBus.current?.toggleCam();
+      if (id === "ui.retryCamera") await mediaBus.current?.retryCamera();
       if (id === "ui.leaveMedia") void mediaBus.current?.leave();
       if (id === "ui.copyInvite") {
         const link = `${location.origin}${location.pathname}#/${code ?? ""}`;
@@ -224,6 +232,8 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (unreachable) resetConnection?.();
       // A refusal for being unreachable is reported when silence would have been: at the deadline.
       if (unreachable) await new Promise(ok => setTimeout(ok, Math.max(0, SEND_DEADLINE_MS - (Date.now() - sentAt))));
+      // Not the game's own refusal (a ConvexError) and not silence: on an old build, the mismatch showing.
+      if (!unreachable && !(e instanceof ConvexError)) reportBroken();
       if (!opts.quiet) toast(unreachable ? NOT_CONNECTED : e instanceof ConvexError ? String(e.data) : "That did not go through. Try again.", "error");
       throw unreachable ? new ConvexError(NOT_CONNECTED) : e;
     }
@@ -254,11 +264,20 @@ export function useCommand(id: CommandId, args?: Record<string, unknown>): { def
   return { def, can: availability(def, ctx, args), run: extra => exec(id, { ...args, ...extra }).catch(() => null) };
 }
 
-/** A clock that re-renders its caller, for countdowns. */
+/**
+ * How far the server's clock is ahead of this device's. Each view says when the server made it, so `serverNow - now`
+ * on arrival is the offset less the time the view took to arrive (and less its age, for a view served from cache):
+ * never more than the truth. So the largest seen is the best estimate. A device whose clock runs a few seconds slow
+ * would otherwise show every countdown that much too long, and the phase would end with seconds still on the ring.
+ */
+let clockOffset: number | null = null;
+function noteClock(sample: number) { if (clockOffset === null || sample > clockOffset) clockOffset = sample; }
+
+/** A clock that re-renders its caller, for countdowns: the server's time, as near as this device can tell. */
 export function useNow(ms = 250) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
-  return now;
+  return now + (clockOffset ?? 0);
 }
 
 /** The previous value of something, to notice changes (a new phase, a new message) and animate them. */

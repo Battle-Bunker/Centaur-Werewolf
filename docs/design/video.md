@@ -41,8 +41,8 @@ identity can be in a room once, so a second tab replaces the first.
 **Commands.** `media.join` is a registry command, so it passes the same authentication, availability check and gate
 as everything else, and appears in the palette. It is declared `perceivable`, so any seat effect that silences a player
 refuses it. It is left off the MCP surface, and refused for an assistant's connection: AI players have no media and
-their tiles stay avatars, as bots' do. `ui.toggleMic` (M), `ui.toggleCamera` (V) and `ui.leaveMedia` are client
-commands in the same registry. All four are hidden when the server has no LiveKit.
+their tiles stay avatars, as bots' do. `ui.toggleMic` (M), `ui.toggleCamera` (V), `ui.retryCamera` and `ui.leaveMedia` are
+client commands in the same registry. All five are hidden when the server has no LiveKit.
 
 **Joining is explicit.** Nothing is captured until the person presses "Join with video"; the browser's permission
 prompt appears then, and their own picture shows the moment it is allowed (before the call has connected). With no
@@ -56,10 +56,17 @@ camera or microphone; leaving the call, or the room, forgets it.
 | Cause | Seen |
 |---|---|
 | LiveKit swaps the camera under the app (the system's default camera changes, a device is chosen, a phone returns from the background, dawn restarts the camera) | Nothing: their own picture follows the new track (`TrackEvent.Restarted`). Before 9 Dec 2026 it kept the stopped one and went black or froze while others still saw them. |
-| Camera unplugged or taken by another app mid-call | Others: the avatar. Them: "Your camera stopped…", camera off; turning it on opens it anew. |
+| Camera in use by another app or tab when joining (`NotReadableError: Could not start video source`; on Windows a camera serves one application at a time, so a Google Meet, Zoom or Teams call open alongside holds it) | They join with the microphone only. Them: "Your camera is in use by another app or tab…" once, and under the call's controls a notice ("Camera in use by another app or tab (Meet, Zoom, Teams, another game tab). You are on microphone only.") with **Try camera again**. Others: the avatar. |
+| Camera unplugged or taken by another app mid-call | Others: the avatar. Them: "Your camera stopped…", camera off, and the same notice with **Try camera again**; turning it on also opens it anew. |
+| "Try camera again" | Opens the camera anew without leaving the call: no rejoin, no new token, the microphone untouched (`MediaSession.retryCamera`). A kept camera track is restarted in place (it stays published); otherwise a new one is made and published. Still held: the notice says so again. The reason comes from the browser's error name (`shared/media.ts` `cameraProblem`: in use, not found, refused, stopped, failed). |
 | Camera sends a black picture (privacy shutter, a virtual camera with nothing behind it) | Them, after about 6 s: "Your camera is sending a black picture…", pointing at the settings button (the sliders). Others see black, truthfully. |
 | Subscribed, but no picture arrives (a network that carries the signalling and not the media) | The tile stays clear over the avatar until its first frame (`is-waiting`), instead of a dark box. |
 | The call takes over 20 s to connect | "…the network here may be blocking video calls…: a phone's hotspot usually works." |
+
+On 9 Dec 2026 the host's camera (a Logitech BRIO, Chrome on Windows) failed with `NotReadableError` on every join from
+09:41 to 20:36 UTC, 13 sessions in the media reports (`npm run video:reports -- --since … --events`), after working at
+09:33: something else had opened it. The app joined them with the microphone and said nothing about why; the notice and
+"Try camera again" above came from that.
 
 **Secrets.** `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` exist only in the backend's environment. The browser receives
 the `wss://` URL and a token. Errors from LiveKit are logged without the request.
@@ -168,12 +175,14 @@ camera or anyone's computer. Local stack: `CONVEX_AGENT_MODE=anonymous npx conve
 add `E2E_TURN_BRIDGE=1` to every command (`e2e/turn-bridge.cjs` explains); ordinary networks need nothing.
 
 - `npm test`: `shared/media.test.ts` covers the phase rule, the gate over it (with real seat effects), grants, the
-  token's claims and signature, the RoomService permission shape, configuration and the registry entries.
+  token's claims and signature, the RoomService permission shape, configuration, the registry entries and what a
+  camera error is called and told (`cameraProblem`, `cameraProblemText`).
 - `npm run e2e:video`: three Chromium contexts with Chrome's fake devices against the local backend and the real
   LiveKit project. It asks LiveKit's own API what the server holds at each step, simulates a real network loss for one
   seat, then cuts the same seat with the Hush, and compares what was on screen (27 checks).
-- `npm run e2e:video-scenarios [words…]`: the conditions real players bring, one fresh table each (11 scenarios):
-  a slow, refused or dismissed permission prompt; a busy, black, swapped or unplugged camera; a phone sent to the
+- `npm run e2e:video-scenarios [words…]`: the conditions real players bring, one fresh table each (12 scenarios):
+  a slow, refused or dismissed permission prompt; a camera busy in another app at joining and taken mid-call (told
+  why, "Try camera again" while still held and once released, in the same connection); a black, swapped or unplugged camera; a phone sent to the
   background; a reload mid-call; a network that carries signalling but not pictures; two rounds of night and day at
   four seats. Every seat has its own simulated camera, microphone and prompt (`e2e/media-sim.cjs`): each camera paints
   its seat's colour, name and a clock, so a check says WHOSE picture a tile shows, not just that frames move. The
