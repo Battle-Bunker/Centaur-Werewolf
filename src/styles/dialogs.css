@@ -153,3 +153,8 @@
 .grant-box { width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-radius: 3px; display: inline-block; }
 /* An assistant's own words, shown on a consent page: never mistaken for the site's. */
 .untrusted { font-style: italic; padding-left: 10px; border-left: 3px solid var(--line-strong); }
+/* The Connect dialog's per-assistant steps and the folded key section. */
+.connect-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; color: var(--ink-2); }
+.connect-key > summary { list-style: none; cursor: pointer; }
+.connect-key > summary::-webkit-details-marker { display: none; }
+.connect-key:not([open]) > summary h3 { color: var(--ink-2); }

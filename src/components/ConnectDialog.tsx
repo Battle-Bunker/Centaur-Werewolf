@@ -67,32 +67,77 @@ export function ConnectDialog() {
       <header className="modal-head">
         <div className="eyebrow"><IconPlug size={14} /> Your account{view?.me ? ` · at ${view.code} as ${view.me.name}` : ""}</div>
         <h2 id="connect-title">Connect an assistant</h2>
-        <p className="quiet">An assistant connects to your account. It acts at a table only after you grant it that table: it asks, you open the link it gives you, and choose what it may do there and for how long. You can cut off a grant or a whole connection at any time.</p>
+        <p className="quiet">Let an AI assistant (Claude, ChatGPT, Claude Code, …) play for you. It connects to your account once, then acts at a table only after you grant it that table. You can cut off a grant or a whole connection at any time.</p>
       </header>
       <div className="connect-body">
         {view?.me && <SeatGrants />}
         {fresh ? <FreshKeyPanel fresh={fresh} url={mcpUrl} onDone={() => setFresh(null)} /> : (
           <>
             <section className="connect-way">
-              <h3><span className="way-n">1</span> If your assistant can add a connector by URL</h3>
-              <p>In Claude (or another app that supports MCP sign-in), add a custom connector with this URL. You will be sent here to choose what it may do for your account. No key needed.</p>
+              <h3><span className="way-n">1</span> Add this URL to your assistant</h3>
               <div className="url-row"><code className="mono">{mcpUrl}</code><Copy value={mcpUrl} label="Copy URL" /></div>
+              <ClientSteps url={mcpUrl} />
             </section>
             <section className="connect-way">
-              <h3><span className="way-n">2</span> Or make a key</h3>
-              <p>For Claude Code and other MCP clients you configure yourself. The key is shown once.</p>
+              <h3><span className="way-n">2</span> Approve it on this site</h3>
+              <p>Your assistant opens a Centaur Werewolf page, “An assistant wants to connect to your account” (sign in with Google there if asked). Check what it may do and press <b>Connect to my account</b>. You are sent back to the assistant, which is now connected. It cannot act at any table yet.</p>
+            </section>
+            <section className="connect-way">
+              <h3><span className="way-n">3</span> Grant it a table</h3>
+              <p>Sit at a table, then ask your assistant to join you, for example:</p>
+              <CodeBlock label="Say to your assistant" value={view?.code ? `Play Centaur Werewolf for me at table ${view.code}.` : "Play Centaur Werewolf for me at table ABCD."} />
+              <p>It answers with a link. Open it, choose what it may do there (see, play, talk, run the table) and for how long, and press <b>Grant for {view?.code ?? "the table"}</b>. Then tell your assistant you approved: it picks the grant up itself. Each table needs its own grant; you can revoke it here at any time.</p>
+            </section>
+            <details className="connect-way connect-key">
+              <summary><h3><span className="way-n"><IconKey size={13} /></span> Or make a key, for a client that cannot sign in</h3></summary>
+              <p>Only for MCP clients you configure yourself and that cannot do the sign-in above. The key is shown once; it still needs a grant per table (step 3).</p>
               <ScopePicker asked={SCOPE_ORDER} chosen={scopes} toggle={s => setOff(o => (o.includes(s) ? o.filter(x => x !== s) : [...o, s]))} legend="What it may do for your account" />
               <label className="field">
                 <span className="field-label">Name it, so you recognise it later</span>
                 <input className="input" value={label} maxLength={40} onChange={e => setLabel(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void create(); }} />
               </label>
               <button type="button" className="btn btn-primary" disabled={!label.trim() || !scopes.length || busy} onClick={() => void create()}><IconKey size={16} />{busy ? "Making a key…" : "Make a key"}</button>
-            </section>
+            </details>
           </>
         )}
         <Connections list={account?.connections} />
       </div>
     </Modal>
+  );
+}
+
+type Client = "claude" | "chatgpt" | "code" | "other";
+const CLIENTS: { id: Client; label: string }[] = [{ id: "claude", label: "Claude" }, { id: "chatgpt", label: "ChatGPT" }, { id: "code", label: "Claude Code" }, { id: "other", label: "Other" }];
+/** Where the URL goes in each common assistant (menu names as of Dec 2026; they move now and then). */
+function ClientSteps({ url }: { url: string }) {
+  const [tab, setTab] = useState<Client>("claude");
+  return (
+    <>
+      <div className="filters" role="tablist" aria-label="Your assistant">
+        {CLIENTS.map(c => <button key={c.id} type="button" role="tab" aria-selected={tab === c.id} className={`filter${tab === c.id ? " is-on" : ""}`} onClick={() => setTab(c.id)}>{c.label}</button>)}
+      </div>
+      {tab === "claude" && <ol className="connect-steps">
+        <li>On <b>claude.ai</b> or in the Claude desktop app: <b>Settings → Connectors → Add custom connector</b>.</li>
+        <li>Name: <b>Centaur Werewolf</b>. URL: the one above. Leave the advanced settings empty. Press <b>Add</b>.</li>
+        <li>Press <b>Connect</b> next to it. A Centaur Werewolf page opens: step 2.</li>
+        <li>In a chat, switch the connector on (the tools menu under the message box). Once added, it also works in the Claude mobile app.</li>
+      </ol>}
+      {tab === "chatgpt" && <ol className="connect-steps">
+        <li>ChatGPT needs <b>developer mode</b>: <b>Settings → Apps &amp; Connectors → Advanced settings → Developer mode</b>.</li>
+        <li><b>Create</b> a connector: name <b>Centaur Werewolf</b>, the URL above, authentication <b>OAuth</b>. Create it, then connect: a Centaur Werewolf page opens (step 2).</li>
+        <li>In a chat, pick it from the tools (+) menu.</li>
+      </ol>}
+      {tab === "code" && <>
+        <CodeBlock label="Run in a terminal" value={`claude mcp add --transport http centaur-werewolf ${url}`} />
+        <ol className="connect-steps">
+          <li>Start <b>claude</b>, type <b>/mcp</b>, pick <b>centaur-werewolf</b> and choose <b>Authenticate</b>. Your browser opens a Centaur Werewolf page: step 2.</li>
+        </ol>
+      </>}
+      {tab === "other" && <ol className="connect-steps">
+        <li>Any MCP client that supports remote servers (Streamable HTTP) with OAuth sign-in: add a server with the URL above. It registers itself and sends you here to approve (step 2).</li>
+        <li>Claude Desktop's config file does not take remote servers: use Claude's Connectors settings instead. A client that cannot sign in can use a key (below).</li>
+      </ol>}
+    </>
   );
 }
 
@@ -110,7 +155,7 @@ function FreshKeyPanel({ fresh, url, onDone }: { fresh: FreshKey; url: string; o
         <button type="button" role="tab" aria-selected={tab === "json"} className={`filter${tab === "json" ? " is-on" : ""}`} onClick={() => setTab("json")}>Other MCP clients</button>
       </div>
       {tab === "cc" ? <CodeBlock label="Run in a terminal" value={cc} /> : <CodeBlock label="Add to your client's MCP configuration" value={json} />}
-      <p className="quiet small">Then ask your assistant to join you at a table: it will ask you for a grant. MCP endpoint: <span className="mono">{url}</span></p>
+      <p className="quiet small">Then restart the client, and ask your assistant to play for you at your table: it answers with a link to grant it that table (step 3). claude.ai, the Claude apps and ChatGPT cannot use a key: add the URL there instead. MCP endpoint: <span className="mono">{url}</span></p>
       <button type="button" className="btn btn-plain" onClick={onDone}>Done, I have saved it</button>
     </section>
   );
