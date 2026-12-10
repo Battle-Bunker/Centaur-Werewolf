@@ -21,7 +21,7 @@ export function layoutTable(W: number, H: number, n: number, viewer: number, opt
   const p = n <= 3 ? 4 : n === 4 ? 2 : 2.7;
   const cx = W / 2, cy = H / 2;
   const maxTw = Math.max(64, Math.min(opts.maxTw ?? 280, W * (n <= 3 ? 0.38 : n <= 5 ? 0.3 : 0.25), (H * 0.32) / aspect));
-  let fallback: TableLayout | null = null;
+  let fallback: TableLayout | null = null, fallbackFit = 0;
   for (let tw = maxTw; tw >= 56; tw -= 4) {
     const th = tw * aspect, bw = tw, bh = th + nameH;
     // Room for the card on each tile's corner and for a tile growing when hovered or speaking.
@@ -52,8 +52,11 @@ export function layoutTable(W: number, H: number, n: number, viewer: number, opt
       if (A0 * lo * B0 * lo > best.a * best.b) best = { a: A0 * lo, b: B0 * lo };
     }
     const out: TableLayout = { tw, th, nameH, seats, cx, cy, cw: best.a * 2, ch: best.b * 2 };
-    fallback ??= out;
     if (out.cw >= minCW && out.ch >= minCH) return out;
+    // Nothing fits the wanted middle yet: keep the layout whose middle comes closest (not simply the largest seats, which
+    // on a short window left the centre cards a few pixels wide).
+    const fit = Math.min(out.cw / minCW, out.ch / minCH);
+    if (!fallback || fit > fallbackFit) { fallback = out; fallbackFit = fit; }
   }
   if (fallback) return fallback;
   // Too small for anything sensible: shrink to fit regardless.
