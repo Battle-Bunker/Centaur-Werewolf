@@ -1,0 +1,21 @@
+{
+ "id": "P7A",
+ "name": "Pyre Seven, partial census",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "census": "allButOne"
+ },
+ "note": "from docs/research/roster-candidates.json (CR-24, 22 Nov ideas, added 10 Dec 2026)"
+}

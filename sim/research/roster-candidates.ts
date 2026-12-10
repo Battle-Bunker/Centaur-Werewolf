@@ -27,6 +27,8 @@ const info = (id: string): { team: Team; tags: string[] } | undefined => (ROLE[i
 /** Centaur-team cards whose night gives a look at a player's card or a count: the table's sources of hard information. */
 const INFO = new Set(["sage", "rustler", "notary", "herder", "echo", "cutpurse", "outrider", "augur", "apprentice"]);
 
+/** Cards that move cards without looking at what they move: two or more in a deck need a Sentry (R5-2). */
+const BLIND_MOVERS = new Set(["spooker", "drover", "pickpocket", "latecomer", "prowler", "nightpickpocket"]);
 const problems: string[] = [];
 function classes(c: Candidate): Record<string, number> {
   const n = c.deck.length, k = c.center;
@@ -81,6 +83,9 @@ for (const c of doc.candidates) {
   if (c.status === "needs-roles" && JSON.stringify([...(c.needsRoles ?? [])].sort()) !== JSON.stringify([...notBuilt].sort())) problems.push(`${c.id}: needsRoles should be ${JSON.stringify(notBuilt)}`);
   for (const r of Object.keys(c.rules)) if (!(r in DEFAULT_RULES)) problems.push(`${c.id}: unknown rule ${r}`);
   if (c.deck.includes("herder") && !c.deck.some(id => ["strayherder", "greyherder"].includes(id))) problems.push(`${c.id}: a Herder without a Stray Herder`);
+  // R5-2 (22 Nov, CR-24): an unseen move of a read card is undiscoverable without a movement witness.
+  const blind = c.deck.filter(id => BLIND_MOVERS.has(id));
+  if (blind.length >= 2 && !c.deck.includes("sentry")) problems.push(`${c.id}: ${blind.length} blind movers (${blind.join(", ")}) and no Sentry`);
 }
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 

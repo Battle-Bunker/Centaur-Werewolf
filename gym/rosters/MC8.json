@@ -1,0 +1,21 @@
+{
+ "id": "MC8",
+ "name": "Mirage Court (two teams)",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "hollowsage",
+  "duncentaur",
+  "sage",
+  "sage",
+  "centaur",
+  "centaur",
+  "rustler",
+  "sentry",
+  "pickpocket",
+  "drifter"
+ ],
+ "center": 4,
+ "rules": {},
+ "note": "from docs/research/roster-candidates.json (CR-24, 22 Nov ideas, added 10 Dec 2026)"
+}

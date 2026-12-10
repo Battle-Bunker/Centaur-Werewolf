@@ -208,7 +208,7 @@ output device in the A/V settings.
 - An edit to `shared/roles.ts` was not hot-reloaded on 22 Nov; touch a file under `convex/` and wait for "Convex
   functions ready" before dealing tables that need the change.
 
-## CR-24. Roster ideas from the 22 Nov request files, not yet in roster-candidates.md [proposals]
+## CR-24. Roster ideas from the 22 Nov request files [entered in roster-candidates 10 Dec; R8-3 still open]
 Each is written up in `docs/research/results/players-N-requests.md` or `players-6b-predictions.md`:
 - R5-2 movement witness: a deck with several blind movers should hold a Sentry, or the Sentry should see more of a
   rotation (with no Sentry, a Spooker hid behind the Drover's harmless move; wolves 5-0).
@@ -223,3 +223,8 @@ Each is written up in `docs/research/results/players-N-requests.md` or `players-
 - Never played: PYS6 (PY6 with the Stalking Horse for the Moonsage), HC6 "Hollow Court" at 6, M1 "Mirage Court" at 8
   (M1H with one Werewolf replaced by a Mirage), and any Hush roster since the harness fix (G7 with the Hush, HU6).
 These are inputs for the gym's roster discovery (design/gym.md), not separate runs.
+**10 Dec 2026:** entered in `docs/research/roster-candidates.{md,json}` (section "From the 22 Nov research sessions").
+Ready and in `gym/rosters/` (campaign c3 `later`): P7A (P7 + census allButOne), PYS6, HC6, HU6, G7, MH8 (M1H, control)
+and MC8 (Mirage Court). Waiting on proposed cards: PW6 (Prowler, R6-7), TL8 (Tattered Lure, R8-4), NP8 (Night
+Pickpocket, R8-6). Proposed rules `lureAfterEmber`, `sentryWitness`, `sentryOneNeighbour`; the deck half of R5-2 is an
+L0 check. R6-6 superseded; Grey Herder kept as a legal card in no candidate. Still open: R8-3 (census wording).
