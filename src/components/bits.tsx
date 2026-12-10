@@ -104,13 +104,20 @@ const AVATAR_TONES = ["forest", "plum", "amber", "moss", "dusk", "clay"] as cons
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 /** A stand-in for a player's video: a printed monogram on a patterned ground, the same colours each time for a name. */
+/** A player with no picture is shown by their initials: the first letters of the first and last words ("Maxim K" is "MK"). */
+export function initials(name: string): string {
+  const words = name.trim().split(/[\s._-]+/u).filter(Boolean);
+  if (!words.length) return "?";
+  const first = [...words[0]][0] ?? "?", last = words.length > 1 ? [...words[words.length - 1]][0] ?? "" : "";
+  return (first + last).toUpperCase();
+}
 export function Avatar({ name, bot, size = "fill", image }: { name: string; bot?: boolean; size?: "fill" | "sm"; /** The player's account picture, when they have one. */ image?: string | null }) {
   const tone = AVATAR_TONES[hash(name) % AVATAR_TONES.length];
   const pattern = hash(name + "!") % 3;
   return (
     <span className={`avatar avatar-${size} tone-${tone} pat-${pattern}`} aria-hidden>
       {image && !bot ? <img className="avatar-photo" src={image} alt="" referrerPolicy="no-referrer" loading="lazy" onError={e => { e.currentTarget.hidden = true; }} /> : null}
-      <span className="avatar-mono">{bot ? "⚙" : (name.trim()[0] ?? "?").toUpperCase()}</span>
+      {bot ? <span className="avatar-mono">⚙</span> : <span className={`avatar-mono${initials(name).length > 1 ? " is-two" : ""}`}>{initials(name)}</span>}
     </span>
   );
 }

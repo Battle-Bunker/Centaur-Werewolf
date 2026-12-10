@@ -54,13 +54,13 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
 .role-detail-face .rcard-in { box-shadow: var(--shadow-2); }
 .role-detail-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .role-detail h3 { font-size: 28px; }
-.role-detail-rule { font-size: 15.5px; line-height: 1.5; }
-.role-detail dl { margin: 4px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
-.role-detail dt { font: 700 11px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.role-detail-rule { font-size: 16.5px; line-height: 1.5; }
+.role-detail dl { margin: 4px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 15px; }
+.role-detail dt { font: 700 12px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
 .role-detail dd { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .role-detail-action { display: flex; flex-direction: column; gap: 1px; }
-.role-detail-action i { font-style: normal; font-size: 12.5px; color: var(--muted); }
-.role-detail-when { font-size: 13px; color: var(--muted); }
+.role-detail-action i { font-style: normal; font-size: 13.5px; color: var(--muted); }
+.role-detail-when { font-size: 14px; color: var(--muted); }
 .role-detail-when:empty { display: none; }
 
 /* The preview a role icon opens: one for the whole app, in its own layer at the end of <body>, above everything
@@ -69,7 +69,7 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
    that scrolls inside. */
 .role-preview-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 3000; }
 .role-preview {
-  position: fixed; left: 8px; top: 8px; box-sizing: border-box; width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden;
+  position: fixed; left: 8px; top: 8px; box-sizing: border-box; width: min(640px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden;
   padding: 16px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r3);
   box-shadow: var(--shadow-2), var(--shadow-3); pointer-events: none; animation: role-preview-in .16s var(--ease-out) both;
 }
@@ -77,17 +77,17 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
 .role-preview.is-pinned { pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; outline: none; }
 .role-preview-close { position: sticky; float: right; top: 0; margin: -8px -8px 0 6px; z-index: 1; background: var(--card); }
 .role-preview .role-detail { flex-direction: row; align-items: flex-start; gap: 16px; }
-.role-preview .role-detail-face { width: 190px; }
+.role-preview .role-detail-face { width: 230px; }
 .role-preview .role-detail-text { flex: 1; gap: 6px; }
 .role-preview .role-detail h3 { font-size: 23px; }
-.role-preview .role-detail-rule { font-size: 14.5px; line-height: 1.45; }
-.role-preview .role-detail dl { font-size: 13.5px; gap: 5px 10px; }
+.role-preview .role-detail-rule { font-size: 15.5px; line-height: 1.45; }
+.role-preview .role-detail dl { font-size: 14.5px; gap: 5px 10px; }
 @keyframes role-preview-in { from { opacity: 0; transform: translateY(4px) scale(.985); } }
 /* Narrow (a phone, or squeezed beside its icon): the card above the words. */
 .role-preview { container-type: inline-size; }
 @container (max-width: 470px) {
   .role-preview .role-detail { flex-direction: column; align-items: stretch; gap: 12px; }
-  .role-preview .role-detail-face { width: 150px; align-self: center; }
+  .role-preview .role-detail-face { width: min(220px, 70%); align-self: center; }
 }
 
 /* The development contact sheet (/#card-sheet). */
@@ -96,7 +96,7 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
 .sheet-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .sheet-thumbs figure { margin: 0; width: 132px; display: grid; grid-template-columns: auto auto auto; align-items: end; gap: 6px; }
 .sheet-thumbs img { border-radius: 3px; }
-.sheet-thumbs figcaption { grid-column: 1 / -1; font-size: 12px; }
+.sheet-thumbs figcaption { grid-column: 1 / -1; font-size: 13px; }
 .sheet-group { display: flex; gap: 6px; padding: 8px; border: 1px dashed var(--line-strong); border-radius: 6px; }
 .cmp-flat .rcard-art { background-image: none !important; }
 .cmp-whole .rcard-in { background-image: var(--art-oklab); }

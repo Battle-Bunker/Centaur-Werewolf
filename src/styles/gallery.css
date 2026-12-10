@@ -8,7 +8,7 @@
 .gallery-tabs { margin-top: 2px; }
 .gallery-tabs .filter { display: inline-flex; align-items: center; gap: 6px; }
 .gallery-tabs .filter.is-on .team-pip { box-shadow: 0 0 0 2px var(--paper); }
-.filter-n { font: 500 11.5px var(--mono); opacity: .65; }
+.filter-n { font: 500 12.5px var(--mono); opacity: .65; }
 .gallery-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .gallery-tools .deck-search { flex: 0 1 340px; }
 .gallery .gallery-filter-toggle { display: none; }
@@ -17,14 +17,14 @@
 .gallery-body { display: grid; grid-template-columns: 232px minmax(0, 1fr) minmax(300px, 360px); min-height: 0; flex: 1; }
 .gallery-facets { border-right: 1px solid var(--line); padding: 14px 16px 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .facet { border: 0; margin: 0; padding: 0; min-width: 0; }
-.facet legend { padding: 0 0 6px; font: 700 11px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.facet legend { padding: 0 0 6px; font: 700 12px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .facet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--ink); font: 500 13px var(--font); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
+.chip-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--ink); font: 500 14px var(--font); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
 .chip-toggle:hover { border-color: var(--primary); }
 .chip-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .chip-toggle.is-on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .chip-toggle.is-empty { opacity: .45; }
-.chip-n { min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--line); color: var(--ink-2); font: 600 10.5px var(--mono); text-align: center; }
+.chip-n { min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--line); color: var(--ink-2); font: 600 12px var(--mono); text-align: center; }
 .chip-toggle.is-on .chip-n { background: color-mix(in srgb, var(--paper) 25%, transparent); color: var(--paper); }
 .facet-foot { display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 4px; }
 .gallery .gallery-facets-done { display: none; }
@@ -46,14 +46,14 @@
 .gallery .role-detail-face { width: min(100%, 170px); }
 .gallery .gallery-back { display: none; align-self: flex-start; }
 .gallery-detail-step .stepper.is-wide { display: flex; width: 100%; }
-.gallery-detail-step .stepper.is-wide .stepper-n { flex: 1; font-size: 13px; }
+.gallery-detail-step .stepper.is-wide .stepper-n { flex: 1; font-size: 14px; }
 .gallery-detail-step .stepper.is-wide .btn { width: auto; padding: 0 12px; gap: 6px; }
 .gallery-detail-step .stepper.is-wide .btn:first-child { width: 36px; padding: 0; }
 .gallery-traits { margin: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .gallery-traits > div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
-.gallery-traits dt { font: 700 11px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gallery-traits dt { font: 700 12px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .gallery-traits dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
-.gallery-traits .mini-tag { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink-2); font-size: 12px; background: var(--card); }
+.gallery-traits .mini-tag { padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink-2); font-size: 13px; background: var(--card); }
 
 /* A laptop: the detail narrows. */
 @media (max-width: 1100px) {
@@ -94,7 +94,7 @@
 .gallery-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .gallery-entry > svg { color: var(--primary); flex: none; }
 .gallery-entry-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
-.gallery-entry-text b { font-size: 15px; }
+.gallery-entry-text b { font-size: 16px; }
 .gallery-entry-fan { position: relative; width: 38px; height: 34px; flex: none; }
 .gallery-entry-fan i { position: absolute; left: 11px; top: 2px; width: 18px; height: 26px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper-2); transform-origin: 50% 100%; }
 .gallery-entry-fan i:nth-child(1) { transform: rotate(-18deg); background: var(--team-werewolf); }

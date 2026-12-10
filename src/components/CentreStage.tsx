@@ -37,18 +37,21 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   }, [ended]);
   const hintH = pick?.hint ? (compact ? 16 : 30) : 0;
   const pinRows = final || compact ? 0 : (Array.from({ length: count }, (_, i) => (markers[`c${i}`] ?? []).some(m => m.tone !== "shown")).some(Boolean) ? 1 : 0);
-  const capH = compact ? 0 : 20;
-  // The stage gets what it can after the cards have a decent size (60px), between a compact strip and 150px.
+  // A caption may take two lines (a role's name in full, at the end).
+  const capH = compact ? 0 : final ? 36 : 22;
+  // The cards come first: they are what a player clicks at night (as big as a seat's card or bigger). The stage gets
+  // what is left after the cards have a good size (84px), between a compact strip and 150px.
   const perRow1 = count, perRow2 = Math.ceil(count / 2);
-  const rowsWanted = count > 3 && (w - (perRow1 - 1) * 8) / perRow1 < 58 ? 2 : 1;
-  const needCards = rowsWanted * (60 + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
+  const want = compact ? 64 : 84;
+  const rowsWanted = count > 3 && (w - (perRow1 - 1) * 10) / perRow1 < want ? 2 : 1;
+  const needCards = rowsWanted * (want + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
   const stageH = final ? (verdictH || Math.round(h * 0.5)) : Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * 0.4, h - needCards)));
   const room = h - stageH - hintH - pinRows * 22 - (compact ? 6 : 18);
-  const gapX = compact ? 6 : 10;
+  const gapX = 10;
   const oneRow = Math.min((w - (perRow1 - 1) * gapX) / perRow1, room - capH - 6);
   const twoRow = Math.min((w - (perRow2 - 1) * gapX) / perRow2, (room - 10) / 2 - capH - 6);
   const rows = count > 3 && (twoRow > oneRow * 1.15 || (compact && count > 4)) ? 2 : 1;
-  const cardSize = Math.max(22, Math.floor(Math.min(final ? 104 : 96, rows === 1 ? oneRow : twoRow)));
+  const cardSize = Math.max(22, Math.floor(Math.min(final ? 128 : 120, rows === 1 ? oneRow : twoRow)));
 
   if (!game) return <LobbyCentre w={w} h={h} />;
   return (
@@ -71,7 +74,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
                 {!final && shown.length > 0 && <span className="shown-ghost"><RoleIcon role={shown[shown.length - 1].role} label={shownTitle(shown[shown.length - 1])} /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
               </span>
-              {!compact && cardSize >= 50 && (!final && shown.length
+              {!compact && cardSize >= 44 && (!final && shown.length
                 ? <span className="card-caption is-shown" title={shownTitle(shown[shown.length - 1])}><IconEye size={12} /> {shown.length > 1 ? `${shown.length} claims` : `1 of 2: ${roleName(shown[shown.length - 1].role)}?`}</span>
                 : <span className="card-caption">{role ? ROLE[role].name : `Centre ${i + 1}`}</span>)}
               {!final && !compact && own.length > 0 && <span className="pins pins-centre">{own.slice(-1).map((m, k) => <Pin key={k} m={{ ...m, title: own.map(x => x.title).join(" ") }} />)}</span>}

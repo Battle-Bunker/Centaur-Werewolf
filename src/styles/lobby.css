@@ -3,7 +3,7 @@
 .lobby { flex: 1; min-height: 0; display: flex; flex-direction: column; outline: none; }
 .lobby-tabs { display: flex; justify-content: center; flex: none; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--paper-2); }
 .lobby-tab { flex: 0 1 220px; }
-.lobby-tab-count { font: 600 12px var(--mono); color: var(--muted); }
+.lobby-tab-count { font: 600 13px var(--mono); color: var(--muted); }
 .lobby-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .lobby-talk { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .lobby-talk-inner { width: min(760px, 100%); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--paper-2); }
@@ -36,11 +36,18 @@
   .setup-presets { order: 1; } .setup-people { order: 2; } .setup-centre { order: 3; } .setup-deck { order: 4; } .setup-rules { order: 5; } .setup-timers { order: 6; } .setup-nightorder { order: 7; } .setup-fixdeal { order: 8; }
   .setup-card > section { padding: 14px 14px; }
   .lobby-tabs { padding: 0 4px; gap: 0; }
-  .lobby-tab { flex: 1 1 0; padding: 0 6px; font-size: 13.5px; gap: 5px; }
+  .lobby-tab { flex: 1 1 0; padding: 0 6px; font-size: 14.5px; gap: 5px; }
   .lobby-talk-inner { border: 0; }
   .setup .panel-foot { padding: 10px 12px; }
   .panel-foot-inner { flex-wrap: wrap; gap: 8px; }
-  .panel-foot-inner > p { flex: 1 1 100%; font-size: 13px; padding: 4px 8px; }
+  .panel-foot-inner > p { flex: 1 1 100%; font-size: 14px; padding: 4px 8px; }
   .panel-foot-actions { flex: 1 1 100%; }
   .panel-foot-actions .btn-block { flex: 1; min-width: 0; }
+}
+/* Larger type must not push a card or the start button past a phone's edge. */
+.setup-grid > *, .setup-aside > * { max-width: 100%; }
+.setup-card select, .setup-card .input { max-width: 100%; }
+@media (max-width: 860px) {
+  .panel-foot-actions .btn { white-space: normal; text-align: center; }
+  .panel-foot-actions kbd { display: none; }
 }
