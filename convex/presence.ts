@@ -22,6 +22,12 @@ import { loadScope } from "./scope";
 export const HEARTBEAT_MS = 5_000;
 /** A seat with no heartbeat for this long shows as offline: about three missed heartbeats, as a real drop would take. */
 export const ONLINE_TIMEOUT_MS = 16_000;
+/**
+ * A command the page stamped as sent longer ago than this is refused as unreachable, whenever it arrives (CR-20). The
+ * page reports "Not sent" after its send deadline (10 s, src/app/store.tsx SEND_DEADLINE_MS); this leaves 2 s for an
+ * answer to get back, so nothing the page has reported as not sent is acted on later.
+ */
+export const LATE_SEND_MS = 8_000;
 /** The words of an unreachable server, used for every refusal while the gate is closed (and only then). */
 export const UNREACHABLE = "UNREACHABLE: the server could not be reached. Check your connection and try again.";
 

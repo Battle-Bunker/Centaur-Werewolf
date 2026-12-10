@@ -172,15 +172,21 @@ out once and user ids change. Afterwards: delete `BETTER_AUTH_SECRET`, and remov
 still hold emails). docs/auth.md on develop still describes Better Auth.
 
 ## CR-18. Checks and old files that the evidence amendment broke [bug]
-- `sim/deal-check.ts` (listed as an L0 check in design/gym.md) fails: its DECK has a Herald and no Forger, which
-  `deckProblem` refuses. Add a Forger or swap the Herald.
+- **Fixed 10 Dec:** `sim/deal-check.ts` (an L0 check in design/gym.md) failed twice over: its DECK had a Herald and no
+  Forger, which `deckProblem` refuses, and it set timers below the table minimums (dusk 5, the removed turn timer).
+  The Herald is now a plain Centaur, the script refuses an illegal DECK up front with the server's reason, timers are
+  the minimums (dusk 10, day 30, vote 5), and the "uniform" figures are computed from the deck. `sim/deal-uniformity.ts`
+  had the same Herald in its default deck; swapped too. Both re-run on a local backend: 200 tables (and 6 via
+  `--mcp`) and 300 deals, no sign of bias.
 - Pre-amendment tournament files fail the current deck rules: `sim/tournaments/research/coarse1.json` (tables 2, 9),
   `fine1.json` (table 3), `round1.json` (10 tables), `round2.json` (18 tables). They are records of games already run;
   do not re-run them as they are (make-stages.ts amends decks when regenerating stages).
 
 ## CR-19. Built but never exercised [test gaps]
-- The "you were bitten" notice (only a unit test of the ending), the palette's copier-plan page and the Notary report
-  page (`src/palette/pages.ts`): typechecked only, no e2e.
+- Done 10 Dec 2026: the "you were bitten" notice, the palette's copier-plan page and the Notary report page now have
+  an e2e check, `e2e/powers.cjs` (`npm run e2e:powers`). It found that the palette refused "Write a night rule" and
+  "Clear a night rule" to a copier once its copy was made, so the copier-plan page was unreachable; fixed in
+  `shared/commands.ts` (unit test `shared/commands.test.ts`).
 - README screenshots `docs/screenshots/day-chat-seals.webp`, `day-discussion.webp`, `ended.webp`,
   `end-night-log.webp`, `phone-day.webp` predate the evidence amendment (named seals, one-card proclamations); retake.
 - `spectator-result.jpg` was taken mid card-flip (one blank tile); the script waits longer now but was not re-run.
@@ -188,10 +194,18 @@ still hold emails). docs/auth.md on develop still describes Better Auth.
   (owner step; docs/ai-players.md).
 - `sim/arena-player*.md` and `sim/PLAYER.md` were reworded for the planned night but never run since.
 
-## CR-20. A message sent at the instant of an unnoticed drop may arrive later [possible bug, unverified]
+## CR-20. A message sent at the instant of an unnoticed drop may arrive later [fixed 10 Dec]
 Reported by the 22 Nov app session: the client retries the mutation, so a message sent exactly as the connection
 drops could be delivered after the reconnect, against the contract in architecture.md (Hush section). Check whether a
 Hush cut window can leak a message this way.
+**Result (10 Dec):** real. `sim/research/late-send-check.mts` drives a play-test table over the app's websocket
+through a TCP proxy that can stall the link. On develop, a message typed 11 s into a 15 s cut while the link was
+stalled was accepted once the link cleared after the cut (the Hush leak), and so was one held 12 s, past the page's
+"Not sent". A cut with the link up was already refused (the server answers at once, so nothing is retried). Fix: the
+heartbeat answers with the server's clock, the page stamps every command with `sentAt` by it, and the dispatcher
+refuses as unreachable a command whose seat was cut at `sentAt`, or that is older than `LATE_SEND_MS` (8 s). All four
+checks pass after the fix; `tests/late-send.test.ts` covers the rule. Left as is: MCP calls carry no stamp, and a
+command acted on whose answer is lost still reports "Not sent" (the opposite edge, not a leak).
 
 ## CR-21. Small cleanups [low priority]
 - Proclamations still carry the single `slot` field (`convex/rooms.ts`, fallback in `src/app/knowledge.ts`) kept for
@@ -211,7 +225,7 @@ choice where the browser supports `setSinkId` (not Safari/iOS), remembered per b
 - An edit to `shared/roles.ts` was not hot-reloaded on 22 Nov; touch a file under `convex/` and wait for "Convex
   functions ready" before dealing tables that need the change.
 
-## CR-24. Roster ideas from the 22 Nov request files, not yet in roster-candidates.md [proposals]
+## CR-24. Roster ideas from the 22 Nov request files [entered in roster-candidates 10 Dec; R8-3 still open]
 Each is written up in `docs/research/results/players-N-requests.md` or `players-6b-predictions.md`:
 - R5-2 movement witness: a deck with several blind movers should hold a Sentry, or the Sentry should see more of a
   rotation (with no Sentry, a Spooker hid behind the Drover's harmless move; wolves 5-0).
@@ -226,3 +240,8 @@ Each is written up in `docs/research/results/players-N-requests.md` or `players-
 - Never played: PYS6 (PY6 with the Stalking Horse for the Moonsage), HC6 "Hollow Court" at 6, M1 "Mirage Court" at 8
   (M1H with one Werewolf replaced by a Mirage), and any Hush roster since the harness fix (G7 with the Hush, HU6).
 These are inputs for the gym's roster discovery (design/gym.md), not separate runs.
+**10 Dec 2026:** entered in `docs/research/roster-candidates.{md,json}` (section "From the 22 Nov research sessions").
+Ready and in `gym/rosters/` (campaign c3 `later`): P7A (P7 + census allButOne), PYS6, HC6, HU6, G7, MH8 (M1H, control)
+and MC8 (Mirage Court). Waiting on proposed cards: PW6 (Prowler, R6-7), TL8 (Tattered Lure, R8-4), NP8 (Night
+Pickpocket, R8-6). Proposed rules `lureAfterEmber`, `sentryWitness`, `sentryOneNeighbour`; the deck half of R5-2 is an
+L0 check. R6-6 superseded; Grey Herder kept as a legal card in no candidate. Still open: R8-3 (census wording).
