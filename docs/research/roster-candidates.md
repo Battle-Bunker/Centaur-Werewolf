@@ -408,7 +408,7 @@ Also not implemented, and not in `shared/settings.ts`:
 
 ## 6. Candidate rosters
 
-Every deck has 3 centre cards. "ready" candidates can be played today; "needs-roles" candidates name the proposed
+Every deck has 3 centre cards unless the table says otherwise. "ready" candidates can be played today; "needs-roles" candidates name the proposed
 roles they wait for. Ranges are for the roster's value over natural draws on one harness and one model; each range is
 a registered prediction that the true value lies inside it with the stated confidence, and the gym scores them with a
 Brier score. Comparisons predict the direction of a difference against the control.
@@ -608,6 +608,73 @@ werewolf 0.28-0.42; pyre 0.18-0.32.
 universal twin, and a Pyre vote that can land on a wolf.
 Registered (natural draws, confidence 0.35 each): liveShare 0.45-0.7; lopsidedShare 0.1-0.25; centaur 0.3-0.45;
 werewolf 0.3-0.45; pyre 0.18-0.32.
+
+### From the 22 Nov research sessions (CR-24, added 10 Dec 2026)
+
+The 22 Nov roster sessions left decks and card ideas that were registered or requested but never played
+(`docs/research/change-requests.md` CR-24). They are entered here so the gym's funnel treats them like every other
+candidate. Predictions below were registered on 10 Dec, before any gym game on these decks; the 22 Nov fixed-scenario
+results they cite are on another harness and are not pooled. The seven ready decks are in `gym/rosters/` and on
+campaign c3's `later` list. MH8, MC8 and NP8 deal 4 centre cards (12 cards for 8 seats), as players-8 designed them.
+
+| Id | Name | Deck | Rules | Status | Priority | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| P7A | Pyre Seven, partial census | as P7 | `census: "allButOne"` | ready | 2 | players-7 A3 |
+| PYS6 | Pyre Six with the Stalking Horse | PY6 with stalkinghorse for moonsage | `bloodPriceCondemned: true` | ready | 2 | players-6b PYS6 |
+| HC6 | Hollow Court Six (two teams) | werewolf, hollowsage, duncentaur, sage x2, centaur x2, rustler, pickpocket | `bloodPriceCondemned: true` | ready | 3 | players-6b HC6 |
+| HU6 | Interrupt and stealers (two teams) | werewolf x2, hush, sage, echo, cutpurse, pickpocket, centaur, sentry | `bloodPriceCondemned: true` | ready | 3 | players-6 HU6 |
+| G7 | Glamour and Hush Seven (two teams) | werewolf, glamour, hush, sage, echo, rustler, sentry, centaur x2, cutpurse | defaults | ready | 3 | players-7 G7 |
+| MH8 | Mirror Hall with the Hollow Sage (two teams, control) | werewolf x2, hollowsage, duncentaur, sage x2, centaur x2, rustler, sentry, pickpocket, drifter (centre 4) | defaults | ready | 3 | players-8 M1H |
+| MC8 | Mirage Court (two teams) | MH8 with mirage for one werewolf (centre 4) | defaults | ready | 3 | players-8 round 2 "M1" |
+| PW6 | Prowler Six | werewolf x2, phoenix, lure, sage, prowler, rustler, latecomer, sentry | `bloodPriceCondemned: true` | needs-roles (prowler) | 3 | R6-7 |
+| TL8 | Pyre Eight with the Tattered Lure | P8 with tatteredlure for lure | `bloodPriceCondemned: true` | needs-roles (tatteredlure) | 2 | R8-4 |
+| NP8 | Mirror Hall with the Night Pickpocket (two teams) | MH8 with nightpickpocket for drifter (centre 4) | `bloodPriceCondemned: true` | needs-roles (nightpickpocket) | 3 | R8-6 |
+
+**P7A.** On 22 Nov the full census let a wolf the ember had moved prove it to himself and confess (5-0); with
+`allButOne` the same night went Centaurs 4, Pyre 1 and players-7 recommended it for P7. Never tried on natural deals.
+Registered (confidence 0.5): liveShare 0.4-0.65; lopsidedShare 0.12-0.3; centaur 0.22-0.37; werewolf 0.38-0.53; pyre
+0.2-0.35. Comparison `P7A<P7.lopsided` (confidence 0.6).
+
+**PYS6.** The Moonsage became the Centaurs' informant against a dressed Phoenix; a Stalking Horse is a second
+vote-seeker on the opposite team. Risk: the decoy is too strong (a wolf-side decoy won 11 of 12 uses at 5 players).
+Registered (0.45): liveShare 0.3-0.55; lopsidedShare 0.2-0.42; centaur 0.3-0.45; werewolf 0.22-0.4; pyre 0.2-0.38.
+Comparison `PYS6>PY6.werewolf` (0.65). (PYH6, its sister deck with the Hollow Sage, is HS6 above.)
+
+**HC6.** Every claim has a twin: two Sages, two Centaurs, each shadowed by a wolf card that counts as a Werewolf, and a
+pack Werewolf whose Centaur claim the table cannot compute. Registered (0.45): liveShare 0.3-0.55; lopsidedShare
+0.3-0.55; centaur 0.55-0.75; werewolf 0.25-0.45.
+
+**HU6 and G7.** The owner's communications-interrupt family. Both were blocked on 22 Nov because a Hush cut dropped an
+AI player for good; the shim fix was verified that day and again on 9 Dec (results/cr15-hush-2026-12-09.md). HU6 adds
+`bloodPriceCondemned` (three wolf-team cards in nine, R6-1). Registered (0.4 each): liveShare 0.35-0.6; lopsidedShare
+0.25-0.5; centaur 0.5-0.7; werewolf 0.3-0.5.
+
+**MH8 and MC8.** Mirror Hall (M1H) went Centaurs 18 of 20 in fixed scenarios: a first-hand Sage read on a wolf won 18
+of 20 replays. Its natural deals were never played, so it enters as the control. MC8 is the round-2 deck that never
+ran: a Mirage in place of one Werewolf, so the pack can disguise a card and a Sage read is no longer proof.
+Registered MH8 (0.5): liveShare 0.25-0.5; lopsidedShare 0.35-0.6; centaur 0.6-0.8; werewolf 0.2-0.4. MC8 (0.45):
+liveShare 0.35-0.6; lopsidedShare 0.25-0.5; centaur 0.5-0.7; werewolf 0.3-0.5. Comparison `MC8>MH8.werewolf` (0.65).
+
+**PW6, TL8, NP8** wait for three proposed cards (in the JSON's `proposedRoles`), each a 22 Nov request:
+- **Prowler** (`prowler`, Werewolf team, tier 1): the Latecomer's twin. Late in the night, after every look, it must
+  swap its card blind with a player's, so "someone took the card after your looks" is a story both teams can tell
+  (R6-7: two honest looks at an unmoved wolf went 3-0 and 5-0).
+- **Tattered Lure** (`tatteredlure`, Pyre, tier 2): a Lure whose dress fools only the first look at the card, so two
+  looks at the Phoenix disagree (R8-4: the dressed-Phoenix frame swept 5-0 at 8 players).
+- **Night Pickpocket** (`nightpickpocket`, Werewolf team, tier 1): passes as a Pickpocket, so a wolf-side player can
+  truthfully describe a real swap (R8-6: a self-incriminating Spooker could not carry a counter-story).
+
+Three proposed rules join `dealFloor` and `strawPoll`: **`lureAfterEmber`** (the Lure acts after the Ember-Carrier and
+dresses the card on its new seat, players-7 L10), **`sentryWitness`** (the Sentry learns "moved" for every seat a
+visible rotation touched, R5-2) and **`sentryOneNeighbour`** (the Sentry reports its own card and one chosen
+neighbour, R7-R2; only if P7A does not stop the moved-wolf confessions). The deck half of R5-2 is now an L0 check:
+`sim/research/roster-candidates.ts` rejects a deck with two or more blind movers (Spooker, Drover, Pickpocket,
+Latecomer, Prowler, Night Pickpocket) and no Sentry.
+
+Not turned into candidates: R6-6 (longer dusk) is superseded, because gym draws use a random-target night and dusk
+150 s; R7-R3 (no lone Herder at 7) is already an L0 check; the Grey Herder stays in `shared/roles.ts` but in no
+candidate (its prediction was falsified, and a legal card that no preset deals costs nothing); R8-3 (census wording
+leaks) is prompt text, not a roster, and stays open in CR-24.
 
 ## 7. How the gym should use this
 

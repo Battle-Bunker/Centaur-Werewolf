@@ -470,3 +470,10 @@ their loose ends are CR-16 to CR-24 and owner-directions §13-16. Findings worth
   #2 a Centaur win) but no results were pushed; only predictions and the builder (78dab7b). overnight-summary.md's
   promised 6b refresh never happened.
 - **Confirm the leading rosters (22 Nov)** stopped after about 15 games; fully redone by PR #18 (confirm2.md).
+
+## 2026-12-10 — 22 Nov roster ideas entered as gym candidates (no games)
+CR-24's decks and card requests are now candidates in roster-candidates.{md,json} with predictions registered before
+any gym game: seven ready decks (P7A, PYS6, HC6, HU6, G7, MH8, MC8) in gym/rosters and on c3's `later` list, three
+needs-roles decks (PW6, TL8, NP8) with three proposed cards (Prowler, Tattered Lure, Night Pickpocket), three proposed
+rules, and a new L0 check (two or more blind movers need a Sentry). Each ready deck passed deckProblem and 300 dealt
+random-target nights in the pure engine without an error.

@@ -1,0 +1,20 @@
+{
+ "id": "HC6",
+ "name": "Hollow Court Six (two teams)",
+ "deck": [
+  "werewolf",
+  "hollowsage",
+  "duncentaur",
+  "sage",
+  "sage",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json (CR-24, 22 Nov ideas, added 10 Dec 2026)"
+}
