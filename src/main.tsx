@@ -8,12 +8,12 @@ import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/alegreya-sans/400-italic.css";
 import "@fontsource-variable/jetbrains-mono";
-import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { api } from "../convex/_generated/api";
 import { AccountProvider } from "./app/account";
 import { BuildWatch, ErrorBoundary } from "./app/build";
 import { MediaProvider } from "./app/media";
 import { AppProvider } from "./app/store";
-import { authClient } from "./app/userAuthClient";
 import { Shell } from "./components/Shell";
 import "./styles/base.css";
 import "./styles/shell.css";
@@ -40,17 +40,20 @@ const makeClient = () => new ConvexReactClient(import.meta.env.VITE_CONVEX_URL a
  * while rendering into a message with a Reload button (src/app/build.tsx). The watch sits outside the inner boundary
  * so it keeps working when the app below it has crashed.
  */
+// The session functions Convex Auth's provider calls (convex/userAuth.ts).
+const AUTH_API = { refreshSession: api.userAuth.refreshSession, signOut: api.userAuth.signOut, isAuthenticated: api.userAuth.isAuthenticated };
+
 function Root() {
   const [convex, setConvex] = useState(makeClient);
   const reset = useCallback(() => setConvex(old => { void old.close(); return makeClient(); }), []);
   return (
     <ErrorBoundary>
-      <ConvexBetterAuthProvider client={convex} authClient={authClient}>
+      <ConvexAuthProvider client={convex} api={AUTH_API}>
         <BuildWatch />
         <ErrorBoundary>
           <AccountProvider><AppProvider resetConnection={reset}><MediaProvider><Shell /></MediaProvider></AppProvider></AccountProvider>
         </ErrorBoundary>
-      </ConvexBetterAuthProvider>
+      </ConvexAuthProvider>
     </ErrorBoundary>
   );
 }

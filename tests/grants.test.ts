@@ -4,14 +4,12 @@
  * HTTP router), the dispatcher and the grant page's query: an assistant connected to an account can act in a room only
  * with a grant code the person approved for that room, and only for what they granted.
  */
-import { convexTest } from "convex-test";
+import { backend } from "./backend";
 import { beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
-import schema from "../convex/schema";
 
-const modules = import.meta.glob("../convex/**/*.ts");
 const ada = { subject: "user-ada", name: "Ada Lovelace" }, bo = { subject: "user-bo", name: "Bo" };
-type T = ReturnType<typeof convexTest>;
+type T = ReturnType<typeof backend>;
 type Who = typeof ada;
 
 beforeEach(() => { process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site"; delete process.env.AUTH_DEV_BYPASS; });
@@ -41,7 +39,7 @@ async function granted(t: T, key: string, who: Who, room: string, permissions: s
 
 describe("an account connection", () => {
   test("lists account tools by its permissions, and acts outside rooms only within them", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const narrow = await keyFor(t, ada, ["rooms:list"]);
     const names = (await mcp(t, narrow, "tools/list")).body.result.tools.map((x: { name: string }) => x.name).sort();
     expect(names).toEqual(["account_view", "rooms_list", "rules_read"]);
@@ -60,7 +58,7 @@ describe("an account connection", () => {
   });
 
   test("a room tool without a grant is refused, whatever room it is", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     expect((await tool(t, key, "room_view")).refused).toMatch(/pass "grant"/);
@@ -71,7 +69,7 @@ describe("an account connection", () => {
   });
 
   test("an old seat-bound credential no longer authenticates", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code } = (await run(t, ada, "room.create", {})) as { code: string };
     const old = "cwk_old-seat-key-0123456789abcdef";
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(old))), b => b.toString(16).padStart(2, "0")).join("");
@@ -86,7 +84,7 @@ describe("an account connection", () => {
 
 describe("a grant", () => {
   test("lets the connection act in that room, as that seat, with what was granted and nothing more", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     await run(t, bo, "room.join", { code });
@@ -108,7 +106,7 @@ describe("a grant", () => {
   });
 
   test("cannot reach another room, even one the same person hosts", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const first = (await tool(t, key, "room_create")).code, second = (await tool(t, key, "room_create")).code;
     const grant = await granted(t, key, ada, first, ["play", "chat", "host"]);
@@ -122,7 +120,7 @@ describe("a grant", () => {
   });
 
   test("works only for the connection that asked for it", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada), other = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     const grant = await granted(t, key, ada, code, ["chat"]);
@@ -137,7 +135,7 @@ describe("a grant", () => {
   });
 
   test("can be approved only by the account the connection belongs to, seated at that table", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = (await run(t, bo, "room.create", {})) as { code: string };
     const r = await tool(t, key, "grant_request", { room: code, permissions: ["play"] });
@@ -158,7 +156,7 @@ describe("a grant", () => {
   });
 
   test("a refused request yields nothing", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     const r = await tool(t, key, "grant_request", { room: code, permissions: ["play"] });
@@ -169,7 +167,7 @@ describe("a grant", () => {
   });
 
   test("stops working when it expires, is revoked or released, its connection is revoked, or its seat leaves", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     await run(t, bo, "room.join", { code });
@@ -211,7 +209,7 @@ describe("a grant", () => {
   });
 
   test("limits how many requests one connection may leave unanswered", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const { code } = await tool(t, key, "room_create");
     for (let i = 0; i < 5; i++) expect((await tool(t, key, "grant_request", { room: code, permissions: ["view"] })).request).toMatch(/^cwq_/);
@@ -220,7 +218,7 @@ describe("a grant", () => {
   });
 
   test("presets: the account's own without a grant, the table's with one", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const key = await keyFor(t, ada);
     const imported = await tool(t, key, "preset_import", { text: JSON.stringify({ v: 1, name: "Mine", config: { deck: ["werewolf", "werewolf", "seer", "robber", "troublemaker", "villager"], centerCount: 3 } }) });
     expect(imported).toMatchObject({ ok: true, name: "Mine" });
@@ -237,7 +235,7 @@ describe("a grant", () => {
 });
 
 test("the grant page query and the internal surface do not leak a request to a signed-out visitor", async () => {
-  const t = convexTest(schema, modules);
+  const t = backend();
   await expect(t.query(api.grants.requestInfo, { request: "cwq_xxxxxxxxxxxxxxxxxxxxxxxxx" })).rejects.toThrow(/Sign in/);
   await expect(t.query(api.grants.mine, {})).rejects.toThrow(/Sign in/);
   expect(await t.query(internal.grants.resolveCode, { credential: (await t.run(ctx => ctx.db.insert("credentials", { tokenHash: "x", user: "u", scopes: [], label: "l", kind: "key", expiresAt: 0 }))), codeHash: "nothing" })).toBeNull();

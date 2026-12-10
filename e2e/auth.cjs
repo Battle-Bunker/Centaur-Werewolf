@@ -82,15 +82,18 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   const q = google?.searchParams;
   check('the browser is sent to accounts.google.com', google?.origin === 'https://accounts.google.com' && google.pathname === '/o/oauth2/v2/auth', google?.href.slice(0, 160));
   check('with the configured client id', !!q && q.get('client_id') === 'placeholder-client-id.apps.googleusercontent.com', q?.get('client_id'));
-  check('with the backend\'s callback as redirect URI', !!q && q.get('redirect_uri') === `${SITE}/api/auth/callback/google`, q?.get('redirect_uri'));
+  check('with the backend\'s callback as redirect URI', !!q && q.get('redirect_uri') === `${SITE}/api/auth/google/callback`, q?.get('redirect_uri'));
   check('with a state, PKCE and the openid email profile scopes', !!q && (q.get('state') ?? '').length >= 16 && q.get('code_challenge_method') === 'S256' && ['openid', 'email', 'profile'].every(s => (q.get('scope') ?? '').split(' ').includes(s)), `state=${q?.get('state')} scope=${q?.get('scope')}`);
-  const bad = await fetch(`${SITE}/api/auth/sign-in/social`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: JSON.stringify({ provider: 'google', callbackURL: 'https://evil.example/' }) });
-  check('a sign-in that would return to another site is refused', bad.status >= 400, `HTTP ${bad.status}`);
+  check('a sign-in that would return to another site is refused', /allowedRedirectOrigins/.test(await refused(call('mutation', 'userAuth:startSignInWithGoogle', { redirectTo: 'https://evil.example/' }))));
   // A callback with a state nobody issued must not sign anyone in.
-  const forged = await fetch(`${SITE}/api/auth/callback/google?code=forged&state=forged`, { redirect: 'manual' });
-  check('a forged callback signs nobody in', forged.status >= 300 && !/ott=/.test(forged.headers.get('location') ?? ''), `HTTP ${forged.status} → ${forged.headers.get('location') ?? ''}`);
-  const pw = await fetch(`${SITE}/api/auth/sign-up/email`, { method: 'POST', headers: { 'content-type': 'application/json', origin: APP }, body: JSON.stringify({ email: 'a@example.test', password: 'password-1234', name: 'x' }) });
-  check('there is no password sign-up: Google is the only way in', pw.status >= 400, `HTTP ${pw.status}`);
+  const forged = await fetch(`${SITE}/api/auth/google/callback?code=forged&state=forged`, { redirect: 'manual' });
+  check('a forged callback signs nobody in', forged.status === 400, `HTTP ${forged.status}`);
+  check('completing a sign-in with a made-up code is refused', (await call('mutation', 'userAuth:completeSignInWithGoogle', { code: 'made-up', state: 'made-up' }).catch(e => ({ status: 'error', e }))).status === 'error');
+  check('a token nobody issued is nobody', /Sign in to play|401|Could not|token/i.test(await fetch(`${CONVEX}/api/query`, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer not.a.token' }, body: JSON.stringify({ path: 'rooms:mine', args: {}, format: 'json' }) }).then(r => r.text())));
+  // Gone means answered like any unknown path: the web app where it is uploaded, the static host's 404 where not.
+  const answer = async path => { const r = await fetch(`${SITE}${path}`); return `${r.status} ${r.headers.get('content-type')} ${await r.text()}`; };
+  const [old, unknown] = [await answer('/api/auth/get-session'), await answer('/no/such/page')];
+  check('the previous sign-in system\'s routes are gone (answered like any unknown path)', old === unknown, old.slice(0, 80));
 
   console.log('\nTwo development users open, join and play a table');
   const a = await person(), b = await person();

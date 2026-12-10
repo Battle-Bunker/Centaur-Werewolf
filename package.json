@@ -19,12 +19,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
-    "@convex-dev/better-auth": "^0.13.1",
+    "@convex-dev/auth": "^2.1.0",
     "@convex-dev/static-hosting": "^0.2.2",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource/alegreya-sans": "^5.3.0",
-    "better-auth": "~1.7.25",
     "convex": "^1.51.0",
     "livekit-client": "^2.25.0",
     "react": "^19.3.1",

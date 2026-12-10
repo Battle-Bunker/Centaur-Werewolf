@@ -1,8 +1,8 @@
 /**
  * Who is calling: the signed-in person behind an app call. Every public function resolves its caller here, so the
- * rule lives in one place: a person is a Google account signed in through Better Auth (convex/userAuth.ts), whose
- * verified JWT Convex hands over as `ctx.auth.getUserIdentity()`. Its subject (the Better Auth user id) is what a
- * player row is bound to (`players.user`). The JWT carries a name and a picture and no email address.
+ * rule lives in one place: a person is a Google account signed in through Convex Auth (convex/userAuth.ts). Their
+ * token names a session, the session names their row in `users` (convex/users.ts), and that row's id is what a
+ * player row is bound to (`players.user`). The token carries nothing about the person, and no email address is kept.
  *
  * The development bypass. Play-tests, the sim/ harness and the end-to-end scripts cannot sign in with Google, so a
  * backend may accept the `token` argument of `commands:run` and of the room queries as the caller's identity
@@ -14,8 +14,8 @@
  * `devName` on `commands:run`: under the bypass it names the development user (the harness names its seats with it);
  * anywhere else it is ignored, and a person's name comes from their account alone.
  */
-import type { Auth } from "convex/server";
-import { internalMutation, query } from "./_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { internalMutation, query, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { site } from "./mcp";
 
@@ -29,19 +29,20 @@ export const SIGNED_OUT = "Sign in to play: every seat belongs to a signed-in Go
 const loopback = (url: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(url);
 export const devBypass = () => process.env.AUTH_DEV_BYPASS === "1" && loopback(site());
 /** Google sign-in can work only with all three set (docs/auth.md). Without them the app says so instead of failing. */
-export const googleConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.BETTER_AUTH_SECRET);
+export const googleConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 /**
  * The caller, or null when nobody is signed in. `token` counts only under the development bypass, and so does
  * `devName`: the name a script gives its development user, since such a user has no account to take one from.
+ *
+ * A signed-in person's token names a session, not a person: the session is looked up (so a signed-out or revoked
+ * session is nobody at once), and the name and picture are read from their row in `users`.
  */
-export async function userOf(ctx: { auth: Auth }, token?: string, devName?: string): Promise<User | null> {
+export async function userOf(ctx: Pick<QueryCtx, "auth" | "runQuery" | "db">, token?: string, devName?: string): Promise<User | null> {
   if (token && devBypass()) return token.length >= 16 ? { id: `dev:${token}`, name: devName } : null;
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) return null;
-  // Convex passes a custom JWT's claims through under their own names: the picture arrives as `picture`.
-  const picture = identity.pictureUrl ?? identity.picture;
-  return { id: identity.subject, name: identity.name ?? undefined, image: typeof picture === "string" && /^https:\/\//.test(picture) ? picture : undefined };
+  const id = await getAuthUserId(ctx);
+  const user = id && (await ctx.db.get(id));
+  return user ? { id: user._id, name: user.name, image: user.image } : null;
 }
 
 /**

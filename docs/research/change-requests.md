@@ -160,16 +160,18 @@ Still genuinely open, needing the owner (cost or account access): **LiveKit webh
 client (needs a webhook URL in the LiveKit project; video.md "remaining differences"), and **recording storage and
 retention** (video.md "Recording plan", suggests R2 and 30 or 180 days; nothing built).
 
-## CR-17. PR #11 (Convex Auth 2) has gone stale [open draft; owner step pending]
-`feature/google-auth` is one commit (6163a60) ahead of develop but ~75 behind and conflicts. Before merging: rebase
-on develop; the owner adds `https://dashing-clam-318.ap-southeast-2.convex.site/api/auth/google/callback` to the
-Google client's redirect URIs (keeping the old one). Untested: the migration against the live Better Auth rows
-(rehearsed locally only; if the inferred row shape is wrong, people return as new users with empty presets, recoverable
-because the old rows stay), the built app served from the deployment origin, and `e2e:video`. Consequences to accept
-on merge: Google's account chooser can no longer be forced; no email is stored, so the account menu stops showing it;
-a deploy without the Google variables is refused instead of showing "sign-in is not configured"; everyone is signed
-out once and user ids change. Afterwards: delete `BETTER_AUTH_SECRET`, and remove `convex/legacyBetterAuth/` (its rows
-still hold emails). docs/auth.md on develop still describes Better Auth.
+## CR-17. Convex Auth 2 sign-in (was PR #11) [rebased 10 Dec; owner step pending]
+Rebased onto develop on 10 Dec as branch `claude/project-thread-invmhf` (PR #11's `feature/google-auth` left as it
+was). The rebase also moves assistants' account connections and room grants (added since, PR #29) to the new user id
+at a person's first sign-in, and the tests that came with grants now sign in through Convex Auth. Before merging: the
+owner adds `https://dashing-clam-318.ap-southeast-2.convex.site/api/auth/google/callback` to the Google client's
+redirect URIs (keeping the old one). Untested: a real Google sign-in and the migration against the live Better Auth
+rows (rehearsed locally only; if the inferred row shape is wrong, people return as new users with empty presets,
+recoverable because the old rows stay), the built app served from the deployment origin, and `e2e:video`.
+Consequences to accept on merge: Google's account chooser can no longer be forced; no email is stored, so the account
+menu stops showing it; a deploy without the Google variables is refused instead of showing "sign-in is not
+configured"; everyone is signed out once and user ids change. Afterwards: delete `BETTER_AUTH_SECRET`, and remove
+`convex/legacyBetterAuth/` (its rows still hold emails).
 
 ## CR-18. Checks and old files that the evidence amendment broke [bug]
 - **Fixed 10 Dec:** `sim/deal-check.ts` (an L0 check in design/gym.md) failed twice over: its DECK had a Herald and no

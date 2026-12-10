@@ -27,7 +27,7 @@ export function SignIn({ route }: { route: Route }) {
         {account.google === false ? (
           <div className="sign-in-unset" role="alert">
             <p><IconWarn size={16} /> <b>Sign-in is not configured on this server.</b></p>
-            <p className="small">Nobody can sit down until its owner adds the Google sign-in settings (<span className="mono">GOOGLE_CLIENT_ID</span>, <span className="mono">GOOGLE_CLIENT_SECRET</span> and <span className="mono">BETTER_AUTH_SECRET</span>) to the Convex deployment. The steps are in <span className="mono">docs/auth.md</span>.</p>
+            <p className="small">Nobody can sit down until its owner adds the Google sign-in settings (<span className="mono">GOOGLE_CLIENT_ID</span> and <span className="mono">GOOGLE_CLIENT_SECRET</span>) to the Convex deployment. The steps are in <span className="mono">docs/auth.md</span>.</p>
           </div>
         ) : (
           <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={go}><IconUser /> {busy ? "Going to Google…" : "Continue with Google"}</button>
@@ -69,7 +69,6 @@ export function AccountMenu() {
         <div className="account-menu" role="menu">
           <div className="account-who">
             <b>{name}</b>
-            {account.email && <span className="quiet small">{account.email}</span>}
             {account.dev && <span className="quiet small">Not a Google account: this server allows development users.</span>}
             {view?.me && view.me.name !== name && <span className="quiet small">At this table you are <b>{view.me.name}</b>.</span>}
           </div>

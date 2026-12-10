@@ -12,8 +12,8 @@ Every push to `develop` goes live on the project's Convex **development** deploy
 ## Owner steps
 
 The deployment exists and the game is live on it. Two things are the owner's to do: the deploy key below, so pushes
-deploy by themselves, and the Google sign-in settings in [auth.md](auth.md) ("Owner steps"), without which the site
-shows "Sign-in is not configured" and nobody can play.
+deploy by themselves, and the Google sign-in settings in [auth.md](auth.md) ("Owner steps"): the deployment needs
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and Convex refuses a deploy without them.
 
 1. Add the dev deploy key to GitHub as a repository secret named exactly `CONVEX_DEPLOY_KEY`:
    GitHub → `Battle-Bunker/Centaur-Werewolf` → **Settings** → **Secrets and variables** → **Actions** →
@@ -26,8 +26,8 @@ shows "Sign-in is not configured" and nobody can play.
    internal functions. Or run `npx convex deployment token create github-actions --deployment dev` after
    `npx convex login`.
 
-2. Set up Google sign-in: [auth.md](auth.md), "Owner steps" (a Google OAuth client, and three Convex environment
-   variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`).
+2. Set up Google sign-in: [auth.md](auth.md), "Owner steps" (a Google OAuth client, and two Convex environment
+   variables: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`). A deploy is refused without them.
 3. For video (optional): the three `LIVEKIT_*` variables on the Convex deployment, see "Environment variables" below.
    Without them the game runs as before, with avatars.
 
@@ -78,7 +78,7 @@ Backend (Convex dashboard → deployment → Settings → Environment variables,
 | Name | Needed | Meaning |
 |---|---|---|
 | `CONVEX_SITE_URL`, `CONVEX_CLOUD_URL` | built in | The deployment's own URLs. Used for the MCP URL and every OAuth endpoint. Cannot be set. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET` | **yes** | Google sign-in ([auth.md](auth.md)). Without all three the app shows "Sign-in is not configured" and refuses every command; deploys still succeed. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | **yes, required** | Google sign-in ([auth.md](auth.md)). They are declared as required in `convex/convex.config.ts`: Convex refuses a deploy while either is missing (the running version stays as it is) and refuses to delete them. |
 | `SITE_URL` | no | Where the web app lives: an assistant's OAuth request sends the browser to `SITE_URL/#/connect/…`, that origin may call `/mcp`, and it is the only origin Google sign-in returns to. Unset, it is `CONVEX_SITE_URL` on a cloud deployment and `http://localhost:5173` against a local backend. Set it only if the app moves to another host or a custom domain. |
 | `AUTH_DEV_BYPASS` | **never here** | Development users for local backends ([auth.md](auth.md)). It has no effect on a cloud deployment; do not set it anyway. |
 | `MCP_ALLOWED_ORIGINS` | no | Extra browser origins allowed to call `/mcp`, comma-separated. |
@@ -128,7 +128,8 @@ Without `CONVEX_DEPLOY_KEY`, `npx convex deploy` targets **production**. Do not 
   push to `develop`. Local work is safest on the local backend (`CONVEX_AGENT_MODE=anonymous npx convex dev`).
 - Between steps 3 and 4 (a few seconds) the new backend serves the previous web app.
 - Local development: `npm run dev`, Vite on port 5173, and `npx convex env set AUTH_DEV_BYPASS 1` on the local
-  backend to sign in as a development user ([auth.md](auth.md)).
+  backend to sign in as a development user. A local backend also needs `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET` set (placeholders will do) before it accepts the first push ([auth.md](auth.md)).
 - A deploy changes the schema without a migration: `players.user` is optional. Rooms made before accounts stay in the
   database with seats nobody can take again ([auth.md](auth.md), "Rooms from before accounts").
 - To move to production later: generate a production deploy key, add a second workflow for `main` that runs
