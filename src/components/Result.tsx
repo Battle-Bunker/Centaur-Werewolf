@@ -3,15 +3,15 @@
  * became, ended holding, team, won or lost and why), random votes, cuts and forgeries revealed, and the whole night
  * turn by turn with what each look showed beside what was true.
  */
-import type { LogEntry } from "../../shared/engine";
+import { countLine, type LogEntry } from "../../shared/engine";
 import { roleName, type RoleId } from "../../shared/roles";
 import { clock, revealHidden, viaLabel } from "../../shared/text";
 import { useApp, type View } from "../app/store";
 import { actionName } from "../../shared/nightActions";
 import { copiesOf, entryAction, entryCopy } from "../../shared/nightOrder";
-import { endingLine, seatEnding } from "../app/ending";
-import { Avatar, CommandButton, TurnHead } from "./bits";
-import { verdictTitle } from "./CentreStage";
+import { endingLine, endingRole, seatEnding, teamLabel } from "../app/ending";
+import { Avatar, TurnHead } from "./bits";
+import { PlayAgain, verdictTitle } from "./CentreStage";
 import { IconArrowRight, IconFlame, IconScissors, IconSeal, IconWifiOff } from "./icons";
 import { safeDescribe } from "./PlanBuilder";
 import { RoleIcon } from "../cards/RoleIcon";
@@ -54,12 +54,14 @@ export function Result() {
       <section className={`verdict verdict-${o.burned && o.winningTeam === "nobody" ? "pyre" : o.winningTeam}`}>
         {won !== null && <div className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</div>}
         <h2>{verdictTitle(o)}</h2>
+        <PlayAgain host={v.context.host} />
+        <p className="verdict-count"><b>{countLine(o, final.rules)}</b>{o.deaths.length ? `: ${o.deaths.map(i => v.players.find(p => p.seat === i)?.name ?? `seat ${i}`).join(", ")} eliminated.` : "."}</p>
         <p>{o.headline}</p>
         {o.notes.map((n, i) => <p key={i} className="verdict-note">{n}</p>)}
         {mine && <p className="verdict-why">{o.why[mine.seat]}</p>}
-        <div className="row"><CommandButton id="game.playAgain" variant="primary" /><CommandButton id="room.leave" variant="quiet" /></div>
-        {mine && !v.context.host && <p className="quiet small">The host can start another round with the same table.</p>}
       </section>
+
+      <Eliminated v={v} final={final} />
 
       <section>
         <h2 className="section-title">How it was decided</h2>
@@ -157,6 +159,38 @@ export function Result() {
         </ol>
       </section>
     </div>
+  );
+}
+
+/**
+ * Who was eliminated and how each counted (the engine's `outcome.counted`): the player, the card they held at the
+ * count, its team, and whether it counted as a Werewolf, as a Centaur-team card, or for neither side.
+ */
+export function Eliminated({ v, final }: { v: View; final: Final }) {
+  const o = final.outcome;
+  const name = (i: number) => v.players.find(p => p.seat === i)?.name ?? `seat ${i}`;
+  return (
+    <section className="eliminated" aria-labelledby="eliminated-title">
+      <h2 className="section-title" id="eliminated-title">Eliminated</h2>
+      <p className="eliminated-count">{countLine(o, final.rules)}{o.deaths.length ? "" : `: nobody had ${final.rules.eliminationVotes} or more votes with the most.`}</p>
+      {o.deaths.length > 0 && (
+        <ul className="eliminated-list">
+          {o.deaths.map(seat => {
+            const e = seatEnding(final, seat), c = o.counted?.[seat] ?? null;
+            const kind = c ? (c.as === "werewolf" ? "wolf" : c.as === "centaur" ? "centaur" : "none") : "none";
+            return (
+              <li key={seat} className={`eliminated-row is-${kind}${c?.burned ? " is-burn" : ""}`} data-counted={c?.as ?? ""}>
+                <RoleIcon role={e.role} />
+                <span className="eliminated-text">
+                  <span><b>{name(seat)}</b> held <b>{endingRole(e)}</b> · <span className={`team-badge team-${e.ownTeam}`}><span className="team-pip" aria-hidden />{teamLabel(e.ownTeam)}</span>{e.bitten ? " (bitten)" : ""}</span>
+                  <span className="eliminated-how">{c ? <>{c.burned && <IconFlame size={13} />}{c.text[0].toUpperCase() + c.text.slice(1)}.</> : `${o.tally[seat]} votes.`}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

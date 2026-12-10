@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availability, COMMAND, COMMANDS, HOME_CONTEXT, mcpAccess, toolDefinitions } from "./commands";
-import { actingRole, advance, cardAt, copierOptions, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, inform, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightInfo, type NightSeat, type Plan, type StepPlan } from "./engine";
+import { actingRole, advance, cardAt, copierOptions, countLine, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, inform, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightInfo, type NightSeat, type Plan, type StepPlan } from "./engine";
 import { actsOnCard, CENTER_MAX, CENTER_MIN, legalRoles, recommendedDeck, ROLE, ROLES, type RoleId, type Slot } from "./roles";
 import { DEFAULT_RULES, describeRules, LEGACY_RULES, RULE_DEFS, ruleValueProblem, rulesOf, type Rules } from "./settings";
 import { describe as say, noiseNote, revealHidden } from "./text";
@@ -869,6 +869,32 @@ describe("vote", () => {
       expect(ally.headline).toMatch(/Moonsage is on the Werewolf team but not a Werewolf.*The Centaurs win\.$/);
       expect(resolveVote(["werewolf", "werewolf", "rustler", "sage", "centaur", "sentry"], [1, 0, 0, 1, 2, 2]).headline).toMatch(/2 to 1: 2 Werewolf cards against the Rustler/);
     });
+    it("says, per eliminated seat, how its death counted (the 9 Dec playtest's three-way tie)", () => {
+      // A Werewolf, the Moonsage and a Rustler tied on 2 votes each: 1 Werewolf to 1 Centaur-team card, the Moonsage counts for neither.
+      const cards = ["werewolf", "moonsage", "rustler", "centaur", "sage", "tracker"] as RoleId[];
+      const o = resolveVote(cards, [2, 2, 1, 0, 0, 1]);
+      expect(o).toMatchObject({ deaths: [0, 1, 2], winningTeam: "werewolf", wolvesDown: 1, centaursDown: 1 });
+      expect(o.counted!.map(c => c?.as ?? null)).toEqual(["werewolf", "ally", "centaur", null, null, null]);
+      expect(o.counted![1]!.text).toBe("counted for neither side (Werewolf team, not a Werewolf)");
+      expect(countLine(o)).toBe("1 Werewolf to 1 Centaur-team card");
+      // Only the wolves voted for the Rustler: under "Blood Price counts the condemned" it does not count, and the Centaurs win.
+      const ruled = resolveVote(cards, [2, 2, 1, 0, 0, 1], { rules: { bloodPriceCondemned: true } });
+      expect(ruled).toMatchObject({ winningTeam: "centaur", centaursDown: 0 });
+      expect(ruled.counted![2]).toMatchObject({ as: "uncondemned", team: "centaur" });
+      expect(countLine(ruled)).toBe("1 Werewolf to 0 Centaur-team cards");
+      // Blood Price off: a Centaur-team death costs nothing.
+      const free = resolveVote(cards, [2, 2, 1, 0, 0, 1], { rules: { bloodPrice: false } });
+      expect(free.counted![2]!.as).toBe("centaurFree");
+      expect(countLine(free, { bloodPrice: false })).toBe("1 Werewolf eliminated");
+      // Nobody eliminated; a stand-in; a burning Phoenix.
+      const none = resolveVote(cards, [1, 2, 3, 4, 5, 0]);
+      expect(none.counted!.every(c => c === null)).toBe(true);
+      expect(countLine(none)).toBe("Nobody was eliminated");
+      expect(resolveVote(["moonsage", "centaur", "sage"], [1, 0, 0]).counted![0]).toMatchObject({ as: "werewolf", standIn: true });
+      const burn = resolveVote(["phoenix", "werewolf", "centaur", "sage"], [1, 0, 0, 0]);
+      expect(burn.counted![0]).toMatchObject({ as: "other", team: "pyre", burned: true });
+      expect(burn.counted![0]!.text).toMatch(/Phoenix burned, so the Pyre wins/);
+    });
     it("Stalking Horse and Werewolf tied: the Werewolf team wins by rule (a)", () => {
       const o = resolveVote(["stalkinghorse", "werewolf", "centaur", "sage"], [1, 0, 0, 1]);
       expect(o).toMatchObject({ deaths: [0, 1], winningTeam: "werewolf", winners: [0, 1] });
@@ -887,6 +913,10 @@ describe("vote", () => {
       const votes = cards.map((_, i) => { let v = Math.floor(r() * 6); if (v >= i) v++; return v; });
       const o = resolveVote(cards, votes, { marks: { cuckoo: 1, oxpecker: 2 }, bitten: seed % 3 ? null : { seat: 4, by: 0 } });
       o.why.forEach((w, i) => expect(w, `${seed}:${i}`).toMatch(o.winners.includes(i) ? /^Won: .+\.$/ : /^Lost: .+\.$/));
+      // Every eliminated seat, and only those, says how it counted, and the per-seat counts add up to the tally.
+      expect(o.counted!.flatMap((c, i) => (c ? [i] : [])), `${seed}`).toEqual(o.deaths);
+      expect(o.counted!.filter(c => c?.as === "werewolf").length, `${seed}`).toBe(o.wolvesDown);
+      expect(o.counted!.filter(c => c?.as === "centaur").length, `${seed}`).toBe(o.centaursDown);
     }
   });
 });

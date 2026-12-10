@@ -224,3 +224,19 @@
 .ai-controls .ai-runner summary { cursor: pointer; }
 .ai-controls .ai-runner > * + * { margin-top: 6px; }
 .ai-thinking { font-style: italic; }
+
+/* ── result: Play again, the count, and the eliminated ── */
+.play-again { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.btn-play-again { min-height: 46px; padding: 10px 26px; font-size: 17px; letter-spacing: .01em; border-radius: var(--r3, 12px); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .22), 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent), var(--shadow-1); }
+.play-again-wait { font-weight: 600; color: var(--ink-2); }
+.verdict-count { font-size: 15px; }
+.eliminated-count { font: 600 17px var(--display); margin-bottom: 6px; }
+.eliminated-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.eliminated-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: var(--r2); border-left: 4px solid var(--line-strong); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.eliminated-row.is-wolf { border-left-color: var(--team-werewolf); }
+.eliminated-row.is-centaur { border-left-color: var(--team-centaur); }
+.eliminated-row.is-burn { background: color-mix(in srgb, var(--amber) 12%, transparent); }
+.eliminated-row img { width: 34px; height: 34px; border-radius: var(--r1); object-fit: cover; flex: none; box-shadow: var(--shadow-1); }
+.eliminated-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
+.eliminated-text .team-badge { display: inline-flex; vertical-align: baseline; }
+.eliminated-how { color: var(--ink-2); display: inline-flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }

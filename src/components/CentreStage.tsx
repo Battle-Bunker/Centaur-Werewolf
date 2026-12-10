@@ -3,7 +3,7 @@
  * vote, the verdict) above the face-down centre cards.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
-import { deckProblem } from "../../shared/engine";
+import { countLine, deckProblem } from "../../shared/engine";
 import { ROLE, roleName, slotKey, type RoleId, type Slot } from "../../shared/roles";
 import type { Marker } from "../app/knowledge";
 import { useApp, useNow, type Picker } from "../app/store";
@@ -182,8 +182,23 @@ export function Verdict({ compact = false, width, boxRef }: { compact?: boolean;
     <div ref={boxRef} className={`now now-verdict verdict-${team}${team === "nobody" ? "" : ` team-${team}`}${compact ? " is-compact" : ""}`} style={size ? { ["--vt" as string]: `${size}px`, maxWidth: width } : undefined}>
       {won !== null && <span className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</span>}
       <h3>{title}</h3>
+      <p className="verdict-count"><b>{countLine(o, final.rules)}</b>{o.deaths.length ? ` · eliminated: ${o.deaths.map(i => v.players.find(p => p.seat === i)?.name ?? `seat ${i}`).join(", ")}` : ""}</p>
+      <PlayAgain host={v.context.host} compact />
       {!compact && <p>{o.headline}</p>}
       {!compact && o.notes.map((n, i) => <p key={i} className="verdict-note">{n}</p>)}
+    </div>
+  );
+}
+
+/**
+ * The Play again action, loud: the host's high-contrast primary button (and Leave beside it, quiet); everyone else
+ * is told the host starts the next round.
+ */
+export function PlayAgain({ host, compact = false }: { host: boolean; compact?: boolean }) {
+  return (
+    <div className={`play-again${compact ? " is-compact" : ""}`}>
+      {host ? <CommandButton id="game.playAgain" variant="primary" className="btn-play-again" /> : <p className="play-again-wait">Waiting for the host to start the next round.</p>}
+      {!compact && <CommandButton id="room.leave" variant="quiet" />}
     </div>
   );
 }

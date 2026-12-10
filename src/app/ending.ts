@@ -10,6 +10,7 @@
  * its target are named. Whether anyone won is never decided here.
  */
 import { aRole, ROLE, TEAM_NAME, roleName, type RoleId, type Team } from "../../shared/roles";
+import type { Counted } from "../../shared/engine";
 import type { View } from "./store";
 
 type Final = NonNullable<NonNullable<View["game"]>["final"]>;
@@ -43,6 +44,8 @@ export interface SeatEnding {
   randomVote: boolean;
   /** The engine's sentence: why this seat won or lost. */
   why: string;
+  /** How this seat's elimination counted (the engine's `outcome.counted`); null when not eliminated or not known. */
+  counted: Counted | null;
 }
 
 /** The character a seat's held card plays as (a copier's card plays as its copy). */
@@ -74,6 +77,7 @@ export function seatEnding(final: Final, seat: number): SeatEnding {
     won: o.winners.includes(seat), dead: o.deaths.includes(seat),
     tally: o.tally[seat] ?? 0, vote: final.votes[seat], randomVote: final.forcedVotes.includes(seat),
     why: o.why[seat] ?? "",
+    counted: o.counted?.[seat] ?? null,
   };
 }
 
@@ -106,3 +110,7 @@ export function endingWas(e: SeatEnding): string | null {
 /** The whole ending as one sentence, for a tooltip or a screen reader. */
 export const endingSentence = (name: string, e: SeatEnding) =>
   `${name} ${e.won ? "won" : "lost"}: ended as ${endingRole(e)} ${e.team !== e.ownTeam ? "with" : "on"} ${e.team === "loner" ? "no team (a loner)" : e.team === "pyre" ? "the Pyre" : `the ${TEAM_NAME[e.team]}`}${e.dealt !== e.role ? `, dealt ${roleName(e.dealt)}` : ""}${e.copier ? `, holding the ${roleName(e.copier)} that copied it` : ""}${e.bitten ? ", bitten" : ""}${e.dead ? ", eliminated" : ""}.`;
+
+/** How an elimination counted, in a word or two for a result tile (the full sentence is `counted.text`). */
+export const countedShort = (c: Counted) =>
+  c.as === "werewolf" ? "counts as Werewolf" : c.as === "centaur" ? "counts as Centaur" : c.as === "ally" || c.as === "other" ? "counts for neither" : "not counted";
