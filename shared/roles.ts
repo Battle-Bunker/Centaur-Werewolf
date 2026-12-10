@@ -357,7 +357,7 @@ export const ROLES: RoleDef[] = [
     rules: "You wake in the Sage's turn and learn whether another player was dealt a Sage (a card that passes for one counts: a Moonsage or a Hollow Sage), never where. If none was, you look at one other player's card exactly as the Sage would: you see it as it is at that moment (a disguise, if one is on it). If one was, you learn only that.",
   },
   {
-    id: "centaur", name: "Centaur", team: "centaur", tags: [], max: 12, night: ["glance"],
+    id: "centaur", name: "Foal", team: "centaur", tags: [], max: 12, night: ["glance"],
     card: "Looks at one centre card",
     library: "primary",
     blurb: "Looks at one centre card.",
@@ -593,7 +593,7 @@ export const ROLES: RoleDef[] = [
  */
 const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; passes: boolean; library: Library; card: string; blurb: string }[] = [
   { id: "moonsage", name: "Moonsage", of: "sage", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Reads, passes as Sage.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
-  { id: "duncentaur", name: "Dun Centaur", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf (it counts as one, though outside the pack) who looks at a centre card in the Centaur's turn." },
+  { id: "duncentaur", name: "Dun Foal", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf (it counts as one, though outside the pack) who looks at a centre card in the Foal's turn." },
   { id: "paleherald", name: "Pale Herald", of: "herald", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Proclaims, passes as Herald.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who makes a Herald's proclamation in the Herald's turn and shows as a Herald to every look." },
   { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf (it counts as one, though outside the pack) who peeks and may trade in the Rustler's turn." },
   { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "A Werewolf: reads, passes as Sage.", blurb: "A Werewolf (it counts as one, though outside the pack) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },

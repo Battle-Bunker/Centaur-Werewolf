@@ -23,7 +23,7 @@ export const STRATEGIES: Record<string, string> = {
   "census-safe-claim": "A wolf-team player claims a role it knows (from the census or its own look) lies in the centre, so no one can contradict it.",
   "census-slip": "A wolf-team player reveals knowledge only the pack's census or a wolf look could give, and is caught by it.",
   "claim-collision": "Two defectors (or a defector and an honest player) claim the same single role, exposing one.",
-  "twin-true-description": "A shadow twin (Moonsage, Hollow Sage, Dun Centaur) claims the original role and truthfully describes its night.",
+  "twin-true-description": "A shadow twin (Moonsage, Hollow Sage, Dun Foal) claims the original role and truthfully describes its night.",
   "frame-the-true-seer": "The defectors argue that the honest information role is the twin or a liar.",
   "fake-movement-story": "Someone claims a swap or rotation that did not happen (or misstates one) to make a look stale or explain a read.",
   "engineered-tie": "A side deliberately splits or concentrates votes to produce a tie (e.g. a Blood Price tie that takes down a Centaur).",
