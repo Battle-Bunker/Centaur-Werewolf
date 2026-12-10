@@ -10,15 +10,15 @@
  *            actor's own card, the centre). Night and touches are matched together, per effect: "swaps · own card"
  *            finds the cards that swap their OWN card, not those that swap something and look at their own.
  *   day      its powers in the day: a vote modifier, a chat seal, a day power
- *   nature   what it is: counts as a Werewolf, wakes with the pack, a shadow twin, special when eliminated
+ *   nature   what it is: counts as a Werewolf, a wolf ally (Werewolf team, not a Werewolf), wakes with the pack, a shadow twin, special when eliminated
  * The team is not a facet: it is the gallery's tabs.
  */
-import { ROLE, ROLES, type Effect, type Pool, type Ref, type RoleDef, type RoleId, type StepDef } from "./roles";
+import { isWolfAlly, ROLE, ROLES, type Effect, type Pool, type Ref, type RoleDef, type RoleId, type StepDef } from "./roles";
 
 export type NightVerb = "see" | "learn" | "move" | "deceive" | "copy" | "mark" | "sleep";
 export type Zone = "players" | "own" | "centre";
 export type DayTrait = "vote" | "seal" | "act";
-export type NatureTrait = "wolf" | "pack" | "twin" | "fate" | "immune";
+export type NatureTrait = "wolf" | "ally" | "pack" | "twin" | "fate" | "immune";
 
 /** One thing a character does at night: a verb and, unless it touches no card (sleeping), whose card. */
 export interface NightDeed { verb: NightVerb; zone?: Zone }
@@ -58,6 +58,7 @@ export const FACETS: Facet[] = [
   {
     id: "nature", label: "It is…", values: [
       { id: "wolf", label: "A Werewolf", means: "Counts as a Werewolf when eliminated (what the Centaurs hunt)." },
+      { id: "ally", label: "Not a Werewolf (wolf ally)", means: "On the Werewolf team but not a Werewolf: under the Blood Price its elimination counts for neither side." },
       { id: "pack", label: "In the pack", means: "Wakes with the pack: knows the other pack cards, and they know it." },
       { id: "twin", label: "A shadow twin", means: "Acts in another role's turn, doing exactly what it does, for another team." },
       { id: "fate", label: "Special when eliminated", means: "Its elimination decides something on its own: the Phoenix burns, a decoy wins for its team, an heir takes over." },
@@ -114,6 +115,7 @@ function derive(r: RoleDef): Profile {
   if (r.dayPower) day.push("act");
   const nature: NatureTrait[] = [];
   if (r.tags.includes("wolf")) nature.push("wolf");
+  else if (isWolfAlly(r)) nature.push("ally");
   if (r.tags.includes("pack")) nature.push("pack");
   if (r.twinOf) nature.push("twin");
   if (r.vote?.immune) nature.push("immune");
