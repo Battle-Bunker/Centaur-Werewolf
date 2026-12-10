@@ -30,7 +30,7 @@ Without the three `LIVEKIT_*` variables on the backend, none of this is offered 
 | Token | `convex/media.ts` `issueToken`, command `media.join` | A LiveKit access token for the caller only: one room, identity = their player id, grants = `accessOf` now, 60 s to connect with. Minted with Web Crypto inside the mutation; no LiveKit SDK on the server. |
 | Enforcement | `convex/media.ts` `reconcile` | Makes the LiveKit room match `accessOf`: removes a closed seat or a non-member, sets everyone else's publish and subscribe permission. Runs after every phase change, cut and departure, 5 s and 65 s after each token, and every second while a cut lasts. |
 | Client | `src/app/mediaSession.ts`, `src/app/media.tsx` | The connection, the person's own camera and microphone, and what each tile shows. |
-| Tiles and controls | `src/components/SeatVideo.tsx`, `MediaBar.tsx` | The picture inside the 4:3 seat tile over the avatar; join, microphone, camera, devices, leave. |
+| Tiles and controls | `src/components/SeatVideo.tsx`, `MediaBar.tsx` | The picture inside the 4:3 seat tile over the avatar, and the muted-mic badge; join, microphone, camera, devices (microphone, camera, speaker), leave. |
 
 **One room per game room.** The LiveKit room is `cw-<Convex room id>`: stable for the room's life, never reused (a
 four-letter code can be). It is created by the first join and closes itself when empty.
@@ -43,6 +43,15 @@ as everything else, and appears in the palette. It is declared `perceivable`, so
 refuses it. It is left off the MCP surface, and refused for an assistant's connection: AI players have no media and
 their tiles stay avatars, as bots' do. `ui.toggleMic` (M), `ui.toggleCamera` (V) and `ui.leaveMedia` are client
 commands in the same registry. All four are hidden when the server has no LiveKit.
+
+**Muted microphone and speaker.** A seat whose owner has muted their own microphone (a published, muted microphone
+track, said out loud as turning the camera off is) shows a small mic-off badge in the tile's lower right corner, on
+every page including their own. It shows only while microphones are open (not at night or during the vote), not on an
+offline seat, and not for a seat whose microphone is merely unpublished (closed by the phase, cut off, or absent),
+since the owner did not do that. The device menu offers a Speaker choice where the browser can route audio
+(`HTMLMediaElement.setSinkId`; not Safari or iOS, which play through the system's choice). It is kept in
+`localStorage` (`cw.out`), applied to every remote voice as it arrives, and a device that has gone falls back to the
+default silently (logged as `set-output-failed`).
 
 **Joining is explicit.** Nothing is captured until the person presses "Join with video"; the browser's permission
 prompt appears then, and their own picture shows the moment it is allowed (before the call has connected). With no

@@ -156,7 +156,7 @@ async function scenario(name, fn) {
     const d = await diag(t.by.Ann.page);
     check('Ann\'s diagnostics name the problem', d?.problems.some(p => /black/.test(p)), JSON.stringify(d?.problems));
     // She picks the other camera from the gear menu.
-    await t.by.Ann.page.click('[aria-label="Choose microphone and camera"]');
+    await t.by.Ann.page.click('[aria-label="Choose microphone, camera and speaker"]');
     const cam = await t.by.Ann.page.evaluate(() => [...document.querySelectorAll('.media-devices select')][1].querySelector('option:not([selected])') && [...[...document.querySelectorAll('.media-devices select')][1].options].find(o => /FaceTime/.test(o.textContent))?.value);
     await t.by.Ann.page.selectOption('.media-devices label:nth-child(2) select', cam);
     const why = await waitAllSeeAll(t, [t.by.Ann], 20000);

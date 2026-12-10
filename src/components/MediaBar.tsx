@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { COMMAND } from "../../shared/commands";
 import { useMedia } from "../app/media";
+import { canChooseOutput } from "../app/mediaSession";
 import { useApp } from "../app/store";
 import { IconCamera, IconCameraOff, IconHangUp, IconMic, IconMicOff, IconSliders } from "./icons";
 
@@ -40,11 +41,11 @@ export function MediaBar() {
     <div className="media-anchor"><div className="media-bar is-joined" ref={box} role="group" aria-label="Video call">
       <button type="button" className={`media-btn${micOn ? "" : " is-off"}`} aria-pressed={state.mic} aria-label={micTitle} title={micTitle} disabled={!policy.audio} data-command="ui.toggleMic" onClick={() => void exec("ui.toggleMic")}>{micOn ? <IconMic /> : <IconMicOff />}</button>
       <button type="button" className={`media-btn${camOn ? "" : " is-off"}`} aria-pressed={state.cam} aria-label={camTitle} title={camTitle} disabled={!policy.video} data-command="ui.toggleCamera" onClick={() => void exec("ui.toggleCamera")}>{camOn ? <IconCamera /> : <IconCameraOff />}</button>
-      <button type="button" className="media-btn" aria-expanded={open} aria-label="Choose microphone and camera" title="Choose microphone and camera" onClick={() => { setOpen(o => !o); void session.refreshDevices(); }}><IconSliders /></button>
+      <button type="button" className="media-btn" aria-expanded={open} aria-label="Choose microphone, camera and speaker" title="Choose microphone, camera and speaker" onClick={() => { setOpen(o => !o); void session.refreshDevices(); }}><IconSliders /></button>
       <button type="button" className="media-btn media-leave" aria-label={COMMAND["ui.leaveMedia"].title} title={COMMAND["ui.leaveMedia"].tooltip} data-command="ui.leaveMedia" onClick={() => void exec("ui.leaveMedia")}><IconHangUp /></button>
       {policy.note && <span className="media-note" role="status">{policy.note}</span>}
       {open && (
-        <div className="media-devices" role="dialog" aria-label="Microphone and camera">
+        <div className="media-devices" role="dialog" aria-label="Microphone, camera and speaker">
           <label>Microphone
             <select className="input" value={state.micId} onChange={e => void session.setDevice("mic", e.target.value)}>
               {!state.mics.some(d => d.id === state.micId) && <option value={state.micId}>Default microphone</option>}
@@ -57,6 +58,15 @@ export function MediaBar() {
               {state.cams.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
             </select>
           </label>
+          {/* Where the table's voices play. Browsers that cannot choose (Safari, iOS) play through the system's choice. */}
+          {canChooseOutput() && (
+            <label>Speaker
+              <select className="input" value={state.outs.some(d => d.id === state.outId) ? state.outId : ""} onChange={e => void session.setOutput(e.target.value)}>
+                <option value="">Default speaker</option>
+                {state.outs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       )}
     </div></div>

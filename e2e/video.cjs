@@ -114,12 +114,30 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   let talked = false; for (let i = 0; i < 25; i++) { if ((await tiles(a.page, 100)).find(t => t.name === 'Bo').talking) talked = true; }
   const micMuted = (await participants(room)).find(p => p.name === 'Bo').tracks.join();
   check('microphone muted: Bo no longer lights up; LiveKit holds the microphone track as muted', !talked && /MICROPHONE\(muted\)/.test(micMuted), micMuted);
+  const badges = async page => page.evaluate(() => [...document.querySelectorAll('.seat')].filter(s => s.querySelector('.seat-muted')).map(s => s.querySelector('.seat-name')?.textContent).join(','));
+  ok = await until(async () => (await badges(a.page)) === 'Bo' && (await badges(c.page)) === 'Bo' && (await badges(b.page)) === 'Bo', 8000);
+  check('muted-mic badge: Bo\'s tile shows it on every page (Bo\'s own too), and no one else\'s', ok, `${await badges(a.page)} / ${await badges(b.page)} / ${await badges(c.page)}`);
+  await shot(a.page, '03b-mic-muted-badge');
   await b.page.click('[data-command="ui.toggleMic"]');
-  await a.page.click('[aria-label="Choose microphone and camera"]');
+  ok = await until(async () => !(await badges(a.page)) && !(await badges(b.page)), 8000);
+  check('muted-mic badge: gone everywhere once Bo unmutes', ok, `${await badges(a.page)} / ${await badges(b.page)}`);
+  await a.page.click('[aria-label="Choose microphone, camera and speaker"]');
   await a.page.waitForSelector('.media-devices');
   await sleep(600);
   const devs = await a.page.evaluate(() => [...document.querySelectorAll('.media-devices select')].map(s => s.options.length));
-  check('device selection lists microphones and cameras', devs.length === 2 && devs.every(n => n >= 1), `options: ${devs.join(' / ')}`);
+  check('device selection lists microphones, cameras and speakers', devs.length === 3 && devs.every(n => n >= 1), `options: ${devs.join(' / ')}`);
+  // Choosing a speaker routes every remote voice there, and is remembered. Headless Chromium has only its default
+  // output, so its id stands in for a real second device.
+  const routed = await a.page.evaluate(async () => {
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput').map(d => d.deviceId);
+    const id = outs.find(d => d && d !== 'default' && d !== 'communications') ?? 'default';
+    await window.__cwMedia.setOutput(id);
+    const els = [...document.querySelectorAll('[data-media="audio"] audio')];
+    const r = { id, n: els.length, sinks: els.map(e => e.sinkId), stored: localStorage.getItem('cw.out') };
+    await window.__cwMedia.setOutput('');
+    return r;
+  });
+  check('speaker choice: every remote voice plays through the chosen output, and it is remembered', routed.n >= 2 && routed.sinks.every(s => s === routed.id) && routed.stored === routed.id, JSON.stringify(routed));
   await shot(a.page, '04-devices');
   await a.page.keyboard.press('Escape');
 
