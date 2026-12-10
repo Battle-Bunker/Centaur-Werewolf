@@ -11,6 +11,7 @@ import { api } from "../../convex/_generated/api";
 import { availability, COMMAND, HOME_CONTEXT, type Availability, type CommandContext, type CommandDef, type CommandId, type AccountScope } from "../../shared/commands";
 import type { RoleId, Slot } from "../../shared/roles";
 import { useAccount } from "./account";
+import { reportBroken, reportPhase } from "./build";
 import { mediaBus } from "./mediaSession";
 import { readNumber, routeFromHash, saveNumber, TOKEN, type Route } from "./session";
 
@@ -184,6 +185,11 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   const linkRef = useRef(link);
   linkRef.current = link;
   const ctx = view?.context ?? HOME_CONTEXT;
+  // Where this tab is, for the stale-build watch (src/app/build.tsx): a round in progress is never reloaded by itself.
+  // A failing room view on an old build is the mismatch showing, so it counts as broken.
+  const watchPhase = !code ? "home" : view === undefined ? "unknown" : view === null ? "home" : ctx.phase;
+  useEffect(() => { reportPhase(watchPhase); }, [watchPhase]);
+  useEffect(() => { if (viewFailing) reportBroken(); }, [viewFailing]);
   const exec = useCallback(async (id: CommandId, args: Record<string, unknown> = {}, opts: ExecOptions = {}) => {
     const cmd = COMMAND[id];
     if (cmd.runs === "client") {
@@ -224,6 +230,8 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (unreachable) resetConnection?.();
       // A refusal for being unreachable is reported when silence would have been: at the deadline.
       if (unreachable) await new Promise(ok => setTimeout(ok, Math.max(0, SEND_DEADLINE_MS - (Date.now() - sentAt))));
+      // Not the game's own refusal (a ConvexError) and not silence: on an old build, the mismatch showing.
+      if (!unreachable && !(e instanceof ConvexError)) reportBroken();
       if (!opts.quiet) toast(unreachable ? NOT_CONNECTED : e instanceof ConvexError ? String(e.data) : "That did not go through. Try again.", "error");
       throw unreachable ? new ConvexError(NOT_CONNECTED) : e;
     }
