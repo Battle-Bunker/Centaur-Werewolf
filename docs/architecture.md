@@ -377,8 +377,13 @@ for every command under a blackout and, for lighter effects, every command whose
 endpoint answers a bare HTTP 503. Their heartbeats fail too, so their `lastSeenAt` stops exactly as in a real drop:
 others see the same lag before "offline" and the return on the first heartbeat after the window. Nothing about an
 effect leaves the server before the game ends (then: `final.seatEffects`, `result.seats[].cutOff`, a log line).
-What happens to attempts in the window is the same in both cases: nothing sent is queued or delivered later (one unverified edge: a message sent at the instant of an unnoticed drop may be retried by the client and land later; CR-20), a vote not
-cast before the vote ends becomes a random one, readiness cannot change.
+What happens to attempts in the window is the same in both cases: nothing sent is queued or delivered later, a vote not
+cast before the vote ends becomes a random one, readiness cannot change. A link that stalls can still hand the server a
+command long after it was sent (the Convex client resends it, or the stalled bytes arrive), so every command from the
+app carries `sentAt` (the server's clock as the page knows it, from the heartbeat's answer) and the dispatcher judges
+the gate at that moment as well as now, and refuses as unreachable anything stamped more than `LATE_SEND_MS` (8 s)
+ago, by when the page has said "Not sent" (CR-20). MCP calls carry no stamp: an HTTP request a stalled link delivers
+late is judged on arrival.
 
 **Contract for the client.** The client must render the unreachable error and a lost connection identically (keep the
 last data, show "reconnecting", keep retrying), and must not queue messages typed while unreachable.
@@ -512,7 +517,8 @@ and the cards of the deck that perform it, whether the host changed it, and its 
 
 The app treats every failure as one thing: *no answer by the deadline*.
 
-- **Heartbeat.** `presence.heartbeat` every `view.presence.heartbeatMs`, one at a time. The connection state comes from
+- **Heartbeat.** `presence.heartbeat` every `view.presence.heartbeatMs`, one at a time. Its answer is the server's
+  clock; a quick round trip sets the page's offset to it, which stamps every command's `sentAt`. The connection state comes from
   this alone: a heartbeat with no answer within 8 s, or refused, counts as trouble; a refusal is held until that same
   8 s deadline, so it can never arrive sooner than silence would. After a 2 s grace the page shows "Reconnecting…".
   While reconnecting it probes every second (a refusal then settles at once) and clears on the first answer.

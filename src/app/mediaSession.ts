@@ -38,8 +38,12 @@ export interface MediaState {
   tiles: Record<string, Tile>;
   /** Player ids speaking now. */
   speaking: ReadonlySet<string>;
+  /** Player ids in the call whose microphone is published and muted by its owner (the muted-mic badge). */
+  micMuted: ReadonlySet<string>;
   mics: Device[];
   cams: Device[];
+  /** Speakers and headphones; empty where the browser cannot choose where sound plays (Safari, iOS). */
+  outs: Device[];
   micId: string;
   camId: string;
   /**
@@ -47,6 +51,8 @@ export interface MediaState {
    * stopped): shown beside the controls with "Try camera again" (`retryCamera`) until it works or they turn it off.
    */
   camProblem: CameraProblem | null;
+  /** Where the table's sound plays; "" is the system's default. */
+  outId: string;
 }
 export interface Ticket { url: string; token: string }
 export interface MediaDeps {
@@ -79,7 +85,7 @@ const read = (k: string) => { try { return localStorage.getItem(k) ?? ""; } catc
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 export class MediaSession {
-  state: MediaState = { status: "idle", mic: true, cam: true, preview: null, tiles: {}, speaking: new Set(), mics: [], cams: [], micId: read("cw.mic"), camId: read("cw.cam"), camProblem: null };
+  state: MediaState = { status: "idle", mic: true, cam: true, preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), mics: [], cams: [], outs: [], micId: read("cw.mic"), camId: read("cw.cam"), outId: read("cw.out"), camProblem: null };
   private listeners = new Set<() => void>();
   private lk: typeof import("livekit-client") | null = null;
   private room: Room | null = null;
@@ -119,7 +125,7 @@ export class MediaSession {
     this.policy = p;
     if (was.audio === p.audio && was.video === p.video && was.subscribe === p.subscribe) return;
     // Nothing is received now (night): every tile is an avatar, for everyone at once, and nothing is left "held".
-    if (!p.subscribe && Object.keys(this.state.tiles).length) this.set({ tiles: {}, speaking: new Set() });
+    if (!p.subscribe && (Object.keys(this.state.tiles).length || this.state.micMuted.size)) this.set({ tiles: {}, speaking: new Set(), micMuted: new Set() });
     void this.apply();
   }
 
@@ -288,16 +294,21 @@ export class MediaSession {
         if (room !== this.room) return;
         this.diag.event("subscribed", `${p.identity} ${track.kind}${pub.isMuted ? " muted" : ""}`);
         if (track.kind === "video") { if (pub.source === Camera) this.tile(p.identity, pub.isMuted ? OFF : { kind: "live", track: track.mediaStreamTrack }); }
-        else { const el = track.attach(); el.dataset.player = p.identity; this.audioSink().appendChild(el); }
+        else { const el = track.attach(); el.dataset.player = p.identity; this.audioSink().appendChild(el); void this.route(el); }
+        this.syncMicMuted(room);
       })
       .on(E.TrackUnsubscribed, (track, pub, p) => {
         if (track.kind === "video") { if (room === this.room && pub.source === Camera) this.lost(p.identity); }
         else for (const el of track.detach()) el.remove();
+        if (room === this.room) this.syncMicMuted(room);
       })
       // Said out loud by its owner: camera off. The avatar, at once.
-      .on(E.TrackMuted, (pub: TrackPublication, p: Participant) => { if (room === this.room && remote(p) && pub.source === Camera) this.tile(p.identity, OFF); })
-      .on(E.TrackUnmuted, (pub: TrackPublication, p: Participant) => { if (room === this.room && remote(p) && pub.source === Camera && pub.track) this.tile(p.identity, { kind: "live", track: pub.track.mediaStreamTrack }); })
-      .on(E.ParticipantDisconnected, p => { if (room === this.room) this.lost(p.identity); })
+      .on(E.TrackMuted, (pub: TrackPublication, p: Participant) => { if (room === this.room && remote(p)) { if (pub.source === Camera) this.tile(p.identity, OFF); else this.syncMicMuted(room); } })
+      .on(E.TrackUnmuted, (pub: TrackPublication, p: Participant) => { if (room === this.room && remote(p)) { if (pub.source === Camera) { if (pub.track) this.tile(p.identity, { kind: "live", track: pub.track.mediaStreamTrack }); } else this.syncMicMuted(room); } })
+      .on(E.TrackPublished, () => { if (room === this.room) this.syncMicMuted(room); })
+      .on(E.TrackUnpublished, () => { if (room === this.room) this.syncMicMuted(room); })
+      .on(E.ParticipantConnected, () => { if (room === this.room) this.syncMicMuted(room); })
+      .on(E.ParticipantDisconnected, p => { if (room === this.room) { this.lost(p.identity); this.syncMicMuted(room); } })
       .on(E.ActiveSpeakersChanged, speakers => { if (room === this.room) this.set({ speaking: new Set(speakers.map(s => s.identity)) }); })
       .on(E.ParticipantPermissionsChanged, (_prev, p) => { if (room === this.room && p === room.localParticipant) void this.apply(); })
       .on(E.Disconnected, reason => { this.diag.event("disconnected", String(reason ?? "")); this.dropped(room); })
@@ -309,6 +320,28 @@ export class MediaSession {
       .on(E.TrackSubscriptionFailed, (sid, p) => this.diag.event("subscribe-failed", `${p?.identity ?? "?"} ${sid}`))
       .on(E.LocalTrackPublished, pub => this.diag.event("published", pub.source));
     return room;
+  }
+
+  /**
+   * Who has muted their own microphone: a remote microphone that is published and muted. Muting is said out loud
+   * (LiveKit's mute signal), as turning the camera off is. A seat whose microphone is merely unpublished (the phase
+   * closed it, the server cut it off, or it has none) gets no badge: that is not something its owner did.
+   */
+  private syncMicMuted(room: Room) {
+    const Mic = this.lk?.Track.Source.Microphone;
+    if (!Mic) return;
+    const ids = new Set<string>();
+    for (const p of room.remoteParticipants.values()) if (p.getTrackPublication(Mic)?.isMuted) ids.add(p.identity);
+    const was = this.state.micMuted;
+    if (ids.size === was.size && [...ids].every(id => was.has(id))) return;
+    this.set({ micMuted: ids });
+  }
+
+  /** Send one remote voice to the chosen speaker. Where the browser cannot choose, or the device is gone, the default plays. */
+  private async route(el: HTMLMediaElement) {
+    const id = this.state.outId;
+    if (!canChooseOutput() || !id) return;
+    try { await (el as HTMLMediaElement & { setSinkId(id: string): Promise<void> }).setSinkId(id); } catch (e) { this.diag.event("set-output-failed", errText(e)); }
   }
 
   private audioSink() {
@@ -328,6 +361,7 @@ export class MediaSession {
     this.diag.event("connected", `${Date.now() - t0}ms`);
     this.connectedAt = Date.now();
     this.set({ speaking: new Set() });
+    this.syncMicMuted(room);
     void room.startAudio().catch(() => {});
     await this.apply();
   }
@@ -427,10 +461,21 @@ export class MediaSession {
   refreshDevices = async () => {
     const lk = this.lk;
     if (!lk) return;
-    const list = async (kind: MediaDeviceKind) => (await lk.Room.getLocalDevices(kind, false).catch(() => [])).filter(d => d.deviceId).map((d, i) => ({ id: d.deviceId, label: d.label || `${kind === "audioinput" ? "Microphone" : "Camera"} ${i + 1}` }));
-    const [mics, cams] = await Promise.all([list("audioinput"), list("videoinput")]);
-    this.set({ mics, cams });
+    const name = { audioinput: "Microphone", videoinput: "Camera", audiooutput: "Speaker" } as const;
+    // "default" and "communications" are the system's own choice, shown once as the default entry instead.
+    const list = async (kind: MediaDeviceKind) => (await lk.Room.getLocalDevices(kind, false).catch(() => [])).filter(d => d.deviceId && (kind !== "audiooutput" || (d.deviceId !== "default" && d.deviceId !== "communications"))).map((d, i) => ({ id: d.deviceId, label: d.label || `${name[kind]} ${i + 1}` }));
+    const [mics, cams, outs] = await Promise.all([list("audioinput"), list("videoinput"), canChooseOutput() ? list("audiooutput") : []]);
+    this.set({ mics, cams, outs });
   };
+
+  /** Play the table's sound through another speaker (or headphones), now and next time. "" is the system's default. */
+  async setOutput(id: string) {
+    write("cw.out", id);
+    this.set({ outId: id });
+    if (!canChooseOutput()) return;
+    const els = [...(this.sink?.querySelectorAll("audio") ?? [])] as (HTMLMediaElement & { setSinkId(id: string): Promise<void> })[];
+    try { await Promise.all(els.map(el => el.setSinkId(id))); } catch (e) { this.diag.event("set-output-failed", errText(e)); this.deps.toast("That speaker could not be used.", "error"); }
+  }
 
   /** Use another microphone or camera, now and next time. */
   async setDevice(kind: "mic" | "cam", id: string) {
@@ -449,7 +494,7 @@ export class MediaSession {
     this.gen++;
     const room = this.room;
     this.room = null;
-    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), camProblem: null });
+    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), camProblem: null });
     store(REJOIN, null);
     this.diag.event("left");
     this.diag.flush();
@@ -470,12 +515,14 @@ export class MediaSession {
     void room?.disconnect(true).catch(() => {});
     this.stopTracks();
     this.sink?.replaceChildren();
-    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), camProblem: null });
+    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), camProblem: null });
     this.diag.stop();
   }
 }
 
 const errName = (e: unknown) => (e instanceof Error || e instanceof DOMException ? e.name : undefined);
+/** Whether this browser can choose where sound plays (not Safari or iOS, as of 2026). */
+export const canChooseOutput = () => typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype;
 const errText = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 160);
 
 /** The session of the room in view, for the command runner (`ui.toggleMic` and friends are registry commands). */

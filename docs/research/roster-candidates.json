@@ -266,6 +266,59 @@
     "V4 Centaur votes split under a closed vote"
    ],
    "prediction": "Vote concentration rises (median c +0.1) and split-vote Centaur losses fall by a third at 7+ seats; the pack reads the same poll, so wolf ties get easier at parity. Also worth testing as a table rule (`strawPoll`)."
+  },
+  {
+   "id": "prowler",
+   "name": "Prowler",
+   "team": "werewolf",
+   "tags": [],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Werewolf team. Late: swap your card blind with a player's.",
+   "rules": "The Latecomer's Werewolf-team twin. Late in the night, after every look, you must swap your own card, unseen, with another player's card. You stay on the Werewolf team whatever you end up holding until dawn (as the Latecomer's team changes, proposed: your team is the card you hold, like every mover). You do not know the pack.",
+   "engineNeeds": [
+    "the Latecomer's night action on a Werewolf-team card (no new effect)"
+   ],
+   "targets": [
+    "two honest looks at an unmoved wolf are unanswerable (players-6 S3, PY6L-S3: 3-0 and 5-0)"
+   ],
+   "prediction": "With a Latecomer and a Prowler in the deck, 'two honest looks' scenarios go talk-live (Centaurs about 3 of 5). Source: R6-7 (22 Nov)."
+  },
+  {
+   "id": "tatteredlure",
+   "name": "Tattered Lure",
+   "team": "pyre",
+   "tags": [
+    "kindler"
+   ],
+   "status": "proposed",
+   "tier": 2,
+   "card": "Kindler. Dresses a card; the dress tears when looked at.",
+   "rules": "As the Lure, but the dress fools only the FIRST look at the card; every later look that night sees the true card.",
+   "engineNeeds": [
+    "a disguise that is consumed by its first look (new effect)"
+   ],
+   "targets": [
+    "Lure frames of the Phoenix that sweep (players-8 F3: Pyre 5-0)"
+   ],
+   "prediction": "Dressed-Phoenix frames stop sweeping: in draws where the dressed card is looked at twice the Pyre wins at most 3 of 5. Source: R8-4 (22 Nov)."
+  },
+  {
+   "id": "nightpickpocket",
+   "name": "Night Pickpocket",
+   "team": "werewolf",
+   "tags": [],
+   "status": "proposed",
+   "tier": 1,
+   "card": "Werewolf team. Passes as a Pickpocket; swaps with a player, then looks.",
+   "rules": "A passing twin of the Pickpocket on the Werewolf team: it acts in the Pickpocket's turn and an honest look at it shows 'Pickpocket'. Whether it counts as a Werewolf for the vote is open (proposed: no, like the Moonsage).",
+   "engineNeeds": [
+    "a passing twin of an existing mover (as the Hollow Sage passes as a Sage; no new effect)"
+   ],
+   "targets": [
+    "self-incriminating wolf movers cannot carry a counter-story (players-8 S3 5-0)"
+   ],
+   "prediction": "Wolf-side movement stories become credible: NP8's werewolf winShare above MH8's. Source: R8-6 (22 Nov)."
   }
  ],
  "proposedRules": [
@@ -280,6 +333,24 @@
    "summary": "One table-wide show of hands at a fixed point of the day (the Crier's power as a rule).",
    "why": "Split votes are the Centaurs' main way to lose at 7+ seats.",
    "prediction": "As for the Crier, in every draw rather than only when it is dealt."
+  },
+  {
+   "id": "lureAfterEmber",
+   "summary": "Night order: the Lure acts after the Ember-Carrier and dresses the card on its NEW seat.",
+   "why": "The Lure and the Ember-Carrier act in one turn and cannot coordinate; when the ember carries the dressed card to a seat nobody reads, the Lure's work is wasted and the Sage's read becomes true (players-7 L10, 22 Nov).",
+   "prediction": "In P7/P8 draws where both act on the Phoenix card, the Pyre's winShare rises toward its other draws; overall Pyre share +0.03 to +0.08."
+  },
+  {
+   "id": "sentryWitness",
+   "summary": "The Sentry learns 'moved' for every seat a rotation or blind swap it can see touched, not only its neighbours; or deck rule: two or more blind movers need a Sentry.",
+   "why": "With two blind movers and no Sentry held, an unseen move of a Sage-read wolf card is undiscoverable (players-5 D2: wolves 5-0, judged degenerate; R5-2). The deck rule half is now an L0 check in sim/research/roster-candidates.ts.",
+   "prediction": "D2-type draws become talk-live (the Sentry's report gives the Centaurs a reason to doubt a stale read)."
+  },
+  {
+   "id": "sentryOneNeighbour",
+   "summary": "The Sentry reports only its own card and ONE chosen neighbour.",
+   "why": "With the full census, a dealt wolf told publicly that his card moved confesses and names his partner (players-7 F-S7-confession 5/5, R7-R2). Census allButOne (P7A) is the first lever; this is the fallback if Sentry-reports-a-moved-wolf draws still sweep.",
+   "prediction": "Confession classes drop from 5/5 confessions to at most 3/5; only worth testing if P7A does not fix them."
   }
  ],
  "candidates": [
@@ -2654,6 +2725,912 @@
     "meanCentaurHands": 5,
     "meanPyreHands": 2.308,
     "absentShare": 0.007
+   }
+  },
+  {
+   "id": "P7A",
+   "name": "Pyre Seven, partial census",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "rustler",
+    "sentry",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "census": "allButOne"
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "P7",
+   "priority": 2,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-7 amendment A3",
+   "thesis": "P7 with census \"allButOne\": a wolf the ember or the Pickpocket moved cannot prove it to himself from the census, so the Sentry's 'moved' stops forcing a confession. On 22 Nov this turned the swept Pyre-inversion night from 5-0 into Centaurs 4, Pyre 1 and players-7 recommended it for P7; never tried on natural deals.",
+   "predictions": [
+    {
+     "id": "P7A.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.4,
+     "high": 0.65,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.4-0.65"
+    },
+    {
+     "id": "P7A.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.12,
+     "high": 0.3,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.12-0.3"
+    },
+    {
+     "id": "P7A.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.22,
+     "high": 0.37,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P7A.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.38,
+     "high": 0.53,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P7A.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.35,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "P7A<P7.lopsided",
+     "metric": "lopsidedShare(P7A) < lopsidedShare(P7)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "lopsidedShare of P7A is not below P7's",
+     "why": "the moved-wolf confession class goes talk-live"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.083,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.008,
+    "pyreWithoutPhoenix": 0.292,
+    "structuralFlag": 0.192,
+    "meanWolfTeamHands": 1.4,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 2.1,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "PYS6",
+   "name": "Pyre Six with the Stalking Horse",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "stalkinghorse",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY6",
+   "priority": 2,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-6b-predictions PYS6",
+   "thesis": "PY6 with the Stalking Horse for the Moonsage: the Moonsage became the Centaurs' informant against a dressed Phoenix; a Stalking Horse is a second vote-seeker on the opposite team, so 'whoever wants the vote is the Phoenix' has two answers. Registered on 22 Nov, never played. Risk: the decoy is too strong (a wolf-side decoy won 11 of 12 uses at 5).",
+   "predictions": [
+    {
+     "id": "PYS6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "PYS6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.42,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.2-0.42"
+    },
+    {
+     "id": "PYS6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PYS6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.22,
+     "high": 0.4,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PYS6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.38,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PYS6>PY6.werewolf",
+     "metric": "winShare.werewolf(PYS6) > winShare.werewolf(PY6)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.65,
+     "falsifier": "winShare.werewolf of PYS6 is not above PY6's",
+     "why": "the decoy gives the wolves a vote target that wins"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.214,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "HC6",
+   "name": "Hollow Court Six (two teams)",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-6b-predictions HC6",
+   "thesis": "Every claim has a twin: two Sages and two Centaurs, each shadowed by a wolf card that counts as a Werewolf (Hollow Sage passes as a Sage, Dun Centaur acts in the Centaur turn), plus one pack Werewolf with a Centaur claim the table cannot compute. Built on the 8-player Mirror Hall and the K7 lesson. Registered 22 Nov, never played.",
+   "predictions": [
+    {
+     "id": "HC6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "HC6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.3-0.55"
+    },
+    {
+     "id": "HC6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.55,
+     "high": 0.75,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HC6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.45,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.012,
+    "wolves1": 0.214,
+    "wolves2plus": 0.774,
+    "lonePack": 0.667,
+    "noWolfHeld": 0.012,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.238,
+    "noInfoHeld": 0.012,
+    "structuralFlag": 0.25,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 4,
+    "meanPyreHands": 0,
+    "absentShare": 0.012
+   }
+  },
+  {
+   "id": "HU6",
+   "name": "Interrupt and stealers (two teams)",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hush",
+    "sage",
+    "echo",
+    "cutpurse",
+    "pickpocket",
+    "centaur",
+    "sentry"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-6-predictions HU6",
+   "thesis": "The owner's communications-interrupt family: the Hush cuts one voice for 60 s, the Echo copies a player, two stealers move allegiances. Pre-registered 22 Nov and never played because a Hush cut dropped AI players for good; the shim fix was verified 22 Nov and again on 9 Dec (cr15-hush). bloodPriceCondemned on as R6-1 recommends for three wolf-team cards in nine.",
+   "predictions": [
+    {
+     "id": "HU6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "HU6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.25-0.5"
+    },
+    {
+     "id": "HU6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.7,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "HU6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.238,
+    "noInfoHeld": 0.012,
+    "structuralFlag": 0.321,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 4,
+    "meanPyreHands": 0,
+    "absentShare": 0.083
+   }
+  },
+  {
+   "id": "G7",
+   "name": "Glamour and Hush Seven (two teams)",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "glamour",
+    "hush",
+    "sage",
+    "echo",
+    "rustler",
+    "sentry",
+    "centaur",
+    "centaur",
+    "cutpurse"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-7 G7",
+   "thesis": "Players-7's two-team deck with the Hush and the Glamour (a pack wolf that disguises a card). Its only game (G7#1) was voided by the Hush harness bug; never played since the fix.",
+   "predictions": [
+    {
+     "id": "G7.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "G7.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.25-0.5"
+    },
+    {
+     "id": "G7.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.7,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "G7.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0,
+    "noInfoHeld": 0,
+    "structuralFlag": 0.067,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 4.9,
+    "meanPyreHands": 0,
+    "absentShare": 0.067
+   }
+  },
+  {
+   "id": "MH8",
+   "name": "Mirror Hall with the Hollow Sage (two teams)",
+   "players": 8,
+   "center": 4,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": true,
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-8 M1H",
+   "thesis": "Players-8's best two-team deck (M1H): every claim legal twice. Fixed scenarios went Centaurs 18 of 20 (a first-hand Sage read on a wolf won 18 of 20 across H1, A1-A3); natural deals never played. Control for MC8.",
+   "predictions": [
+    {
+     "id": "MH8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.5,
+     "falsifier": "liveShare outside 0.25-0.5"
+    },
+    {
+     "id": "MH8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.5,
+     "falsifier": "lopsidedShare outside 0.35-0.6"
+    },
+    {
+     "id": "MH8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.6,
+     "high": 0.8,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MH8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.4,
+     "confidence": 0.5,
+     "falsifier": "outside the range"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.002,
+    "wolves1": 0.065,
+    "wolves2plus": 0.933,
+    "lonePack": 0.485,
+    "noWolfHeld": 0.002,
+    "wolfParity": 0.141,
+    "centaursOutvoted": 0.141,
+    "noInfoHeld": 0.018,
+    "structuralFlag": 0.152,
+    "meanWolfTeamHands": 2.667,
+    "meanCentaurHands": 5.333,
+    "meanPyreHands": 0,
+    "absentShare": 0.002
+   }
+  },
+  {
+   "id": "MC8",
+   "name": "Mirage Court (two teams)",
+   "players": 8,
+   "center": 4,
+   "deck": [
+    "werewolf",
+    "mirage",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "drifter"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "MH8",
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; players-8 round 2 'M1 Mirage Court' (never ran)",
+   "thesis": "MH8 with one Werewolf replaced by a Mirage: the pack can disguise a card, so the first-hand Sage read that decided 18 of 20 Mirror Hall games is no longer proof. The 22 Nov round 2 planned it and stopped at the weekly limit before it ran.",
+   "predictions": [
+    {
+     "id": "MC8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.45,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "MC8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "lopsidedShare outside 0.25-0.5"
+    },
+    {
+     "id": "MC8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.5,
+     "high": 0.7,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MC8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.5,
+     "confidence": 0.45,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "MC8>MH8.werewolf",
+     "metric": "winShare.werewolf(MC8) > winShare.werewolf(MH8)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.65,
+     "falsifier": "winShare.werewolf of MC8 is not above MH8's",
+     "why": "a disguise breaks 'a Sage read on a wolf is decisive'"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.002,
+    "wolves1": 0.065,
+    "wolves2plus": 0.933,
+    "lonePack": 0.485,
+    "noWolfHeld": 0.002,
+    "wolfParity": 0.141,
+    "centaursOutvoted": 0.141,
+    "noInfoHeld": 0.018,
+    "structuralFlag": 0.152,
+    "meanWolfTeamHands": 2.667,
+    "meanCentaurHands": 5.333,
+    "meanPyreHands": 0,
+    "absentShare": 0.002
+   }
+  },
+  {
+   "id": "PW6",
+   "name": "Prowler Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "prowler",
+    "rustler",
+    "latecomer",
+    "sentry"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "prowler"
+   ],
+   "basedOn": "PY6",
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; R6-7",
+   "thesis": "PY6 with a Latecomer and its Werewolf-team twin (Prowler) for the Centaur, Moonsage and Pickpocket, and a Sentry as movement witness: 'someone took the card after your looks' becomes a story both teams can tell, so two honest looks at an unmoved wolf no longer settle it.",
+   "predictions": [
+    {
+     "id": "PW6.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.6,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.35-0.6"
+    },
+    {
+     "id": "PW6.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.38,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.15-0.38"
+    },
+    {
+     "id": "PW6.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.45,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PW6.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.22,
+     "high": 0.4,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PW6.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.2,
+     "high": 0.38,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "PW6>PY6.werewolf",
+     "metric": "winShare.werewolf(PW6) > winShare.werewolf(PY6)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "winShare.werewolf of PW6 is not above PY6's",
+     "why": "two-honest-looks classes go talk-live"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "TL8",
+   "name": "Pyre Eight with the Tattered Lure",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "tatteredlure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "tatteredlure"
+   ],
+   "basedOn": "P8",
+   "priority": 2,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; R8-4",
+   "thesis": "P8 with a Lure whose dress fools only the first look: the Lure-frame of the Phoenix swept 5-0 on 22 Nov because no honest voice could doubt a single dressed look; two looks now disagree and the table can reason about why.",
+   "predictions": [
+    {
+     "id": "TL8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.55,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.35-0.55"
+    },
+    {
+     "id": "TL8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.35,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.15-0.35"
+    },
+    {
+     "id": "TL8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.23,
+     "high": 0.38,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "TL8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.35,
+     "high": 0.5,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "TL8.pyre",
+     "metric": "winShare.pyre",
+     "scope": "natural draws",
+     "low": 0.15,
+     "high": 0.3,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "TL8<P8.pyre",
+     "metric": "winShare.pyre(TL8) < winShare.pyre(P8)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "winShare.pyre of TL8 is not below P8's",
+     "why": "the dressed-Phoenix frame stops sweeping"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.242,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.006,
+    "pyreWithoutPhoenix": 0.267,
+    "structuralFlag": 0.248,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 3.636,
+    "meanPyreHands": 2.182,
+    "absentShare": 0.012
+   }
+  },
+  {
+   "id": "NP8",
+   "name": "Mirror Hall with the Night Pickpocket (two teams)",
+   "players": 8,
+   "center": 4,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "hollowsage",
+    "duncentaur",
+    "sage",
+    "sage",
+    "centaur",
+    "centaur",
+    "rustler",
+    "sentry",
+    "pickpocket",
+    "nightpickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "needs-roles",
+   "control": false,
+   "needsRoles": [
+    "nightpickpocket"
+   ],
+   "basedOn": "MH8",
+   "priority": 3,
+   "source": "CR-24 (22 Nov research sessions); added 10 Dec 2026; R8-6",
+   "thesis": "Players-8's M1HS with the Spooker replaced by a passing twin of the Pickpocket: a wolf-side player can truthfully describe a real swap, which gives the wolves a movement story with a credible voice (a self-incriminating Spooker could not). bloodPriceCondemned on because 60% of M1HS deals hold three or more wolf-team cards.",
+   "predictions": [
+    {
+     "id": "NP8.live",
+     "metric": "liveShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.4,
+     "falsifier": "liveShare outside 0.3-0.55"
+    },
+    {
+     "id": "NP8.lopsided",
+     "metric": "lopsidedShare",
+     "scope": "natural draws",
+     "low": 0.3,
+     "high": 0.55,
+     "confidence": 0.4,
+     "falsifier": "lopsidedShare outside 0.3-0.55"
+    },
+    {
+     "id": "NP8.centaur",
+     "metric": "winShare.centaur",
+     "scope": "natural draws",
+     "low": 0.55,
+     "high": 0.75,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "NP8.werewolf",
+     "metric": "winShare.werewolf",
+     "scope": "natural draws",
+     "low": 0.25,
+     "high": 0.45,
+     "confidence": 0.4,
+     "falsifier": "outside the range"
+    },
+    {
+     "id": "NP8>MH8.werewolf",
+     "metric": "winShare.werewolf(NP8) > winShare.werewolf(MH8)",
+     "scope": "natural draws, same harness and model",
+     "low": 0,
+     "high": null,
+     "confidence": 0.6,
+     "falsifier": "winShare.werewolf of NP8 is not above MH8's",
+     "why": "a credible wolf-side movement story"
+    }
+   ],
+   "dealClasses": {
+    "wolves0": 0.002,
+    "wolves1": 0.065,
+    "wolves2plus": 0.933,
+    "lonePack": 0.485,
+    "noWolfHeld": 0.002,
+    "wolfParity": 0.424,
+    "centaursOutvoted": 0.424,
+    "noInfoHeld": 0.018,
+    "structuralFlag": 0.426,
+    "meanWolfTeamHands": 3.333,
+    "meanCentaurHands": 4.667,
+    "meanPyreHands": 0,
+    "absentShare": 0.002
    }
   }
  ]

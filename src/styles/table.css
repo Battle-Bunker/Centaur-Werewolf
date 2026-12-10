@@ -187,6 +187,10 @@ button.centre-card { cursor: pointer; }
 .seat-video.is-mirror video { transform: scaleX(-1); }
 /* A seat that shows as offline dims its picture exactly as it dims the avatar: one look for every cause. */
 .seat.is-offline .seat-video { filter: grayscale(.9) brightness(.62) blur(1.5px); transition: filter .8s; }
+/* Muted by its owner: a small badge in the tile's lower right corner (the card sits top right, the pins lower left). */
+.seat-muted { position: absolute; right: 5px; bottom: 5px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--danger); color: #fff; box-shadow: 0 0 0 2px var(--card), var(--shadow-1); animation: pop .3s var(--spring); pointer-events: auto; }
+.seat.is-small .seat-muted { width: 18px; height: 18px; right: 3px; bottom: 3px; }
+.seat.is-small .seat-muted svg { width: 11px; height: 11px; }
 .seat.is-talking { transform: translate(-50%, -50%) scale(1.06); z-index: 5; }
 .seat.is-talking .seat-media { box-shadow: var(--shadow-2), 0 0 0 3px var(--secondary), 0 0 22px -4px var(--secondary); }
 

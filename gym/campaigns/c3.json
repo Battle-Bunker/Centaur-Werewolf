@@ -1,7 +1,7 @@
 {
  "id": "c3",
  "rosters": ["LP5", "GP5", "PY6", "MP6", "P7", "CH7", "P8", "EM8"],
- "later": ["MP5", "GP6", "HS6", "EM7", "CH8", "HH8"],
+ "later": ["MP5", "GP6", "HS6", "EM7", "CH8", "HH8", "P7A", "PYS6", "MH8", "MC8", "HC6", "HU6", "G7"],
  "draws": 6,
  "seeds": "c2",
  "members": ["gambler", "ledger", "mouse", "prosecutor", "shepherd", "skeptic", "sphinx", "storyteller"],

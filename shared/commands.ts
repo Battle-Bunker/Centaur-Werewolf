@@ -556,8 +556,10 @@ export const COMMANDS = [
     }).strict(),
     available: (ctx, args) => {
       if (args?.as !== undefined) return ctx.adoptOpen.includes(String(args.as)) ? OK : no(ctx.adoptOpen.length ? `You became a ${ROLE[ctx.adoptOpen[0]]?.name ?? ctx.adoptOpen[0]}: write rules for that role.` : ctx.openSteps.length ? "Make your copy first (the rule for your own copy step); then write the rules of the card you copied." : "You have no copied role to write rules for.");
+      // No step named (the palette's page, which offers a copier's copied steps too): a copied role's rules count.
+      if (!args?.step) return ctx.openSteps.length || ctx.adoptOpen.length ? OK : no("You have nothing to decide tonight.");
       if (!ctx.openSteps.length) return no(ctx.adoptOpen.length ? "Your copy is made: write the rules of the card you copied with \"as\"." : "You have nothing to decide tonight.");
-      if (args?.step && !ctx.openSteps.includes(String(args.step))) return no("That step is already done.");
+      if (!ctx.openSteps.includes(String(args.step))) return no("That step is already done.");
       return OK;
     },
   }),
@@ -566,7 +568,7 @@ export const COMMANDS = [
     description: "Removes the caller's rule for a step, during planning: the step goes back to a random legal decision. Arguments: { \"step\": <step id> } (with \"as\" for a copied role's step).",
     tooltip: "Remove a rule you wrote: that step is left to chance again.", keywords: ["undo", "unqueue", "reset", "plan", "rule"],
     params: z.object({ step: z.string().describe("The step id, from yourNightSteps."), as: roleId.optional().describe("Copiers: clear the rule for the role you copied.") }).strict(),
-    available: (ctx, args) => (args?.as !== undefined ? (ctx.adoptOpen.includes(String(args.as)) ? OK : no("You cannot change that rule now.")) : args?.step && !ctx.openSteps.includes(String(args.step)) ? no("That step is already done.") : ctx.openSteps.length ? OK : no("You have no rule to clear.")),
+    available: (ctx, args) => (args?.as !== undefined ? (ctx.adoptOpen.includes(String(args.as)) ? OK : no("You cannot change that rule now.")) : args?.step && !ctx.openSteps.includes(String(args.step)) ? no("That step is already done.") : ctx.openSteps.length || (!args?.step && ctx.adoptOpen.length) ? OK : no("You have no rule to clear.")),
   }),
   define({
     id: "night.ready", perceivable: false, title: "Say your night rules are ready", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],

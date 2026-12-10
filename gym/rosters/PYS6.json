@@ -1,0 +1,20 @@
+{
+ "id": "PYS6",
+ "name": "Pyre Six with the Stalking Horse",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "stalkinghorse",
+  "rustler",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "from docs/research/roster-candidates.json (CR-24, 22 Nov ideas, added 10 Dec 2026)"
+}

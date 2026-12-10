@@ -17,13 +17,13 @@ import { layoutTable, type TableLayout } from "../app/layout";
 import { useApp, type Picker, type View } from "../app/store";
 import { Avatar, Card } from "./bits";
 import { CentreStage, Verdict } from "./CentreStage";
-import { IconBot, IconCheck, IconCrown, IconHand, IconSpark, IconWifiOff } from "./icons";
+import { IconBot, IconCheck, IconCrown, IconHand, IconMicOff, IconSpark, IconWifiOff } from "./icons";
 import { myNight } from "../app/night";
 import { RESULT_ASPECT, ResultBoard, ResultSeat } from "./ResultSeat";
 import { Presence, usePresence } from "./Setup";
 import { Pin } from "./Pin";
 import { RoleIcon } from "../cards/RoleIcon";
-import { SeatVideo } from "./SeatVideo";
+import { SeatVideo, useMicMuted } from "./SeatVideo";
 import { useMedia } from "../app/media";
 
 export function Table() {
@@ -131,6 +131,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   // Speaking in the call: what the call last said. Not on a seat that shows as offline.
   const talking = useMedia().state.speaking.has(p.id) && !!v.media.policy.subscribe && presence !== "offline";
   const offline = presence === "offline";
+  const micMuted = useMicMuted(p, offline);
   // A play-test table's host sees the deal.
   const dealtHere = game?.playtestDeal && !(mine?.seat === p.seat) ? game.playtestDeal.dealt[p.seat] : null;
   const chosen = order >= 0;
@@ -138,7 +139,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   const cardSize = Math.round(L.tw * 0.3);
   const style = { left: pos.x, top: pos.y, width: L.tw, ["--tw" as string]: `${L.tw}px`, ["--th" as string]: `${L.th}px`, ["--csz" as string]: `${cardSize}px`, ["--name-h" as string]: `${L.nameH}px`,
     ["--from-x" as string]: `${L.cx - pos.x}px`, ["--from-y" as string]: `${L.cy - pos.y}px`, ["--deal" as string]: `${dealIndex * 110}ms` } as CSSProperties;
-  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${p.ai ? ", AI player" : ""}${offline ? ", offline" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
+  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${p.ai ? ", AI player" : ""}${offline ? ", offline" : ""}${micMuted ? ", microphone muted" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
   const body = (
     <>
       <span className="seat-media">
@@ -157,6 +158,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
           </span>
         )}
         {offline && <span className="seat-offline" title="No word from this player for a while: their connection may have dropped."><IconWifiOff size={16} /><span>Offline</span></span>}
+        {micMuted && <span className="seat-muted" title={p.me ? "Your microphone is muted" : `${p.name} has muted their microphone`}><IconMicOff size={13} strokeWidth={2.4} /></span>}
         {voted && <span className="seat-voted" title="Has voted (not for whom)"><IconCheck size={12} strokeWidth={2.6} /> voted</span>}
         {ready && <span className="seat-voted seat-ready"><IconHand size={12} strokeWidth={2.2} /> ready</span>}
         {dealtHere && <span className="seat-dealt"><RoleIcon role={dealtHere} label={`Play-test: dealt ${roleName(dealtHere)}`} />{roleName(dealtHere)}</span>}
