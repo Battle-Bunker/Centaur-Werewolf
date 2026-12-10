@@ -172,8 +172,12 @@ out once and user ids change. Afterwards: delete `BETTER_AUTH_SECRET`, and remov
 still hold emails). docs/auth.md on develop still describes Better Auth.
 
 ## CR-18. Checks and old files that the evidence amendment broke [bug]
-- `sim/deal-check.ts` (listed as an L0 check in design/gym.md) fails: its DECK has a Herald and no Forger, which
-  `deckProblem` refuses. Add a Forger or swap the Herald.
+- **Fixed 10 Dec:** `sim/deal-check.ts` (an L0 check in design/gym.md) failed twice over: its DECK had a Herald and no
+  Forger, which `deckProblem` refuses, and it set timers below the table minimums (dusk 5, the removed turn timer).
+  The Herald is now a plain Centaur, the script refuses an illegal DECK up front with the server's reason, timers are
+  the minimums (dusk 10, day 30, vote 5), and the "uniform" figures are computed from the deck. `sim/deal-uniformity.ts`
+  had the same Herald in its default deck; swapped too. Both re-run on a local backend: 200 tables (and 6 via
+  `--mcp`) and 300 deals, no sign of bias.
 - Pre-amendment tournament files fail the current deck rules: `sim/tournaments/research/coarse1.json` (tables 2, 9),
   `fine1.json` (table 3), `round1.json` (10 tables), `round2.json` (18 tables). They are records of games already run;
   do not re-run them as they are (make-stages.ts amends decks when regenerating stages).

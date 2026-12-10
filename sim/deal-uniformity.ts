@@ -3,12 +3,12 @@
  * bots in the other seats, then deals again and again through the app's own `game.start` and reads each deal from the
  * host's view, abandoning the round each time. It reports, per role, how often it lands at each position (seat or
  * centre card) against chance, a chi-square test, and the rate at which every wolf card lands in the centre.
- *   npx tsx sim/deal-uniformity.ts [deals = 2000] [players = 5] [deck = werewolf,werewolf,sage,centaur,centaur,herald,rustler,sentry]
+ *   npx tsx sim/deal-uniformity.ts [deals = 2000] [players = 5] [deck = werewolf,werewolf,sage,centaur,centaur,centaur,rustler,sentry]
  * Exits non-zero if any role's positions fail the test at p < 0.001.
  */
 import { run, token, view } from "./lib";
 
-const [nArg = "2000", pArg = "5", deckArg = "werewolf,werewolf,sage,centaur,centaur,herald,rustler,sentry"] = process.argv.slice(2);
+const [nArg = "2000", pArg = "5", deckArg = "werewolf,werewolf,sage,centaur,centaur,centaur,rustler,sentry"] = process.argv.slice(2);
 const N = Number(nArg), players = Number(pArg), deck = deckArg.split(",");
 const center = deck.length - players;
 
