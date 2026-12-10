@@ -8,7 +8,7 @@
  * point. E2E_TURN_BRIDGE=1 is for a sandbox with no UDP (see e2e/turn-bridge.cjs); an ordinary network needs nothing.
  */
 const crypto = require('crypto');
-const { run, view, tok, launch, seat, tiles, fmt, until } = require('./lib.cjs');
+const { run, view, tok, launch, seat, tiles, fmt, until, APP } = require('./lib.cjs');
 const OUT = process.env.E2E_OUT || __dirname + '/out';
 require('fs').mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -185,7 +185,7 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   check('cut: the server mints no token for Bo (refused in the words of an unreachable server)', /UNREACHABLE/.test(refused), refused.slice(0, 80));
   // A tampered client: reconnect with the token hoarded before the cut. LiveKit cannot unsign it; the sweep must remove it.
   const tamper = await a.ctx.newPage();
-  await tamper.goto('http://localhost:5173/');
+  await tamper.goto(APP + '/');
   const stayed = await tamper.evaluate(async ({ url, token }) => {
     const lk = await import('/node_modules/livekit-client/dist/livekit-client.esm.mjs');
     const room = new lk.Room(); const t = Date.now();

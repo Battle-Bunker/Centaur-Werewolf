@@ -30,6 +30,7 @@ import { RolesInPlay, RolesInPlayDialog } from "./RolesInPlay";
 import { SidePanel } from "./SidePanel";
 import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
+import { TimeWarning } from "./TimeWarning";
 import { TurnTrack } from "./TurnTrack";
 import { CardBack } from "../cards/RoleIcon";
 
@@ -72,6 +73,7 @@ export function Shell() {
           <div className={`stage${ui.sidebar ? "" : " no-side"}`}>
             <main className="table-area" id="main" tabIndex={-1}>
               <TurnTrack />
+              <TimeWarning />
               <MediaBar />
               <Table />
               <RolesInPlay />

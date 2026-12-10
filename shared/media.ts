@@ -149,3 +149,39 @@ export function mediaConfig(env: Record<string, string | undefined>): (MediaKeys
   if (!url || !apiKey || !apiSecret) return null;
   return { url: url.replace(/^http/, "ws").replace(/\/+$/, ""), api: url.replace(/^ws/, "http").replace(/\/+$/, ""), apiKey, apiSecret };
 }
+
+/**
+ * Why our own camera could not be used, from the browser's error name. The one that matters most in practice is
+ * "in-use": on Windows a camera is held by one application at a time, so with a Google Meet, Zoom or Teams call open
+ * alongside, opening it fails with NotReadableError ("Could not start video source"); the 9 Dec 2026 play-test's host
+ * hit it for eleven hours of joins. "stopped": a camera that was working ended by itself (unplugged, or taken).
+ */
+export type CameraProblem = "in-use" | "not-found" | "refused" | "stopped" | "failed";
+
+export function cameraProblem(errorName: string | undefined): CameraProblem {
+  switch (errorName) {
+    // Chrome: NotReadableError ("Could not start video source"); older Chrome: TrackStartError; Firefox: AbortError.
+    case "NotReadableError": case "TrackStartError": case "AbortError": return "in-use";
+    case "NotFoundError": case "DevicesNotFoundError": case "OverconstrainedError": case "ConstraintNotSatisfiedError": return "not-found";
+    case "NotAllowedError": case "PermissionDeniedError": case "SecurityError": return "refused";
+    default: return "failed";
+  }
+}
+
+/**
+ * What the person is told: `short` stays beside the call's controls with a "Try camera again" button until the camera
+ * works or they turn it off; `long` is said once, as a toast. `mic`: whether they are in the call with the microphone.
+ */
+export function cameraProblemText(p: CameraProblem, mic: boolean): { short: string; long: string } {
+  const still = mic ? " You are in the call with your microphone only." : " You can still see and hear the table.";
+  switch (p) {
+    case "in-use": return {
+      short: "Camera in use by another app or tab (Meet, Zoom, Teams, another game tab).",
+      long: `Your camera is in use by another app or tab: a Google Meet, Zoom or Teams call, or this game open in another tab.${still} Close the camera there, then choose "Try camera again".`,
+    };
+    case "not-found": return { short: "No camera found.", long: `No camera was found.${still} Plug one in, or pick another with the settings button (the sliders), then choose "Try camera again".` };
+    case "refused": return { short: "The browser was not allowed to use your camera.", long: `The browser was not allowed to use your camera.${still} Allow it for this site (the icon at the left of the address bar), then choose "Try camera again".` };
+    case "stopped": return { short: "Your camera stopped.", long: `Your camera stopped (unplugged, or taken by another app).${still} Choose "Try camera again", or pick another camera.` };
+    case "failed": return { short: "Your camera could not be started.", long: `Your camera could not be started.${still} Choose "Try camera again", or pick another camera with the settings button (the sliders).` };
+  }
+}

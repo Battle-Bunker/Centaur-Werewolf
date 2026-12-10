@@ -48,7 +48,8 @@ export const IconMic = (p: P) => <Icon {...p}><rect x="9" y="3" width="6" height
 export const IconMicOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M9 9v2a3 3 0 0 0 4.6 2.5M15 10.5V6a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.5 6.5 0 0 1-.4 2.2M12 17.5V21" /></Icon>;
 export const IconCamera = (p: P) => <Icon {...p}><rect x="2.5" y="6" width="13" height="12" rx="2" /><path d="m15.5 10.5 6-3v9l-6-3" /></Icon>;
 export const IconCameraOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M6 6H4.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-.5M10.5 6h3a2 2 0 0 1 2 2v2.5l6-3v9l-3.2-1.6" /></Icon>;
-export const IconGear = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></Icon>;
+/** Settings: a cog with six square teeth (a ring with rays read as a sun). */
+export const IconGear = (p: P) => <Icon {...p}><path d="M10.3 2.5h3.4l.5 2.6 1.7.9 2.4-1.2 2.4 2.4-1.2 2.4.9 1.7 2.6.5v3.4l-2.6.5-.9 1.7 1.2 2.4-2.4 2.4-2.4-1.2-1.7.9-.5 2.6h-3.4l-.5-2.6-1.7-.9-2.4 1.2-2.4-2.4 1.2-2.4-.9-1.7-2.6-.5v-3.4l2.6-.5.9-1.7-1.2-2.4 2.4-2.4 2.4 1.2 1.7-.9Z" /><circle cx="12" cy="12" r="3.2" /></Icon>;
 /** Settings: three sliders. For the camera and microphone choices in the call's toolbar. */
 export const IconSliders = (p: P) => <Icon {...p}><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></Icon>;
 export const IconHangUp = (p: P) => <Icon {...p}><path d="M3.5 14.5c-.6-1.2-.4-2.4.5-3.1 4.6-3.2 11.4-3.2 16 0 .9.7 1.1 1.9.5 3.100l-.7 1.300c-.3.6-1 .800-1.6.600l-2.6-1c-.500-.2-.8-.7-.8-1.200v-1.500a9 9 0 0 0-5.6 0v1.500c0 .5-.3 1-.8 1.200l-2.6 1c-.6.2-1.3 0-1.6-.6l-.7-1.300Z" /></Icon>;

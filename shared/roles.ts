@@ -252,24 +252,24 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "whisperer", name: "Whisperer", team: "werewolf", tags: [], max: 12, night: ["whisper"],
-    card: "Learns one Werewolf's seat",
+    card: "Not a Werewolf. Learns a Werewolf's seat.",
     library: "extended",
-    blurb: "A human ally of the wolves who is told one Werewolf's seat.",
-    rules: "You are not a Werewolf, but you side with them. You are told one player dealt a Werewolf card, chosen at random; they do not know you. You win when the Werewolf team wins, even if you are eliminated.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who is told one Werewolf's seat.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. You are told one player dealt a Werewolf card, chosen at random; they do not know you. You win when the Werewolf team wins, even if you are eliminated.",
   },
   {
     id: "forger", name: "Forger", team: "werewolf", tags: [], max: 12, night: ["forge"],
-    card: "Sees the Herald's news, forges more",
+    card: "Not a Werewolf. Forges a Herald's news.",
     library: "extended",
-    blurb: "A wolf ally who sees the Herald's proclamation, then forges one of their own.",
-    rules: "You are not a Werewolf, but you side with them. You see what the Herald proclaimed tonight, or that nothing was. Then you choose two centre cards and a role in the deck: at dawn \"at least one of these two centre cards is a <role>\" is published exactly like a Herald's proclamation, and nobody can tell which is which until the results. A deck with a Forger has a Herald, and a deck with a Herald has a Forger. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who sees the Herald's proclamation, then forges one of their own.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. You see what the Herald proclaimed tonight, or that nothing was. Then you choose two centre cards and a role in the deck: at dawn \"at least one of these two centre cards is a <role>\" is published exactly like a Herald's proclamation, and nobody can tell which is which until the results. A deck with a Forger has a Herald, and a deck with a Herald has a Forger. You win when the Werewolf team wins.",
   },
   {
     id: "spooker", name: "Spooker", team: "werewolf", tags: [], max: 12, night: ["stampede"],
-    card: "Shuffles three cards, unseen",
+    card: "Not a Werewolf. Shuffles three cards.",
     library: "primary",
-    blurb: "A wolf ally who stampedes three cards around, unseen.",
-    rules: "You are not a Werewolf, but you side with them. Choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who stampedes three cards around, unseen.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. Choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. You win when the Werewolf team wins.",
   },
   {
     id: "eavesdropper", name: "Eavesdropper", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "listen"],
@@ -287,59 +287,59 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "wisp", name: "Will-o'-Wisp", team: "werewolf", tags: [], max: 12, night: ["wisp"],
-    card: "Makes one card show a wrong role",
+    card: "Not a Werewolf. Makes a card look wrong.",
     library: "extended",
-    blurb: "A wolf ally who makes one card show a random wrong role to every look tonight.",
-    rules: "You are not a Werewolf, but you side with them. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who makes one card show a random wrong role to every look tonight.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins.",
   },
   {
     id: "denkeeper", name: "Den Keeper", team: "werewolf", tags: [], max: 12, night: ["den"],
-    card: "Sees the cards of would-be wolves",
+    card: "Not a Werewolf. Sees would-be wolves' cards.",
     library: "extended",
-    blurb: "A wolf ally who, after the moves, looks at the cards of everyone who believes they are a Werewolf.",
-    rules: "You are not a Werewolf, but you side with them: you are not a Werewolf if eliminated. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who, after the moves, looks at the cards of everyone who believes they are a Werewolf.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.",
   },
   {
     id: "whelp", name: "Whelp", team: "werewolf", tags: [], max: 12, heir: "werewolf",
     card: "Becomes a Werewolf if nobody holds one",
     library: "extended",
-    blurb: "A wolf ally who knows nothing at night; if no player holds a Werewolf card at dawn, its card becomes one.",
-    rules: "You are not a Werewolf, but you side with them. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who knows nothing at night; if no player holds a Werewolf card at dawn, its card becomes one.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins.",
   },
   {
     id: "mistweaver", name: "Mistweaver", team: "werewolf", tags: [], max: 12, night: ["veil"],
-    card: "Picks what one player sees in the centre",
+    card: "Not a Werewolf. Rigs centre looks for one.",
     library: "extended",
-    blurb: "A wolf ally who makes one player see a role of their choosing in every centre card they look at tonight.",
-    rules: "You are not a Werewolf, but you side with them. Choose another player and a role in the deck: tonight, every centre card that player looks at (a glance, a peek, a proclamation) shows that role. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who makes one player see a role of their choosing in every centre card they look at tonight.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. Choose another player and a role in the deck: tonight, every centre card that player looks at (a glance, a peek, a proclamation) shows that role. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
   },
   {
     id: "fogbank", name: "Fogbank", team: "werewolf", tags: [], max: 12, night: ["fog"],
-    card: "Fogs one player's view of the centre",
+    card: "Not a Werewolf. Fogs centre looks for one.",
     library: "extended",
-    blurb: "A wolf ally who makes one player see random wrong roles in every centre card they look at tonight.",
-    rules: "You are not a Werewolf, but you side with them. Choose another player: tonight, every centre card that player looks at shows a random other role from the deck. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who makes one player see random wrong roles in every centre card they look at tonight.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. Choose another player: tonight, every centre card that player looks at shows a random other role from the deck. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.",
   },
   {
     id: "poacher", name: "Poacher", team: "werewolf", tags: [], max: 12, night: ["poach"],
-    card: "Must swap with a player, then looks",
+    card: "Not a Werewolf. Must swap, then looks.",
     library: "extended",
-    blurb: "A wolf ally who must swap cards with a player, then looks at what they took.",
-    rules: "You are not a Werewolf, but you start on their side. You must swap your card with another player's card, then you look at your new card. Your Poacher card, and its team, go to them: you are now on the team of the card you took. They are not told.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who must swap cards with a player, then looks at what they took.",
+    rules: "You start on the Werewolf team, but you are not a Werewolf. You must swap your card with another player's card, then you look at your new card. Your Poacher card, and its team, go to them: you are now on the team of the card you took. They are not told.",
   },
   {
     id: "counterfeiter", name: "Counterfeiter", team: "werewolf", tags: [], max: 12, chat: "forge",
-    card: "May forge one sealed message",
+    card: "Not a Werewolf. Forges one sealed message.",
     library: "extended",
-    blurb: "A wolf ally who can post one sealed message as if from a sealing role, indistinguishable from the real thing.",
-    rules: "You are not a Werewolf, but you side with them. You do nothing at night. Once during the day you may post one sealed message carrying the seal of a role in the deck that can seal (Signet: free text; Notary: \"at night, at least one of <A>'s and <B>'s cards was a <role>\" with the players and role of your choosing). Seals carry no name, and until the game ends yours is identical, in every view, to a real one. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who can post one sealed message as if from a sealing role, indistinguishable from the real thing.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. You do nothing at night. Once during the day you may post one sealed message carrying the seal of a role in the deck that can seal (Signet: free text; Notary: \"at night, at least one of <A>'s and <B>'s cards was a <role>\" with the players and role of your choosing). Seals carry no name, and until the game ends yours is identical, in every view, to a real one. You win when the Werewolf team wins.",
   },
   {
     id: "hush", name: "Hush", team: "werewolf", tags: [], max: 12, dayPower: "cut",
-    card: "May cut one player off by day",
+    card: "Not a Werewolf. Cuts one player off.",
     library: "primary",
-    blurb: "A wolf ally who can, once, cut one player off the table for a minute, exactly as if their connection dropped.",
-    rules: "You are not a Werewolf, but you side with them. You do nothing at night. Once during the day you may silently cut one other player off: for the table's set time (a minute by default) nothing they send goes through and nothing new reaches them, and everyone sees them go offline and come back exactly as if their connection had dropped. Only the results reveal it. You win when the Werewolf team wins.",
+    blurb: "A wolf ally (Werewolf team, not a Werewolf) who can, once, cut one player off the table for a minute, exactly as if their connection dropped.",
+    rules: "You are on the Werewolf team, but you are not a Werewolf. You do nothing at night. Once during the day you may silently cut one other player off: for the table's set time (a minute by default) nothing they send goes through and nothing new reaches them, and everyone sees them go offline and come back exactly as if their connection had dropped. Only the results reveal it. You win when the Werewolf team wins.",
   },
   // ── Centaur team ──
   {
@@ -592,19 +592,19 @@ export const ROLES: RoleDef[] = [
  * whether a look at it shows the original (it passes) or the twin itself. `wolf`: whether it counts as a Werewolf.
  */
 const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; passes: boolean; library: Library; card: string; blurb: string }[] = [
-  { id: "moonsage", name: "Moonsage", of: "sage", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Reads a card. Passes as a Sage.", blurb: "A wolf ally who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
-  { id: "duncentaur", name: "Dun Centaur", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf (outside the pack) who looks at a centre card in the Centaur's turn." },
-  { id: "paleherald", name: "Pale Herald", of: "herald", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Proclaims like a Herald, passes as one", blurb: "A wolf ally who makes a Herald's proclamation in the Herald's turn and shows as a Herald to every look." },
-  { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf (outside the pack) who peeks and may trade in the Rustler's turn." },
-  { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "Werewolf who reads a card, passes as Sage", blurb: "A Werewolf (outside the pack) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
-  { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Counts centre wolves. Passes as a Herder.", blurb: "A wolf ally who counts the centre's wolves in the Herder's turn and shows as a Herder to every look." },
-  { id: "strayoutrider", name: "Stray Outrider", of: "outrider", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Counts like an Outrider, passes as one", blurb: "A wolf ally who counts the Werewolf team beside it in the Outrider's turn and shows as an Outrider to every look." },
+  { id: "moonsage", name: "Moonsage", of: "sage", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Reads, passes as Sage.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
+  { id: "duncentaur", name: "Dun Centaur", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf (it counts as one, though outside the pack) who looks at a centre card in the Centaur's turn." },
+  { id: "paleherald", name: "Pale Herald", of: "herald", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Proclaims, passes as Herald.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who makes a Herald's proclamation in the Herald's turn and shows as a Herald to every look." },
+  { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf (it counts as one, though outside the pack) who peeks and may trade in the Rustler's turn." },
+  { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "A Werewolf: reads, passes as Sage.", blurb: "A Werewolf (it counts as one, though outside the pack) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
+  { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Counts, passes as Herder.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who counts the centre's wolves in the Herder's turn and shows as a Herder to every look." },
+  { id: "strayoutrider", name: "Stray Outrider", of: "outrider", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Counts, passes as Outrider.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who counts the Werewolf team beside it in the Outrider's turn and shows as an Outrider to every look." },
 ];
 for (const t of TWINS) {
   const o = ROLES.find(r => r.id === t.of)!;
   ROLES.push({
     id: t.id, name: t.name, team: t.team, tags: t.wolf ? ["wolf"] : [], max: 12, night: o.night, twinOf: o.id, ...(t.passes ? { looksAs: o.id } : {}), library: t.library, card: t.card, blurb: t.blurb,
-    rules: `You act in the ${o.name}'s turn and do exactly what the ${o.name} does: ${o.rules} But you are on the Werewolf team${t.wolf ? " and you count as a Werewolf (you do not wake with the pack, and the pack does not know you)" : ", and you are not a Werewolf"}. ${t.passes ? `Any look at your card shows a ${o.name}.` : `A look at your card shows the ${t.name}.`} You win when the Werewolf team wins.`,
+    rules: `You act in the ${o.name}'s turn and do exactly what the ${o.name} does: ${o.rules} But you are on the Werewolf team${t.wolf ? " and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you)" : ", and you are not a Werewolf"}. ${t.passes ? `Any look at your card shows ${/^[AEIOU]/.test(o.name) ? "an" : "a"} ${o.name}.` : `A look at your card shows the ${t.name}.`} You win when the Werewolf team wins.`,
   });
 }
 // Research variants (players-7 study, docs/research/results/players-7-log.md): additive, the originals are unchanged.
@@ -620,9 +620,9 @@ for (const t of TWINS) {
     },
     {
       id: "greyherder", name: "Grey Herder", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", ...herder.night!], twinOf: "herder", looksAs: "herder",
-      card: "Knows the pack, counts centre wolves",
+      card: "Not a Werewolf. Knows pack, counts wolves.",
       library: "extended",
-      blurb: "A Stray Herder that wakes with the pack: it knows the pack and the census, and the pack knows it.",
+      blurb: "A Stray Herder (Werewolf team, not a Werewolf) that wakes with the pack: it knows the pack and the census, and the pack knows it.",
       rules: `You act in the Herder's turn and do exactly what the Herder does: ${herder.rules} You also wake with the pack: you learn which players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre (not where), and the pack learns your seat. You are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins.`,
     },
   );
@@ -642,6 +642,14 @@ for (const t of TWINS) {
     rules: "You act in the Spooker's turn and do exactly what the Spooker does: choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. But you are on the Centaur team. A look at your card shows the Drover.",
   });
 }
+
+/**
+ * Wolf allies (Werewolf team, no `wolf` tag, not a decoy): how their elimination counts, said the same way on every
+ * such card. Mirrors shared/engine.ts `resolveVote` (its `allies` and stand-ins).
+ */
+export const ALLY_COUNT = "Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)";
+export const isWolfAlly = (r: Pick<RoleDef, "team" | "tags" | "decoy">) => r.team === "werewolf" && !r.tags.includes("wolf") && !r.decoy;
+for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);

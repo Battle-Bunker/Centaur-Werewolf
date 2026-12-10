@@ -4,7 +4,7 @@
  * the role data in shared/roles.ts, so it cannot drift from the engine. `sim/make-rules-reference.ts` writes the file
  * and a test fails if the committed file is out of date.
  */
-import { pickCount, PRIMARY_ROLES, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
+import { isWolfAlly, pickCount, PRIMARY_ROLES, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
 import { DEFAULT_RULES, describeRules, RULE_DEFS } from "./settings";
 import { TIMERS } from "./commands";
 import { NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, actionTraits, isCopy, isMutating } from "./nightActions";
@@ -197,6 +197,11 @@ ${ruleRows.join("\n")}
    - Every member of the winning team wins, alive or dead. Pyre and loner cards count in neither W nor C; while a
      Werewolf is held, neither do bitten players and Werewolf-team cards that are not Werewolves (eliminating one then
      never wins for the Centaurs).
+   - **Wolf allies** are on the Werewolf team but are NOT Werewolves: ${ROLES.filter(isWolfAlly).map(r => r.name).join(", ")}.
+     Under the Blood Price an ally's elimination counts for neither side (not in W, not in C). The shadow twins that
+     ARE Werewolves count in W like any Werewolf: ${ROLES.filter(r => r.twinOf && r.team === "werewolf" && r.tags.includes("wolf")).map(r => r.name).join(", ")}.
+   - With "Blood Price counts the condemned", C leaves out a Centaur-team player whom only Werewolf-team players voted for.
+   - The result screen's "Eliminated" section lists each eliminated seat with how it counted (\`outcome.counted\`).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
    count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With

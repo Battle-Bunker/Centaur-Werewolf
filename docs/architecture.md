@@ -170,6 +170,23 @@ the engine). In short: the Moon-Thief's swap (day-swap rule only) → tally (hel
 wins; by default it denies the Werewolf team, and the Centaurs keep only a Blood-Price win) → loners (Cuckoo, then
 Oxpecker) → one "why" sentence per seat. Copies are applied first: `resolveVote(heldRoles(state), …)`.
 
+The outcome also says, per eliminated seat, how its death counted (`outcome.counted`: as a Werewolf, as a
+Centaur-team card, not counted under "Blood Price counts the condemned", or for neither side, as a wolf ally such as the
+Moonsage does), and `countLine` gives the tally ("1 Werewolf to 1 Centaur-team card"). The result screen's "Eliminated"
+section reads these; nothing is worked out again in the UI.
+
+### The round record (`roundResults`)
+
+A room keeps only its current game, so when the vote is counted (convex/game.ts `endVote` → `recordRound`) one row is
+added to the `roundResults` table: room code, round, time, each seat's player name, dealt card, final card, team, vote
+and how its elimination counted, the eliminated seats, the winners, the headline and a snapshot of the rules and deck.
+Rows are never changed or deleted (not by Play again, not by a re-deal). Read them with (add `--prod` for production):
+
+```sh
+npx convex data roundResults --limit 20                    # the 20 newest, readable
+npx convex data roundResults --format jsonl | grep '"code":"RGXJ"'   # one room's games, one JSON row each
+```
+
 ## Roles are data
 
 What a role does at night is not written on the role: it references **night actions** (next section), and its script

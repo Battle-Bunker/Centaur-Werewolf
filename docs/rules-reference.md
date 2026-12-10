@@ -111,6 +111,11 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
    - Every member of the winning team wins, alive or dead. Pyre and loner cards count in neither W nor C; while a
      Werewolf is held, neither do bitten players and Werewolf-team cards that are not Werewolves (eliminating one then
      never wins for the Centaurs).
+   - **Wolf allies** are on the Werewolf team but are NOT Werewolves: Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Poacher, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider, Grey Herder.
+     Under the Blood Price an ally's elimination counts for neither side (not in W, not in C). The shadow twins that
+     ARE Werewolves count in W like any Werewolf: Dun Centaur, Dusk Rustler, Hollow Sage.
+   - With "Blood Price counts the condemned", C leaves out a Centaur-team player whom only Werewolf-team players voted for.
+   - The result screen's "Eliminated" section lists each eliminated seat with how it counted (`outcome.counted`).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
    count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With
@@ -469,18 +474,18 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Whisperer (`whisperer`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Learns one Werewolf's seat.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Learns a Werewolf's seat.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Hear a name (`whisper`; entry 15 of the full roster's default night order).
   - *Hear a name* (automatic): learns which other seats were DEALT a card tagged "wolf" (only 1, chosen at random) (journal label "A Werewolf").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. You are told one player dealt a Werewolf card, chosen at random; they do not know you. You win when the Werewolf team wins, even if you are eliminated.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. You are told one player dealt a Werewolf card, chosen at random; they do not know you. You win when the Werewolf team wins, even if you are eliminated. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Forger (`forger`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees the Herald's news, forges more.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Forges a Herald's news.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Forge a proclamation (`forge`; entry 23 of the full roster's default night order).
   - *See the Herald's proclamation* (automatic): sees what the Herald proclaimed so far tonight (or that nothing was).
@@ -488,18 +493,18 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. You see what the Herald proclaimed tonight, or that nothing was. Then you choose two centre cards and a role in the deck: at dawn "at least one of these two centre cards is a <role>" is published exactly like a Herald's proclamation, and nobody can tell which is which until the results. A deck with a Forger has a Herald, and a deck with a Herald has a Forger. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. You see what the Herald proclaimed tonight, or that nothing was. Then you choose two centre cards and a role in the deck: at dawn "at least one of these two centre cards is a <role>" is published exactly like a Herald's proclamation, and nobody can tell which is which until the results. A deck with a Forger has a Herald, and a deck with a Herald has a Forger. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Spooker (`spooker`)
 
-- **Library:** primary (shown first when building a deck). **In one line:** Shuffles three cards, unseen.
+- **Library:** primary (shown first when building a deck). **In one line:** Not a Werewolf. Shuffles three cards.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Stampede (`stampede`; entry 34 of the full roster's default night order, with Drover).
   - *Stampede three cards* (MANDATORY): chooses 3 different cards (each another player's card or a centre card); moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. Choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. Choose three cards other than your own, from players or the centre. The first goes to the second's place, the second to the third's, the third to the first's. You look at none of them. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Eavesdropper (`eavesdropper`)
 
@@ -528,25 +533,25 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Will-o'-Wisp (`wisp`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Makes one card show a wrong role.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Makes a card look wrong.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Lead a look astray (`wisp`; entry 10 of the full roster's default night order).
   - *Lead a look astray* (MANDATORY): chooses your own card or another player's card or a centre card; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows one random other role from the deck, drawn once; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. Choose any one card (a player's, your own, or a centre card): until dawn every look at it shows a random other role from the deck (the same one for everyone), wherever the card moves. Its holder is never told. The Werewolf team's looks and the Herder's count see the truth. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Den Keeper (`denkeeper`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees the cards of would-be wolves.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Sees would-be wolves' cards.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Keep the den (`den`; entry 36 of the full roster's default night order).
   - *Keep the den* (automatic): sees the card, as it is now, of every other player who believes they hold a card tagged "wolf" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "Players who believe they are Werewolves").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them: you are not a Werewolf if eliminated. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. After the cards have moved, you look at the card of every other player who, at that moment, believes they hold a Werewolf card: what they were dealt, unless they have since learned otherwise about their own card (a look at it, or a swap into a card they saw). You see each card as it is now, so you can spot a Werewolf whose card was moved without their knowing. Nobody knows who you are, and the pack does not know your seat. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Whelp (`whelp`)
 
@@ -556,71 +561,71 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team; if no player holds a Werewolf card at dawn, this card becomes a Werewolf for the rest of the game (its holder is told, with the census under the Den Census rule).
-- **Card text:** You are not a Werewolf, but you side with them. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. You do nothing at night and know nothing of the pack. If at dawn no player holds a Werewolf card, the card of the Whelp becomes a Werewolf for the rest of the game, and whoever holds it is told (and, under the Den Census rule, which roles were dealt to the centre). Otherwise you win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Mistweaver (`mistweaver`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Picks what one player sees in the centre.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Rigs centre looks for one.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Veil a player's eyes (`veil`; entry 12 of the full roster's default night order).
   - *Veil a player's eyes* (MANDATORY): chooses another player's card; names any role in the deck; veils the chosen player: tonight every centre card they look at shows the role named.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. Choose another player and a role in the deck: tonight, every centre card that player looks at (a glance, a peek, a proclamation) shows that role. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. Choose another player and a role in the deck: tonight, every centre card that player looks at (a glance, a peek, a proclamation) shows that role. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Fogbank (`fogbank`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Fogs one player's view of the centre.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Fogs centre looks for one.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Fog a player's eyes (`fog`; entry 13 of the full roster's default night order).
   - *Fog a player's eyes* (MANDATORY): chooses another player's card; veils the chosen player: tonight every centre card they look at shows a random wrong role, drawn at each look.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. Choose another player: tonight, every centre card that player looks at shows a random other role from the deck. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. Choose another player: tonight, every centre card that player looks at shows a random other role from the deck. They are never told. It does not touch looks at players' cards, the Werewolf team's looks or the Herder's count. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Poacher (`poacher`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Must swap with a player, then looks.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Must swap, then looks.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Poach a card (`poach`; entry 24 of the full roster's default night order).
   - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you start on their side. You must swap your card with another player's card, then you look at your new card. Your Poacher card, and its team, go to them: you are now on the team of the card you took. They are not told.
+- **Card text:** You start on the Werewolf team, but you are not a Werewolf. You must swap your card with another player's card, then you look at your new card. Your Poacher card, and its team, go to them: you are now on the team of the card you took. They are not told. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Counterfeiter (`counterfeiter`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May forge one sealed message.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Forges one sealed message.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** no night action.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it posts a forged Signet or Notary seal, identical to a real one until the end (chat_forgeSeal).
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. You do nothing at night. Once during the day you may post one sealed message carrying the seal of a role in the deck that can seal (Signet: free text; Notary: "at night, at least one of <A>'s and <B>'s cards was a <role>" with the players and role of your choosing). Seals carry no name, and until the game ends yours is identical, in every view, to a real one. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. You do nothing at night. Once during the day you may post one sealed message carrying the seal of a role in the deck that can seal (Signet: free text; Notary: "at night, at least one of <A>'s and <B>'s cards was a <role>" with the players and role of your choosing). Seals carry no name, and until the game ends yours is identical, in every view, to a real one. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Hush (`hush`)
 
-- **Library:** primary (shown first when building a deck). **In one line:** May cut one player off by day.
+- **Library:** primary (shown first when building a deck). **In one line:** Not a Werewolf. Cuts one player off.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** no night action.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it may cut another player off for the cut length, exactly as a dropped connection (day_cutLine).
 - **Win:** with the Werewolf team.
-- **Card text:** You are not a Werewolf, but you side with them. You do nothing at night. Once during the day you may silently cut one other player off: for the table's set time (a minute by default) nothing they send goes through and nothing new reaches them, and everyone sees them go offline and come back exactly as if their connection had dropped. Only the results reveal it. You win when the Werewolf team wins.
+- **Card text:** You are on the Werewolf team, but you are not a Werewolf. You do nothing at night. Once during the day you may silently cut one other player off: for the table's set time (a minute by default) nothing they send goes through and nothing new reaches them, and everyone sees them go offline and come back exactly as if their connection had dropped. Only the results reveal it. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Moonsage (`moonsage`)
 
-- **Library:** primary (shown first when building a deck). **In one line:** Reads a card. Passes as a Sage.
+- **Library:** primary (shown first when building a deck). **In one line:** Not a Werewolf. Reads, passes as Sage.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Read a card (`read`; entry 17 of the full roster's default night order, with Sage, Hollow Sage). A shadow twin of the Sage.
   - *Read a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** a Sage (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Sage's turn and do exactly what the Sage does: Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it). But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Sage. You win when the Werewolf team wins.
+- **Card text:** You act in the Sage's turn and do exactly what the Sage does: Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it). But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Sage. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Dun Centaur (`duncentaur`)
 
@@ -631,18 +636,18 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Centaur's turn and do exactly what the Centaur does: Look at one centre card. Your team wins by the table's win rule: a Werewolf eliminated (with Blood Price: more Werewolves than Centaurs eliminated). But you are on the Werewolf team and you count as a Werewolf (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dun Centaur. You win when the Werewolf team wins.
+- **Card text:** You act in the Centaur's turn and do exactly what the Centaur does: Look at one centre card. Your team wins by the table's win rule: a Werewolf eliminated (with Blood Price: more Werewolves than Centaurs eliminated). But you are on the Werewolf team and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dun Centaur. You win when the Werewolf team wins.
 
 ### Pale Herald (`paleherald`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Proclaims like a Herald, passes as one.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Proclaims, passes as Herald.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Proclaim (`proclaim`; entry 22 of the full roster's default night order, with Herald). A shadow twin of the Herald.
   - *Proclaim two centre cards* (MANDATORY): chooses 2 different cards (each a centre card); publishes to everyone "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's.
 - **A look at this card shows:** a Herald (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Herald's turn and do exactly what the Herald does: Choose two centre cards. At dawn everyone, you included, is shown "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) showed at that moment. It does not say which of the two, nor who proclaimed it. A deck with a Herald always holds a Forger, whose forged proclamations look exactly the same; only the results tell them apart. The cards stay face down and may still be moved later. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herald. You win when the Werewolf team wins.
+- **Card text:** You act in the Herald's turn and do exactly what the Herald does: Choose two centre cards. At dawn everyone, you included, is shown "at least one of these two centre cards is a <role>", the role being what one of the two (chosen at random) showed at that moment. It does not say which of the two, nor who proclaimed it. A deck with a Herald always holds a Forger, whose forged proclamations look exactly the same; only the results tell them apart. The cards stay face down and may still be moved later. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herald. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Dusk Rustler (`duskrustler`)
 
@@ -654,40 +659,40 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Rustler's turn and do exactly what the Rustler does: Look at one other player's card. Then decide whether to swap your card with it. If you swap, you are now on that card's team. But you are on the Werewolf team and you count as a Werewolf (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dusk Rustler. You win when the Werewolf team wins.
+- **Card text:** You act in the Rustler's turn and do exactly what the Rustler does: Look at one other player's card. Then decide whether to swap your card with it. If you swap, you are now on that card's team. But you are on the Werewolf team and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dusk Rustler. You win when the Werewolf team wins.
 
 ### Hollow Sage (`hollowsage`)
 
-- **Library:** primary (shown first when building a deck). **In one line:** Werewolf who reads a card, passes as Sage.
+- **Library:** primary (shown first when building a deck). **In one line:** A Werewolf: reads, passes as Sage.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
 - **Night:** performs Read a card (`read`; entry 17 of the full roster's default night order, with Sage, Moonsage). A shadow twin of the Sage.
   - *Read a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** a Sage (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Sage's turn and do exactly what the Sage does: Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it). But you are on the Werewolf team and you count as a Werewolf (you do not wake with the pack, and the pack does not know you). Any look at your card shows a Sage. You win when the Werewolf team wins.
+- **Card text:** You act in the Sage's turn and do exactly what the Sage does: Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it). But you are on the Werewolf team and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you). Any look at your card shows a Sage. You win when the Werewolf team wins.
 
 ### Stray Herder (`strayherder`)
 
-- **Library:** primary (shown first when building a deck). **In one line:** Counts centre wolves. Passes as a Herder.
+- **Library:** primary (shown first when building a deck). **In one line:** Not a Werewolf. Counts, passes as Herder.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Count the strays (`count`; entry 35 of the full roster's default night order, with Herder, Grey Herder). A shadow twin of the Herder.
   - *Count the strays* (automatic): learns how many cards tagged "wolf" lie in the centre right now (the truth: never distorted).
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Herder's turn and do exactly what the Herder does: Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins.
+- **Card text:** You act in the Herder's turn and do exactly what the Herder does: Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Stray Outrider (`strayoutrider`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Counts like an Outrider, passes as one.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Counts, passes as Outrider.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Count the flanks (`flank`; entry 41 of the full roster's default night order, with Outrider). A shadow twin of the Outrider.
   - *Count the Werewolf team beside you* (automatic): learns how many of their two neighbours are on the Werewolf team right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "Neighbours on the Werewolf team").
 - **A look at this card shows:** a Outrider (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Outrider's turn and do exactly what the Outrider does: You wake at the end of the night, after every move and the bite. You learn how many of your two neighbours (the players on your left and right) are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each neighbour actually plays for then: the card they hold now (a Werewolf, a wolf ally, a copy of one), or a bite. No disguise fools it. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Outrider. You win when the Werewolf team wins.
+- **Card text:** You act in the Outrider's turn and do exactly what the Outrider does: You wake at the end of the night, after every move and the bite. You learn how many of your two neighbours (the players on your left and right) are on the Werewolf team at that moment: 0, 1 or 2, never which. It counts the team each neighbour actually plays for then: the card they hold now (a Werewolf, a wolf ally, a copy of one), or a bite. No disguise fools it. But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows an Outrider. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ### Mirage (`mirage`)
 
@@ -703,7 +708,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Grey Herder (`greyherder`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Knows the pack, counts centre wolves.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Not a Werewolf. Knows pack, counts wolves.
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. **Pack:** wakes knowing the other pack seats and gets the census. Tags: pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 7 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage); and Count the strays (`count`; entry 35 of the full roster's default night order, with Herder, Stray Herder). A shadow twin of the Herder.
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
@@ -711,7 +716,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **A look at this card shows:** a Herder (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Herder's turn and do exactly what the Herder does: Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count. You also wake with the pack: you learn which players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre (not where), and the pack learns your seat. You are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins.
+- **Card text:** You act in the Herder's turn and do exactly what the Herder does: Late in the night, you learn how many Werewolf cards are in the centre at that moment: a number, not which ones. Glamour does not fool the count. You also wake with the pack: you learn which players were dealt cards of the pack and, under the Den Census rule, which roles lie in the centre (not where), and the pack learns your seat. You are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Herder. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
 ## Centaur team
 

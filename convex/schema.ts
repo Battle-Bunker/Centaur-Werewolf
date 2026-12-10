@@ -85,6 +85,48 @@ export default defineSchema({
   }).index("room", ["room", "at"]).index("session", ["player", "session"]),
 
   /**
+   * One row per resolved round (convex/game.ts `recordRound`), written when the vote is counted and never deleted or
+   * changed (a re-deal or Play again does not touch it): what was dealt, what each seat ended holding, the votes, who was
+   * eliminated and how each counted, and who won. For reconstructing a game after the room has moved on; read with
+   * `npx convex data roundResults` (docs/architecture.md). Never shown at the table.
+   */
+  roundResults: defineTable({
+    room: v.id("rooms"),
+    code: v.string(),
+    /** `rooms.round` of the game: the game number within the room. */
+    round: v.number(),
+    at: v.number(),
+    seats: v.array(v.object({
+      name: v.string(),
+      /** The card dealt; the card held at the count (as printed); the character it played as (a copier's copy). */
+      dealt: v.string(), held: v.string(), playedAs: v.string(),
+      team: v.string(),
+      vote: v.union(v.number(), v.null()),
+      randomVote: v.boolean(),
+      votesAgainst: v.number(),
+      eliminated: v.boolean(),
+      /** How the elimination counted (shared/engine.ts `Counted`): its kind and the sentence shown. */
+      counted: v.optional(v.object({ as: v.string(), text: v.string() })),
+      won: v.boolean(),
+    })),
+    center: v.array(v.string()),
+    dealtCenter: v.array(v.string()),
+    eliminated: v.array(v.number()),
+    winningTeam: v.string(),
+    winners: v.array(v.number()),
+    burned: v.boolean(),
+    wolvesDown: v.number(),
+    centaursDown: v.number(),
+    headline: v.string(),
+    notes: v.array(v.string()),
+    /** The rules in force (shared/settings.ts `Rules`) and the deck, as they were. */
+    rules: v.any(),
+    deck: v.array(v.string()),
+    dealSeed: v.optional(v.number()),
+    fingerprint: v.optional(v.string()),
+  }).index("room", ["room", "round"]).index("code", ["code", "at"]),
+
+  /**
    * Saved presets (shared/presets.ts): a named snapshot of a room's whole configuration, belonging to `owner`
    * (convex/presets.ts `ownerKey`: the only reader and writer of that field). `config` is plain JSON of bounded size,
    * checked on the way in and again, value by value, when it is loaded into a room.

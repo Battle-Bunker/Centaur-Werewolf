@@ -202,6 +202,28 @@ Tests: `tests/grants.test.ts` (the MCP endpoint through convex-test), `sim/smoke
 grant pages in a browser). The harness (`sim/lib.ts` `connectSeat`) connects each seat by the same flow and passes the
 grant code to every room tool; `sim/mcp-shim.ts` holds arena agents' grants for them, so their tools look as before.
 
+**For players**: docs/connect-an-assistant.md (the same steps as the Connect dialog: the URL per assistant, the
+approval page, the grant).
+
+**What clients may register and how they are answered** (`convex/http.ts`, `convex/mcp.ts`):
+
+- Redirect URIs: https (claude.ai and Claude Desktop `https://claude.ai/api/mcp/auth_callback`, ChatGPT
+  `https://chatgpt.com/connector_platform_oauth_redirect`, `https://vscode.dev/redirect`), http on `localhost`,
+  `127.0.0.1` or `[::1]` (Claude Code, MCP Inspector, VS Code), or a desktop app's own scheme (`cursor://…`,
+  `vscode://…`); never `javascript:`, `data:`, `file:` and the like, nor a fragment. A loopback redirect may come back
+  on another port than it registered (RFC 8252 7.3); nothing else may differ.
+- `/mcp` without a token: 401 with `WWW-Authenticate: Bearer resource_metadata="…"` and a message saying how to
+  connect. With a token that does not work (unknown, expired, revoked, or a seat-bound connection from before 9 Dec):
+  401 with `error="invalid_token"`, so a client refreshes or signs in again, and a message saying how to reconnect.
+- A browser-based client on an allowed origin (the app, claude.ai, claude.com, chatgpt.com, localhost,
+  `MCP_ALLOWED_ORIGINS`) gets CORS on `/mcp`, its preflight included.
+- `/oauth/authorize` with an unknown client or a redirect it did not register, and `/oauth/complete` with an expired
+  request, show the person an HTML page saying what to do (remove and add the connector again, or start again from the
+  assistant), never JSON. Token errors name what is missing or which flow to restart.
+- `node e2e/mcp-connect.cjs` runs all of it as a client would, from a fresh account: discovery, registration of the
+  common clients' redirect URIs, consent in a browser, token and refresh, `room_create`, the grant page, and a whole
+  game hosted and played over MCP. `tests/mcp-connect.test.ts` covers the same answers without a browser.
+
 MCP clients find the assistants' server through `/.well-known/oauth-protected-resource` and
 `/.well-known/oauth-authorization-server`, which are unchanged. Better Auth adds `/.well-known/openid-configuration`
 (metadata for the Convex JWTs, not a sign-in service for clients); a client that follows the MCP discovery order never

@@ -45,6 +45,9 @@ describe("character traits (the gallery's taxonomy)", () => {
     expect(find({ day: ["vote"] })).toEqual(expect.arrayContaining(["chiron", "heavyhand"]));
     expect(find({ nature: ["wolf"] })).toEqual(expect.arrayContaining(["werewolf", "hollowsage", "duncentaur"]));
     expect(find({ nature: ["wolf"] })).not.toContain("stalkinghorse");
+    // Wolf allies: on the Werewolf team, not Werewolves (the Hollow Sage IS one; the Stalking Horse is a decoy).
+    expect(find({ nature: ["ally"] })).toEqual(expect.arrayContaining(["moonsage", "strayherder", "strayoutrider", "paleherald", "greyherder", "spooker", "hush"]));
+    for (const id of ["hollowsage", "werewolf", "stalkinghorse", "sage"]) expect(find({ nature: ["ally"] })).not.toContain(id);
     expect(find({ nature: ["fate"] })).toEqual(expect.arrayContaining(["phoenix", "stalkinghorse", "heir"]));
     expect(find({ nature: ["immune"] })).toEqual(["stalwart"]);
     expect(profileOf("stalwart").day).toEqual([]);

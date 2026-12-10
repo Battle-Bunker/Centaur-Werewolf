@@ -670,6 +670,11 @@ export const COMMANDS = [
     available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
   }),
   define({
+    id: "ui.retryCamera", perceivable: false, title: "Try camera again", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Opens the caller's camera anew without leaving the video call, after it could not be used (held by another app or tab, missing, or stopped).", tooltip: "Open your camera again, staying in the call: close it in the other app or tab first.", keywords: ["video", "camera", "webcam", "retry", "in use", "busy"], params: none,
+    available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),
+  }),
+  define({
     id: "ui.leaveMedia", perceivable: false, title: "Leave the video call", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
     description: "Turns the caller's camera and microphone off and leaves the video call. They keep their seat.", tooltip: "Turn your camera and microphone off and leave the call. You keep your seat.", keywords: ["video", "camera", "hang up", "stop", "call"], params: none,
     available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),

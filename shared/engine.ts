@@ -902,6 +902,40 @@ export interface Outcome {
   /** Werewolf cards and Centaur-team players among the eliminated. */
   wolvesDown: number;
   centaursDown: number;
+  /**
+   * Per seat: how its elimination counted in the main result, or null for a seat that was not eliminated. Absent on
+   * outcomes stored before it existed.
+   */
+  counted?: (Counted | null)[];
+}
+
+/**
+ * How one eliminated seat counted. `as`: "werewolf" (counted as a Werewolf: a Werewolf card, or a stand-in when no
+ * Werewolf card was held); "centaur" (counted as a Centaur-team card against the Centaurs, under the Blood Price);
+ * "uncondemned" (a Centaur-team card that did not count: only Werewolf-team players voted for it, rule
+ * bloodPriceCondemned); "centaurFree" (a Centaur-team card with the Blood Price off: costs the Centaurs nothing);
+ * "ally" (on the Werewolf team but not a Werewolf: counts for neither side); "other" (Pyre or loner: neither side).
+ */
+export interface Counted {
+  as: "werewolf" | "centaur" | "uncondemned" | "centaurFree" | "ally" | "other";
+  /** The team the seat ended on (after a bite). */
+  team: Team;
+  /** Counted as a Werewolf only because no player held a Werewolf card. */
+  standIn?: boolean;
+  /** This seat's elimination was a burning (a Phoenix, or a Kindler under the fallback): the Pyre wins. */
+  burned?: boolean;
+  /** This seat held a decoy whose elimination decided the result. */
+  decoy?: boolean;
+  /** How it counted, in words ("counted as a Werewolf"). */
+  text: string;
+}
+
+/** The count of the main result in a few words: "1 Werewolf to 1 Centaur-team card", or "Nobody was eliminated". */
+export function countLine(o: Pick<Outcome, "deaths" | "wolvesDown" | "centaursDown">, rules: Partial<Rules> = {}): string {
+  if (!o.deaths.length) return "Nobody was eliminated";
+  const r = { ...DEFAULT_RULES, ...rules };
+  const w = `${o.wolvesDown} Werewolf${o.wolvesDown === 1 ? "" : "s"}`;
+  return r.bloodPrice ? `${w} to ${o.centaursDown} Centaur-team card${o.centaursDown === 1 ? "" : "s"}` : `${w} eliminated`;
 }
 
 export interface ResolveInput {
@@ -1072,7 +1106,25 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     why[i] = `${winners.has(i) ? "Won" : "Lost"}: ${why[i]}.`;
   }
   for (let i = 0; i < n; i++) if (teams[i] === "loner" && winners.has(i)) notes.push(`Seat ${i} won as the ${ROLE[cards[i]].name}.`);
-  return { tally, deaths, winners: [...winners].sort((a, b) => a - b), winningTeam, headline, notes, teams, why, burned, wolvesDown: W, centaursDown: C };
+  // ── how each elimination counted ──
+  const counted: (Counted | null)[] = cards.map((r, i) => {
+    if (!dead(i)) return null;
+    const team = teams[i], c: Counted = { as: "other", team, text: "" };
+    if (isWolf(i)) {
+      c.as = "werewolf";
+      if (!wolfCard(i)) { c.standIn = true; c.text = "counted as a Werewolf (no player held a Werewolf card, so the Werewolf team stood in)"; }
+      else c.text = "counted as a Werewolf";
+    } else if (team === "werewolf") { c.as = "ally"; c.text = "counted for neither side (Werewolf team, not a Werewolf)"; }
+    else if (team === "centaur") {
+      if (uncondemned.includes(i)) { c.as = "uncondemned"; c.text = "not counted: only Werewolf-team players voted for them (Blood Price counts the condemned)"; }
+      else if (rules.bloodPrice) { c.as = "centaur"; c.text = "counted as a Centaur-team card (the Blood Price)"; }
+      else { c.as = "centaurFree"; c.text = "a Centaur-team card: with the Blood Price off, it does not count against the Centaurs"; }
+    } else c.text = `counted for neither side (${team === "pyre" ? "the Pyre" : "no team"})`;
+    if (decoy === i) { c.decoy = true; c.text = `${c.text}; the ${ROLE[r].name} is a decoy, and its elimination decided the result`; }
+    if (burned && (phoenixHeld ? phoenix[i] : team === "pyre")) { c.burned = true; c.text = `${c.text}; ${phoenixHeld ? "a Phoenix" : "a Kindler (no Phoenix held)"} burned, so the Pyre wins`; }
+    return c;
+  });
+  return { tally, deaths, winners: [...winners].sort((a, b) => a - b), winningTeam, headline, notes, teams, why, burned, wolvesDown: W, centaursDown: C, counted };
 }
 
 /** Deck checks for the lobby: the count, each role's copy limit, and the deck rules of the roster and table rules. */

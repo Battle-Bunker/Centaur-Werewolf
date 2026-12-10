@@ -10,7 +10,7 @@
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { roleName } from "../../shared/roles";
-import { endingReason, endingRole, endingSentence, endingWas, seatEnding, teamLabel } from "../app/ending";
+import { countedShort, endingReason, endingRole, endingSentence, endingWas, seatEnding, teamLabel } from "../app/ending";
 import { useMedia } from "../app/media";
 import type { View } from "../app/store";
 import { RoleIcon, TeamLetter } from "../cards/RoleIcon";
@@ -46,7 +46,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
   // they are set tighter, and nothing is cut off.
   const text = useRef<HTMLSpanElement>(null);
   const [tight, setTight] = useState(0);
-  const words = `${p.name}|${e.role}|${was}|${reason}|${e.dead}|${e.bitten}|${e.randomVote}|${tw}`;
+  const words = `${p.name}|${e.role}|${was}|${reason}|${e.dead}|${e.counted?.as}|${e.bitten}|${e.randomVote}|${tw}`;
   useLayoutEffect(() => { setTight(0); }, [words]);
   useLayoutEffect(() => {
     const el = text.current;
@@ -88,6 +88,7 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
           {was && <span className="rs-was">{was}</span>}
           <span className="rs-chips">
             {e.dead && <Chip kind="dead">Eliminated</Chip>}
+            {e.counted && <Chip kind={`counted rs-counted-${e.counted.as}`} title={`Eliminated: ${e.counted.text}.`}>{countedShort(e.counted)}</Chip>}
             {e.bitten && <Chip kind="bitten" title="Bitten in the night: plays for the Werewolf team whatever card they hold">Bitten</Chip>}
             {e.randomVote && <Chip kind="random" title="Did not vote in time: the game voted at random for them.">Random vote</Chip>}
             {showVote && votedFor && <Chip kind="vote">voted <b>{votedFor}</b></Chip>}

@@ -3,7 +3,7 @@
  * vote, the verdict) above the face-down centre cards.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
-import { deckProblem } from "../../shared/engine";
+import { countLine, deckProblem } from "../../shared/engine";
 import { ROLE, roleName, slotKey, type RoleId, type Slot } from "../../shared/roles";
 import type { Marker } from "../app/knowledge";
 import { useApp, useNow, type Picker } from "../app/store";
@@ -37,18 +37,21 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   }, [ended]);
   const hintH = pick?.hint ? (compact ? 16 : 30) : 0;
   const pinRows = final || compact ? 0 : (Array.from({ length: count }, (_, i) => (markers[`c${i}`] ?? []).some(m => m.tone !== "shown")).some(Boolean) ? 1 : 0);
-  const capH = compact ? 0 : 20;
-  // The stage gets what it can after the cards have a decent size (60px), between a compact strip and 150px.
+  // A caption may take two lines (a role's name in full, at the end).
+  const capH = compact ? 0 : final ? 36 : 22;
+  // The cards come first: they are what a player clicks at night (as big as a seat's card or bigger). The stage gets
+  // what is left after the cards have a good size (84px), between a compact strip and 150px.
   const perRow1 = count, perRow2 = Math.ceil(count / 2);
-  const rowsWanted = count > 3 && (w - (perRow1 - 1) * 8) / perRow1 < 58 ? 2 : 1;
-  const needCards = rowsWanted * (60 + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
+  const want = compact ? 64 : 84;
+  const rowsWanted = count > 3 && (w - (perRow1 - 1) * 10) / perRow1 < want ? 2 : 1;
+  const needCards = rowsWanted * (want + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
   const stageH = final ? (verdictH || Math.round(h * 0.5)) : Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * 0.4, h - needCards)));
   const room = h - stageH - hintH - pinRows * 22 - (compact ? 6 : 18);
-  const gapX = compact ? 6 : 10;
+  const gapX = 10;
   const oneRow = Math.min((w - (perRow1 - 1) * gapX) / perRow1, room - capH - 6);
   const twoRow = Math.min((w - (perRow2 - 1) * gapX) / perRow2, (room - 10) / 2 - capH - 6);
   const rows = count > 3 && (twoRow > oneRow * 1.15 || (compact && count > 4)) ? 2 : 1;
-  const cardSize = Math.max(22, Math.floor(Math.min(final ? 104 : 96, rows === 1 ? oneRow : twoRow)));
+  const cardSize = Math.max(22, Math.floor(Math.min(final ? 128 : 120, rows === 1 ? oneRow : twoRow)));
 
   if (!game) return <LobbyCentre w={w} h={h} />;
   return (
@@ -71,7 +74,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
                 {!final && shown.length > 0 && <span className="shown-ghost"><RoleIcon role={shown[shown.length - 1].role} label={shownTitle(shown[shown.length - 1])} /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
               </span>
-              {!compact && cardSize >= 50 && (!final && shown.length
+              {!compact && cardSize >= 44 && (!final && shown.length
                 ? <span className="card-caption is-shown" title={shownTitle(shown[shown.length - 1])}><IconEye size={12} /> {shown.length > 1 ? `${shown.length} claims` : `1 of 2: ${roleName(shown[shown.length - 1].role)}?`}</span>
                 : <span className="card-caption">{role ? ROLE[role].name : `Centre ${i + 1}`}</span>)}
               {!final && !compact && own.length > 0 && <span className="pins pins-centre">{own.slice(-1).map((m, k) => <Pin key={k} m={{ ...m, title: own.map(x => x.title).join(" ") }} />)}</span>}
@@ -182,8 +185,23 @@ export function Verdict({ compact = false, width, boxRef }: { compact?: boolean;
     <div ref={boxRef} className={`now now-verdict verdict-${team}${team === "nobody" ? "" : ` team-${team}`}${compact ? " is-compact" : ""}`} style={size ? { ["--vt" as string]: `${size}px`, maxWidth: width } : undefined}>
       {won !== null && <span className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</span>}
       <h3>{title}</h3>
+      <p className="verdict-count"><b>{countLine(o, final.rules)}</b>{o.deaths.length ? ` · eliminated: ${o.deaths.map(i => v.players.find(p => p.seat === i)?.name ?? `seat ${i}`).join(", ")}` : ""}</p>
+      <PlayAgain host={v.context.host} compact />
       {!compact && <p>{o.headline}</p>}
       {!compact && o.notes.map((n, i) => <p key={i} className="verdict-note">{n}</p>)}
+    </div>
+  );
+}
+
+/**
+ * The Play again action, loud: the host's high-contrast primary button (and Leave beside it, quiet); everyone else
+ * is told the host starts the next round.
+ */
+export function PlayAgain({ host, compact = false }: { host: boolean; compact?: boolean }) {
+  return (
+    <div className={`play-again${compact ? " is-compact" : ""}`}>
+      {host ? <CommandButton id="game.playAgain" variant="primary" className="btn-play-again" /> : <p className="play-again-wait">Waiting for the host to start the next round.</p>}
+      {!compact && <CommandButton id="room.leave" variant="quiet" />}
     </div>
   );
 }

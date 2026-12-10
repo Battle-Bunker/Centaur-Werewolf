@@ -63,7 +63,11 @@ A tab that loaded before a deploy runs the old bundle against the new backend. E
 build id (`convex/build.ts`) and, when it differs from its own, reloads itself (`src/app/build.tsx`; the rule is
 `shared/staleClient.ts`). The backend goes live a minute or so before the web app does, so the tab first looks at the
 page being served and reloads only once it names a new script. As a backstop it reloads at most 3 times, 8 seconds
-apart, then shows "The game was updated. Reload to continue." with a Reload button. A crash while rendering shows a
+apart, then shows "The game was updated. Reload to continue." with a Reload button. A tab in a round in progress (night,
+day or vote) never reloads by itself: it shows a quiet, dismissible "A new version is ready" bar and reloads once the
+round reaches the result screen or the lobby (a deploy on 9 Dec 2026 reloaded every tab mid-game). The exception is an
+old bundle that has actually broken (a crash, the room view failing, a command failing with an error that is not the
+game's own): it reloads then, within the same 3-reload guard. A crash while rendering shows a
 message with a Reload button, never a blank page. `index.html` is served `max-age=0, must-revalidate` with an ETag
 and the hashed scripts as immutable, so a reload always gets the current bundle. The id `"dev"` (local development,
 the scripted checks) never triggers any of this.

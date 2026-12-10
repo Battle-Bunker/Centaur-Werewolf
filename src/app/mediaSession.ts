@@ -21,7 +21,7 @@
  */
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, Participant, Room, TrackPublication } from "livekit-client";
 import { ConvexError } from "convex/values";
-import { MEDIA_CLOSED, type MediaPolicy } from "../../shared/media";
+import { cameraProblem, cameraProblemText, MEDIA_CLOSED, type CameraProblem, type MediaPolicy } from "../../shared/media";
 import { MediaDiag, OWN_BLACK, SLOW_JOIN, type MediaReport } from "./mediaDiag";
 
 /** What a seat's tile shows: the avatar, a live picture, or the last frame of a picture that stopped unexplained. */
@@ -46,6 +46,11 @@ export interface MediaState {
   outs: Device[];
   micId: string;
   camId: string;
+  /**
+   * Why our camera is not on although the person did not turn it off (held by another app or tab, missing, refused,
+   * stopped): shown beside the controls with "Try camera again" (`retryCamera`) until it works or they turn it off.
+   */
+  camProblem: CameraProblem | null;
   /** Where the table's sound plays; "" is the system's default. */
   outId: string;
 }
@@ -80,7 +85,7 @@ const read = (k: string) => { try { return localStorage.getItem(k) ?? ""; } catc
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 export class MediaSession {
-  state: MediaState = { status: "idle", mic: true, cam: true, preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), mics: [], cams: [], outs: [], micId: read("cw.mic"), camId: read("cw.cam"), outId: read("cw.out") };
+  state: MediaState = { status: "idle", mic: true, cam: true, preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), mics: [], cams: [], outs: [], micId: read("cw.mic"), camId: read("cw.cam"), outId: read("cw.out"), camProblem: null };
   private listeners = new Set<() => void>();
   private lk: typeof import("livekit-client") | null = null;
   private room: Room | null = null;
@@ -172,12 +177,13 @@ export class MediaSession {
       lk.setLogLevel("silent");
       const got = await this.capture(lk);
       if (gen !== this.gen) return this.stopTracks();
-      this.set({ mic: got.mic, cam: got.cam });
+      this.set({ mic: got.mic, cam: got.cam, camProblem: got.camProblem ?? null });
       this.checkNext = true;
       // The person sees themselves the moment the camera is theirs, not once the call has connected: a slow or
       // failing connection must not look like a broken camera.
       this.syncPreview();
       if (got.refused) this.deps.toast("The browser was not allowed to use your camera and microphone. You can still see and hear the table. To join with them, allow them for this site (the icon at the left of the address bar) and join again.");
+      else if (got.camProblem) this.deps.toast(cameraProblemText(got.camProblem, got.mic).long, "error");
       else if (!got.mic && !got.cam) this.deps.toast("No camera or microphone could be used. You can still see and hear the table.");
       this.room = this.makeRoom(lk);
       await this.connect(gen);
@@ -197,21 +203,28 @@ export class MediaSession {
   }
 
   /** Camera and microphone together; if that is refused or one is missing, whichever of the two can be had. */
-  private async capture(lk: typeof import("livekit-client")): Promise<{ mic: boolean; cam: boolean; refused?: boolean }> {
+  private async capture(lk: typeof import("livekit-client")): Promise<{ mic: boolean; cam: boolean; refused?: boolean; camProblem?: CameraProblem }> {
     const audio = this.state.micId ? { deviceId: this.state.micId } : true;
     const video = { ...(this.state.camId ? { deviceId: this.state.camId } : {}), resolution: lk.VideoPresets43.h360.resolution };
     const take = (tracks: LocalTrack[]) => { for (const t of tracks) { if (t.kind === "audio") this.micTrack = t as LocalAudioTrack; else this.adoptCam(t as LocalVideoTrack); } };
     const t0 = Date.now();
+    let camProblem: CameraProblem | undefined;
     try { take(await lk.createLocalTracks({ audio, video })); } catch (e) {
       this.diag.event("capture-both-failed", errText(e));
       // Refused or dismissed: the person said no (or the browser did for them). Asking again, once per device, would
       // put up two more prompts in a row; they can join again when they choose.
       if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) return { mic: false, cam: false, refused: true };
       try { take(await lk.createLocalTracks({ audio, video: false })); } catch (e2) { this.diag.event("capture-mic-failed", errText(e2)); }
-      try { take(await lk.createLocalTracks({ audio: false, video })); } catch (e3) { this.diag.event("capture-cam-failed", errText(e3)); }
+      try { take(await lk.createLocalTracks({ audio: false, video })); } catch (e3) {
+        this.diag.event("capture-cam-failed", errText(e3));
+        // The camera alone failed (most often: held by a Meet, Zoom or Teams call, or another tab). The person joins
+        // with the microphone and is told why, with a way to try the camera again without rejoining.
+        camProblem = cameraProblem(errName(e3));
+        this.diag.event("cam-problem", camProblem);
+      }
     }
     this.diag.event("captured", `mic=${!!this.micTrack} cam=${!!this.camTrack} ${this.camTrack?.mediaStreamTrack.label ?? ""} after ${Date.now() - t0}ms`);
-    return { mic: !!this.micTrack, cam: !!this.camTrack };
+    return { mic: !!this.micTrack, cam: !!this.camTrack, ...(camProblem && !this.camTrack ? { camProblem } : {}) };
   }
 
   /**
@@ -253,9 +266,9 @@ export class MediaSession {
     // In the background (a phone switching apps) LiveKit takes it back by itself on return; otherwise it is gone.
     if (document.visibilityState === "hidden" || this.state.status === "idle") return;
     // Off, said out loud (a mute), so others see the avatar; turning it on again unmutes, which opens the camera anew.
-    this.set({ cam: false });
+    this.set({ cam: false, camProblem: "stopped" });
     void this.apply();
-    this.deps.toast("Your camera stopped (unplugged, or taken by another app). Turn it on again, or pick another camera.", "error");
+    this.deps.toast(cameraProblemText("stopped", this.state.mic).long, "error");
   };
   /** Camera tracks whose picture is to be checked for black: the one taken at joining, and one the person chose. */
   private toCheck = new WeakSet<MediaStreamTrack>();
@@ -402,12 +415,22 @@ export class MediaSession {
         }
         if (!track) continue;
         if (want && track.isMuted) await track.unmute();
+        // A camera that ended while on (taken, or lost in the background): open it anew in the same track, so it stays
+        // published and nobody has to rejoin.
+        else if (want && kind === "video" && track.mediaStreamTrack.readyState === "ended") await (track as LocalVideoTrack).restartTrack();
         if (!want && !track.isMuted) await track.mute();
       } catch (e) {
         this.diag.event(`${kind}-on-failed`, errText(e));
-        // The device is gone or was refused: it is off, and says so.
-        this.set(kind === "video" ? { cam: false } : { mic: false });
-        this.deps.toast(kind === "video" ? "Your camera could not be turned on." : "Your microphone could not be turned on.", "error");
+        // The device is gone, held by another app, or was refused: it is off, and says why.
+        if (kind === "video") {
+          const problem = cameraProblem(errName(e));
+          this.diag.event("cam-problem", problem);
+          this.set({ cam: false, camProblem: problem });
+          this.deps.toast(cameraProblemText(problem, this.state.mic && this.policy.audio).long, "error");
+        } else {
+          this.set({ mic: false });
+          this.deps.toast("Your microphone could not be turned on.", "error");
+        }
         continue;
       }
       // Published muted when off, so others are told "off" instead of seeing an unexplained stop. If the server has
@@ -420,7 +443,19 @@ export class MediaSession {
   }
 
   toggleMic() { if (this.needsJoin()) return; this.set({ mic: !this.state.mic }); void this.apply(); }
-  toggleCam() { if (this.needsJoin()) return; this.set({ cam: !this.state.cam }); void this.apply(); }
+  toggleCam() { if (this.needsJoin()) return; this.set({ cam: !this.state.cam, camProblem: null }); void this.apply(); }
+  /**
+   * "Try camera again": open the camera anew while staying in the call (no rejoin, no new token, the microphone
+   * untouched). A camera track kept from before is restarted in place; otherwise a new one is made and published.
+   * If it still fails, the problem is set again with its reason.
+   */
+  async retryCamera() {
+    if (this.needsJoin()) return;
+    this.diag.event("cam-retry", this.state.camProblem ?? "");
+    this.set({ cam: true, camProblem: null });
+    await this.apply();
+    if (this.state.cam) this.diag.event("cam-retry-ok", this.camTrack?.mediaStreamTrack.label);
+  }
   private needsJoin() { if (this.state.status === "joined") return false; this.deps.toast("Join the video call first."); return true; }
 
   refreshDevices = async () => {
@@ -459,7 +494,7 @@ export class MediaSession {
     this.gen++;
     const room = this.room;
     this.room = null;
-    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set() });
+    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), camProblem: null });
     store(REJOIN, null);
     this.diag.event("left");
     this.diag.flush();
@@ -480,11 +515,12 @@ export class MediaSession {
     void room?.disconnect(true).catch(() => {});
     this.stopTracks();
     this.sink?.replaceChildren();
-    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set() });
+    this.set({ status: "idle", preview: null, tiles: {}, speaking: new Set(), micMuted: new Set(), camProblem: null });
     this.diag.stop();
   }
 }
 
+const errName = (e: unknown) => (e instanceof Error || e instanceof DOMException ? e.name : undefined);
 /** Whether this browser can choose where sound plays (not Safari or iOS, as of 2026). */
 export const canChooseOutput = () => typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype;
 const errText = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 160);
