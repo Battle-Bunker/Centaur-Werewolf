@@ -106,3 +106,13 @@ export function endingWas(e: SeatEnding): string | null {
 /** The whole ending as one sentence, for a tooltip or a screen reader. */
 export const endingSentence = (name: string, e: SeatEnding) =>
   `${name} ${e.won ? "won" : "lost"}: ended as ${endingRole(e)} ${e.team !== e.ownTeam ? "with" : "on"} ${e.team === "loner" ? "no team (a loner)" : e.team === "pyre" ? "the Pyre" : `the ${TEAM_NAME[e.team]}`}${e.dealt !== e.role ? `, dealt ${roleName(e.dealt)}` : ""}${e.copier ? `, holding the ${roleName(e.copier)} that copied it` : ""}${e.bitten ? ", bitten" : ""}${e.dead ? ", eliminated" : ""}.`;
+
+/**
+ * The seats that had something of their night decided at random because they left no rule (`via: "forced"` in the
+ * log), in seat order, with how many decisions each. The result names them beside the random votes.
+ */
+export function randomNight(log: readonly { seat: number; via: string }[]): { seat: number; count: number }[] {
+  const n = new Map<number, number>();
+  for (const e of log) if (e.via === "forced" && e.seat >= 0) n.set(e.seat, (n.get(e.seat) ?? 0) + 1);
+  return [...n].sort((a, b) => a[0] - b[0]).map(([seat, count]) => ({ seat, count }));
+}

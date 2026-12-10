@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { heldRoles, dealFixed, resolveVote } from "../../shared/engine";
 import type { RoleId } from "../../shared/roles";
-import { endingLine, endingReason, endingWas, seatEnding } from "./ending";
+import { endingLine, endingReason, endingWas, randomNight, seatEnding } from "./ending";
 
 /** A finished game as the result view carries it, from a real engine state. */
 function finalOf(dealt: RoleId[], centre: RoleId[], change: (s: ReturnType<typeof dealFixed>) => void, votes: (number | null)[]) {
@@ -74,5 +74,16 @@ describe("what a seat ended as", () => {
     const e = seatEnding(f, 0);
     expect([e.team, e.mark, e.bitten, e.won]).toEqual(["werewolf", null, true, true]);
     expect(endingLine(e, name)).toBe("Oxpecker · Werewolf team (bitten)");
+  });
+});
+
+describe("night decisions left to chance", () => {
+  it("names each seat whose night had a random decision, once, with the count", () => {
+    const log = [
+      { seat: 2, via: "forced" }, { seat: 0, via: "queued" }, { seat: 2, via: "forced" },
+      { seat: 1, via: "forced" }, { seat: -1, via: "forced" }, { seat: 3, via: "auto" },
+    ];
+    expect(randomNight(log)).toEqual([{ seat: 1, count: 1 }, { seat: 2, count: 2 }]);
+    expect(randomNight([])).toEqual([]);
   });
 });

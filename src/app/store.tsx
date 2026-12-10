@@ -109,6 +109,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   // A failing view keeps the last one on screen; it is not itself a signal (the heartbeat's deadline is).
   const viewFailing = raw instanceof Error;
   if (!viewFailing && raw !== undefined && raw !== last.current.view) last.current = { code, view: raw, at: Date.now(), offset: raw ? raw.serverNow - Date.now() : 0 };
+  if (raw && !viewFailing) noteClock(raw.serverNow - Date.now());
   const view = last.current.view;
   const mutate = useMutation(api.commands.run);
   const [ui, setUiState] = useState<Ui>(() => ({ assistant: false, sidebar: true, dock: readNumber("cw.dock", 220) }));
@@ -262,11 +263,20 @@ export function useCommand(id: CommandId, args?: Record<string, unknown>): { def
   return { def, can: availability(def, ctx, args), run: extra => exec(id, { ...args, ...extra }).catch(() => null) };
 }
 
-/** A clock that re-renders its caller, for countdowns. */
+/**
+ * How far the server's clock is ahead of this device's. Each view says when the server made it, so `serverNow - now`
+ * on arrival is the offset less the time the view took to arrive (and less its age, for a view served from cache):
+ * never more than the truth. So the largest seen is the best estimate. A device whose clock runs a few seconds slow
+ * would otherwise show every countdown that much too long, and the phase would end with seconds still on the ring.
+ */
+let clockOffset: number | null = null;
+function noteClock(sample: number) { if (clockOffset === null || sample > clockOffset) clockOffset = sample; }
+
+/** A clock that re-renders its caller, for countdowns: the server's time, as near as this device can tell. */
 export function useNow(ms = 250) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
-  return now;
+  return now + (clockOffset ?? 0);
 }
 
 /** The previous value of something, to notice changes (a new phase, a new message) and animate them. */

@@ -173,3 +173,8 @@
 .account-menu { position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); z-index: 40; }
 .account-who { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .account-note { text-align: center; }
+/* The last seconds of a timed phase (TimeWarning.tsx): floats over the top of the table, so the table never moves. */
+.time-warning { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; pointer-events: none; box-shadow: var(--shadow-2); max-width: calc(100% - 16px); padding: 4px 12px; border-radius: 999px; background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber); font-size: 14px; font-weight: 600; }
+.time-warning.is-urgent { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); animation: time-warning-pulse 1s ease-in-out infinite; }
+@keyframes time-warning-pulse { 50% { box-shadow: 0 0 0 4px rgb(150 42 42 / .18); } }
+@media (prefers-reduced-motion: reduce) { .time-warning.is-urgent { animation: none; } }
