@@ -179,8 +179,10 @@ still hold emails). docs/auth.md on develop still describes Better Auth.
   do not re-run them as they are (make-stages.ts amends decks when regenerating stages).
 
 ## CR-19. Built but never exercised [test gaps]
-- The "you were bitten" notice (only a unit test of the ending), the palette's copier-plan page and the Notary report
-  page (`src/palette/pages.ts`): typechecked only, no e2e.
+- Done 10 Dec 2026: the "you were bitten" notice, the palette's copier-plan page and the Notary report page now have
+  an e2e check, `e2e/powers.cjs` (`npm run e2e:powers`). It found that the palette refused "Write a night rule" and
+  "Clear a night rule" to a copier once its copy was made, so the copier-plan page was unreachable; fixed in
+  `shared/commands.ts` (unit test `shared/commands.test.ts`).
 - README screenshots `docs/screenshots/day-chat-seals.webp`, `day-discussion.webp`, `ended.webp`,
   `end-night-log.webp`, `phone-day.webp` predate the evidence amendment (named seals, one-card proclamations); retake.
 - `spectator-result.jpg` was taken mid card-flip (one blank tile); the script waits longer now but was not re-run.
