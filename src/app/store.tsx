@@ -157,6 +157,11 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   // fails or does not come back within a few seconds counts as trouble. Never a toast, never a log.
   const member = !!view?.me;
   const beatMs = view?.presence.heartbeatMs ?? 5000;
+  // The server's clock, from the heartbeat's answer (a mutation's answer is never a cached one, as a view can be):
+  // server time minus this page's Date.now(), taken at the middle of a round trip that came back quickly. Every
+  // command carries `sentAt` by it, so the server can refuse one a stalled link delivers late (convex/commands.ts).
+  const clock = useRef<number | null>(null);
+  const stamp = useCallback((): { sentAt?: number } => (clock.current === null ? {} : { sentAt: Math.round(Date.now() + clock.current) }), []);
   useEffect(() => {
     if (!code || !member) return;
     let pending = false, stopped = false;
@@ -168,7 +173,11 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       const sentAt = Date.now();
       const late = setTimeout(() => { hbFailing.current = true; }, BEAT_DEADLINE_MS);
       mutate({ id: "presence.heartbeat", token: TOKEN, code, args: {} }).then(
-        () => { clearTimeout(late); hbFailing.current = false; pending = false; },
+        r => {
+          clearTimeout(late); hbFailing.current = false; pending = false;
+          const back = Date.now(), server = (r as { now?: number } | null)?.now;
+          if (typeof server === "number" && back - sentAt < 2000) clock.current = server - (sentAt + back) / 2;
+        },
         // Once already reconnecting, a refusal settles at once and the next probe follows within a second.
         // (Its own deadline timer is dropped: left running, it would mark trouble again seconds after a later heartbeat
         // had been answered, which silence, with one heartbeat outstanding at a time, never does.)
@@ -213,7 +222,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
     const sentAt = Date.now();
     try {
       const timeout = new Promise<never>((_, no) => setTimeout(() => no(new ConvexError(NOT_CONNECTED)), SEND_DEADLINE_MS));
-      const result = await Promise.race([mutate({ id, token: TOKEN, code: opts.code ?? code ?? undefined, args }), timeout]);
+      const result = await Promise.race([mutate({ id, token: TOKEN, code: opts.code ?? code ?? undefined, args, ...stamp() }), timeout]);
       if ((id === "room.create" || id === "room.join") && !opts.stay) go((result as { code: string }).code);
       if (id === "room.leave") go(null);
       return result;
@@ -227,20 +236,20 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (!opts.quiet) toast(unreachable ? NOT_CONNECTED : e instanceof ConvexError ? String(e.data) : "That did not go through. Try again.", "error");
       throw unreachable ? new ConvexError(NOT_CONNECTED) : e;
     }
-  }, [mutate, code, go, toast, closePalette, resetConnection]);
+  }, [mutate, code, go, toast, closePalette, resetConnection, stamp]);
 
   const request = useCallback(async (id: CommandId, args: Record<string, unknown> = {}, opts: { prompt?: boolean } = {}) => {
     if (linkRef.current === "reconnecting") throw new ConvexError(NOT_CONNECTED);
     const sentAt = Date.now();
     try {
       const timeout = new Promise<never>((_, no) => setTimeout(() => no(new ConvexError(NOT_CONNECTED)), SEND_DEADLINE_MS));
-      return await Promise.race([mutate({ id, token: TOKEN, code: code ?? undefined, args }), timeout]);
+      return await Promise.race([mutate({ id, token: TOKEN, code: code ?? undefined, args, ...stamp() }), timeout]);
     } catch (e) {
       if (!isUnreachable(e)) throw e;
       if (!opts.prompt) await new Promise(ok => setTimeout(ok, Math.max(0, SEND_DEADLINE_MS - (Date.now() - sentAt))));
       throw new ConvexError(NOT_CONNECTED);
     }
-  }, [mutate, code]);
+  }, [mutate, code, stamp]);
 
   const app = useMemo<App>(() => ({ route, code, view, ctx, presets, exec, request, go, ui, setUi, picker, setPicker, palette, openPalette, closePalette, dialog, setDialog, tab, setTab, toasts, toast, link, serverNow }),
     [route, code, view, ctx, presets, exec, request, go, ui, setUi, picker, palette, openPalette, closePalette, dialog, tab, toasts, toast, link, serverNow]);
