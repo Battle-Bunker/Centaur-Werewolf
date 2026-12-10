@@ -20,8 +20,10 @@ const shown = (p: { name?: string; picture?: string }) => ({ name: p.name, image
 
 /**
  * Everything keyed by a person's old (Better Auth) user id becomes the new user's: their saved presets, their seats
- * (so a table they sat at is still theirs, host's seat included, and the assistant keys of those seats keep working),
- * and the note a room keeps of whose preset it loaded. Returns how much moved.
+ * (so a table they sat at is still theirs, host's seat included), the note a room keeps of whose preset it loaded,
+ * and their assistants' account connections and room grants (so a connected assistant and its grants keep working).
+ * An OAuth request approved but not yet exchanged lives minutes and is not moved: the client just signs in again.
+ * Returns how much moved.
  */
 async function adopt(ctx: MutationCtx, old: string, user: Id<"users">) {
   const presets = await ctx.db.query("presets").withIndex("owner", q => q.eq("owner", old)).collect();
@@ -32,7 +34,11 @@ async function adopt(ctx: MutationCtx, old: string, user: Id<"users">) {
     const room = await ctx.db.get(p.room);
     if (room?.preset?.by === old) await ctx.db.patch(room._id, { preset: { ...room.preset, by: user } });
   }
-  return { presets: presets.length, seats: seats.length };
+  const credentials = await ctx.db.query("credentials").withIndex("user", q => q.eq("user", old)).collect();
+  for (const c of credentials) await ctx.db.patch(c._id, { user });
+  const grants = await ctx.db.query("grants").withIndex("user", q => q.eq("user", old)).collect();
+  for (const g of grants) await ctx.db.patch(g._id, { user });
+  return { presets: presets.length, seats: seats.length, credentials: credentials.length, grants: grants.length };
 }
 
 /** A Google account signing in for the first time under Convex Auth. */

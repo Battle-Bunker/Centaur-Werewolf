@@ -215,9 +215,9 @@ Better Auth, its component, its routes and its packages are gone. What that chan
 
 - **Everyone is signed out once** and signs in again with Google.
 - **User ids change.** A person is now a row in `users`; before, they were a row inside the Better Auth component.
-- **What carries over, by itself, at a person's first sign-in:** their saved presets, and their seats: tables they
-  sit at are still theirs, the host's seat included, and assistant keys made for those seats keep working. Their
-  name and picture come fresh from Google.
+- **What carries over, by itself, at a person's first sign-in:** their saved presets; their seats (tables they sit at
+  are still theirs, the host's seat included); and their assistants' account connections and room grants, which keep
+  working. Their name and picture come fresh from Google.
 - **How a person is matched:** by their Google account's own id (the `sub` Google gives an account, which Better Auth
   recorded as the account id and Convex Auth receives in the verified id token). Never by email address or by name.
   An old id is taken over once; the user row notes it (`users.movedFrom`).

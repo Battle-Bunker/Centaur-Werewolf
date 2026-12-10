@@ -4,13 +4,11 @@
  * deal, setup changes answer with it, the deck's caveats name only cards in it, and the day and vote list only the
  * humans the table waits for (bots are never waited for).
  */
-import { convexTest } from "convex-test";
+import { backend } from "./backend";
 import { expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
-import schema from "../convex/schema";
 import { caveats } from "../convex/agent";
 
-const modules = import.meta.glob("../convex/**/*.ts");
 const ada = { subject: "user-ada", name: "Ada" };
 
 test("the distortion caveat names the distorting cards in the deck", () => {
@@ -22,7 +20,7 @@ test("the distortion caveat names the distorting cards in the deck", () => {
 
 test("lobby start problems, setup answers and who the table waits for", async () => {
   process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site";
-  const t = convexTest(schema, modules);
+  const t = backend();
   const run = (id: string, args: Record<string, unknown> = {}) => t.withIdentity(ada).mutation(api.commands.run, { id, code, args });
   const { code } = (await t.withIdentity(ada).mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };
   const room = async () => (await t.run(ctx => ctx.db.query("rooms").first()))!;
@@ -52,7 +50,7 @@ test("lobby start problems, setup answers and who the table waits for", async ()
 
 test("the host can remove a bot by the id the view shows, or by name", async () => {
   process.env.CONVEX_SITE_URL = "https://example-deployment.convex.site";
-  const t = convexTest(schema, modules);
+  const t = backend();
   const run = (id: string, args: Record<string, unknown> = {}) => t.withIdentity(ada).mutation(api.commands.run, { id, code, args });
   const { code } = (await t.withIdentity(ada).mutation(api.commands.run, { id: "room.create", args: {} })) as { code: string };
   const me = (await t.run(ctx => ctx.db.query("players").collect())).find(p => p.name === "Ada")!._id;

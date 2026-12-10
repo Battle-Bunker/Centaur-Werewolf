@@ -185,7 +185,7 @@ describe("a game of AI players", () => {
   });
 
   test("conversation format: later turns send only what is new, after the seat's own earlier exchanges", async () => {
-    const t = convexTest(schema, modules);
+    const t = backend();
     const { code, room } = await aiTable(t);
     await cmd(t, code, "game.start");
     const plans = await claimAll(t, room, true);

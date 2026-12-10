@@ -90,8 +90,10 @@ const rpc = (key, method, params = {}) => fetch(`${SITE}/mcp`, { method: 'POST',
   check('a forged callback signs nobody in', forged.status === 400, `HTTP ${forged.status}`);
   check('completing a sign-in with a made-up code is refused', (await call('mutation', 'userAuth:completeSignInWithGoogle', { code: 'made-up', state: 'made-up' }).catch(e => ({ status: 'error', e }))).status === 'error');
   check('a token nobody issued is nobody', /Sign in to play|401|Could not|token/i.test(await fetch(`${CONVEX}/api/query`, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer not.a.token' }, body: JSON.stringify({ path: 'rooms:mine', args: {}, format: 'json' }) }).then(r => r.text())));
-  const old = await fetch(`${SITE}/api/auth/get-session`);
-  check('the previous sign-in system\'s routes are gone (they fall through to the web app)', (old.headers.get('content-type') ?? '').includes('text/html'));
+  // Gone means answered like any unknown path: the web app where it is uploaded, the static host's 404 where not.
+  const answer = async path => { const r = await fetch(`${SITE}${path}`); return `${r.status} ${r.headers.get('content-type')} ${await r.text()}`; };
+  const [old, unknown] = [await answer('/api/auth/get-session'), await answer('/no/such/page')];
+  check('the previous sign-in system\'s routes are gone (answered like any unknown path)', old === unknown, old.slice(0, 80));
 
   console.log('\nTwo development users open, join and play a table');
   const a = await person(), b = await person();

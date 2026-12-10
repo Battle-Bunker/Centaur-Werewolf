@@ -129,7 +129,7 @@ describe("assistants' credentials", () => {
     await expect(asAda.mutation(api.commands.run, { id: "connect.createKey", args: { scopes: ["grants:request", "rooms:everything"], label: "my assistant" } })).rejects.toThrow(/scopes/);
     const { key } = (await asAda.mutation(api.commands.run, { id: "connect.createKey", args: { scopes: ["grants:request", "rooms:list"], label: "my assistant" } })) as { key: string };
     expect(key).toMatch(/^cwk_/);
-    expect(await t.query(internal.mcpAuth.resolve, { tokenHash: await sha256(key) })).toMatchObject({ user: "user-ada", userName: "Ada Lovelace", scopes: ["grants:request", "rooms:list"] });
+    expect(await t.query(internal.mcpAuth.resolve, { tokenHash: await sha256(key) })).toMatchObject({ user: await t.userId(ada), userName: "Ada Lovelace", scopes: ["grants:request", "rooms:list"] });
   });
 
   test("only the signed-in person can approve an OAuth request, for their own account and no more than was asked", async () => {
@@ -143,7 +143,7 @@ describe("assistants' credentials", () => {
     await asAda.mutation(api.commands.run, { id: "connect.approve", args: answer });
     expect((await asAda.query(api.rooms.connectRequest, { request }))!.status).toBe("approved");
     const row = await t.run(async ctx => (await ctx.db.query("oauthRequests").collect())[0]);
-    expect(row).toMatchObject({ user: "user-ada", granted: ["grants:request"] });
+    expect(row).toMatchObject({ user: await t.userId(ada), granted: ["grants:request"] });
   });
 
   test("a credential from before account connections (bound to one seat) no longer works", async () => {
@@ -355,6 +355,21 @@ describe("moving from Better Auth", () => {
     expect(rows.users[0].movedFrom).toBe("old-ada");
     expect(rows.rooms[0].preset!.by).toBe(adaId);
     expect(rows.presets.every(p => p.owner === adaId)).toBe(true);
+  });
+
+  test("an assistant connected to the old account, and its grant, keep working", async () => {
+    const t = backend();
+    await before(t, "old-ada");
+    const tokenHash = "a".repeat(64);
+    await t.run(async ctx => {
+      const room = (await ctx.db.query("rooms").collect())[0], player = (await ctx.db.query("players").collect())[0];
+      const credential = await ctx.db.insert("credentials", { tokenHash, user: "old-ada", userName: "Ada Lovelace", scopes: ["grants:request"], label: "my assistant", kind: "key", expiresAt: Date.now() + 86_400_000 });
+      await ctx.db.insert("grants", { requestHash: "r".repeat(64), credential, user: "old-ada", room: room._id, asked: ["view"], status: "issued", requestExpiresAt: Date.now() + 600_000, player: player._id, permissions: ["view"], expiresAt: Date.now() + 3_600_000, codeHash: "c".repeat(64) });
+    });
+    await t.legacyAccount({ providerId: "google", accountId: ada.subject, userId: "old-ada" });
+    const adaId = await t.userId(ada);
+    expect(await t.query(internal.mcpAuth.resolve, { tokenHash })).toMatchObject({ user: adaId });
+    expect((await t.run(ctx => ctx.db.query("grants").collect())).map(g => g.user)).toEqual([adaId]);
   });
 
   test("the match is the Google account id and nothing else", async () => {
