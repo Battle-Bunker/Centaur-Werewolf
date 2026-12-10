@@ -20,7 +20,7 @@ import { aRole, ROLE, type RoleId } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
 import { endNight, endVote, openingOpen, revealOpening, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
-import { gateOf, UNREACHABLE } from "./presence";
+import { gateOf, LATE_SEND_MS, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, talkGame, type Scope } from "./scope";
 import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
 import { answerRequest, createKey, secret, sha256 } from "./mcpAuth";
@@ -349,7 +349,8 @@ const HANDLERS: Record<ServerId, Handler> = {
     await syncMedia(ctx, room, { sweep: true });
   },
   "day.endDiscussion": (ctx, s) => startVote(ctx, s!.room),
-  "presence.heartbeat": async (ctx, s) => { await ctx.db.patch(s!.me!._id, { lastSeenAt: Date.now() }); },
+  // Answers with the server's clock: the page sets its send stamps by it (src/app/store.tsx, `dispatch`'s `sentAt`).
+  "presence.heartbeat": async (ctx, s) => { const now = Date.now(); await ctx.db.patch(s!.me!._id, { lastSeenAt: now }); return { now }; },
   "game.abandon": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
   "game.playAgain": async (ctx, s) => { await ctx.db.patch(s!.room._id, { phase: "lobby", game: undefined }); await syncMedia(ctx, s!.room); },
   "media.join": (ctx, s, _a, _t, via) => issueToken(ctx, s!, via),
@@ -386,7 +387,7 @@ function fixedDealProblem(f: { seats?: string[]; cards?: string[] }, players: st
 export type Caller = { user: User | null; agent?: boolean } | { player: Id<"players">; ai?: boolean };
 
 /** The single path every command takes, whoever sends it. */
-export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | undefined, id: string, args: unknown) {
+export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | undefined, id: string, args: unknown, sentAt?: number) {
   const cmd = COMMAND[id];
   const handler = HANDLERS[id as ServerId];
   if (!cmd || cmd.runs !== "server" || !handler) return fail(`Unknown command ${id}.`);
@@ -408,9 +409,17 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   if (!scope && !outside) return fail("That room no longer exists.");
   // The presence gate, before anything else is decided or revealed: a silenced player's calls fail as an unreachable
   // server's would. A blackout refuses every call; a lighter effect would refuse only what others can perceive.
+  // A call the page stamped (`sentAt`, the server's clock as the page knows it) is judged at the moment it was sent as
+  // well as now: a link that held it can deliver it after the window, and what was sent while unreachable must never
+  // arrive later (CR-20). One older than LATE_SEND_MS is refused outright: the page has said "Not sent" by then.
+  const now = Date.now();
+  if (sentAt !== undefined && now - sentAt > LATE_SEND_MS) return fail(UNREACHABLE);
   if (scope?.me) {
-    const g = gateOf(scope.room.game as Game | undefined, scope.room.phase, rulesOf(scope.room.settings.rules), scope.seat, Date.now());
-    if (!g.open && (g.kind === "blackout" || cmd.perceivable)) return fail(UNREACHABLE);
+    const gate = (at: number) => gateOf(scope.room.game as Game | undefined, scope.room.phase, rulesOf(scope.room.settings.rules), scope.seat, at);
+    for (const at of sentAt !== undefined && sentAt < now ? [now, sentAt] : [now]) {
+      const g = gate(at);
+      if (!g.open && (g.kind === "blackout" || cmd.perceivable)) return fail(UNREACHABLE);
+    }
   }
   // A seat's name is the account's, not the player's to set. One that is something else (chosen or shortened under
   // earlier versions, or the account's name has changed since) is brought back to it, between games only, so a name
@@ -429,8 +438,9 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
 export const run = mutation({
   // `token` is the development bypass's identity (convex/identity.ts); without the bypass it is ignored.
   // `devName` names a development user (the harness's seats); like `token` it is ignored without the bypass.
-  args: { id: v.string(), token: v.optional(v.string()), devName: v.optional(v.string()), code: v.optional(v.string()), args: v.optional(v.any()) },
-  handler: async (ctx, { id, token, devName, code, args }) => dispatch(ctx, { user: await userOf(ctx, token, devName) }, code, id, args),
+  // `sentAt`: when the page sent it, on the server's clock as the page knows it (from the heartbeat); see `dispatch`.
+  args: { id: v.string(), token: v.optional(v.string()), devName: v.optional(v.string()), code: v.optional(v.string()), args: v.optional(v.any()), sentAt: v.optional(v.number()) },
+  handler: async (ctx, { id, token, devName, code, args, sentAt }) => dispatch(ctx, { user: await userOf(ctx, token, devName) }, code, id, args, sentAt),
 });
 
 /** An assistant at a table: convex/mcp.ts has checked its grant, and calls this as the seat the grant names. */

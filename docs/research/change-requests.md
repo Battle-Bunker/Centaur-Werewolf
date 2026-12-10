@@ -188,10 +188,18 @@ still hold emails). docs/auth.md on develop still describes Better Auth.
   (owner step; docs/ai-players.md).
 - `sim/arena-player*.md` and `sim/PLAYER.md` were reworded for the planned night but never run since.
 
-## CR-20. A message sent at the instant of an unnoticed drop may arrive later [possible bug, unverified]
+## CR-20. A message sent at the instant of an unnoticed drop may arrive later [fixed 10 Dec]
 Reported by the 22 Nov app session: the client retries the mutation, so a message sent exactly as the connection
 drops could be delivered after the reconnect, against the contract in architecture.md (Hush section). Check whether a
 Hush cut window can leak a message this way.
+**Result (10 Dec):** real. `sim/research/late-send-check.mts` drives a play-test table over the app's websocket
+through a TCP proxy that can stall the link. On develop, a message typed 11 s into a 15 s cut while the link was
+stalled was accepted once the link cleared after the cut (the Hush leak), and so was one held 12 s, past the page's
+"Not sent". A cut with the link up was already refused (the server answers at once, so nothing is retried). Fix: the
+heartbeat answers with the server's clock, the page stamps every command with `sentAt` by it, and the dispatcher
+refuses as unreachable a command whose seat was cut at `sentAt`, or that is older than `LATE_SEND_MS` (8 s). All four
+checks pass after the fix; `tests/late-send.test.ts` covers the rule. Left as is: MCP calls carry no stamp, and a
+command acted on whose answer is lost still reports "Not sent" (the opposite edge, not a leak).
 
 ## CR-21. Small cleanups [low priority]
 - Proclamations still carry the single `slot` field (`convex/rooms.ts`, fallback in `src/app/knowledge.ts`) kept for
