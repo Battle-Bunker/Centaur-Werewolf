@@ -238,5 +238,5 @@
 .eliminated-row.is-burn { background: color-mix(in srgb, var(--amber) 12%, transparent); }
 .eliminated-row img { width: 34px; height: 34px; border-radius: var(--r1); object-fit: cover; flex: none; box-shadow: var(--shadow-1); }
 .eliminated-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
-.eliminated-text .team-badge { display: inline-flex; vertical-align: baseline; }
+.eliminated-text .team-badge { align-self: flex-start; }
 .eliminated-how { color: var(--ink-2); display: inline-flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }

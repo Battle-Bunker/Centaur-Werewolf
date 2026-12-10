@@ -182,7 +182,8 @@ export function Eliminated({ v, final }: { v: View; final: Final }) {
               <li key={seat} className={`eliminated-row is-${kind}${c?.burned ? " is-burn" : ""}`} data-counted={c?.as ?? ""}>
                 <RoleIcon role={e.role} />
                 <span className="eliminated-text">
-                  <span><b>{name(seat)}</b> held <b>{endingRole(e)}</b> · <span className={`team-badge team-${e.ownTeam}`}><span className="team-pip" aria-hidden />{teamLabel(e.ownTeam)}</span>{e.bitten ? " (bitten)" : ""}</span>
+                  <span><b>{name(seat)}</b> held <b>{endingRole(e)}</b></span>
+                  <span className={`team-badge team-${e.ownTeam}`}><span className="team-pip" aria-hidden />{teamLabel(e.ownTeam)}{e.bitten ? " (bitten)" : ""}</span>
                   <span className="eliminated-how">{c ? <>{c.burned && <IconFlame size={13} />}{c.text[0].toUpperCase() + c.text.slice(1)}.</> : `${o.tally[seat]} votes.`}</span>
                 </span>
               </li>

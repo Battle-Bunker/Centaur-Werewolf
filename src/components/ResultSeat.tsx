@@ -87,7 +87,8 @@ export function ResultSeat({ v, final, p, tw, style, top, bubble, wait = 0, flip
           {reason && <span className="rs-reason">{reason}</span>}
           {was && <span className="rs-was">{was}</span>}
           <span className="rs-chips">
-            {e.dead && <Chip kind="dead" title={e.counted ? `Eliminated: ${e.counted.text}.` : undefined}>Eliminated{e.counted && <> · {countedShort(e.counted)}</>}</Chip>}
+            {e.dead && <Chip kind="dead">Eliminated</Chip>}
+            {e.counted && <Chip kind={`counted rs-counted-${e.counted.as}`} title={`Eliminated: ${e.counted.text}.`}>{countedShort(e.counted)}</Chip>}
             {e.bitten && <Chip kind="bitten" title="Bitten in the night: plays for the Werewolf team whatever card they hold">Bitten</Chip>}
             {e.randomVote && <Chip kind="random" title="Did not vote in time: the game voted at random for them.">Random vote</Chip>}
             {showVote && votedFor && <Chip kind="vote">voted <b>{votedFor}</b></Chip>}
