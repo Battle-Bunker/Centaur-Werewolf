@@ -1187,7 +1187,7 @@ describe("night noise (rule nightNoise)", () => {
     const [truthful] = advance(glam(), 1, { read: always(P(2)) }, freshProgress(), 1, scripted(0, card(2)));
     expect(truthful.ev).toMatchObject({ roles: ["centaur"] });
     expect(truthful.hidden).toEqual({ truth: ["centaur"], noise: ["herald"] });
-    expect(revealHidden(truthful, names)).toMatch(/NIGHT NOISE: told Centaur, was Centaur \(without the noise it would have shown Herald\)/);
+    expect(revealHidden(truthful, names)).toMatch(/NIGHT NOISE: told Foal, was Foal \(without the noise it would have shown Herald\)/);
     // The draw lands on the Herald, which the glamour showed anyway: an ordinary distorted look, not marked as noise.
     const [asGlamour] = advance(glam(), 1, { read: always(P(2)) }, freshProgress(), 1, scripted(0, card(3)));
     expect(asGlamour.ev).toMatchObject({ roles: ["herald"] });
@@ -1304,7 +1304,7 @@ describe("night noise (rule nightNoise)", () => {
     const sage = log.find(e => e.seat === 1 && e.ev.kind === "look")!, heard = log.find(e => e.ev.kind === "overhear")!;
     expect((heard.ev as { copied: { ev: unknown }[] }).copied[0].ev).toEqual(sage.ev);
     expect(heard.hidden).toEqual({ source: 1, copied: [{ truth: ["centaur"], noise: ["centaur"] }] });
-    expect(revealHidden(heard, names)).toMatch(/in the copy, NIGHT NOISE: told .*, was Centaur; copied from Bo \(seat 1\)/);
+    expect(revealHidden(heard, names)).toMatch(/in the copy, NIGHT NOISE: told .*, was Foal; copied from Bo \(seat 1\)/);
     // Ghost: nobody holds the Sage, so the Eavesdropper's own look is drawn, with noise, and marked.
     const g = state(["eavesdropper", "centaur", "centaur"], ["sage", "forger", "sentry"], { nightNoise: 100 });
     const ghost = night(g, { 0: { listen: decide({ kind: "name", role: "sage" }) } }).find(e => e.ev.kind === "overhear")!;

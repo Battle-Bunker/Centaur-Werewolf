@@ -90,7 +90,7 @@ export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
   {
     id: "vote-check",
     on: true,
-    text: "Before every vote (and every lean), check it against YOUR team as it is now: the team of the card you hold, or the one you copied, or the Werewolf team if you were bitten. On the Werewolf team, eliminating ANY card that counts as a Werewolf (the list under \"Count as Werewolves\", e.g. a Hollow Sage or Dun Centaur) or your packmate loses the game: never vote one, even to look honest; push a Centaur-team target instead. On the Centaur team, eliminating a Phoenix holder hands the Pyre the win. Then make sure the votes concentrate: a split usually means nobody, or a tie that costs your team.",
+    text: "Before every vote (and every lean), check it against YOUR team as it is now: the team of the card you hold, or the one you copied, or the Werewolf team if you were bitten. On the Werewolf team, eliminating ANY card that counts as a Werewolf (the list under \"Count as Werewolves\", e.g. a Hollow Sage or Dun Foal) or your packmate loses the game: never vote one, even to look honest; push a Centaur-team target instead. On the Centaur team, eliminating a Phoenix holder hands the Pyre the win. Then make sure the votes concentrate: a split usually means nobody, or a tie that costs your team.",
   },
   {
     id: "weigh-evidence",

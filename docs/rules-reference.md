@@ -113,7 +113,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
      never wins for the Centaurs).
    - **Wolf allies** are on the Werewolf team but are NOT Werewolves: Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Poacher, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider, Grey Herder.
      Under the Blood Price an ally's elimination counts for neither side (not in W, not in C). The shadow twins that
-     ARE Werewolves count in W like any Werewolf: Dun Centaur, Dusk Rustler, Hollow Sage.
+     ARE Werewolves count in W like any Werewolf: Dun Foal, Dusk Rustler, Hollow Sage.
    - With "Blood Price counts the condemned", C leaves out a Centaur-team player whom only Werewolf-team players voted for.
    - The result screen's "Eliminated" section lists each eliminated seat with how it counted (`outcome.counted`).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
@@ -124,7 +124,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 6. **Loners.** The Cuckoo holder wins if its card's egged seat is eliminated and they are not; then the Oxpecker holder
    wins if its card's bonded seat is a winner.
 
-**Count as Werewolves:** Werewolf, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Dun Centaur, Dusk Rustler, Hollow Sage, Mirage.
+**Count as Werewolves:** Werewolf, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Dun Foal, Dusk Rustler, Hollow Sage, Mirage.
 **Werewolf team but not Werewolves:** Stalking Horse, Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Poacher, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider, Grey Herder.
 
 ## 6. Calibration: abilities act on beliefs, not on the result
@@ -320,7 +320,7 @@ How the special cases map onto actions:
 | 18 | Read in the Sage's place (`apprentice`) | Looks | read-only | Apprentice Sage | Learns whether a player was dealt a Sage; if none was, looks at one other player's card. *Conditional.* |
 | 19 | Look for a side (`turn`) | Looks | mutating | Turncoat | Looks at up to two other players' cards, one at a time; at the first that is not on the Centaur team, becomes a passive copy of it and stops. *Conditional.* |
 | 20 | Read two cards (`attest`) | Looks | read-only | Notary | Looks at two other players' cards. A sealed report by day comes from this look. |
-| 21 | Look at the centre (`glance`) | Looks | read-only | Centaur, Dun Centaur | Looks at one centre card. |
+| 21 | Look at the centre (`glance`) | Looks | read-only | Foal, Dun Foal | Looks at one centre card. |
 | 22 | Proclaim (`proclaim`) | Looks | mutating | Herald, Pale Herald | Chooses two centre cards: at dawn everyone is shown that at least one of them is a certain role. |
 | 23 | Forge a proclamation (`forge`) | Looks | mutating | Forger | Sees what has been proclaimed tonight, then adds a forged proclamation that looks exactly the same. |
 | 24 | Poach a card (`poach`) | Steals and swaps | mutating | Poacher | Must swap cards with a player, then looks at the card taken. |
@@ -364,7 +364,7 @@ How the special cases map onto actions:
 | Poacher | Poach a card (24) |
 | Sage | Read a card (17) |
 | Apprentice Sage | Read in the Sage's place (18) |
-| Centaur | Look at the centre (21) |
+| Foal | Look at the centre (21) |
 | Herald | Proclaim (22) |
 | Notary | Read two cards (20) |
 | Turncoat | Look for a side (19) |
@@ -393,7 +393,7 @@ How the special cases map onto actions:
 | Gleaner | Glean a role (1) |
 | Echo | Echo a role (2) |
 | Moonsage | Read a card (17) |
-| Dun Centaur | Look at the centre (21) |
+| Dun Foal | Look at the centre (21) |
 | Pale Herald | Proclaim (22) |
 | Dusk Rustler | Peek and trade (25) |
 | Hollow Sage | Read a card (17) |
@@ -408,7 +408,7 @@ Roles with no night action: Whelp, Counterfeiter, Hush, Stalwart, Bellwether, Ch
 ## 9. Every card
 
 Cards are in two libraries. The **primary** library is the lean set offered first when building a deck, chosen from the
-balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Centaur, Rustler, Pickpocket, Herder, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover. Every other card is in the **extended**
+balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Foal, Rustler, Pickpocket, Herder, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover. Every other card is in the **extended**
 library: fully playable, one click away in the deck builder and the roles gallery, and addable by id (`setup.addRole`).
 
 ## Werewolf team
@@ -627,16 +627,16 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Win:** with the Werewolf team.
 - **Card text:** You act in the Sage's turn and do exactly what the Sage does: Look at one other player's card. You see it as it is at that moment (a glamour, if one is on it). But you are on the Werewolf team, and you are not a Werewolf. Any look at your card shows a Sage. You win when the Werewolf team wins. Under the Blood Price, the elimination of this card's holder counts for neither side: it is not a Werewolf, and not a Centaur-team card. (If no player holds a Werewolf card, the Werewolf team's players count as Werewolves instead.)
 
-### Dun Centaur (`duncentaur`)
+### Dun Foal (`duncentaur`)
 
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Werewolf who looks at a centre card.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
-- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Centaur). A shadow twin of the Centaur.
+- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Foal). A shadow twin of the Foal.
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You act in the Centaur's turn and do exactly what the Centaur does: Look at one centre card. Your team wins by the table's win rule: a Werewolf eliminated (with Blood Price: more Werewolves than Centaurs eliminated). But you are on the Werewolf team and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dun Centaur. You win when the Werewolf team wins.
+- **Card text:** You act in the Foal's turn and do exactly what the Foal does: Look at one centre card. Your team wins by the table's win rule: a Werewolf eliminated (with Blood Price: more Werewolves than Centaurs eliminated). But you are on the Werewolf team and you ARE a Werewolf: your elimination counts as a Werewolf's, Blood Price included (you do not wake with the pack, and the pack does not know you). A look at your card shows the Dun Foal. You win when the Werewolf team wins.
 
 ### Pale Herald (`paleherald`)
 
@@ -743,11 +743,11 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Win:** with the Centaur team.
 - **Card text:** You wake in the Sage's turn and learn whether another player was dealt a Sage (a card that passes for one counts: a Moonsage or a Hollow Sage), never where. If none was, you look at one other player's card exactly as the Sage would: you see it as it is at that moment (a disguise, if one is on it). If one was, you learn only that.
 
-### Centaur (`centaur`)
+### Foal (`centaur`)
 
 - **Library:** primary (shown first when building a deck). **In one line:** Looks at one centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
-- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Dun Centaur).
+- **Night:** performs Look at the centre (`glance`; entry 21 of the full roster's default night order, with Dun Foal).
   - *Look at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
