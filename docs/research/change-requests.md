@@ -213,9 +213,12 @@ command acted on whose answer is lost still reports "Not sent" (the opposite edg
 - `src/components/Result.tsx` `heldInstances()` still replays the night log to find held cards; the backend now
   exposes `final.inst`/`cinst` (already used by `src/app/ending.ts`).
 
-## CR-22. Video: muted-mic badge and speaker selection [proposal, small]
+## CR-22. Video: muted-mic badge and speaker selection [done, 10 Dec 2026]
 Listed under "Not in this PR" in PR #2 and never built: a muted-microphone badge on seat tiles, and choosing the audio
 output device in the A/V settings.
+Built 10 Dec 2026: a seat whose owner muted their own microphone shows a red mic-off badge in the tile's lower right
+(only while microphones are open, not on offline seats or seats outside the call); the device menu has a Speaker
+choice where the browser supports `setSinkId` (not Safari/iOS), remembered per browser. Checked in `e2e/video.cjs`.
 
 ## CR-23. Local Convex backend quirks [ops]
 - `npx convex dev` may crash while downloading its dashboard while the backend keeps running (kill and rerun).

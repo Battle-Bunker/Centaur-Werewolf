@@ -12,6 +12,19 @@ import { usePresence } from "./Setup";
 /** A held picture goes back to the avatar once its seat has been online this long without the picture returning (longer than the presence timeout, so a seat on its way to "offline" never gets here). */
 const HELD_ONLINE_MS = 20_000;
 
+/**
+ * Whether a seat shows the muted-microphone badge: its owner, in the call, has muted their own microphone while
+ * microphones are open. Not at night (every microphone is closed by the phase, so a badge would say nothing), not on
+ * an offline seat (its state is unknown), and not for a seat that is simply not in the call.
+ */
+export function useMicMuted(p: View["players"][number], offline: boolean): boolean {
+  const { state } = useMedia();
+  const { view } = useApp();
+  const policy = view?.media.policy;
+  if (!policy?.audio || !policy.subscribe || offline || state.status !== "joined") return false;
+  return p.me ? !state.mic : state.micMuted.has(p.id);
+}
+
 export function SeatVideo({ p }: { p: View["players"][number] }) {
   const { session, state } = useMedia();
   const { view, link } = useApp();
