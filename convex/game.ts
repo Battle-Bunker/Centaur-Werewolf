@@ -142,7 +142,32 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
   for (const e of game.seatEffects ?? []) game.log.push({ turn: after, seat: e.by, role: s.dealt[e.by], step: "day", via: "live", ev: { kind: "cut", seat: e.seat, from: e.from, until: e.until } });
   game.fingerprint = fingerprint(game);
   game.outcome = resolveVote(heldRoles(s), game.votes, { forced: game.forcedVotes, bitten: s.bitten, marks: s.marks, held: s.inst, phoenix: s.inst.map(i => isPhoenix(s, i)), rules: s.rules });
+  await recordRound(ctx, room, game);
   await ctx.db.patch(room._id, { phase: "ended", game });
   await syncMedia(ctx, room);
   await onEnded(ctx, room);
+}
+
+/**
+ * The durable record of a resolved round (schema `roundResults`): the room keeps only its current game, so this row is
+ * how a finished game can be reconstructed later. Added once, at the count, and never changed or deleted.
+ */
+export async function recordRound(ctx: MutationCtx, room: Doc<"rooms">, game: Game) {
+  const o = game.outcome!, s = game.state, played = heldRoles(s);
+  const names = await Promise.all(game.seats.map(async id => (await ctx.db.get(id))?.name ?? "(gone)"));
+  await ctx.db.insert("roundResults", {
+    room: room._id, code: room.code, round: room.round, at: Date.now(),
+    seats: game.seats.map((_, i) => {
+      const c = o.counted?.[i];
+      return {
+        name: names[i], dealt: s.dealt[i], held: s.cards[i], playedAs: played[i], team: o.teams[i],
+        vote: game.votes[i], randomVote: game.forcedVotes.includes(i), votesAgainst: o.tally[i] ?? 0,
+        eliminated: o.deaths.includes(i), ...(c ? { counted: { as: c.as, text: c.text } } : {}), won: o.winners.includes(i),
+      };
+    }),
+    center: s.center, dealtCenter: s.dealtCenter, eliminated: o.deaths, winningTeam: o.winningTeam, winners: o.winners,
+    burned: o.burned, wolvesDown: o.wolvesDown, centaursDown: o.centaursDown, headline: o.headline, notes: o.notes,
+    rules: s.rules, deck: room.settings.deck,
+    ...(game.dealSeed !== undefined ? { dealSeed: game.dealSeed } : {}), ...(game.fingerprint ? { fingerprint: game.fingerprint } : {}),
+  });
 }
