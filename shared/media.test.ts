@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availability, COMMAND, HOME_CONTEXT, toolDefinitions } from "./commands";
-import { accessClaims, MEDIA_CLOSED, MEDIA_OPEN, mediaAccess, mediaConfig, mediaIdentity, mediaPolicy, mediaRoomName, mintAccessToken, mintServerToken, participantPermission, playerGrant, publishSources, samePermission, SERVER_TTL_S, TOKEN_TTL_S } from "./media";
+import { accessClaims, cameraProblem, cameraProblemText, MEDIA_CLOSED, MEDIA_OPEN, mediaAccess, mediaConfig, mediaIdentity, mediaPolicy, mediaRoomName, mintAccessToken, mintServerToken, participantPermission, playerGrant, publishSources, samePermission, SERVER_TTL_S, TOKEN_TTL_S } from "./media";
 import { DEFAULT_RULES } from "./settings";
 import { accessOf } from "../convex/media";
 import type { Game } from "../convex/game";
@@ -145,7 +145,7 @@ describe("configuration", () => {
 describe("the video commands in the registry", () => {
   const lobby = { ...HOME_CONTEXT, phase: "lobby" as const, member: true, players: 3 };
   it("are not offered at all where video is not set up", () => {
-    for (const id of ["media.join", "ui.toggleMic", "ui.toggleCamera", "ui.leaveMedia"]) {
+    for (const id of ["media.join", "ui.toggleMic", "ui.toggleCamera", "ui.retryCamera", "ui.leaveMedia"]) {
       expect(availability(COMMAND[id], { ...lobby, media: false }), id).toMatchObject({ ok: false, hidden: true });
       expect(availability(COMMAND[id], { ...lobby, media: true }), id).toEqual({ ok: true });
     }
@@ -160,5 +160,28 @@ describe("the video commands in the registry", () => {
   });
   it("never reaches an assistant: no media tool is listed", () => {
     expect(toolDefinitions().some(t => t.name.startsWith("media_"))).toBe(false);
+  });
+});
+
+describe("our own camera failing (cameraProblem)", () => {
+  it("a camera held by another app or tab is 'in use', in every browser's words", () => {
+    for (const n of ["NotReadableError", "TrackStartError", "AbortError"]) expect(cameraProblem(n)).toBe("in-use");
+  });
+  it("tells a missing camera, a refusal and anything else apart", () => {
+    expect(cameraProblem("NotFoundError")).toBe("not-found");
+    expect(cameraProblem("OverconstrainedError")).toBe("not-found");
+    expect(cameraProblem("NotAllowedError")).toBe("refused");
+    expect(cameraProblem("SecurityError")).toBe("refused");
+    expect(cameraProblem("TypeError")).toBe("failed");
+    expect(cameraProblem(undefined)).toBe("failed");
+  });
+  it("says what holds the camera, that they are still in the call, and how to try again", () => {
+    const t = cameraProblemText("in-use", true);
+    expect(t.short).toMatch(/in use by another app or tab/);
+    expect(t.short).toMatch(/Meet/);
+    expect(t.long).toMatch(/microphone only/);
+    expect(t.long).toMatch(/Try camera again/);
+    expect(cameraProblemText("in-use", false).long).toMatch(/still see and hear/);
+    for (const p of ["not-found", "refused", "stopped", "failed"] as const) expect(cameraProblemText(p, true).long).toMatch(/Try camera again|try camera again/i);
   });
 });

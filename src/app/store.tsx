@@ -202,6 +202,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
       if (id === "ui.goHome") go(null);
       if (id === "ui.toggleMic") mediaBus.current?.toggleMic();
       if (id === "ui.toggleCamera") mediaBus.current?.toggleCam();
+      if (id === "ui.retryCamera") await mediaBus.current?.retryCamera();
       if (id === "ui.leaveMedia") void mediaBus.current?.leave();
       if (id === "ui.copyInvite") {
         const link = `${location.origin}${location.pathname}#/${code ?? ""}`;

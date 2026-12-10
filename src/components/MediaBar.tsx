@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { COMMAND } from "../../shared/commands";
+import { cameraProblemText } from "../../shared/media";
 import { useMedia } from "../app/media";
 import { useApp } from "../app/store";
 import { IconCamera, IconCameraOff, IconHangUp, IconMic, IconMicOff, IconSliders } from "./icons";
@@ -43,6 +44,12 @@ export function MediaBar() {
       <button type="button" className="media-btn" aria-expanded={open} aria-label="Choose microphone and camera" title="Choose microphone and camera" onClick={() => { setOpen(o => !o); void session.refreshDevices(); }}><IconSliders /></button>
       <button type="button" className="media-btn media-leave" aria-label={COMMAND["ui.leaveMedia"].title} title={COMMAND["ui.leaveMedia"].tooltip} data-command="ui.leaveMedia" onClick={() => void exec("ui.leaveMedia")}><IconHangUp /></button>
       {policy.note && <span className="media-note" role="status">{policy.note}</span>}
+      {state.camProblem && policy.video && (
+        <div className="media-problem" role="status" data-problem={state.camProblem}>
+          <span>{cameraProblemText(state.camProblem, micOn).short}{micOn ? " You are on microphone only." : ""}</span>
+          <button type="button" className="btn btn-plain media-retry" title={COMMAND["ui.retryCamera"].tooltip} data-command="ui.retryCamera" onClick={() => void exec("ui.retryCamera")}><IconCamera size={16} /> Try camera again</button>
+        </div>
+      )}
       {open && (
         <div className="media-devices" role="dialog" aria-label="Microphone and camera">
           <label>Microphone
