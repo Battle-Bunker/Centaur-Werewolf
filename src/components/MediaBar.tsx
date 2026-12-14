@@ -9,7 +9,7 @@ import { cameraProblemText } from "../../shared/media";
 import { useMedia } from "../app/media";
 import { canChooseOutput } from "../app/mediaSession";
 import { useApp } from "../app/store";
-import { IconCamera, IconCameraOff, IconHangUp, IconMic, IconMicOff, IconSliders } from "./icons";
+import { IconCamera, IconCameraOff, IconHangUp, IconGear, IconMic, IconMicOff, IconX } from "./icons";
 
 export function MediaBar() {
   const { view, exec } = useApp();
@@ -42,7 +42,8 @@ export function MediaBar() {
     <div className="media-anchor"><div className="media-bar is-joined" ref={box} role="group" aria-label="Video call">
       <button type="button" className={`media-btn${micOn ? "" : " is-off"}`} aria-pressed={state.mic} aria-label={micTitle} title={micTitle} disabled={!policy.audio} data-command="ui.toggleMic" onClick={() => void exec("ui.toggleMic")}>{micOn ? <IconMic /> : <IconMicOff />}</button>
       <button type="button" className={`media-btn${camOn ? "" : " is-off"}`} aria-pressed={state.cam} aria-label={camTitle} title={camTitle} disabled={!policy.video} data-command="ui.toggleCamera" onClick={() => void exec("ui.toggleCamera")}>{camOn ? <IconCamera /> : <IconCameraOff />}</button>
-      <button type="button" className="media-btn" aria-expanded={open} aria-label="Choose microphone, camera and speaker" title="Choose microphone, camera and speaker" onClick={() => { setOpen(o => !o); void session.refreshDevices(); }}><IconSliders /></button>
+      {/* Settings is the one button here that opens a menu: a cog (read as "settings" everywhere), lit while the menu is open. */}
+      <button type="button" className={`media-btn media-settings${open ? " is-open" : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label="Choose microphone, camera and speaker" title="Call settings: microphone, camera and speaker" onClick={() => { setOpen(o => !o); void session.refreshDevices(); }}><IconGear size={20} /></button>
       <button type="button" className="media-btn media-leave" aria-label={COMMAND["ui.leaveMedia"].title} title={COMMAND["ui.leaveMedia"].tooltip} data-command="ui.leaveMedia" onClick={() => void exec("ui.leaveMedia")}><IconHangUp /></button>
       {policy.note && <span className="media-note" role="status">{policy.note}</span>}
       {state.camProblem && policy.video && (
@@ -53,6 +54,7 @@ export function MediaBar() {
       )}
       {open && (
         <div className="media-devices" role="dialog" aria-label="Microphone, camera and speaker">
+          <div className="media-devices-head"><IconGear size={16} /><span>Call settings</span><button type="button" className="media-devices-close" aria-label="Close call settings" title="Close (Esc)" onClick={() => setOpen(false)}><IconX size={16} /></button></div>
           <label>Microphone
             <select className="input" value={state.micId} onChange={e => void session.setDevice("mic", e.target.value)}>
               {!state.mics.some(d => d.id === state.micId) && <option value={state.micId}>Default microphone</option>}
