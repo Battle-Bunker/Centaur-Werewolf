@@ -499,6 +499,13 @@ export const COMMANDS = [
     available: (ctx, args) => (Array.isArray(args?.permissions) && args.permissions.includes("host") && !ctx.host ? no("Only the host can hand over the table.") : OK),
   }),
   define({
+    id: "grant.give", perceivable: false, title: "Let one of your assistants act at this table", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Grants one of the caller's connected assistants access to this room without waiting for it to ask: it may act here, as the caller, with the chosen permissions, for the chosen number of hours. The assistant uses it by passing the room's code as its grant.", tooltip: "Let your connected assistant act for you at this table.", keywords: ["grant", "allow", "assistant", "mcp"],
+    params: z.object({ connection: z.string(), permissions: permissionList, hours: z.number().int().refine(h => (GRANT_HOURS as readonly number[]).includes(h), "Not one of the offered durations.") }).strict(),
+    surfaces: { except: ["mcp", "palette"], because: "consent" },
+    available: (ctx, args) => (Array.isArray(args?.permissions) && args.permissions.includes("host") && !ctx.host ? no("Only the host can hand over the table.") : OK),
+  }),
+  define({
     id: "grant.deny", perceivable: false, title: "Refuse an assistant's request for a grant", group: "connect", runs: "server", effect: "write", confirm: "none", caller: "anyone", contexts: ANYWHERE, account: true,
     description: "Refuses an assistant's pending request for a grant.", tooltip: "Refuse the assistant that asked.", keywords: ["grant", "deny"],
     params: z.object({ request: z.string().min(20) }).strict(),
@@ -749,7 +756,6 @@ export function versionKey(version: string, until: string): string {
  * own pages). Each names the account permission it needs; none needs a grant. Served by convex/mcp.ts.
  */
 export interface AccountTool { id: string; title: string; description: string; scope: AccountScope | null; effect: Effect; params: z.ZodObject }
-const grantCode = z.string().trim().min(20).max(120);
 export const ACCOUNT_TOOLS: AccountTool[] = [
   {
     id: "account.view", title: "See this connection", scope: null, effect: "read", params: none,
@@ -766,7 +772,7 @@ export const ACCOUNT_TOOLS: AccountTool[] = [
       permissions: permissionList.describe("What you ask to do there: \"view\" (see the table; always included), \"play\" (night rules, votes, day powers, sit out, leave), \"chat\" (talk at the table as the person), \"host\" (setup, presets, start and end games; only if they host it). Ask for no more than you need: the person may grant less."),
       reason: z.string().trim().max(300).optional().describe("One sentence the person sees on the grant page: what you will do there."),
     }).strict(),
-    description: "Asks the person you act for to grant you access to one room. Returns `url`, a page on the Centaur Werewolf site: give it to the person and ask them to open it, sign in, choose what to grant and approve. Then call grant_await with `request` to receive the grant code. Every room tool needs that code as its `grant` argument. A request lasts 10 minutes. The code works only in that room, only for the permissions granted, only through this connection, until it expires or the person revokes it.",
+    description: "Asks the person you act for to grant you access to one room. Returns `url`, a page on the Centaur Werewolf site: give it to the person and ask them to open it, sign in, choose what to grant and approve. Then call grant_await with `request`. Every room tool then takes the room's code (or the grant code grant_await returns) as its `grant` argument. If this connection already holds a grant for the room that covers what you ask, it answers `alreadyGranted` at once. A request lasts 10 minutes. The code works only in that room, only for the permissions granted, only through this connection, until it expires or the person revokes it.",
   },
   {
     id: "grant.await", title: "Wait for a grant", scope: "grants:request", effect: "read",
@@ -774,11 +780,11 @@ export const ACCOUNT_TOOLS: AccountTool[] = [
       request: z.string().trim().min(20).max(120).describe("The request id grant_request returned."),
       seconds: z.number().int().min(1).max(25).default(20).describe("How long to wait for the person's answer."),
     }).strict(),
-    description: "Waits for the person's answer to a grant request. Returns `status`: \"pending\" (not answered yet: call again), \"denied\", \"expired\", or \"granted\" with `grant` (the code: pass it as the `grant` argument of every room tool for that room), the room, the permissions granted and when it expires. The code is given out once: keep it for as long as you play there.",
+    description: "Waits for the person's answer to a grant request. Returns `status`: \"pending\" (not answered yet: call again), \"denied\", \"expired\", or \"granted\" with `grant` (the code: pass it as the `grant` argument of every room tool for that room), the room, the permissions granted and when it expires. The code is given out once; if it is lost, the room's four-letter code works as `grant` too, for as long as the grant lasts.",
   },
   {
     id: "grant.release", title: "Give up a grant", scope: "grants:request", effect: "destructive",
-    params: z.object({ grant: grantCode.describe("The grant code to give up.") }).strict(),
+    params: z.object({ grant: z.string().trim().min(4).max(120).describe("The grant to give up: the room's four-letter code, or its grant code.") }).strict(),
     description: "Gives up one of this connection's grants at once (when you are done at a table).",
   },
   ...(["preset.import", "preset.rename", "preset.duplicate", "preset.delete"] as const).map(id => {
@@ -803,7 +809,7 @@ export const mcpAccess = (name: string): McpAccess | null => BY_TOOL[name] ?? nu
 
 const PERMISSION_WORDS: Record<RoomPermission, string> = { view: "view", play: "play", chat: "chat", host: "host" };
 const grantArg = (optional: boolean, permission: RoomPermission) =>
-  z.string().trim().min(20).max(120).describe(`A grant code for the room (from grant_request, then grant_await) that includes the "${PERMISSION_WORDS[permission]}" permission.${optional ? " Optional: without one this answers for your account alone." : ""}`);
+  z.string().trim().min(4).max(120).describe(`Your grant for the room, which must include the "${PERMISSION_WORDS[permission]}" permission: the room's four-letter code (once this connection holds a grant there: see account_view), or the grant code grant_await returned.${optional ? " Optional: without one this answers for your account alone." : ""}`);
 
 /**
  * The MCP tool list for a connection's account permissions. It does not change with the phase or the grants held,

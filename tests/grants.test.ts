@@ -128,8 +128,8 @@ describe("a grant", () => {
     const grant = await granted(t, key, ada, code, ["chat"]);
     expect((await tool(t, other, "room_view", { grant })).refused).toMatch(/does not work here/);
     // Nor can another connection collect a request it did not make.
-    const r = await tool(t, key, "grant_request", { room: code, permissions: ["view"] });
-    await run(t, ada, "grant.approve", { request: r.request, permissions: ["view"], hours: 1 }, code);
+    const r = await tool(t, key, "grant_request", { room: code, permissions: ["play"] });
+    await run(t, ada, "grant.approve", { request: r.request, permissions: ["play"], hours: 1 }, code);
     expect((await tool(t, other, "grant_await", { request: r.request, seconds: 1 })).status).toBe("unknown");
     expect((await tool(t, key, "grant_await", { request: r.request, seconds: 1 })).status).toBe("granted");
     // And the code is handed out once.
@@ -242,3 +242,51 @@ test("the grant page query and the internal surface do not leak a request to a s
   await expect(t.query(api.grants.mine, {})).rejects.toThrow(/Sign in/);
   expect(await t.query(internal.grants.resolveCode, { credential: (await t.run(ctx => ctx.db.insert("credentials", { tokenHash: "x", user: "u", scopes: [], label: "l", kind: "key", expiresAt: 0 }))), codeHash: "nothing" })).toBeNull();
 });
+
+describe("the room's code as the grant", () => {
+  test("works once this connection holds a grant there, and only then", async () => {
+    const t = convexTest(schema, modules);
+    const key = await keyFor(t, ada), other = await keyFor(t, ada);
+    const { code } = await tool(t, key, "room_create");
+    // No grant yet: the room code says how to get one.
+    expect((await tool(t, key, "room_view", { grant: code })).refused).toMatch(/holds no grant for room .*grant_request/);
+    await granted(t, key, ada, code, ["chat"]);
+    // A new chat that lost the code: the room code names the grant; lower case too.
+    expect((await tool(t, key, "room_view", { grant: code.toLowerCase() })).room).toBe(code);
+    expect(await tool(t, key, "chat_send", { grant: code, text: "still me" })).toMatchObject({ ok: true });
+    expect((await tool(t, key, "room_sitOut", { grant: code, out: true })).refused).toMatch(/does not include "play"/);
+    // Another connection of the same person has no grant there.
+    expect((await tool(t, other, "room_view", { grant: code })).refused).toMatch(/holds no grant/);
+    // Asking again for what it holds needs no approval.
+    const again = await tool(t, key, "grant_request", { room: code, permissions: ["chat"] });
+    expect(again).toMatchObject({ alreadyGranted: true, room: code });
+    // Asking for more does.
+    expect((await tool(t, key, "grant_request", { room: code, permissions: ["play"] })).url).toBeTruthy();
+    // Released by room code, it is gone.
+    expect((await tool(t, key, "grant_release", { grant: code })).released).toBe(true);
+    expect((await tool(t, key, "room_view", { grant: code })).refused).toMatch(/holds no grant/);
+  });
+
+  test("the person can grant a table from the app without a request", async () => {
+    const t = convexTest(schema, modules);
+    const key = await keyFor(t, ada);
+    const { code } = await run(t, ada, "room.create", {}) as { code: string };
+    await run(t, bo, "room.join", { code });
+    const conn = (await t.withIdentity(ada).query(api.grants.mine, {})).connections[0].id;
+    // Bo cannot hand Ada's assistant anything; Ada can, but host only if she hosts.
+    await expect(run(t, bo, "grant.give", { connection: conn, permissions: ["play"], hours: 8 }, code)).rejects.toThrow(/not connected to your account/);
+    await run(t, ada, "grant.give", { connection: conn, permissions: ["view", "play", "chat", "host"], hours: 8 }, code);
+    const acct = await tool(t, key, "account_view");
+    expect(acct.grants).toEqual([expect.objectContaining({ room: code, permissions: ["view", "play", "chat", "host"] })]);
+    expect(acct.howToUse).toMatch(/room code/);
+    expect((await tool(t, key, "room_view", { grant: code })).room).toBe(code);
+    expect(await tool(t, key, "chat_send", { grant: code, text: "hi" })).toMatchObject({ ok: true });
+    // Giving again replaces it; revoking it from the app ends it.
+    await run(t, ada, "grant.give", { connection: conn, permissions: ["view"], hours: 1 }, code);
+    expect((await tool(t, key, "account_view")).grants).toEqual([expect.objectContaining({ permissions: ["view"] })]);
+    const live = (await t.withIdentity(ada).query(api.grants.mine, {})).connections[0].grants[0].id;
+    await run(t, ada, "grant.revoke", { grant: live });
+    expect((await tool(t, key, "room_view", { grant: code })).refused).toMatch(/holds no grant/);
+  });
+});
+

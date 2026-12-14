@@ -180,7 +180,17 @@ takes a `grant` argument, a code for one room:
    8 hours, 1 day or 7 days.
 3. The assistant calls `grant_await { request }` and receives the code, once.
 
-What a code is bound to, checked on every call (`convex/grants.ts` `resolveCode`):
+Or the person grants the table without a request: at the table, Connect assistant → **Let it play here** next to a
+connected assistant (`grant.give`: see, play, talk, and run the table if they host; 8 hours). Such a grant has no code.
+
+**The room's code works as the grant.** Once a connection holds a live grant for a room, passing the room's four-letter
+code as `grant` names that grant (`resolveRoom`). A grant only ever works for the connection it was issued to, so this
+reveals and widens nothing, and it is what keeps an assistant playing after it lost the code (a new chat, a restart) or
+when it was granted the table from the app. `grant_request` for a room the connection already holds a grant for that
+covers what it asks answers `alreadyGranted` at once, with nothing for the person to approve. `account_view` lists the
+tables the connection holds grants for.
+
+What a grant is bound to, checked on every call (`convex/grants.ts` `resolveCode`, `resolveRoom`):
 
 - **The connection that asked.** A code presented by any other connection, even one of the same person's, does not
   work. A leaked code alone is useless.
