@@ -5,7 +5,7 @@
 import { actsOnCard, aRole, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
-import { entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
+import { applyRuleOrder, entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
 
 export { turnKey, turnsOf };
 
@@ -159,7 +159,7 @@ export interface Progress {
 }
 export const shapeOf = (state: GameState): Shape => ({ players: state.dealt.length, center: state.center.length, deck: [...state.dealt, ...state.dealtCenter], mandatory: state.rules.mandatorySteps });
 /** The night order in force in a game (the default for the deal when the game records none). */
-export const orderOf = (state: GameState): Entry[] => state.order ?? nightSchedule([...state.dealt, ...state.dealtCenter]);
+export const orderOf = (state: GameState): Entry[] => state.order ?? applyRuleOrder(nightSchedule([...state.dealt, ...state.dealtCenter]), state.rules);
 /** The card instances that perform an action, in the order fixed at the deal (deal order where the game records none). */
 export const bindOf = (state: GameState, action: ActionId): number[] => state.bind?.[action] ?? state.instRole.flatMap((r, i) => (turnsOf(r).includes(action) ? [i] : []));
 /** What a card instance IS for every rule (team, Werewolf, win, powers): what it turned into at dawn, else its copy if it is a copier that copied. */
@@ -254,7 +254,7 @@ export function dealFixed(cards: RoleId[], players: number, rules: Partial<Rules
   return {
     dealt, cards: [...dealt], center: [...center], dealtCenter: [...center],
     inst: dealt.map((_, i) => i), cinst: center.map((_, i) => players + i), instRole: [...cards],
-    moved: [], shown: [], marks: {}, tokens: {}, veils: {}, bitten: [], adopted: {}, phoenixInst: [], dawn: false, rules: { ...DEFAULT_RULES, ...rules }, order: nightSchedule(cards, order),
+    moved: [], shown: [], marks: {}, tokens: {}, veils: {}, bitten: [], adopted: {}, phoenixInst: [], dawn: false, rules: { ...DEFAULT_RULES, ...rules }, order: applyRuleOrder(nightSchedule(cards, order), rules),
     // Which card is which copy of a stack: its own draw (`bindRng`), so it follows neither the seating nor the deal.
     bind: Object.fromEntries(turnsInDeck(cards).map(a => { const inst = cards.flatMap((r, i) => (turnsOf(r).includes(a) ? [i] : [])); return [a, bindRng ? shuffle(inst, bindRng) : inst]; })),
   };
@@ -466,7 +466,7 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 }
 
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
-const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
 
 interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
 
@@ -558,6 +558,14 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: told({ kind: "adopt", role: shown, passive: true }) };
     }
     case "learnDealt": return { ev: told({ kind: "dealt", role: e.role, dealt: dealtPassingFor(state, e.role, seat) }) };
+    case "followSwaps": {
+      // Seats only: which players' cards the swaps made so far tonight at that step exchanged (never the cards).
+      const seats = [...new Set(c.history.filter(h => h.step === e.step && h.turn <= c.turn && h.ev.kind === "swap").flatMap(h => {
+        const ev = h.ev as Extract<LogEvent, { kind: "swap" }>;
+        return [ev.a, ev.b].flatMap(x => (x.k === "p" ? [x.i] : []));
+      }))];
+      return { ev: told({ kind: "seats", label: e.label, seats }) };
+    }
     case "adopt": {
       // Copies are made in the copy phase, against the table as dealt: the card's own identity, never what another
       // copier is becoming. A copier that copies a copier card is a copy of that card: its team, and no night action.
@@ -1084,6 +1092,19 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     else if (dead(i)) why[i] = `held the ${name} and lost, because they were eliminated themselves`;
     else if (!dead(m)) why[i] = `held the ${name} and lost, because the marked seat ${m} was not eliminated`;
     else { winners.add(i); why[i] = `held the ${name} and won, because the marked seat ${m} was eliminated and they were not`; }
+  }
+  for (let i = 0; i < n; i++) {
+    if (teams[i] !== "loner") continue;
+    const win = ROLE[cards[i]].win, name = ROLE[cards[i]].name;
+    if (win === "eliminated") {
+      if (dead(i)) { winners.add(i); why[i] = `held the ${name} and won, because they were eliminated`; }
+      else why[i] = `held the ${name} and lost, because they were not eliminated`;
+    } else if (win === "drawsVotes") {
+      const against = votes.filter(v => v === i).length;
+      if (dead(i)) why[i] = `held the ${name} and lost, because they were eliminated`;
+      else if (against < 2) why[i] = `held the ${name} and lost, because only ${against === 1 ? "one player" : "nobody"} voted for them (it needs two)`;
+      else { winners.add(i); why[i] = `held the ${name} and won, because ${against} players voted for them and they survived`; }
+    }
   }
   for (let i = 0; i < n; i++) {
     if (teams[i] !== "loner" || ROLE[cards[i]].win !== "markWins") continue;

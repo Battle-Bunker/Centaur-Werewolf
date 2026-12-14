@@ -9,7 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { NIGHT_ACTION, NIGHT_PHASES } from "../../shared/nightActions";
-import { ROLE, TEAM_NAME, roleName, type RoleId } from "../../shared/roles";
+import { ROLE, TEAM_NAME, roleName, type RoleDef, type RoleId } from "../../shared/roles";
 import { ordinal } from "../../shared/text";
 import { ROSTER_TURNS, rolesInTurn } from "../app/teams";
 import { CardFace } from "./RoleArt";
@@ -25,6 +25,13 @@ const DAY_WORDS: Record<string, string> = {
   swap: "Under the day-swap rule: queues a secret swap of two other players' cards, made as the vote ends.",
 };
 const phaseName = (id: string) => NIGHT_PHASES.find(p => p.id === id)?.name ?? id;
+
+const WIN_TEXT: Record<NonNullable<RoleDef["win"]>, string> = {
+  markEliminated: "If the seat it marked is eliminated and its holder is not.",
+  markWins: "Exactly when the seat it bonded to wins.",
+  eliminated: "If its holder is eliminated.",
+  drawsVotes: "If at least two players vote for its holder and its holder is not eliminated.",
+};
 
 export function RoleDetail({ role, atNight, headingId }: {
   role: RoleId;
@@ -68,7 +75,7 @@ export function RoleDetail({ role, atNight, headingId }: {
           {r.dayPower && <><dt>In the day</dt><dd>{DAY_WORDS[r.dayPower] ?? r.dayPower}</dd></>}
           {r.decoy && <><dt>If eliminated</dt><dd>Its team wins the main result outright.</dd></>}
           {r.heir && <><dt>At dawn</dt><dd>Becomes {r.heir === "werewolf" ? "a Werewolf" : "a Phoenix"} if no player holds one.</dd></>}
-          {r.win && <><dt>Wins</dt><dd>{r.win === "markEliminated" ? "If the seat it marked is eliminated and its holder is not." : "Exactly when the seat it bonded to wins."}</dd></>}
+          {r.win && <><dt>Wins</dt><dd>{WIN_TEXT[r.win]}</dd></>}
           {r.max < 12 && <><dt>Copies</dt><dd>Up to {r.max} in a deck.</dd></>}
         </dl>
       </div>

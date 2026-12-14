@@ -53,7 +53,7 @@ const playsAs = (final: Final, seat: number) => ((final.turned?.[String(final.in
 /** A loner's mark, as the engine reads it: by the card the seat holds, and only while the seat counts as a loner. */
 function markOf(final: Final, seat: number): SeatEnding["mark"] {
   const win = ROLE[playsAs(final, seat)]?.win;
-  if (final.outcome.teams[seat] !== "loner" || !win) return null;
+  if (final.outcome.teams[seat] !== "loner" || (win !== "markWins" && win !== "markEliminated")) return null;
   const at = (final.marks ?? {})[String(final.inst[seat])];
   return { kind: win === "markWins" ? "with" : "fall", seat: at === undefined || at === seat ? null : at };
 }

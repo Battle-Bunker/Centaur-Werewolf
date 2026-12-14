@@ -87,7 +87,7 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
     case "look": return at("see", e.targets === "picks" ? picks(step) : e.targets.flatMap(r => refZones(r, step, steps)));
     case "swap": return at("move", [...refZones(e.a, step, steps), ...refZones(e.b, step, steps)]);
     case "rotate": return at("move", picks(step));
-    case "learnSeats": return at("learn", ["players"]);
+    case "learnSeats": case "followSwaps": return at("learn", ["players"]);
     case "learnMoved": return at("see", ["own", "players"]);
     case "lookBelievers": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);

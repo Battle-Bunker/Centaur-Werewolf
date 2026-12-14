@@ -214,7 +214,7 @@ Twins (`twinOf`, `looksAs`) reference their original's night actions, so they ac
 `instRole`), so marks follow the physical card whatever the number of copies. Look order: twin disguise, latest card
 distortion, viewer veil; the Werewolf team's looks and counts see the truth.
 
-Role flags the resolution reads: `win` (`eliminated`, `markEliminated`, `markWins`, `keystone`), `decoy`, `curse`,
+Role flags the resolution reads: `win` (`eliminated`, `drawsVotes`, `markEliminated`, `markWins`), `decoy`, `curse`,
 `metamorph`, `vote` (weight; `protectsTarget` and `takesTargetDown` remain primitives no card uses), `chat`, `dayPower`.
 Tags: `wolf` counts as a Werewolf at the count; `pack` wakes with the pack and gets the census; `seer` is the
 Tracker's quarry; `phoenix` and `kindler` mark the Pyre (the brood learns them).
