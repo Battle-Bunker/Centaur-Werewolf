@@ -58,6 +58,13 @@ export const request = internalMutation({
     const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", a.room.toUpperCase())).unique();
     if (!room) return { error: `There is no room ${a.room.toUpperCase()}.` };
     const now = Date.now();
+    // Already holding a grant here that covers what is asked: nothing for the person to approve again.
+    const asked = cleanPermissions(a.asked);
+    for (const g of await ctx.db.query("grants").withIndex("credential", q => q.eq("credential", a.credential)).collect()) {
+      if (g.room !== room._id) continue;
+      const r = await resolved(ctx, g);
+      if (r && asked.every(p => r.permissions.includes(p))) return { held: { room: room.code, permissions: r.permissions, expiresAt: r.expiresAt } };
+    }
     const open = (await ctx.db.query("grants").withIndex("credential", q => q.eq("credential", a.credential)).collect()).filter(g => g.status === "pending" && g.requestExpiresAt > now);
     if (open.length >= PENDING_MAX) return { error: `This connection already has ${open.length} requests waiting for an answer. Wait for those (grant_await), or for them to expire (${REQUEST_MINUTES} minutes).` };
     await ctx.db.insert("grants", { requestHash: a.requestHash, credential: a.credential, user: a.user, room: room._id, asked: cleanPermissions(a.asked), reason: a.reason || undefined, status: "pending", requestExpiresAt: now + REQUEST_MINUTES * 60_000 });
@@ -99,13 +106,31 @@ export const resolveCode = internalQuery({
   args: { credential: v.id("credentials"), codeHash: v.string() },
   handler: async (ctx, a) => {
     const g = await ctx.db.query("grants").withIndex("code", q => q.eq("codeHash", a.codeHash)).unique();
-    const now = Date.now();
-    if (!g || g.credential !== a.credential || !live(g, now) || !g.player) return null;
-    const player = await ctx.db.get(g.player), room = await ctx.db.get(g.room);
-    if (!player || !room || player.room !== room._id || player.user !== g.user) return null;
-    return { grant: g._id, player: player._id, name: player.name, code: room.code, permissions: cleanPermissions(g.permissions ?? []), expiresAt: g.expiresAt!, stale: (g.lastUsedAt ?? 0) < now - 60_000 };
+    return g && g.credential === a.credential ? resolved(ctx, g) : null;
   },
 });
+/**
+ * The same, by room code: this connection's live grant for that room, if it holds one. A grant only ever works for
+ * the connection it was issued to, so the room code names it as surely as the grant code does: this is how an
+ * assistant that lost its code (a new chat, a restart) or was granted a table from the app goes on playing.
+ */
+export const resolveRoom = internalQuery({
+  args: { credential: v.id("credentials"), room: v.string() },
+  handler: async (ctx, a) => {
+    const room = await ctx.db.query("rooms").withIndex("code", q => q.eq("code", a.room.toUpperCase())).unique();
+    if (!room) return null;
+    const mine = (await ctx.db.query("grants").withIndex("credential", q => q.eq("credential", a.credential)).collect()).filter(g => g.room === room._id);
+    for (const g of mine.sort((x, y) => (y.expiresAt ?? 0) - (x.expiresAt ?? 0))) { const r = await resolved(ctx, g); if (r) return r; }
+    return null;
+  },
+});
+async function resolved(ctx: QueryCtx, g: Doc<"grants">) {
+  const now = Date.now();
+  if (!live(g, now) || !g.player) return null;
+  const player = await ctx.db.get(g.player), room = await ctx.db.get(g.room);
+  if (!player || !room || player.room !== room._id || player.user !== g.user) return null;
+  return { grant: g._id, player: player._id, name: player.name, code: room.code, permissions: cleanPermissions(g.permissions ?? []), expiresAt: g.expiresAt!, stale: (g.lastUsedAt ?? 0) < now - 60_000 };
+}
 export const touch = internalMutation({
   args: { grant: v.id("grants") },
   handler: async (ctx, { grant }) => { await ctx.db.patch(grant, { lastUsedAt: Date.now() }); },
@@ -131,9 +156,9 @@ export const silenced = internalQuery({
 
 /** grant_release: the assistant gives up one of its own grants. */
 export const release = internalMutation({
-  args: { credential: v.id("credentials"), codeHash: v.string() },
+  args: { credential: v.id("credentials"), codeHash: v.optional(v.string()), grant: v.optional(v.id("grants")) },
   handler: async (ctx, a) => {
-    const g = await ctx.db.query("grants").withIndex("code", q => q.eq("codeHash", a.codeHash)).unique();
+    const g = a.grant ? await ctx.db.get(a.grant) : a.codeHash ? await ctx.db.query("grants").withIndex("code", q => q.eq("codeHash", a.codeHash)).unique() : null;
     if (!g || g.credential !== a.credential) return false;
     if (!g.revokedAt) await ctx.db.patch(g._id, { revokedAt: Date.now() });
     return true;
@@ -151,6 +176,7 @@ export const accountView = internalQuery({
       connection: cred?.label ?? null,
       accountPermissions: cred?.scopes ?? [],
       grants: await Promise.all(grants.map(async g => ({ room: (await ctx.db.get(g.room))?.code ?? null, permissions: g.permissions ?? [], expiresAt: g.expiresAt ?? 0, lastUsedAt: g.lastUsedAt ?? null }))),
+      howToUse: grants.length ? "Pass a table's room code as the \"grant\" argument of every room tool there (e.g. \"grant\": \"ABCD\")." : "No grants yet. For a table: grant_request { \"room\": \"ABCD\" }, give the person the link, then grant_await. The person can also grant you a table from the app (Assistants, at the table).",
     };
   },
 });
@@ -179,6 +205,27 @@ export async function approve(ctx: MutationCtx, s: Scope, user: User, a: { reque
   const now = Date.now();
   await ctx.db.patch(g._id, { status: "approved", player: s.me._id, permissions, expiresAt: now + a.hours * HOUR, requestExpiresAt: Math.max(g.requestExpiresAt, now + REQUEST_MINUTES * 60_000) });
   return { permissions, expiresAt: now + a.hours * HOUR };
+}
+
+/**
+ * grant.give: the person, seated at this table, hands it to one of their connected assistants without waiting for it to
+ * ask (the Assistants dialog). The grant has no code: the assistant uses it by passing the room's code as `grant`.
+ */
+export async function give(ctx: MutationCtx, s: Scope, user: User, a: { connection: string; permissions: string[]; hours: number }) {
+  if (!s.me) return fail("Sit at this table first.");
+  const cid = ctx.db.normalizeId("credentials", a.connection);
+  const cred = cid && (await ctx.db.get(cid));
+  if (!cred || cred.revokedAt || cred.user !== user.id) return fail("That assistant is not connected to your account.");
+  if (!(cred.scopes ?? []).includes("grants:request")) return fail("That connection may not act at tables (it was connected without \"ask for grants\"). Connect it again with that permission.");
+  if (!(GRANT_HOURS as readonly number[]).includes(a.hours)) return fail("Not one of the offered durations.");
+  const permissions = cleanPermissions(a.permissions);
+  if (permissions.includes("host") && s.room.host !== s.me._id) return fail("Only the host can hand over the table.");
+  const now = Date.now();
+  // One grant per connection and table: giving again replaces what it had here.
+  for (const g of await ctx.db.query("grants").withIndex("credential", q => q.eq("credential", cred._id)).collect())
+    if (g.room === s.room._id && live(g, now)) await ctx.db.patch(g._id, { revokedAt: now });
+  await ctx.db.insert("grants", { requestHash: await sha256(crypto.randomUUID()), credential: cred._id, user: user.id, room: s.room._id, asked: permissions, status: "issued", requestExpiresAt: now, player: s.me._id, permissions, expiresAt: now + a.hours * HOUR });
+  return { permissions, expiresAt: now + a.hours * HOUR, room: s.room.code };
 }
 
 export async function deny(ctx: MutationCtx, user: User, requestKey: string) {

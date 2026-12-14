@@ -230,6 +230,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     if (err) return fail(err);
   },
   "grant.approve": (ctx, s, a, user) => grants.approve(ctx, s!, user!, a),
+  "grant.give": (ctx, s, a, user) => grants.give(ctx, s!, user!, a),
   "grant.deny": (ctx, _s, a, user) => grants.deny(ctx, user!, a.request),
   "grant.revoke": (ctx, _s, a, user) => grants.revoke(ctx, user!, a.grant),
   "game.start": async (ctx, s) => {
