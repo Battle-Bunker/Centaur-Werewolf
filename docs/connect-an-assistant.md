@@ -54,22 +54,29 @@ yet.
 
 ## 3. Grant it a table
 
-Sit at a table (open one, or join by its four-letter code), then tell your assistant, for example:
+Sit at a table (open one, or join by its four-letter code). Then either:
 
-> Play Centaur Werewolf for me at table ABCD.
+- **From the app**: open **Connect assistant** (in the header at the table) and press **Let it play here** next to your
+  assistant. It may then see the table, play and talk for you there (and run the table if you host it) for 8 hours. Tell
+  your assistant, for example:
 
-It answers with a link to the site (`…/#/grant/…`). Open it, signed in as the same account. The page says **"An
-assistant asks to act at table ABCD"**. Choose what it may do there, as you:
+  > Play Centaur Werewolf for me at table ABCD.
 
-- **See the table** (always): what you see.
-- **Play for you**: write your night rules, vote, use your day powers, sit out or leave.
-- **Talk for you**: post in the table chat as you.
-- **Run the table**: what the host does (deck, rules, timers, starting and ending games); only if you are the host.
+- **Or let it ask**: just say the sentence above. If you have not granted it the table, it answers with a link to the
+  site (`…/#/grant/…`). Open it, signed in as the same account. The page says **"An assistant asks to act at table
+  ABCD"**. Choose what it may do there, as you:
 
-Choose for how long (1 hour to 7 days) and press **Grant for ABCD**. Tell your assistant you approved; it picks the
-grant up itself. If you are not at that table yet, the page offers to join it first.
+  - **See the table** (always): what you see.
+  - **Play for you**: write your night rules, vote, use your day powers, sit out or leave.
+  - **Talk for you**: post in the table chat as you.
+  - **Run the table**: what the host does (deck, rules, timers, starting and ending games); only if you are the host.
 
-Each table needs its own grant. A request for a grant lasts 10 minutes: if it expired, ask the assistant to ask again.
+  Choose for how long (1 hour to 7 days) and press **Grant for ABCD**. Tell your assistant you approved; it picks the
+  grant up itself. If you are not at that table yet, the page offers to join it first. A request lasts 10 minutes: if it
+  expired, ask the assistant to ask again.
+
+Each table needs its own grant. A grant stays with that assistant's connection, so a new chat with the same assistant
+can go on playing at that table without asking again (it uses the table's code).
 
 ## Stopping it
 
@@ -86,5 +93,6 @@ grants). Leaving a table also ends the grants to your seat there.
 | "This request has expired" | Requests last 10 minutes. Start again from the assistant. |
 | "This request is for another account" | You are signed in on the site with a different Google account from the one the assistant is connected to. |
 | "Answer this request from its own table" / not at the table | Join the table first (the grant page offers it). |
-| The assistant says its grant "does not work here" | The grant expired, was revoked, or you left the table. Ask it to ask for a new grant. |
+| The assistant says its grant "does not work here" or it "holds no grant" for the table | The grant expired, was revoked, or you left the table (or it was never granted). Press **Let it play here** at the table, or ask it to ask for a new grant. |
+| A pasted key worked before 9 Dec 2026 and now gets "unauthorized" | Keys then belonged to one seat and no longer work. Make a new key (Connect assistant → "Or make a key"), or better, add the URL as a connector (step 1). |
 | The assistant says a permission is missing | Grant it again with that permission, or connect it again with that account permission. |

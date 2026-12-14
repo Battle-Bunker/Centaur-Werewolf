@@ -2,7 +2,7 @@
  * The pure game engine: no Convex, no React, no clock. The server (convex/) calls it inside mutations and the client
  * uses the same functions to show legal targets and plan coverage, so the two can never disagree.
  */
-import { actsOnCard, aRole, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
+import { actsOnCard, aRole, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
 import { entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
@@ -182,7 +182,7 @@ export interface Overheard { step: string; ev: LogEvent }
 export type LogEvent =
   | { kind: "look"; slots: Slot[]; roles?: RoleId[]; teams?: Team[] }
   | { kind: "swap"; a: Slot; b: Slot }
-  | { kind: "seats"; label: string; seats: number[] }
+  | { kind: "seats"; label: string; seats: number[]; /** With a `named` learnSeats: the role each seat was dealt. */ roles?: RoleId[] }
   | { kind: "moved"; slots: Slot[]; moved: boolean[] }
   | { kind: "rotate"; slots: Slot[] }
   /** "At least one of `slots` is `roles[0]`" (one role, two cards). */
@@ -466,7 +466,7 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 }
 
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
-const INFORMATION: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+const INFORMATION = LEARNING_EFFECTS;
 
 interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
 
@@ -628,7 +628,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     case "learnSeats": {
       let seats = state.dealt.flatMap((r, i) => (i !== seat && ROLE[r].tags.includes(e.tag) ? [i] : []));
       if (e.limit !== undefined) seats = shuffle(seats, c.rng).slice(0, e.limit);
-      return { ev: told({ kind: "seats", label: e.label, seats }) };
+      return { ev: told({ kind: "seats", label: e.label, seats, ...(e.named ? { roles: seats.map(i => state.dealt[i]) } : {}) }) };
     }
     case "lookBelievers": {
       const b = beliefs();

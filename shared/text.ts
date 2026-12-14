@@ -50,7 +50,7 @@ function sentence(ev: LogEvent, role: RoleId, step: string, who: string, self: n
     }
     case "swap": return `${who} swapped ${own(ev.a)} and ${own(ev.b)}.`;
     case "seats": {
-      const names = ev.seats.map(i => seatWord(i, v, viewer));
+      const names = ev.seats.map((i, k) => `${seatWord(i, v, viewer)}${ev.roles?.[k] ? ` (dealt ${aRole(ev.roles[k])})` : ""}`);
       if (mine) return names.length ? `${ev.label}: ${names.join(", ")}.` : `${ev.label}: nobody else. No other player was dealt one.`;
       return `${who} learned "${ev.label}": ${names.join(", ") || "nobody else"}.`;
     }

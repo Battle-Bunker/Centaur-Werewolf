@@ -158,3 +158,10 @@
 .connect-key > summary { list-style: none; cursor: pointer; }
 .connect-key > summary::-webkit-details-marker { display: none; }
 .connect-key:not([open]) > summary h3 { color: var(--ink-2); }
+/* Once something is connected, the setup steps fold under "Connect another assistant", after the list. */
+.connect-setup { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 16px; }
+.connect-setup > summary { list-style: none; cursor: pointer; }
+.connect-setup > summary::-webkit-details-marker { display: none; }
+.connect-setup > summary h3::before { content: "+ "; color: var(--muted); }
+.connect-setup[open] > summary h3::before { content: "– "; }
+.connect-setup:not([open]) > summary h3 { color: var(--ink-2); }
