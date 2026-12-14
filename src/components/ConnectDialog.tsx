@@ -53,6 +53,7 @@ export function ConnectDialog() {
   const [busy, setBusy] = useState(false);
   const scopes = SCOPE_ORDER.filter(s => !off.includes(s));
   const mcpUrl = account?.mcpUrl ?? view?.mcpUrl ?? "";
+  const connected = !!account?.connections.length;
   const create = async () => {
     if (!label.trim() || !scopes.length || busy) return;
     setBusy(true);
@@ -71,8 +72,10 @@ export function ConnectDialog() {
       </header>
       <div className="connect-body">
         {view?.me && <SeatGrants />}
+        {/* Someone already connected comes back for the list (and "Let it play here"): it goes first, setup folds away. */}
+        {connected && <Connections list={account?.connections} />}
         {fresh ? <FreshKeyPanel fresh={fresh} url={mcpUrl} onDone={() => setFresh(null)} /> : (
-          <>
+          <Setup open={!connected}>
             <section className="connect-way">
               <h3><span className="way-n">1</span> Add this URL to your assistant</h3>
               <div className="url-row"><code className="mono">{mcpUrl}</code><Copy value={mcpUrl} label="Copy URL" /></div>
@@ -84,9 +87,9 @@ export function ConnectDialog() {
             </section>
             <section className="connect-way">
               <h3><span className="way-n">3</span> Grant it a table</h3>
-              <p>Sit at a table, then ask your assistant to join you, for example:</p>
+              <p>At a table, either press <b>Let it play here</b> next to your assistant below, or just ask it to join you:</p>
               <CodeBlock label="Say to your assistant" value={view?.code ? `Play Centaur Werewolf for me at table ${view.code}.` : "Play Centaur Werewolf for me at table ABCD."} />
-              <p>It answers with a link. Open it, choose what it may do there (see, play, talk, run the table) and for how long, and press <b>Grant for {view?.code ?? "the table"}</b>. Then tell your assistant you approved: it picks the grant up itself. Each table needs its own grant; you can revoke it here at any time.</p>
+              <p>If you have not granted it the table yet, it answers with a link: open it, choose what it may do there (see, play, talk, run the table) and for how long, and press <b>Grant for {view?.code ?? "the table"}</b>, then tell your assistant you approved. Each table needs its own grant; a new chat with the same assistant keeps it. You can revoke it here at any time.</p>
             </section>
             <details className="connect-way connect-key">
               <summary><h3><span className="way-n"><IconKey size={13} /></span> Or make a key, for a client that cannot sign in</h3></summary>
@@ -98,11 +101,22 @@ export function ConnectDialog() {
               </label>
               <button type="button" className="btn btn-primary" disabled={!label.trim() || !scopes.length || busy} onClick={() => void create()}><IconKey size={16} />{busy ? "Making a key…" : "Make a key"}</button>
             </details>
-          </>
+          </Setup>
         )}
-        <Connections list={account?.connections} />
+        {!connected && <Connections list={account?.connections} />}
       </div>
     </Modal>
+  );
+}
+
+/** The three setup steps: open for a first connection, folded once something is connected. */
+function Setup({ open, children }: { open: boolean; children: React.ReactNode }) {
+  if (open) return <>{children}</>;
+  return (
+    <details className="connect-setup">
+      <summary><h3>Connect another assistant</h3></summary>
+      {children}
+    </details>
   );
 }
 
@@ -185,6 +199,8 @@ function SeatGrants() {
 
 type Connection = { id: string; label: string; kind: "key" | "oauth"; scopes: string[]; lastUsedAt: number | null; grants: { id: string; room: string; permissions: string[]; expiresAt: number }[] };
 function Connections({ list }: { list: Connection[] | undefined }) {
+  const { view } = useApp();
+  const amHost = !!view?.me && view.players.some((p: { me: boolean; host: boolean }) => p.me && p.host);
   return (
     <section className="connections">
       <h3>Connected to your account {!!list?.length && <span className="count">{list.length}</span>}</h3>
@@ -198,12 +214,25 @@ function Connections({ list }: { list: Connection[] | undefined }) {
                 <span className="quiet small">{c.kind === "oauth" ? "signed in" : "key"} · {ago(c.lastUsedAt)} · {c.scopes.map(s => ACCOUNT_SCOPES[s as AccountScope]?.label ?? s).join(", ")}</span>
                 {c.grants.length > 0 && <span className="quiet small">Grants: {c.grants.map(g => `${g.room} (${permissionsWords(g.permissions)})`).join("; ")}</span>}
               </div>
+              {view?.me && c.scopes.includes("grants:request") && !c.grants.some(g => g.room === view.code) && <GiveHere connection={c.id} label={c.label} host={amHost} code={view.code} />}
               <Revoke id="connect.revoke" args={{ connection: c.id }} label={c.label} words="Disconnect" />
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Hands this table to a connected assistant at once (view, play, talk, and run it if you host), for 8 hours. */
+function GiveHere({ connection, label, host, code }: { connection: string; label: string; host: boolean; code: string }) {
+  const permissions = host ? ["view", "play", "chat", "host"] : ["view", "play", "chat"];
+  const { can, run } = useCommand("grant.give", { connection, permissions, hours: 8 });
+  return (
+    <button type="button" className="btn btn-plain" disabled={!can.ok} title={can.ok ? `Let ${label} see, play and talk for you at ${code}${host ? ", and run the table" : ""}, for 8 hours. Then tell it to play at ${code}.` : can.reason}
+      aria-label={`Let ${label} play for you at ${code}`} onClick={() => void run()}>
+      Let it play here
+    </button>
   );
 }
 

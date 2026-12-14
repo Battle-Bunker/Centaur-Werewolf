@@ -45,8 +45,11 @@ export type Effect =
   | { kind: "swap"; a: Ref; b: Ref }
   /** Every picked card moves one place along the picks, the last to the first. Nobody is told. */
   | { kind: "rotate" }
-  /** The actor learns which other seats were dealt a role with `tag` (`limit`: only that many, chosen at random). */
-  | { kind: "learnSeats"; tag: string; label: string; limit?: number }
+  /**
+   * The actor learns which other seats were dealt a role with `tag` (`limit`: only that many, chosen at random).
+   * `named`: and which role each of them was dealt.
+   */
+  | { kind: "learnSeats"; tag: string; label: string; limit?: number; named?: boolean }
   /**
    * The actor looks at the card of every other player who, at that moment, BELIEVES they hold a card with `tag`: what
    * they were dealt, unless they have since learned otherwise about their own card (shared/engine.ts `beliefs`). The
@@ -163,7 +166,7 @@ export interface RoleDef {
   team: Team;
   /**
    * Free-form labels other roles and the rules refer to. wolf: counts as a Werewolf when eliminated. pack: wakes
-   * knowing the other pack cards (and the census). seer: an information role (the Tracker's quarry). wild: a creature
+   * knowing the other pack cards (and the census). seer: an information role. scout (DERIVED, never written): a Centaur-team card that learns something at night (the Tracker's quarry). wild: a creature
    * (the Elderbark's map).
    */
   tags: string[];
@@ -254,10 +257,10 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "tracker", name: "Tracker", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "track"],
-    card: "Learns where a seer sits",
+    card: "Learns a scout's seat and card",
     library: "extended",
-    blurb: "A Werewolf who is also told where one information role sits.",
-    rules: `You are a Werewolf. ${PACK_RULE} You are also told the seat of one player dealt an information role (Sage, Herald or Herder), chosen at random.`,
+    blurb: "A Werewolf who is also told one Centaur scout's seat and card: a player dealt a Centaur-team card that learns something at night.",
+    rules: `You are a Werewolf. ${PACK_RULE} You are also told the seat of one player dealt a scout, and which card they were dealt, chosen at random. A scout is any Centaur-team card that learns something at night: the Sage, the Foal, the Herald, the Herder, the Rustler and the like (the cards that only swap blind, or sleep, are not scouts).`,
   },
   {
     id: "whisperer", name: "Whisperer", team: "werewolf", tags: [], max: 12, night: ["whisper"],
@@ -684,6 +687,14 @@ for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
+/** Effects by which a card learns something at night. */
+export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+// The derived tag "scout": a Centaur-team card that learns something at night (the Tracker's quarry). A copier is not
+// one: what it looks at is the card it becomes.
+for (const r of ROLES) {
+  const effects = (r.steps ?? []).flatMap(s => s.effects);
+  if (r.team === "centaur" && (r.tags.includes("seer") || effects.some(e => LEARNING_EFFECTS.includes(e.kind))) && !effects.some(e => e.kind === "adopt") && !r.tags.includes("scout")) r.tags.push("scout");
+}
 
 export const ROLE: Record<RoleId, RoleDef> = Object.fromEntries(ROLES.map(r => [r.id, r]));
 /** The primary library, in roster order. */

@@ -33,7 +33,7 @@ roster (the order itself, with every action's id, phase and performers, is secti
 | pack 7, scent 8 | Stalking Horse | Werewolf | pack | Pack + census; alone: scents a team | Not a Werewolf. Eliminated: the Werewolf team wins (`decoy`) |
 | pack 7, glamour 9 | Glamour | Werewolf | wolf pack | Pack + census; one card shows a chosen deck role to every look until dawn | Team |
 | pack 7 | Moon-Thief | Werewolf | wolf pack | Pack + census | Under the `daySwap` rule (off by default): queues a swap of two other players' cards, made as the vote ends |
-| pack 7, track 11 | Tracker | Werewolf | wolf pack | Pack + census; one information role's seat | Team |
+| pack 7, track 11 | Tracker | Werewolf | wolf pack | Pack + census; one scout's seat and dealt card (a scout: a Centaur-team card that learns something at night, the Foal included) | Team |
 | whisper 15 | Whisperer | Werewolf | | Told one Werewolf's seat | Team |
 | egg 16 | Cuckoo | Loner | | Looks at a card; lays a public egg on a seat (random at dawn if unheld) | Holder wins if the egged seat falls and they do not |
 | read 17 | Sage | Centaur | seer | Reads a player's card | Team |

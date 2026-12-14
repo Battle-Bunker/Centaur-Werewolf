@@ -165,6 +165,28 @@ function client(getToken) {
   const g = (args = {}) => ({ ...args, grant });
   const twice = await mcp.tool('grant_await', { request: asked.request });
   check('a second grant_await says it was already handed out', twice?.status === 'collected');
+  const byRoom = await mcp.tool('room_view', { grant: code, compact: true });
+  check('a new chat that lost the code: the room code works as the grant', byRoom?.room === code, JSON.stringify(byRoom).slice(0, 200));
+  const askedAgain = await mcp.tool('grant_request', { room: code, permissions: ['play', 'chat'] });
+  check('asking again for a grant it holds needs no approval', askedAgain?.alreadyGranted === true && askedAgain.room === code, JSON.stringify(askedAgain).slice(0, 200));
+
+  console.log('\nThe person grants a table to an assistant from the app, without a request');
+  const CONVEX_URL = /VITE_CONVEX_URL=(.*)/.exec(env)[1].trim();
+  const made2 = await (await fetch(`${CONVEX_URL}/api/mutation`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: 'commands:run', args: { id: 'connect.createKey', token: personToken, args: { scopes: ['grants:request', 'rooms:list'], label: 'Second assistant' } }, format: 'json' }) })).json();
+  const second = client(() => made2.value.key);
+  const before = await second.tool('room_view', { grant: code });
+  check('a connected assistant without a grant there is told how to get one', /holds no grant for room/.test(before.error ?? ''), JSON.stringify(before).slice(0, 200));
+  await page.goto(`${APP}/#/${code}`);
+  await page.locator('.top-connect').click();
+  const give = page.getByRole('button', { name: `Let Second assistant play for you at ${code}` });
+  await give.waitFor({ timeout: 15000 });
+  await shot('give-here');
+  await give.click();
+  const after = await until(async () => { const r = await second.tool('room_view', { grant: code, compact: true }); return r?.room === code ? r : null; }, 10000);
+  check('"Let it play here" in the Assistants dialog: the assistant plays there by the room code', !!after);
+  const acct2 = await second.tool('account_view');
+  check('account_view lists the table and says to pass its code', acct2?.grants?.[0]?.room === code && /room code/.test(acct2.howToUse ?? ''), JSON.stringify(acct2).slice(0, 300));
+  await page.keyboard.press('Escape');
 
   console.log('\nThe assistant hosts and plays one whole game');
   const rules = await mcp.tool('rules_read', g());

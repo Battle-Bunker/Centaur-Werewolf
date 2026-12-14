@@ -138,8 +138,8 @@ export const NIGHT_ACTIONS: NightAction[] = [
   },
   {
     id: "track", name: "Pick up a trail", phase: "opening",
-    description: "Is told the seat of one player dealt an information role.",
-    steps: [{ id: "track", title: "Pick up a trail", effects: [{ kind: "learnSeats", tag: "seer", label: "An information role", limit: 1 }] }],
+    description: "Is told the seat of one player dealt a scout (a Centaur-team card that learns something at night), and which card it was.",
+    steps: [{ id: "track", title: "Pick up a trail", effects: [{ kind: "learnSeats", tag: "scout", label: "A scout", limit: 1, named: true }] }],
   },
   {
     id: "veil", name: "Veil a player's eyes", phase: "opening",

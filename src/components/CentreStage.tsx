@@ -35,7 +35,6 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
     ro.observe(el); setVerdictH(el.offsetHeight);
     return () => ro.disconnect();
   }, [ended]);
-  const hintH = pick?.hint ? (compact ? 16 : 30) : 0;
   const pinRows = final || compact ? 0 : (Array.from({ length: count }, (_, i) => (markers[`c${i}`] ?? []).some(m => m.tone !== "shown")).some(Boolean) ? 1 : 0);
   // A caption may take two lines (a role's name in full, at the end).
   const capH = compact ? 0 : final ? 36 : 22;
@@ -44,21 +43,30 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
   const perRow1 = count, perRow2 = Math.ceil(count / 2);
   const want = compact ? 64 : 84;
   const rowsWanted = count > 3 && (w - (perRow1 - 1) * 10) / perRow1 < want ? 2 : 1;
-  const needCards = rowsWanted * (want + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
-  const stageH = final ? (verdictH || Math.round(h * 0.5)) : Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * 0.4, h - needCards)));
-  const room = h - stageH - hintH - pinRows * 22 - (compact ? 6 : 18);
   const gapX = 10;
-  const oneRow = Math.min((w - (perRow1 - 1) * gapX) / perRow1, room - capH - 6);
-  const twoRow = Math.min((w - (perRow2 - 1) * gapX) / perRow2, (room - 10) / 2 - capH - 6);
-  const rows = count > 3 && (twoRow > oneRow * 1.15 || (compact && count > 4)) ? 2 : 1;
-  const cardSize = Math.max(22, Math.floor(Math.min(final ? 128 : 120, rows === 1 ? oneRow : twoRow)));
+  const fit = (cardsOnly: boolean) => {
+    const hintH = pick?.hint && !cardsOnly ? (compact ? 16 : 30) : 0;
+    const needCards = rowsWanted * (want + capH + 6) + pinRows * 22 + hintH + (compact ? 6 : 18);
+    const stageH = final ? (verdictH || Math.round(h * 0.5)) : cardsOnly ? 0 : Math.round(Math.max(compact ? 48 : 64, Math.min(compact ? 64 : 150, h * 0.4, h - needCards)));
+    const room = h - stageH - hintH - pinRows * 22 - (compact ? 6 : 18);
+    const oneRow = Math.min((w - (perRow1 - 1) * gapX) / perRow1, room - capH - 6);
+    const twoRow = Math.min((w - (perRow2 - 1) * gapX) / perRow2, (room - 10) / 2 - capH - 6);
+    const rows = count > 3 && (twoRow > oneRow * 1.15 || (compact && count > 4)) ? 2 : 1;
+    const cardSize = Math.max(22, Math.floor(Math.min(final ? 128 : 120, rows === 1 ? oneRow : twoRow)));
+    return { stageH, rows, cardSize, cardsOnly };
+  };
+  // Choosing a centre card when the middle is too small for a good card (a phone): the cards take the whole middle. The
+  // night's clock is in the turn track above, and the hint is repeated beside the same choice in the panel.
+  const pickingCentre = !!pick && !final && Array.from({ length: count }, (_, i) => legal({ k: "c", i })).some(Boolean);
+  const usual = fit(false);
+  const { stageH, rows, cardSize, cardsOnly } = pickingCentre && usual.cardSize < 72 ? fit(true) : usual;
 
   if (!game) return <LobbyCentre w={w} h={h} />;
   return (
     <div className={`stage-col${compact ? " is-compact" : ""}`} style={{ ["--stage-h" as string]: `${stageH}px` }}>
-      <div className="stage-now" style={final ? undefined : { height: stageH }}>
+      {!cardsOnly && <div className="stage-now" style={final ? undefined : { height: stageH }}>
         {final ? <Verdict compact={compact} width={w} boxRef={verdictBox} /> : v.phase === "day" ? <DayNow size={stageH} compact={compact} /> : v.phase === "vote" ? <VoteNow size={stageH} compact={compact} /> : <NightNow size={stageH} compact={compact} />}
-      </div>
+      </div>}
       <div className={`centre-cards rows-${rows}`} style={{ ["--csz" as string]: `${cardSize}px`, ["--per-row" as string]: rows === 2 ? Math.ceil(count / 2) : count }}>
         {Array.from({ length: count }, (_, i) => {
           const s: Slot = { k: "c", i };
@@ -86,7 +94,7 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead }: 
             : <div key={i} className={`centre-card${o >= 0 ? " is-chosen" : ""}`} role="group" aria-label={label}>{inner}</div>;
         })}
       </div>
-      {pick?.hint && <p className={`stage-hint${compact ? " is-compact" : ""}`} aria-live="polite">{pick.hint}</p>}
+      {pick?.hint && !cardsOnly && <p className={`stage-hint${compact ? " is-compact" : ""}`} aria-live="polite">{pick.hint}</p>}
     </div>
   );
 }

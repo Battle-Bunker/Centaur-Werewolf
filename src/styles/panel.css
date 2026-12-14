@@ -248,3 +248,21 @@
 .side-body, .side-chat { overflow-wrap: anywhere; }
 .target { max-width: 100%; }
 .target-name { min-width: 0; overflow-wrap: anywhere; }
+
+/* ── the night's card picker, sized to be hit easily (players asked for a bigger card selection) ──
+   Targets are an even grid of large tiles, a centre card shows as a card rather than a chip, and the roles to name are
+   tiles with their art, every one at least 48px tall (a fingertip) and wider on a phone's full-width panel. */
+.decision .targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.decision .target { min-height: 52px; padding: 6px 12px 6px 6px; border-radius: var(--r3); font-size: 16px; gap: 9px; }
+.decision .target-face, .decision .target-face .avatar-sm { width: 40px; height: 40px; }
+.decision .target.is-centre { justify-content: center; padding: 8px 10px 9px; gap: 6px; min-width: 0; }
+.decision .target.is-centre .target-face { width: 60px; height: 60px; }
+.decision .target-order { top: -7px; right: -7px; width: 24px; height: 24px; font-size: 13.5px; }
+.decision .chip { min-height: 40px; padding-inline: 14px; }
+.name-pick .role-chip-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 7px; }
+.name-pick .role-chip { min-height: 48px; padding: 5px 10px 5px 5px; gap: 8px; border-radius: var(--r3); font-size: 15.5px; text-align: left; line-height: 1.15; }
+.name-pick .role-chip img { width: 36px; height: 36px; border-radius: var(--r1); flex: none; }
+.name-pick .role-chip svg { margin-left: auto; flex: none; }
+@media (pointer: coarse) {
+  .decision .target, .name-pick .role-chip { min-height: 52px; }
+}

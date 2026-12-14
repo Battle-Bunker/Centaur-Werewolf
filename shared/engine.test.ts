@@ -247,8 +247,16 @@ describe("night", () => {
     expect(packLog.map(e => e.ev.kind)).toEqual(["seats", "census", "void"]);
     expect(say(packLog[2], names, 0)).toMatch(/Alone: scent a player: did not happen, because another player was dealt a card of the pack/);
     expect(p.done).toBe(true);
-    expect(act(pack, 1).map(e => e.ev)).toEqual([{ kind: "seats", label: "The pack", seats: [0] }, { kind: "census", roles: ["centaur", "centaur", "herald"], of: 3 }, { kind: "seats", label: "An information role", seats: [2] }]);
+    expect(act(pack, 1).map(e => e.ev)).toEqual([{ kind: "seats", label: "The pack", seats: [0] }, { kind: "census", roles: ["centaur", "centaur", "herald"], of: 3 }, { kind: "seats", label: "A scout", seats: [2], roles: ["sage"] }]);
     expect(act(state(["werewolf", "sage", "centaur"], ["werewolf", "centaur", "herald"]), 0).map(e => e.ev.kind)).toEqual(["seats", "census"]);
+  });
+  it("lets the Tracker find a scout (any Centaur card that learns at night, the Foal included) and name its card", () => {
+    expect(["sage", "centaur", "herald", "herder", "rustler", "notary"].every(r => ROLE[r].tags.includes("scout"))).toBe(true);
+    expect(["gleaner", "echo", "pickpocket", "chiron", "werewolf", "moonsage"].some(r => ROLE[r]?.tags.includes("scout"))).toBe(false);
+    const s = state(["tracker", "pickpocket", "centaur"], ["werewolf", "sage", "herald"]);
+    const ev = act(s, 0).map(e => e.ev).find(e => e.kind === "seats" && e.label === "A scout");
+    expect(ev).toEqual({ kind: "seats", label: "A scout", seats: [2], roles: ["centaur"] });
+    expect(say(act(s, 0).slice(-1)[0], names, 0)).toMatch(/A scout: .*dealt a Foal/);
   });
   it("lets the Stalking Horse wake with the pack and know exactly what a Werewolf knows", () => {
     const s = state(["werewolf", "stalkinghorse", "sage", "centaur"], ["herald", "centaur", "rustler"]);
