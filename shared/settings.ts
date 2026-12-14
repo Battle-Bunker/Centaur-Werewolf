@@ -21,6 +21,8 @@ export interface Rules {
   kindlerDeathVoids: boolean;
   /** The Lure may not dress the card dealt as a Phoenix (it may still dress any other card). */
   lureSparesPhoenix: boolean;
+  /** The Lure dresses after the Ember-Carrier has carried, and first sees which two seats the ember swapped. */
+  lureAfterEmber: boolean;
   /** The discussion opens with simultaneous opening statements (held, revealed together in seat order). */
   openingStatements: boolean;
   /** How long the opening-statement window lasts, in seconds. */
@@ -67,6 +69,7 @@ export const DEFAULT_RULES: Rules = {
   eavesdropGhost: true,
   kindlerDeathVoids: false,
   lureSparesPhoenix: false,
+  lureAfterEmber: false,
   openingStatements: false,
   openingSeconds: 60,
   bloodPriceCondemned: false,
@@ -135,6 +138,11 @@ export const RULE_DEFS: RuleDef[] = [
     id: "lureSparesPhoenix", kind: "boolean", title: "The Lure spares the Phoenix", tooltip: "Whether the Lure may dress the card dealt as the Phoenix.",
     on: "The Lure may not dress the card dealt as a Phoenix (a dress aimed at it does not happen); it may still dress any other card. The Pyre must get its Phoenix burned by talk, not by an honest seer's sincere testimony.",
     off: "The Lure may dress any card, the Phoenix included.",
+  },
+  {
+    id: "lureAfterEmber", kind: "boolean", title: "The Lure follows the ember", tooltip: "Whether the Lure dresses after the Ember-Carrier's swap, knowing where it went.",
+    on: "The Lure dresses its card after the Ember-Carrier has carried, and is first shown which two seats the ember swapped (seats only, never the cards). Knowing where the Phoenix was dealt, the Lure can dress it where it lies now, so the two Pyre tools work together.",
+    off: "The Lure dresses in the night order's usual place and is told nothing of the ember's swap.",
   },
   {
     id: "openingStatements", kind: "boolean", title: "Opening statements", tooltip: "Whether the discussion opens with simultaneous opening statements.",

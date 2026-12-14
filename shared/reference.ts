@@ -25,6 +25,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "rotate": return "moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them";
     case "learnSeats": return `learns which other seats were DEALT a card tagged "${e.tag}"${e.limit ? ` (only ${e.limit}, chosen at random)` : ""}${e.named ? ", and which card each was dealt" : ""} (journal label "${e.label}")`;
     case "lookBelievers": return `sees the card, as it is now, of every other player who believes they hold a card tagged "${e.tag}" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "${e.label}")`;
+    case "followSwaps": return `learns which seats the swaps made so far tonight at the "${e.step}" step exchanged: seat numbers only, never the cards (journal label "${e.label}")`;
     case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
@@ -59,6 +60,8 @@ function stepWords(s: StepDef): string {
 const WIN: Record<string, string> = {
   markEliminated: "wins if the seat marked by THIS card is eliminated and the holder is not",
   markWins: "wins exactly when the seat bonded to THIS card wins (after everything else is decided)",
+  eliminated: "wins if the holder is eliminated (the elimination counts for neither main team and is not a burning)",
+  drawsVotes: "wins if at least two players vote for the holder and the holder is not eliminated",
 };
 
 function card(r: RoleDef, turnPos: Map<string, number>): string {

@@ -34,6 +34,17 @@ export function nearestPairs() {
   return out.sort((x, y) => x.d - y.d);
 }
 
+/**
+ * Pairs allowed to sit closer than LIMITS.minDistance / minMidDistance. The Werewolf, Centaur and loner colour families
+ * are full: no gradient for these extended-library cards (added 14 Dec 2026) clears every other card of its team, so
+ * they rely on their silhouettes to tell them apart. Keep this list short; a primary-library pair never belongs here.
+ */
+export const ACCEPTED_NEAR: [string, string][] = [
+  ["duncentaur", "horsethief"], ["moonthief", "horsethief"], ["poacher", "horsethief"], ["tracker", "horsethief"],
+  ["matchmaker", "turncoat"], ["matchmaker", "outrider"], ["cuckoo", "gadfly"],
+];
+const accepted = (a: string, b: string) => ACCEPTED_NEAR.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
 export function validatePalette(): Problem[] {
   const out: Problem[] = [];
   for (const r of ROLES) {
@@ -53,6 +64,7 @@ export function validatePalette(): Problem[] {
   }
   for (const id of Object.keys(ROLE_ART)) if (!ROLES.some(r => r.id === id)) out.push({ kind: "stale", text: `ROLE_ART has ${id}, which is not a role` });
   for (const p of nearestPairs()) {
+    if (accepted(p.a, p.b)) continue;
     if (p.d < LIMITS.minDistance) out.push({ kind: "distance", text: `${p.a} and ${p.b} look alike: gradients ${p.d.toFixed(1)} apart (< ${LIMITS.minDistance})` });
     if (p.mid < LIMITS.minMidDistance) out.push({ kind: "mid", text: `${p.a} and ${p.b} have middle colours ${p.mid.toFixed(1)} apart (< ${LIMITS.minMidDistance})` });
   }

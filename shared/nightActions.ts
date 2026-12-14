@@ -105,7 +105,10 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "lure", name: "Dress a card for the pyre", phase: "opening",
     description: "Makes one card show a chosen role to every look until dawn.",
-    steps: [{ id: "lure", title: "Dress a card for the pyre", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
+    steps: [
+      { id: "follow", title: "Follow the ember", ifRule: "lureAfterEmber", effects: [{ kind: "followSwaps", step: "carry", label: "Seats the ember swapped" }] },
+      { id: "lure", title: "Dress a card for the pyre", names: "deck", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] },
+    ],
   },
   {
     id: "carry", name: "Carry the ember", phase: "opening",
@@ -274,6 +277,14 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "wrangle", name: "Wrangle two cards", phase: "move",
     description: "Must swap two other players' cards, seeing neither.",
     steps: [{ id: "wrangle", title: "Swap two players' cards, blind", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+  },
+  {
+    id: "matchmake", name: "Make a match", phase: "move",
+    description: "Looks at one other player's card, then may swap it with a third player's card, seeing that one not at all.",
+    steps: [
+      { id: "eye", title: "Look at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
+      { id: "match", title: "Swap it with another player's card?", optional: true, doLabel: "Swap", skipLabel: "Leave it", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: { from: "eye", pick: 0 }, b: { pick: 0 } }] },
+    ],
   },
   {
     id: "stampede", name: "Stampede", phase: "move",

@@ -210,6 +210,22 @@ export function defaultOrder(deck: RoleId[]): ActionId[] {
  *  - An action of the deck the list leaves out goes just before the first listed entry whose action follows it in the
  *    default order, or last if none does.
  */
+/**
+ * The table rule "The Lure follows the ember" (`lureAfterEmber`): every Lure entry moves to just after the last
+ * Ember-Carrier entry, if it stood before it. Applied to the order in force when a game is dealt, after the table's own
+ * order, so the rule holds whatever order the host set. Entries are otherwise untouched.
+ */
+export function applyRuleOrder(order: Entry[], rules?: { lureAfterEmber?: boolean }): Entry[] {
+  if (!rules?.lureAfterEmber) return order;
+  const lastCarry = order.map(entryAction).lastIndexOf("carry");
+  if (lastCarry < 0) return order;
+  const early = order.filter((e, i) => entryAction(e) === "lure" && i < lastCarry);
+  if (!early.length) return order;
+  const rest = order.filter(e => !early.includes(e));
+  const at = rest.map(entryAction).lastIndexOf("carry") + 1;
+  return [...rest.slice(0, at), ...early, ...rest.slice(at)];
+}
+
 export function nightSchedule(deck: RoleId[], custom?: readonly Entry[] | null): Entry[] {
   const base = defaultOrder(deck);
   if (!custom?.length) return base;

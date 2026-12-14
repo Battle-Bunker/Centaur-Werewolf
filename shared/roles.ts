@@ -56,6 +56,11 @@ export type Effect =
    * look shows each card as it is now, so a believer whose card was moved without their knowing shows its new card.
    */
   | { kind: "lookBelievers"; tag: string; label: string }
+  /**
+   * The actor learns which seats the swaps made so far tonight at step `step` (of any script) exchanged: seat numbers
+   * only, never the cards. The Lure under the table rule "The Lure follows the ember" sees the Ember-Carrier's swap.
+   */
+  | { kind: "followSwaps"; step: string; label: string }
   /** The actor learns whether their own and each neighbour's card has been moved tonight. */
   | { kind: "learnMoved"; scope: "selfAndNeighbours" }
   /** Everyone is shown "at least one of the two picked centre cards is a <role>" (one of the two, at random), not who showed it, at dawn. */
@@ -149,7 +154,11 @@ export type WinRule =
   /** Wins if the seat this card marked is eliminated and the holder is not. */
   | "markEliminated"
   /** Wins exactly when the seat this card marked wins. */
-  | "markWins";
+  | "markWins"
+  /** Wins if the holder is eliminated (the Old Nag). */
+  | "eliminated"
+  /** Wins if at least two players vote for the holder and the holder is not eliminated (the Gadfly). */
+  | "drawsVotes";
 
 export interface RoleDef {
   id: RoleId;
@@ -486,6 +495,13 @@ export const ROLES: RoleDef[] = [
     rules: "You must swap the cards of two other players. You look at neither card, and they are not told. Your own card does not move, so you stay on your own team (unless someone else moves your card). Each of them is now on the team of the card they were given.",
   },
   {
+    id: "matchmaker", name: "Matchmaker", team: "centaur", tags: [], max: 12, night: ["matchmake"],
+    card: "Sees a card, may swap it with another's",
+    library: "extended",
+    blurb: "Looks at another player's card, then may swap it with a third player's card. Neither holder is told.",
+    rules: "Look at one other player's card. Then you may swap that card with the card of another player (not your own): you see only the card you looked at, never the one it is swapped with, and neither holder is told. Your own card does not move, so you stay on your own team (unless someone else moves your card).",
+  },
+  {
     id: "sentry", name: "Sentry", team: "centaur", tags: [], max: 12, night: ["watch"],
     card: "Learns if nearby cards were moved",
     library: "primary",
@@ -527,7 +543,7 @@ export const ROLES: RoleDef[] = [
     card: "Kindler who disguises one card",
     library: "primary",
     blurb: "A Kindler who makes one card read as a role of their choosing tonight, so honest eyes accuse it.",
-    rules: `${KINDLER_RULE} Then choose any one card and any role in the deck: until dawn every look at that card (except the Werewolf team's) shows that role, wherever it moves. Dress the Phoenix as a Werewolf and let honest seers condemn it.`,
+    rules: `${KINDLER_RULE} Then choose any one card and any role in the deck: until dawn every look at that card (except the Werewolf team's) shows that role, wherever it moves. Dress the Phoenix as a Werewolf and let honest seers condemn it. Under the table rule "The Lure follows the ember" you dress after the Ember-Carrier has carried, and you are first shown which two seats it swapped, so you can dress the Phoenix where it lies now.`,
   },
   {
     id: "falsewitness", name: "False Witness", team: "pyre", tags: ["kindler"], max: 12, night: ["brood"], chat: "forge",
@@ -572,6 +588,20 @@ export const ROLES: RoleDef[] = [
     blurb: "A loner: looks at a player's card and bonds to them; wins exactly when they win.",
     rules: "You are a loner. Late in the night, look at one other player's card and bond to that seat. The bond stays with this CARD: whoever holds it wins exactly when the player in the bonded seat wins, whatever side that turns out to be, and loses otherwise.",
   },
+  {
+    id: "oldnag", name: "Old Nag", team: "loner", tags: [], max: 12, win: "eliminated",
+    card: "Wins if voted out",
+    library: "extended",
+    blurb: "A loner who does nothing at night and wins only if whoever holds this card is eliminated.",
+    rules: "You are a loner: you win by your own rule, alongside whatever team wins, and lose otherwise. You do nothing at night. Whoever holds this card when the votes are counted wins if they are eliminated. Your elimination counts for neither main team (it is not a Werewolf, and not a Centaur-team card), and it is not a burning. The win is the card's: if it is moved to another player, they hold it instead, untold.",
+  },
+  {
+    id: "gadfly", name: "Gadfly", team: "loner", tags: [], max: 12, night: ["glance"], win: "drawsVotes",
+    card: "Wins if voted for, but survives",
+    library: "extended",
+    blurb: "A loner who looks at one centre card, and wins if at least two players vote for its holder but the holder is not eliminated.",
+    rules: "You are a loner: you win by your own rule, alongside whatever team wins, and lose otherwise. At night you look at one centre card, in the Foal's turn. Whoever holds this card when the votes are counted wins if at least two players voted for them and they are not eliminated. The win is the card's: if it is moved to another player, they hold it instead, untold.",
+  },
   // ── Copiers: become another role for the rest of the game. ──
   {
     id: "gleaner", name: "Gleaner", team: "centaur", tags: [], max: 12, night: ["glean"],
@@ -601,6 +631,7 @@ const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; 
   { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf (it counts as one, though outside the pack) who peeks and may trade in the Rustler's turn." },
   { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "A Werewolf: reads, passes as Sage.", blurb: "A Werewolf (it counts as one, though outside the pack) who reads a card in the Sage's turn, exactly as the Sage does, and shows as a Sage to every look." },
   { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Counts, passes as Herder.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who counts the centre's wolves in the Herder's turn and shows as a Herder to every look." },
+  { id: "horsethief", name: "Horse Thief", of: "wrangler", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Swaps, passes as Wrangler.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who swaps two other players' cards in the Wrangler's turn, exactly as the Wrangler does, and shows as a Wrangler to every look." },
   { id: "strayoutrider", name: "Stray Outrider", of: "outrider", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Counts, passes as Outrider.", blurb: "A wolf ally (Werewolf team, not a Werewolf) who counts the Werewolf team beside it in the Outrider's turn and shows as an Outrider to every look." },
 ];
 for (const t of TWINS) {
@@ -657,7 +688,7 @@ for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
 /** Effects by which a card learns something at night. */
-export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
 // The derived tag "scout": a Centaur-team card that learns something at night (the Tracker's quarry). A copier is not
 // one: what it looks at is the card it becomes.
 for (const r of ROLES) {
