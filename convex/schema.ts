@@ -164,6 +164,17 @@ export default defineSchema({
   }).index("room", ["room"]).index("game", ["room", "game"]),
 
   /**
+   * A player's private suspicion tokens for one game (shared/suspicions.ts): seat → the tokens they put on it. Read only
+   * by that player's own view; the game never reads them and nobody else ever sees them. One row per player per round.
+   */
+  suspicions: defineTable({
+    room: v.id("rooms"),
+    round: v.number(),
+    player: v.id("players"),
+    tokens: v.record(v.string(), v.array(v.string())),
+  }).index("player", ["room", "round", "player"]),
+
+  /**
    * AI players' turns (convex/ai.ts): one decision asked of one AI seat. The server decides when a turn exists; a
    * driver claims it, builds the request from that seat's own view, and answers with a structured decision, which the
    * server applies through the dispatcher. Turns of one `batch` are released together, so nothing about a single
