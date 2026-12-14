@@ -126,6 +126,8 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   await sleep(600);
   const devs = await a.page.evaluate(() => [...document.querySelectorAll('.media-devices select')].map(s => s.options.length));
   check('device selection lists microphones, cameras and speakers', devs.length === 3 && devs.every(n => n >= 1), `options: ${devs.join(' / ')}`);
+  const settings = await a.page.evaluate(() => { const b = document.querySelector('.media-settings'); return { open: b?.classList.contains('is-open'), expanded: b?.getAttribute('aria-expanded'), head: document.querySelector('.media-devices-head')?.textContent }; });
+  check('call settings: the cog is lit while its menu is open, and the menu is titled', settings.open && settings.expanded === 'true' && settings.head === 'Call settings', settings);
   // Choosing a speaker routes every remote voice there, and is remembered. Headless Chromium has only its default
   // output, so its id stands in for a real second device.
   const routed = await a.page.evaluate(async () => {
