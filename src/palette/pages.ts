@@ -13,6 +13,7 @@ import { decisionLabel, slotLabel } from "../../shared/text";
 import type { FreshKey, PresetList, View } from "../app/store";
 import { PRESET_LIMITS, type PresetSummary } from "../../shared/presets";
 import { fullLibrary, hiddenCount, offered } from "../app/library";
+import { tokenChoices, tokenName, tokenRole } from "../../shared/suspicions";
 
 export interface PickOption {
   id: string; label: string; detail?: string; unavailable?: string;
@@ -308,6 +309,21 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     const plans = (mine.adoptPlans ?? {}) as Record<string, Record<string, unknown>>;
     const copies = Object.entries(plans).flatMap(([r, p]) => Object.keys(p ?? {}).map(step => ({ id: `${r}:${step}`, label: `If I become the ${roleName(r)}: ${ROLE[r]?.steps?.find(s => s.id === step)?.title ?? step}` })));
     return { kind: "pick", title: "Clear a queued move", empty: "Nothing is queued.", options: [...own, ...copies], onPick: async id => { const [a, b] = id.includes(":") ? id.split(":") : [null, id]; await env.exec("night.clearStep", { step: b, ...(a ? { as: a } : {}) }); } };
+  },
+  "notes.token": env => {
+    const v = env.view!, mine = (v.game?.mine?.suspicions ?? {}) as Record<string, string[]>;
+    return {
+      kind: "pick", title: "Put a private token on…",
+      options: v.players.map(p => ({ id: String(p.seat), label: p.me ? `${p.name} (you)` : p.name, detail: mine[String(p.seat)]?.length ? `Your tokens: ${mine[String(p.seat)].map(tokenName).join(", ")}` : undefined })),
+      onPick: seat => {
+        const on = mine[seat] ?? [];
+        return {
+          kind: "pick", title: `Token on ${v.players.find(p => String(p.seat) === seat)?.name ?? `seat ${seat}`} (only you see it)`,
+          options: tokenChoices(v.settings.deck as RoleId[]).map(t => ({ id: t, label: tokenName(t), role: tokenRole(t) ?? undefined, detail: on.includes(t) ? "On: choose to take it off" : undefined })),
+          onPick: async token => { await env.exec("notes.token", { seat: Number(seat), token, on: !on.includes(token) }); },
+        };
+      },
+    };
   },
   "day.vote": env => ({
     kind: "pick", title: "Vote to eliminate",

@@ -17,6 +17,7 @@ import { AI_MAX_SEATS } from "./ai";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
 import { TURN_ACTIONS, type ActionId } from "./nightActions";
 import { canUnpack, entryAction, moveInOrder, nightOrderProblem, nightSchedule, unpackInOrder } from "./nightOrder";
+import { TOKENS_PER_SEAT, tokenProblem } from "./suspicions";
 
 export type Phase = "home" | "lobby" | "night" | "day" | "vote" | "ended";
 export type Caller = "anyone" | "member" | "seated" | "host";
@@ -612,6 +613,19 @@ export const COMMANDS = [
     tooltip: "Silently cut one player off for a minute, as if their connection dropped.", keywords: ["hush", "silence", "cut", "disconnect", "mute"],
     params: z.object({ seat: seatNo("The player to cut off") }).strict(), seatArgs: ["seat"],
     available: ctx => (ctx.dayPower !== "cut" ? no("Only the player dealt Hush can do this, once.", true) : ctx.phase === "vote" && !ctx.rules.cutDuringVote ? no("At this table the Hush may cut only during the discussion.") : OK),
+  }),
+  define({
+    id: "notes.token", perceivable: false, title: "Place a suspicion token", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night", "day", "vote"],
+    description: `Places (or, with "on": false, removes) one of your own PRIVATE suspicion tokens on a seat: a note of what you think that player holds, e.g. a Werewolf token on the player you suspect. Nobody else ever sees your tokens, not even after the game, and the game never reads them: they are only your notes, shown back to you in room_view (yourTokens). Arguments: { "seat": <seat>, "token": <a role id from the deck, e.g. "werewolf", or a team: "team:werewolf" | "team:centaur" | "team:pyre" | "team:loner">, "on": true | false }. At most ${TOKENS_PER_SEAT} tokens on one seat (a fourth replaces the oldest). Your own seat may hold tokens too (what you think your card has become).`,
+    tooltip: "Put a private guess on a player: only you ever see it.", keywords: ["token", "suspect", "guess", "mark", "note", "label", "werewolf", "accuse", "tag"],
+    params: z.object({ seat: seatNo("The player to put the token on"), token: z.string().min(1).max(40).describe("A role id from the deck (\"werewolf\") or a team (\"team:werewolf\", \"team:centaur\", \"team:pyre\", \"team:loner\")."), on: z.boolean().optional().describe("true (the default): place it; false: take it off.") }).strict(), seatArgs: ["seat"],
+    available: (ctx, args) => (args?.token === undefined ? OK : (p => (p ? no(p) : OK))(tokenProblem(String(args.token), ctx.deck))),
+  }),
+  define({
+    id: "notes.clearTokens", perceivable: false, title: "Clear your suspicion tokens", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night", "day", "vote"],
+    description: "Takes your private suspicion tokens off one seat ({ \"seat\": <seat> }), or off every seat ({}).",
+    tooltip: "Take your private guesses off one player, or off everyone.", keywords: ["token", "suspect", "guess", "clear", "reset", "note"],
+    params: z.object({ seat: seatNo("The player to clear (leave out: everyone)").optional() }).strict(), seatArgs: ["seat"],
   }),
   define({
     id: "day.endDiscussion", perceivable: true, title: "End the discussion now", group: "play", runs: "server", effect: "write", confirm: "inline", caller: "host", contexts: ["day"],

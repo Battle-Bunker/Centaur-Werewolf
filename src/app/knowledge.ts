@@ -5,7 +5,7 @@
  * nothing and still reads as a sentence in the journal (shared/text.ts).
  */
 import type { LogEntry, LogEvent } from "../../shared/engine";
-import { ROLE, ROLES, roleName, slotKey, type RoleId, type Slot, type Team } from "../../shared/roles";
+import { aRole, ROLE, ROLES, roleName, slotKey, type RoleId, type Slot, type Team } from "../../shared/roles";
 import type { View } from "./store";
 import { teamShort } from "./teams";
 
@@ -44,7 +44,12 @@ function eventMarkers(ev: LogEvent, e: LogEntry, v: View, viewer: number, add: (
       const word = pinWord(ev.label);
       const named = ROLES.find(r => r.name.toLowerCase() === word.toLowerCase());
       const team = named?.team ?? (ROLE[e.role]?.tags.includes(word.toLowerCase()) ? ROLE[e.role].team : undefined);
-      ev.seats.forEach(i => add({ k: "p", i }, { label: `${pre}${word}`, team, tone: tone("kin"), title: `${ev.label}: ${v.players[i]?.name ?? `seat ${i}`} (as dealt; the card may have moved since).` }));
+      ev.seats.forEach((i, k) => {
+        const r = ev.roles?.[k];
+        // A named seat (the Tracker's scout): the pin shows the card it was dealt.
+        if (r) add({ k: "p", i }, { label: `${pre}Dealt ${roleName(r)}`, role: r, team: ROLE[r]?.team, tone: tone("kin"), title: `${ev.label}: ${v.players[i]?.name ?? `seat ${i}`} was dealt ${aRole(r)} (the card may have moved since).` });
+        else add({ k: "p", i }, { label: `${pre}${word}`, team, tone: tone("kin"), title: `${ev.label}: ${v.players[i]?.name ?? `seat ${i}`} (as dealt; the card may have moved since).` });
+      });
       return;
     }
     case "swap":

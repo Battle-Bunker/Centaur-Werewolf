@@ -29,6 +29,11 @@ import { onMessage, onNight } from "./ai";
 import { aiName } from "../shared/ai";
 import { issueToken, saveReport, syncMedia } from "./media";
 import * as presets from "./presets";
+import { clearTokens, placeToken, tokenProblem } from "../shared/suspicions";
+
+/** A player's suspicion tokens for the room's current game, if they have placed any. */
+const suspicionRow = (ctx: MutationCtx, room: Doc<"rooms">, player: Id<"players">) =>
+  ctx.db.query("suspicions").withIndex("player", q => q.eq("room", room._id).eq("round", room.round).eq("player", player)).unique();
 const OPENING_WAIT = "Opening statements are under way: sealed messages open once they are revealed.";
 
 /** Commands that change something. Reads (room.view, room.wait, rules.read) are answered by convex/agent.ts. */
@@ -347,6 +352,23 @@ const HANDLERS: Record<ServerId, Handler> = {
     await ctx.db.patch(room._id, { game });
     // Video and audio obey the cut: the seat is put out of the call now, and kept out while the cut lasts.
     await syncMedia(ctx, room, { sweep: true });
+  },
+  "notes.token": async (ctx, s, a) => {
+    const { room, me } = s!;
+    const game = room.game as Game;
+    if (a.seat >= game.seats.length) return fail("There is no such seat.");
+    const problem = tokenProblem(a.token, room.settings.deck as RoleId[]);
+    if (problem) return fail(problem);
+    const row = await suspicionRow(ctx, room, me!._id);
+    const tokens = placeToken(row?.tokens ?? {}, a.seat, a.token, a.on ?? true);
+    if (row) await ctx.db.patch(row._id, { tokens });
+    else await ctx.db.insert("suspicions", { room: room._id, round: room.round, player: me!._id, tokens });
+    return { tokens: tokens[String(a.seat)] ?? [] };
+  },
+  "notes.clearTokens": async (ctx, s, a) => {
+    const { room, me } = s!;
+    const row = await suspicionRow(ctx, room, me!._id);
+    if (row) await ctx.db.patch(row._id, { tokens: clearTokens(row.tokens, a.seat) });
   },
   "day.endDiscussion": (ctx, s) => startVote(ctx, s!.room),
   // Answers with the server's clock: the page sets its send stamps by it (src/app/store.tsx, `dispatch`'s `sentAt`).

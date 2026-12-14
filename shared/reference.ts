@@ -23,7 +23,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "look": return e.targets === "picks" ? `sees ${e.reveal === "role" ? "the role" : "only the team"} of the chosen card${s.pick && s.pick.count > 1 ? "s" : ""}` : `sees ${e.reveal === "role" ? "the role" : "the team"} of ${e.targets.map(t => (t === "self" ? "their own (new) card" : "a referenced card")).join(", ")}`;
     case "swap": return e.a === "self" ? "swaps their own card with it" : "swaps the two cards";
     case "rotate": return "moves the chosen cards one place along (first to second's place, second to third's, third to first's), seeing none of them";
-    case "learnSeats": return `learns which other seats were DEALT a card tagged "${e.tag}"${e.limit ? ` (only ${e.limit}, chosen at random)` : ""} (journal label "${e.label}")`;
+    case "learnSeats": return `learns which other seats were DEALT a card tagged "${e.tag}"${e.limit ? ` (only ${e.limit}, chosen at random)` : ""}${e.named ? ", and which card each was dealt" : ""} (journal label "${e.label}")`;
     case "lookBelievers": return `sees the card, as it is now, of every other player who believes they hold a card tagged "${e.tag}" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "${e.label}")`;
     case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";

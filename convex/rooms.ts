@@ -60,6 +60,7 @@ export const view = query({
       return { id, seat: i, name: p?.name ?? "(left)", image: p?.image ?? null, bot: p?.bot ?? false, ai: !!p?.ai, sittingOut: !!p?.sitOut, host: room.host === id, me: me?._id === id, lastSeenAt: p?.lastSeenAt == null ? null : me?._id === id ? p.lastSeenAt : Math.floor(p.lastSeenAt / HEARTBEAT_MS) * HEARTBEAT_MS, presence: liveness(p, now) };
     };
     const ended = room.phase === "ended";
+    const suspicions = game && me && seat >= 0 ? await ctx.db.query("suspicions").withIndex("player", q => q.eq("room", room._id).eq("round", room.round).eq("player", me._id)).unique() : null;
     const rows = await ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", talkGame(room))).order("desc").take(200);
     const grantsHere = me ? await seatGrants(ctx, me._id) : [];
     return {
@@ -136,6 +137,8 @@ export const view = query({
           adoptPlans: game.adoptPlans?.[seat] ?? {},
           adoptProgress: game.adoptProgress?.[seat] ?? null,
           daySwap: game.daySwap?.by === seat ? { a: game.daySwap.a, b: game.daySwap.b } : null,
+          /** The viewer's own private suspicion tokens (shared/suspicions.ts): seat → tokens. Nobody else is ever sent them. */
+          suspicions: suspicions?.tokens ?? {},
         } : null,
         /** Play-test tables: the deal, for the host only. */
         playtestDeal: room.playtest && room.host === me?._id ? { dealt: game.state.dealt, center: game.state.dealtCenter, fixed: !!game.fixed } : null,

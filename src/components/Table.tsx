@@ -25,6 +25,8 @@ import { Pin } from "./Pin";
 import { RoleIcon } from "../cards/RoleIcon";
 import { SeatVideo, useMicMuted } from "./SeatVideo";
 import { useMedia } from "../app/media";
+import { canToken, myTokens, SeatTokens, TokenMenu } from "./Tokens";
+import { tokenName } from "../../shared/suspicions";
 
 export function Table() {
   const { view, picker, exec } = useApp();
@@ -64,6 +66,10 @@ export function Table() {
   const order = (s: Slot) => pick ? pick.chosen.findIndex(l => sameSlot(l, s)) : -1;
 
   const bubbles = useBubbles(v);
+  // Suspicion tokens: the viewer's own, and the seat whose token menu is open.
+  const tokens = myTokens(v), tokening = canToken(v);
+  const [tokenSeat, setTokenSeat] = useState<number | null>(null);
+  useEffect(() => { if (!tokening) setTokenSeat(null); }, [tokening]);
   // The night's planning has begun: say so, even if the panel is hidden or showing the chat.
   const { toast, setTab } = useApp();
   const planning = !!myNight(v)?.planning && !!myNight(v)?.open;
@@ -105,9 +111,16 @@ export function Table() {
             if (final) return <ResultSeat key={p.id} v={v} final={final} p={p} tw={L.tw} style={{ left: pos.x, top: pos.y }} top={pos.y < L.cy - 4} bubble={bubbles[p.seat]} flip={lead > 0} wait={lead + 400 + dealIndex * 260} />;
             return (
               <Seat key={p.id} v={v} p={p} pos={pos} L={L} legal={legal(s)} order={order(s)} onPick={() => pick?.onPick(s)} marks={markers[slotKey(s)] ?? []}
-                bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={dealIndex} ordered={!!pick?.ordered} />
+                bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={dealIndex} ordered={!!pick?.ordered}
+                tokens={tokens[String(p.seat)] ?? []} onTokens={tokening && !legal(s) ? () => setTokenSeat(t => (t === p.seat ? null : p.seat)) : undefined} />
             );
           })}
+          {tokenSeat !== null && tokening && L.seats[tokenSeat] && (() => {
+            const at = L.seats[tokenSeat], up = at.y > L.cy;
+            const x = Math.min(Math.max(at.x, 150), Math.max(150, size.w - 150));
+            const y = up ? at.y - L.th / 2 - 6 : at.y + L.th / 2 + L.nameH + 4;
+            return <TokenMenu v={v} seat={tokenSeat} pos={{ x, y, up }} onClose={() => setTokenSeat(null)} />;
+          })()}
         </>
       )}
     </div>
@@ -118,9 +131,11 @@ type Player = View["players"][number];
 /** The narrowest result tile the ring shows; narrower, the result is a grid of tiles. */
 const RING_MIN_TILE = 184;
 
-function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh, lead, dealIndex, ordered }: {
+function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh, lead, dealIndex, ordered, tokens, onTokens }: {
   v: View; p: Player; pos: { x: number; y: number }; L: TableLayout; legal: boolean; order: number; onPick(): void; marks: Marker[];
   bubble?: { id: string; text: string }; awake: boolean; fresh: boolean; lead: number; dealIndex: number; ordered: boolean;
+  /** The viewer's private suspicion tokens on this seat, and how to open the menu (absent: tokens cannot be changed here now). */
+  tokens: string[]; onTokens?: () => void;
 }) {
   const game = v.game, mine = game?.mine ?? null;
   const role: RoleId | null = game && mine?.seat === p.seat ? mine.dealt : null;
@@ -139,7 +154,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
   const cardSize = Math.round(L.tw * 0.3);
   const style = { left: pos.x, top: pos.y, width: L.tw, ["--tw" as string]: `${L.tw}px`, ["--th" as string]: `${L.th}px`, ["--csz" as string]: `${cardSize}px`, ["--name-h" as string]: `${L.nameH}px`,
     ["--from-x" as string]: `${L.cx - pos.x}px`, ["--from-y" as string]: `${L.cy - pos.y}px`, ["--deal" as string]: `${dealIndex * 110}ms` } as CSSProperties;
-  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${p.ai ? ", AI player" : ""}${offline ? ", offline" : ""}${micMuted ? ", microphone muted" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
+  const label = `${p.name}${p.me ? " (you)" : ""}${p.bot ? ", practice bot" : ""}${p.ai ? ", AI player" : ""}${offline ? ", offline" : ""}${micMuted ? ", microphone muted" : ""}${ready ? ", ready to vote" : ""}${voted ? ", has voted" : ""}${tokens.length ? `, your tokens: ${tokens.map(tokenName).join(", ")}` : ""}${myVote ? ", your vote" : ""}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}`;
   const body = (
     <>
       <span className="seat-media">
@@ -171,6 +186,7 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         <span className="seat-name" title={p.name}>{p.name}</span>
         {p.me && <span className="seat-you">you</span>}
         {p.ai && <span className="seat-ai" title="AI player"><IconSpark size={12} /> AI</span>}
+        <SeatTokens tokens={tokens} name={p.name} onOpen={onTokens} />
         {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && <Presence p={p} compact />}
       </span>
     </>
