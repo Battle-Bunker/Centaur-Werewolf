@@ -34,7 +34,7 @@ roster (the order itself, with every action's id, phase and performers, is secti
 | pack 7, glamour 9 | Glamour | Werewolf | wolf pack | Pack + census; one card shows a chosen deck role to every look until dawn | Team |
 | pack 7 | Moon-Thief | Werewolf | wolf pack | Pack + census | Under the `daySwap` rule (off by default): queues a swap of two other players' cards, made as the vote ends |
 | pack 7, track 11 | Tracker | Werewolf | wolf pack | Pack + census; one scout's seat and dealt card (a scout: a Centaur-team card that learns something at night, the Foal included) | Team |
-| whisper 15 | Whisperer | Werewolf | | Told one Werewolf's seat | Team |
+| allies 8 | Whisperer | Werewolf | | Told every Werewolf's seat, nothing else | Team |
 | egg 16 | Cuckoo | Loner | | Looks at a card; lays a public egg on a seat (random at dawn if unheld) | Holder wins if the egged seat falls and they do not |
 | read 17 | Sage | Centaur | seer | Reads a player's card | Team |
 | glance 19 | Centaur (×4) | Centaur | | Looks at a centre card | Team |
@@ -66,6 +66,10 @@ roster (the order itself, with every action's id, phase and performers, is secti
 | count 29 | Stray Herder | Werewolf | | The Herder's count at its entry | Ally; looks show a Herder |
 | – | Counterfeiter | Werewolf | | – | Day: one forged seal (Signet text or Notary report) |
 | – | Hush | Werewolf | | – | Day: once, cut a player off (a blackout seat effect) |
+
+Every wolf ally outside the pack (Moonsage, Stray Herder, Spooker, Hush and the rest; `knowsWolves` in
+`shared/roles.ts`) also performs the group action `allies` right after the pack wakes: it learns which seats were dealt
+Werewolf cards, and the Werewolves learn nothing of it. The Poacher is the one exception, because it trades its card away.
 
 Retired: Sagittarius (a published role in substance), Augur (folded into the Cuckoo), Hybrid (folded into the Oxpecker)
 and the Forger's unsigned chat message (`chat: "unsigned"` stays a primitive no card uses; its command is gone).
@@ -427,7 +431,7 @@ Conditions are sets of cards seen at an earlier step, not fixed categories: "Wer
 that team's cards; any card can then be unticked, which returns it to Otherwise. A target is a fixed slot or a
 **target rule** (`random`, with `targets` empty): drawn when the action resolves among the step's legal targets,
 leaving out where possible the seats the actor was told of tonight (`known`: the pack it met, its fellow Kindlers, a
-whispered Werewolf) or the cards it has already looked at (`seen`). The vocabulary per action is a table in section 8
+an ally's Werewolves) or the cards it has already looked at (`seen`). The vocabulary per action is a table in section 8
 of the rules reference; every character's action can be written as advance rules.
 
 The one thing decided live is a copy: `night.planStep` on a copy step executes at once (see "Copiers" above), from the

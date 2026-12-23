@@ -69,7 +69,7 @@ describe("cards that swap other players' cards", () => {
     expect(ROLE.matchmaker.team).toBe("centaur");
   });
   it("the Horse Thief swaps two others in the Wrangler's turn, passes as a Wrangler, and is a wolf ally", () => {
-    expect(ROLE.horsethief).toMatchObject({ team: "werewolf", twinOf: "wrangler", looksAs: "wrangler", night: ["wrangle"] });
+    expect(ROLE.horsethief).toMatchObject({ team: "werewolf", twinOf: "wrangler", looksAs: "wrangler", night: ["allies", "wrangle"] });
     expect(ROLE.horsethief.tags).not.toContain("wolf");
     const s = state(["horsethief", "werewolf", "sage", "centaur"], ["centaur", "werewolf", "rustler"]);
     const log = night(s, { 0: { wrangle: pick(P(2), P(3)) }, 2: { read: pick(P(0)) } });

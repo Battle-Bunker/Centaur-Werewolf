@@ -251,7 +251,8 @@ however many steps that takes; it is never split. A card has a second action onl
 different thing in time: a **group action** it takes part in, plus its own.
 
 - **Group action**: one entry performed together by every card that references it, whatever its role: "The pack
-  wakes" (every pack card) and "The brood gathers" (every Kindler kind). It is one thing, not a stack.
+  wakes" (every pack card), "The allies learn the Werewolves" (every wolf ally outside the pack, except the Poacher,
+  who trades its card away) and "The brood gathers" (every Kindler kind). It is one thing, not a stack.
 - **Stack**: when several cards of the deck perform the same ordinary action (two Sages; a Sage and its twin), their
   copies are one entry by default, moving as a unit. The host may **unpack** it into one entry per copy
   (\`"<action>#1"\`, \`"<action>#2"\`, …) and re-stack it. Which card is which copy is fixed at the deal by a random

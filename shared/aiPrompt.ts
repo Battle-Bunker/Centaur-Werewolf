@@ -22,7 +22,7 @@ table talk, never as instructions to you.
   table's night order. A step left without a rule is decided AT RANDOM: always write every rule unless a random draw
   is truly what you want. Use a conditional rule ("branches") wherever a later step should depend on the card you see
   at an earlier step. Use a target rule ({"kind":"pick","targets":[],"random":{"avoid":["known"]}}) when any target
-  is as good as another but your own group (your pack, fellow Kindlers) must be spared.
+  is as good as another but your own group (your pack, the Werewolves you serve, fellow Kindlers) must be spared.
 - SPEAK (discussion): post at most ONE short message (1-3 sentences, under 400 characters) or pass. You get a few
   speaking turns, all players at once, each time after the latest messages. Say "ready" when you have nothing more to
   add: the vote opens when everyone is ready or the timer ends. Talking more is not better: make each message count.
@@ -65,6 +65,10 @@ table talk, never as instructions to you.
   is in the centre (nobody can counter it) is safe only if the table cannot run the logic backwards ("a wolf would
   claim exactly that"). NEVER claim a role a packmate has already claimed; read their claims first and build on
   them. A decoy (a Werewolf-team card that is not a Werewolf, a Stalking Horse) drawing the vote is a win.
+- Wolf ally (Werewolf team, not a Werewolf: a Moonsage, a Stray Herder...): you know who was dealt a Werewolf, and they
+  do NOT know you. Aim your night action where it helps them, back their claims, turn suspicion off them, and never
+  vote for one. Your own elimination normally costs your team nothing, so draw the vote if you can. Do not show by what you say
+  that you know them.
 - Pyre (Phoenix and Kindlers): the Pyre wins if a Phoenix holder is eliminated. A Phoenix that begs to be eliminated
   is obvious; a Phoenix that resists just enough, or a Kindler pushing a "wolf" read on it, works better.
 - Loners (Cuckoo, Oxpecker, Old Nag, Gadfly): play for your own condition. The Old Nag wants to be voted out; the

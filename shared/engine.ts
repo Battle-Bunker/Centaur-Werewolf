@@ -443,7 +443,7 @@ export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T)
     return changed ? { ...info, shown: drawn, unnoised: info.shown } : info;
   }
   switch (info.ev.kind) {
-    case "seats":    // who was dealt what (the pack, a Whisperer's wolf, the brood)
+    case "seats":    // who was dealt what (the pack, the allies' Werewolves, the brood)
     case "moved":    // the Sentry's movement notice
     case "count":    // the Herder's count, the Outrider's count
     case "dealt":    // the Apprentice Sage's "was a Sage dealt?"
@@ -468,7 +468,7 @@ function moveTokens(state: GameState, from: Slot[], to: Slot[]) {
 type Applied = { ev: LogEvent; hidden?: LogEntry["hidden"] } | null;
 const INFORMATION = LEARNING_EFFECTS;
 
-interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[] }
+interface Ctx { state: GameState; seat: number; picks: Slot[]; named?: RoleId; progress: Progress; stepId: string; turn: number; rng: Rng; history: LogEntry[]; /** The script being run, when its actions really happen (not for a ghost result, where nothing but looks does). */ script?: StepDef[]; /** A ghost result: told as another player holding the role would be, so the actor's own seat is not left out of a list of seats. */ ghost?: true }
 
 /** A ref of step `of`, resolved while step `c.stepId` runs; null if it needs picks not made yet. */
 function refNow(ref: Ref, of: string, c: Ctx): Slot | null {
@@ -634,7 +634,7 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: { kind: "mark", seat: t.i, label: e.label, public: e.public } };
     }
     case "learnSeats": {
-      let seats = state.dealt.flatMap((r, i) => (i !== seat && ROLE[r].tags.includes(e.tag) ? [i] : []));
+      let seats = state.dealt.flatMap((r, i) => ((i !== seat || c.ghost) && ROLE[r].tags.includes(e.tag) ? [i] : []));
       if (e.limit !== undefined) seats = shuffle(seats, c.rng).slice(0, e.limit);
       return { ev: told({ kind: "seats", label: e.label, seats, ...(e.named ? { roles: seats.map(i => state.dealt[i]) } : {}) }) };
     }
@@ -672,7 +672,7 @@ function ghostLooks(role: RoleId, state: GameState, seat: number, turn: number, 
     for (const e of step.effects) {
       const eff: Effect | null = e.kind === "announce" ? { kind: "look", targets: "picks", reveal: "role" } : INFORMATION.includes(e.kind) ? e : null;
       if (!eff) continue;
-      const r = applyEffect(eff, { state, seat, picks, progress, stepId: step.id, turn, rng, history: [] });
+      const r = applyEffect(eff, { state, seat, picks, progress, stepId: step.id, turn, rng, history: [], ghost: true });
       if (r) out.push({ step: step.id, ev: r.ev, hidden: r.hidden });
     }
   }
