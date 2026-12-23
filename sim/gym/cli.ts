@@ -52,6 +52,8 @@ interface Campaign { id: string; rosters: string[]; /** Played only once every d
    * $GYM_HOME/predictions-rank.json), in pairs of replays of one draw. As more rosters are
    * probed, more games go to those a Thompson sample of (balance of team shares x flip rate) likes, up to `maxGames` each. */
   probe?: number; maxGames?: number;
+  /** Games to finish first for named rosters, instead of `probe`: how the lead deepens an experiment or a leader. */
+  target?: Record<string, number>;
   /** Replays of one draw allowed in one batch (default 4 with depth, 2 with breadth). */
   perBatch?: number;
   /** "distinct" (default): members drawn without replacement within a game, each seat's model drawn on its own.
@@ -217,7 +219,7 @@ function next() {
     const st = [...c.rosters, ...(c.later ?? [])].map((rid, i) => {
       const r = roster(rid), rows = f.byRoster.get(canon(rid)) ?? [], teams = teamsOf(r);
       const flying = f.open.filter(cl => cl.unit.split("/")[1] === rid).length;
-      return { rid, i, seats: seatsOf(r), n: rows.length + flying, played: rows.length, teams, wins: teams.map(t => rows.filter(g => winnersOf(g).includes(t)).length), later: !c.rosters.includes(rid), weight: c.weight?.[rid] ?? 1 };
+      return { rid, i, seats: seatsOf(r), n: rows.length + flying, played: rows.length, teams, wins: teams.map(t => rows.filter(g => winnersOf(g).includes(t)).length), later: !c.rosters.includes(rid), goal: c.target?.[rid] ?? probe, weight: c.weight?.[rid] ?? 1 };
     }).filter(x => x.weight > 0);
     /** How balanced one posterior sample of the roster's team shares is: the weakest team's share against an even one. */
     const thompson = (x: typeof st[number]) => { const k = x.teams.length; const sh = x.wins.map(w => { const a = gammaSample(1 + w), b = gammaSample(k - 1 + x.played - w); return a / (a + b); }); return x.weight * Math.min(1, Math.min(...sh) * k) - Math.max(0, Math.max(...sh) - 1.5 / k); };
@@ -228,10 +230,10 @@ function next() {
     // moment cannot see each other's claims yet and would otherwise all pick the same games.
     const urge = new Map(st.map(x => [x.rid, x.weight * (rank[x.rid] ?? 0.5) - x.i / st.length + 0.8 * Math.random()]));
     for (let guard = 0; guard < 40 && slots >= 3; guard++) {
-      const fits = st.filter(x => x.seats <= slots && x.n < maxGames);
-      const fresh = fits.filter(x => x.n < probe).sort((a, b) => Number(a.later) - Number(b.later) || (b.n % perBatch) - (a.n % perBatch) || urge.get(b.rid)! - urge.get(a.rid)!);
+      const fits = st.filter(x => x.seats <= slots && x.n < Math.max(maxGames, x.goal));
+      const fresh = fits.filter(x => x.n < x.goal).sort((a, b) => Number(a.later) - Number(b.later) || (b.n % perBatch) - (a.n % perBatch) || urge.get(b.rid)! - urge.get(a.rid)!);
       if (Math.random() < 0.3) fresh.sort((a, b) => Number(a.later) - Number(b.later) || urge.get(b.rid)! - urge.get(a.rid)!);
-      const known = fits.filter(x => x.n >= probe && x.played >= probe / 2);
+      const known = fits.filter(x => x.n >= x.goal && x.played >= probe / 2);
       const x = fresh.length && (!known.length || Math.random() < 1 - 0.6 * known.length / st.length) ? fresh[0] : known.map(y => ({ y, v: thompson(y) * flipSample(y.rid) })).sort((a, b) => b.v - a.v)[0]?.y ?? fresh[0];
       if (!x) break;
       const d = drawFor(x); if (!d) { x.n = Infinity; continue; }
