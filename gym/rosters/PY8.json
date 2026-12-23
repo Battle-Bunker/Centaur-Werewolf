@@ -1,0 +1,22 @@
+{
+ "id": "PY8",
+ "name": "Pyre Six plus Sentry and Echo",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket",
+  "sentry",
+  "echo"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The same core at eight, still two Pyre cards. Against EM8: Lure and Moonsage for Ember-Carrier and Hollow Sage. (23 Dec 2026, from PY6)"
+}

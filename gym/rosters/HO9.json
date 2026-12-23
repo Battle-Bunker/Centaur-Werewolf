@@ -1,0 +1,23 @@
+{
+ "id": "HO9",
+ "name": "Hollow Nine",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "centaur",
+  "pickpocket",
+  "echo"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Two Pyre cards at nine: Pyre Eight topped up keeps three. (23 Dec 2026, from P9)"
+}

@@ -153,3 +153,16 @@ Primary roles: 19. Extended roles: 31.
    A test checks every size from 3 to 12 players with 3 to 6 centre cards. The old preset survives as
    `legacyRecommendedDeck` for the simulation stage generator (`sim/tournaments/make-stages.ts`), so regenerated
    tournament files do not change.
+
+## Writing a role's text
+
+A role should be quick to say. A small change of logic that makes the text shorter, and keeps the role balanced, is an
+improvement. When adding or changing a role:
+
+- `card` is at most 44 characters; `rules` is one to three short sentences, about 25 words for the role's own part.
+- Say only what THIS card does. What every wolf ally, Kindler, pack card or copier shares is written once in
+  `shared/roles.ts` (`ALLY_KNOWS`, `ALLY_COUNT`, `KINDLER_RULE`, `PACK_RULE`, `COPY_RULE`) and added for you.
+- Edge cases (order inside a stack, what noise does, what a copy of a copy is) belong in the rules reference, which
+  generates them from the role's data. Put one in `rules` only if a player would play differently for knowing it.
+- "Whoever holds this card" marks a power that moves with the card; "you" marks what the player dealt it does.
+- If the text needs an "unless" or an "except", first ask whether the logic can lose it.

@@ -1,0 +1,22 @@
+{
+ "id": "LE8",
+ "name": "Pyre Eight without the ember",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "One change from Pyre Eight (Ember-Carrier -> Pickpocket) and one from Ember Eight (Ember-Carrier -> Lure): says whether the count of Pyre cards or the ember tips Pyre Eight. (23 Dec 2026, from P8)"
+}
