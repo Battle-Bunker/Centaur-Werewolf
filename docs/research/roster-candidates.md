@@ -813,3 +813,21 @@ within 8 points of their parents for every team; GS8 and ZD8 balanced, and MD8 a
 - **The One Night swappers fit.** CD8, CA8, CA5, TW5 and TS6 all have a 75% or better chance of being balanced. A dealt
   Cutpurse goes with 13 more points of flips (p = 0.07).
 - **Seven seats has no good deck.** The best chance is 45% (PY7, TM7). CA7, CD7, CP7 and TS7 carry the swappers there.
+
+## 16. Where the 23 December run ended (1,122 games)
+
+"Balanced" is the chance given by the scoreboard. All of these are AI games with random nights, and the best of 67 noisy
+decks flatter themselves, so confirm the leaders on fresh draws before making one a preset.
+
+- **Best decks.** Five seats: DF5 (48 games, 94%), PF5 (41, 96%), CA5 (36, 76%), TW5 (24, 76%). Six: AS6 (26, 82%), TS6
+  (16, 75%). Eight: P8 (41, 91%), CA8 (44, 88%), SD8 (19, 82%), CD8 (35, 76%). Seven: none.
+- **Cards that earned a place.** Pale Foal, which is in all four of the five-seat decks above; and the
+  Cutpurse, Ostler and Wrangler, alone and together. They are candidates for the primary library.
+- **Useful in one place.** Assayer (AS6 good, AS7 bad), Stoker (good only beside two Foals or the swappers), Brander
+  (good at five seats, bad at eight).
+- **No case yet.** Picket, Scapegoat, Firefly.
+- **Primary cards still without a balanced home.** Herder, Stray Herder, Kindler, Mirage and Hush (about 10 to 30 deals
+  each); Spooker and Drover have no games.
+
+Next run: play CA7, CD7, CP7 and TS7 first, since no seven-seat deck works; then ZD8, GS8 and MD8 for the primary cards;
+then confirm DF5, CA8 and CD8 on fresh draws.
