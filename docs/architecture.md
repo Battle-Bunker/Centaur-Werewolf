@@ -215,7 +215,7 @@ is the steps of those actions in order (`RoleDef.steps` is derived, never writte
 | `mark` | Bind a seat to the actor's dealt card (public at dawn, or private): the egg, the bond |
 | `adopt` | Become a copy of the card at the first pick, as it was dealt (only in an action of the copy phase) |
 
-Twins (`twinOf`, `looksAs`) reference their original's night actions, so they act at its entry, in its stack; a twin that moves cards (Horse Thief, Dusk Rustler, Drover) has its own action right after the original's. Cards are instances (`inst`, `cinst`,
+Twins (`twinOf`, `looksAs`) reference their original's night actions, as actions of their own (`mirrors`), by default right after the original's. Cards are instances (`inst`, `cinst`,
 `instRole`), so marks follow the physical card whatever the number of copies. Look order: twin disguise, latest card
 distortion, viewer veil; the Werewolf team's looks and counts see the truth.
 
@@ -310,7 +310,7 @@ adopt, announce, forge), never declared, and a test pins the classification of e
   joins the group at the group's slot. `actorsOf(state, entry)` returns them as `{ seat, as }`.
 - *A copier that copies a copier* gets no action: it becomes a non-acting member of that card's team. There is no
   chain, including two copiers copying each other (`adopt` takes the card as dealt, `instRole`).
-- *Shadow twins* reference the original's actions (`night: o.night`), so they are part of its stack, unless they move cards: then the twin's own action (`acts`) follows the original's.
+- *Shadow twins* and other mirrors perform copies of the original's actions (`<action>-<role>`, MIRRORS), each with its own entry, by default right after the original's.
 - *Bitten players* have no action of their own: the bite is the last step of `bite` and takes effect at dawn.
 - *Conditional actions* (the lone wolf's `scent` with `onlyIfAlone`, the Phoenix's `kin` under `ifRule`) keep their
   entry whenever a card that performs them is in the deck; whether a step happens is decided per performer when the

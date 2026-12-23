@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import { actionName } from "../../shared/nightActions";
 import { requiredCards, type MustDeal } from "../../shared/mustDeal";
-import { inTurnOf, turnKey } from "../../shared/nightOrder";
+import { turnKey } from "../../shared/nightOrder";
 import { onuOf } from "../../shared/onu";
 import { ROLE, TEAM_NAME, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { rosterOf } from "../../shared/roster";
@@ -23,7 +23,7 @@ import { RoleIcon } from "../cards/RoleIcon";
 /** When a card acts, as the deck lists say it: at night (and in whose turn), in the day, or neither (no entry). */
 export function actsWhen(r: RoleDef): string[] {
   return [
-    actsAtNight(r) ? (inTurnOf(r.id) ? `Night, in the ${ROLE[inTurnOf(r.id)!].name}'s turn` : sharesTurn(r) ? `Night, in the shared turn “${actionName(turnKey(r.id)!)}”` : "Night") : null,
+    actsAtNight(r) ? (sharesTurn(r) ? `Night, in the shared turn “${actionName(turnKey(r.id)!)}”` : "Night") : null,
     r.chat || r.dayPower || r.vote ? "Day" : null,
   ].filter(Boolean) as string[];
 }

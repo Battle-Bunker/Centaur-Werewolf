@@ -77,7 +77,7 @@ describe("cards that swap other players' cards", () => {
     }
   });
   it("the Horse Thief swaps two others right after the Wrangler, passes as a Wrangler, and is a wolf ally", () => {
-    expect(ROLE.horsethief).toMatchObject({ team: "werewolf", twinOf: "wrangler", looksAs: "wrangler", night: ["allies", "thieve"] });
+    expect(ROLE.horsethief).toMatchObject({ team: "werewolf", twinOf: "wrangler", looksAs: "wrangler", night: ["allies", "wrangle-horsethief"] });
     expect(ROLE.horsethief.tags).not.toContain("wolf");
     const s = state(["horsethief", "werewolf", "sage", "centaur"], ["centaur", "werewolf", "rustler"]);
     const log = night(s, { 0: { wrangle: pick(P(2), P(3)) }, 2: { read: pick(P(0)) } });

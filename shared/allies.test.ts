@@ -59,7 +59,7 @@ describe("wolf allies know the Werewolves", () => {
   });
   it("is read-only and named for the public order without saying who performs it", () => {
     expect(NIGHT_ACTION.allies.group).toBe(true);
-    expect(ROLE.moonsage.night).toEqual(["allies", "read"]);
+    expect(ROLE.moonsage.night).toEqual(["allies", "read-moonsage"]);
     expect(ROLE.sage.night).toEqual(["read"]);
   });
 });
