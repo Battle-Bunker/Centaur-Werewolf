@@ -331,7 +331,7 @@ function record() {
     append("games", row); n++;
     // Keep the raw game where every session can read it (containers are ephemeral).
     const keep = `${HOME}/runs/${SESSION}/${label}`; mkdirSync(keep, { recursive: true });
-    for (const fn of ["game.json", "requests.jsonl", "result.json"]) if (existsSync(`${RUNS}/${label}/${fn}`)) writeFileSync(`${keep}/${fn}`, readFileSync(`${RUNS}/${label}/${fn}`));
+    for (const fn of ["game.json", "requests.jsonl", "result.json", "gamelog.jsonl"]) if (existsSync(`${RUNS}/${label}/${fn}`)) writeFileSync(`${keep}/${fn}`, readFileSync(`${RUNS}/${label}/${fn}`));
     console.log(`${label}: ${row.outcome}${why ? ` INVALID (${why})` : ""}`);
   }
   console.log(`${n} game(s) recorded.`);

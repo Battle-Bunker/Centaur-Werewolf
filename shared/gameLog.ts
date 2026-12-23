@@ -98,9 +98,11 @@ export function* replay(entries: Entry[]): Generator<Frame> {
   const first = entries[0];
   if (!first) return;
   if (!first.start) throw new Error(`${first.code} game ${first.game}: the log does not start at the beginning.`);
-  let state: State = { rooms: first.start.room ? { [first.room]: first.start.room } : {}, players: Object.fromEntries(first.start.players.map(p => [p.id, p.doc])), messages: {}, suspicions: {}, aiTurns: {} };
+  let state: State = { rooms: {}, players: {}, messages: {}, suspicions: {}, aiTurns: {} };
   for (const [n, entry] of entries.entries()) {
     state = { ...state };
+    // Later than first only where a log recovered from before 24 December 2026 meets the app's own: what changed between them is in neither.
+    if (entry.start) Object.assign(state, { rooms: entry.start.room ? { [entry.room]: entry.start.room } : {}, players: Object.fromEntries(entry.start.players.map(p => [p.id, p.doc])) });
     for (const c of entry.changes) {
       const t = c.t as keyof State, doc = apply(state[t][c.id], c.ops), { [c.id]: _was, ...others } = state[t];
       state[t] = doc === undefined ? others : { ...state[t], [c.id]: doc };

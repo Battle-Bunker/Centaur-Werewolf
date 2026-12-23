@@ -155,6 +155,9 @@ describe("a game rebuilt from its log", () => {
     const log = await logOf(t, 1), at1 = log.findIndex(e => e.acts[0]?.id === "game.start");
     expect(() => last(log)).not.toThrow();
     expect(() => last(log.slice(1))).toThrow(/beginning/);
+    // A later snapshot is trusted over what came before it.
+    const before = [...replay(log)][at1 - 1], start = { room: before.room, players: Object.entries(before.state.players).map(([id, doc]) => ({ id, doc })) };
+    expect(last([...log.slice(0, at1 - 2), { ...log[at1], start }, ...log.slice(at1 + 1)]).room).toEqual(last(log).room);
     expect(() => last(log.filter((_, i) => i !== at1 - 1))).toThrow(/does not give the state/);
   });
 
@@ -174,6 +177,27 @@ describe("a game rebuilt from its log", () => {
     expect(log.flatMap(e => e.acts).some(a => a.id === "night.ready" && a.via === "ai")).toBe(true);
     // Nothing of the log reaches a player.
     expect(JSON.stringify(await t.withIdentity(ada).query(api.rooms.view, { code }))).not.toMatch(/gameLog|logged/);
+  });
+
+  test("a runner gets the log of a finished game of AI players only", async () => {
+    const { t, run, room, timer } = await table(CARDS);
+    for (const who of [bo, cy, di, ed]) await run(who, "room.leave");
+    await run(ada, "setup.clearDeal");
+    await run(ada, "ai.connectRunner");
+    for (let i = 0; i < 4; i++) await run(ada, "room.addAI");
+    const play = async () => {
+      await run(ada, "game.start");
+      const rooms = [(await room())._id], ask = () => t.query(internal.ai.finishedLog, { rooms });
+      await timer("nightEnds"); await timer("dayEnds");
+      expect(await ask()).toBeNull();
+      await timer("voteEnds");
+      return ask();
+    };
+    expect(await play()).toBeNull(); // Ada has a seat: her notes are hers
+    await run(ada, "game.playAgain");
+    await run(ada, "room.sitOut", { out: true });
+    await run(ada, "room.addAI");
+    expect(last((await play()) as unknown as Entry[]).room.game.outcome).toBeTruthy();
   });
 
   test("heartbeats fill no rows while a player stays online; a return after a gap is kept", async () => {

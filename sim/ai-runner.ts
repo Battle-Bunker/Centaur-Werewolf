@@ -354,6 +354,8 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   if (BRAIN === "files") writeFileSync(`${SEAT_DIR}/DONE`, "game over\n");
   if (BRAIN === "agent") writeFileSync(`${resolve(flag("queue", "sim/runs/agent-queue")!)}/${code}.ended`, new Date().toISOString());
   const result = await tool<Record<string, any>>(hostKey, "room_view");
+  // Everything that happened, for an exact replay (shared/gameLog.ts): the local server's copy goes with the container.
+  await post<{ log: unknown[] }>("/ai/log", key, {}).then(({ log }) => writeFileSync(`${dir}/gamelog.jsonl`, log.map(e => JSON.stringify(e)).join("\n") + "\n")).catch(e => console.error(`${stamp()} [${g.label}] the game log was NOT saved: ${e}`));
   const usd = answers.reduce((x, a) => x + a.costUsd, 0);
   const summary = summarise(g, code, result, answers, Date.now() - t0);
   writeFileSync(`${dir}/result.json`, JSON.stringify(result, null, 1));

@@ -193,7 +193,8 @@ values and never runs the rules, so later rule changes do not alter an old game.
 follows from that state: tests/game-log.test.ts rebuilds each step of a game in an empty database and compares every
 player's view with the one they had.
 
-- It holds hidden information. No function serves it; read it with the deploy key (docs/gym/GAMEDB.md, `sync --app`).
+- It holds hidden information. No player is ever served it; read it with the deploy key (docs/gym/GAMEDB.md, `sync --app`).
+  An all-AI game's runner may fetch it once the game has ended (`POST /ai/log`) and saves it as `gamelog.jsonl`.
 - Left out: secrets, video-call bookkeeping, and heartbeats of a player who stays online (a return after a gap is kept).
   An AI turn's full prompt and reply stay on its `aiTurns` row. Not stored at all: speech and video, drafts not sent,
   what a player merely looked at or dragged on their own screen, and commands the server refused.
