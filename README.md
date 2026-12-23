@@ -14,8 +14,8 @@ What is different from a table-top night:
 - **Forced random moves.** Any step left without a rule is decided at random, and marked so in the log.
 - **Your own timeline.** After the night, each player sees where their events sat in the night and what they learned there.
 - **A journal.** What you did and learned stays on screen through the day, pinned to the seats it concerns.
-- **Suspicion tokens.** Put your own private guesses on players (a Werewolf token on the player you suspect, or a
-  team): only you ever see them, they sit in the seat's name row, dashed so they never pass for what the game told you.
+- **Suspicion tokens.** Put your own private guesses on players and centre cards (a Werewolf token on the
+  player you suspect, or a team): only you ever see them, on the seat's name row or the card's corner, dashed so they never pass for what the game told you.
 - **Discussion, then a timed vote.** Players mark themselves ready; when everyone is, the short vote opens. A vote not
   cast in time is cast at random, and the results say so.
 - **One command registry.** Every action is declared once and reaches the server, the command palette (`Ctrl/⌘ K`),

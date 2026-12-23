@@ -29,7 +29,7 @@ import { onMessage, onNight } from "./ai";
 import { aiName } from "../shared/ai";
 import { issueToken, saveReport, syncMedia } from "./media";
 import * as presets from "./presets";
-import { clearTokens, placeToken, tokenProblem } from "../shared/suspicions";
+import { clearTokens, placeToken, tokenKey, tokenPlace, tokenProblem } from "../shared/suspicions";
 
 /** A player's suspicion tokens for the room's current game, if they have placed any. */
 const suspicionRow = (ctx: MutationCtx, room: Doc<"rooms">, player: Id<"players">) =>
@@ -357,19 +357,23 @@ const HANDLERS: Record<ServerId, Handler> = {
   "notes.token": async (ctx, s, a) => {
     const { room, me } = s!;
     const game = room.game as Game;
-    if (a.seat >= game.seats.length) return fail("There is no such seat.");
+    const at = tokenPlace(a, { players: game.seats.length, center: game.state.center.length });
+    if (typeof at === "string") return fail(at);
     const problem = tokenProblem(a.token, room.settings.deck as RoleId[]);
     if (problem) return fail(problem);
     const row = await suspicionRow(ctx, room, me!._id);
-    const tokens = placeToken(row?.tokens ?? {}, a.seat, a.token, a.on ?? true);
+    const tokens = placeToken(row?.tokens ?? {}, at, a.token, a.on ?? true);
     if (row) await ctx.db.patch(row._id, { tokens });
     else await ctx.db.insert("suspicions", { room: room._id, round: room.round, player: me!._id, tokens });
-    return { tokens: tokens[String(a.seat)] ?? [] };
+    return { tokens: tokens[tokenKey(at)] ?? [] };
   },
   "notes.clearTokens": async (ctx, s, a) => {
     const { room, me } = s!;
+    const game = room.game as Game;
+    const at = a.seat === undefined && a.center === undefined ? undefined : tokenPlace(a, { players: game.seats.length, center: game.state.center.length });
+    if (typeof at === "string") return fail(at);
     const row = await suspicionRow(ctx, room, me!._id);
-    if (row) await ctx.db.patch(row._id, { tokens: clearTokens(row.tokens, a.seat) });
+    if (row) await ctx.db.patch(row._id, { tokens: clearTokens(row.tokens, at) });
   },
   "day.endDiscussion": (ctx, s) => startVote(ctx, s!.room),
   // Answers with the server's clock: the page sets its send stamps by it (src/app/store.tsx, `dispatch`'s `sentAt`).

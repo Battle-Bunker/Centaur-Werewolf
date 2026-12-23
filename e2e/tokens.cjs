@@ -4,7 +4,7 @@
  * A fixed table of four: Ann (host) Tracker, Bo Foal, Cy Pickpocket, Di Spooker; centre Werewolf, Sage, Rustler.
  * The only scout dealt to a player is Bo's Foal, so Ann's trail names Bo and the Foal, pinned on Bo's seat.
  * In the day Ann puts a Werewolf token on Cy from the seat's tag, then a team token from the palette; only Ann's view
- * carries them; they can be taken off; a phone shows the same. Screenshots go to E2E_OUT (default: e2e/out/tokens).
+ * carries them; she marks the centre cards the same way; they can be taken off; a phone shows the same. Screenshots go to E2E_OUT (default: e2e/out/tokens).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -22,6 +22,7 @@ async function open(browser, token, code, viewport, extra = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, ...extra });
   await ctx.addInitScript(t => { try { localStorage.setItem('cw.token', t); } catch {} }, token);
   const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
   page.on('pageerror', e => { console.log('[pageerror]', String(e).slice(0, 300)); failed++; });
   await page.goto(APP + '/#/' + code);
   return page;
@@ -47,7 +48,7 @@ const seatOf = (page, name) => page.locator('.seat').filter({ has: page.locator(
   await host.waitForTimeout(2600); // the "Night falls" curtain
 
   console.log('\nat night');
-  const nightTokens = await host.locator('.seat-tokens.is-button').count();
+  const nightTokens = await host.locator('.seat .seat-tokens.is-button').count();
   check('every seat offers a token button at night', nightTokens === 4, nightTokens);
   await seatOf(host, 'Di').locator('.seat-tokens').click();
   await host.waitForSelector('.token-menu');
@@ -99,6 +100,32 @@ const seatOf = (page, name) => page.locator('.seat').filter({ has: page.locator(
   await until(async () => same((await view(ann, code)).game.mine.suspicions['2'], ['werewolf', 'team:werewolf']), 5000);
   check('the palette adds a team token beside it', same((await view(ann, code)).game.mine.suspicions['2'], ['werewolf', 'team:werewolf']), (await view(ann, code)).game.mine.suspicions);
 
+  console.log('\non the centre cards');
+  const centreCard = (page, i) => page.locator('.centre-card').nth(i);
+  check('every centre card offers a token button', (await host.locator('.centre-card .seat-tokens.is-button').count()) === 3);
+  await centreCard(host, 0).locator('.centre-card-face').click({ position: { x: 20, y: 40 } });
+  await host.waitForSelector('.token-menu');
+  check('clicking a centre card opens its menu', /Centre 1/.test(await host.locator('.token-menu-head').innerText()));
+  for (const name of [/^Sage$/, /^Rustler$/, /^Centaur team$/]) { await host.locator('.token-menu .token-option', { hasText: name }).click(); await host.waitForTimeout(250); }
+  await until(async () => (await view(ann, code)).game.mine.suspicions.c0?.length === 3, 5000);
+  check('three tokens are stored on Centre 1, apart from seat 0', same((await view(ann, code)).game.mine.suspicions, { 2: ['werewolf', 'team:werewolf'], 3: ['spooker'], c0: ['sage', 'rustler', 'team:centaur'] }), (await view(ann, code)).game.mine.suspicions);
+  await host.waitForTimeout(300);
+  await shot(host, '06-centre-menu');
+  await centreCard(host, 1).locator('.seat-tokens').click();
+  await host.waitForTimeout(200);
+  check('another card\'s button moves the menu there', /Centre 2/.test(await host.locator('.token-menu-head').innerText()));
+  await centreCard(host, 1).locator('.seat-tokens').click();
+  check('the same button closes it', await host.waitForSelector('.token-menu', { state: 'detached', timeout: 3000 }).then(() => true, () => false));
+  await host.keyboard.press('Control+k');
+  await host.waitForSelector('#pal-in');
+  for (const q of ['suspicion token', 'Centre 3', 'Werewolf']) { await host.fill('#pal-in', q); await host.waitForTimeout(200); await host.keyboard.press('Enter'); await host.waitForTimeout(250); }
+  await until(async () => !!(await view(ann, code)).game.mine.suspicions.c2, 5000);
+  check('the palette marks a centre card', same((await view(ann, code)).game.mine.suspicions.c2, ['werewolf']), (await view(ann, code)).game.mine.suspicions);
+  await host.waitForTimeout(300);
+  await shot(host, '07-centre-table');
+  const noCard = await run('notes.token', ann, code, { center: 3, token: 'sage' }).then(() => null, e => String(e));
+  check('a centre card the table lacks is refused', /no such centre card/.test(noCard ?? ''), noCard);
+
   console.log('\nprivacy');
   for (const [t, n] of [[bo, 'Bo'], [cy, 'Cy'], [di, 'Di']]) {
     const v = await view(t, code);
@@ -118,6 +145,20 @@ const seatOf = (page, name) => page.locator('.seat').filter({ has: page.locator(
   const box = await phone.locator('.token-menu').boundingBox();
   check('the phone menu fits the screen', !!box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0, box);
   await phone.locator('.token-menu .token-close').tap();
+
+  check('the phone shows the three tokens on Centre 1', (await centreCard(phone, 0).locator('.token-chip').count()) === 3);
+  await shot(phone, '08-phone-centre');
+  await centreCard(phone, 1).tap();
+  await phone.waitForSelector('.token-menu');
+  await phone.waitForTimeout(300);
+  await shot(phone, '09-phone-centre-menu');
+  const cbox = await phone.locator('.token-menu').boundingBox();
+  check('the centre menu fits the phone', !!cbox && cbox.x >= 0 && cbox.x + cbox.width <= 390 && cbox.y >= 0 && cbox.y + cbox.height <= 844, cbox);
+  await phone.locator('.token-menu .token-option', { hasText: /^Foal$/ }).tap();
+  await until(async () => same((await view(ann, code)).game.mine.suspicions.c1, ['centaur']), 5000);
+  check('a tap marks a centre card on the phone', same((await view(ann, code)).game.mine.suspicions.c1, ['centaur']));
+  await phone.locator('.token-menu .token-close').tap();
+  for (const center of [0, 1, 2]) await run('notes.clearTokens', ann, code, { center });
 
   await run('notes.clearTokens', ann, code, { seat: 2 });
   await until(async () => !(await view(ann, code)).game.mine.suspicions['2'], 5000);
