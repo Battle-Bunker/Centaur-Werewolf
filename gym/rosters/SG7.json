@@ -1,0 +1,21 @@
+{
+ "id": "SG7",
+ "name": "Scapegoat Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "scapegoat",
+  "sentry",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Three Werewolf cards against a Centaur side whose ties are safer. No Foal. (23 Dec 2026, from HO7)"
+}

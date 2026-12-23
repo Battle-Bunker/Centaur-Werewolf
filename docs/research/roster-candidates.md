@@ -701,3 +701,27 @@ leaks) is prompt text, not a roster, and stays open in CR-24.
 Day-replay games on LP5, GP5 and MP5 started on 9 Dec 2026 in the roster-candidates thread (Opus and Sonnet seats,
 natural draws replayed with the night fixed). Results will be added in
 docs/research/results/roster-candidates-run1.md.
+
+## 9. Four cards chosen for effect per word (23 Dec 2026, built)
+
+The owner asked for roles that are quick to say. Each card below adds one idea in one or two sentences and answers a
+finding from the 9 Dec games. None has been played. All are in the extended library until they earn a place.
+
+| Card | Rule in short | What it is for | Prediction |
+|---|---|---|---|
+| Pale Foal | A Werewolf of the pack; every look shows a Foal | A true read of a lone wolf no longer ends the game (V3). It asks nothing of its player at night, unlike the Mirage | Werewolf share up 3 to 8 points against the same deck with a plain Werewolf |
+| Assayer | Are these two players on one team? | Information in every deal that never convicts alone (V2). It is the Augur of section 5 | Fewer lopsided draws than the Sage or a blind mover gives |
+| Scapegoat | Its fall never counts in the Blood Price | Breaks the parity bloc (V4) without protecting anyone: alone, its fall still loses | Centaur share up 3 to 6 points at 6 players |
+| Firefly | Wins with the Pyre, sees a centre card, knows no Phoenix | A third Pyre card for 7 to 9 players that does not add a third informed vote | Pyre share down 10 to 20 points against P7 and P8 |
+
+The Augur and the Moth of the first draft carry other names because those ids belonged to retired cards, which old
+saved presets may still list.
+
+Considered and not built:
+
+- **Hitching Post** (Centaur: one player's card cannot be moved tonight). It mostly undoes other cards' fun, and nobody
+  would notice when it worked.
+- **Crier** (Centaur: at dawn everyone learns one player's team). A public true fact settles the draw before anyone
+  speaks.
+- **A Phoenix that burns only if someone outside the Pyre voted for it.** It fixes the same lean as the Firefly but adds
+  an exception to a core rule that every player must learn. Kept in reserve.

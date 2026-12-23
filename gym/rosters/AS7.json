@@ -1,0 +1,21 @@
+{
+ "id": "AS7",
+ "name": "Assayer Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "PY7 with the Pickpocket -> Assayer: small relational facts instead of a blind move. (23 Dec 2026, from PY7)"
+}

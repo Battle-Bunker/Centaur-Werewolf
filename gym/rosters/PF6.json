@@ -1,0 +1,20 @@
+{
+ "id": "PF6",
+ "name": "Pale Six",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "One Werewolf -> Pale Foal in the most balanced deck. (23 Dec 2026, from PY6)"
+}
