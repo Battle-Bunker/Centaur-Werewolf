@@ -173,7 +173,7 @@ describe("none, one or several", () => {
     expect(dressed(log.filter(e => e.seat === 0 && e.step === "lure"))).toEqual({ slot: P(2), role: "sage" });
   });
   it("knows from the deck which cases can arise", () => {
-    const of = (tag: string, own: RoleId, deck: RoleId[], players: number, required: RoleId[][] = []) => holds(varsFor(ROLE[own], ROLE[own].steps!.at(-1)!.id).find(v => v.tag === tag)!, own, deck, players, required);
+    const of = (tag: string, own: RoleId, deck: RoleId[], players: number, required: RoleId[][] = []) => holds(varsFor(ROLE[own], ROLE[own].steps!.slice(-1)[0].id).find(v => v.tag === tag)!, own, deck, players, required);
     const deck: RoleId[] = ["lure", "phoenix", "sage", "herder", "centaur", "rustler", "werewolf"];
     expect(of("phoenix", "lure", deck, 4)).toEqual({ min: 0, max: 1 });
     expect(of("kindler", "lure", deck, 4)).toEqual({ min: 0, max: 0 });

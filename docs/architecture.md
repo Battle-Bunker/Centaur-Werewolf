@@ -442,8 +442,10 @@ needs no extra code: `gather.phoenix` (the Phoenix's seat), `pack.pack`, `pack.c
 seen), `scent.team`, `witness.role` and so on. `varsFor(role, step, rules)` lists those of every earlier step of the
 script, across actions. `{ var }` stands in place of a target or a named role; `when` tests one (`some`, `has`, `roles`,
 `teams`, `is`, `min`/`max`). Values are what the player was told, read from their own journal, never the truth. One that
-holds several gives one at random; a decision whose variable holds nothing usable is passed over for the next that
-applies, and if none is left only that part is drawn at random. A plan without variables draws exactly what it always did.
+holds several gives one at random, or with `nearest` the first clockwise from the player; a decision whose variable holds nothing usable is passed over for the next that
+applies, and if none is left only that part is drawn at random. `holds` says from the public deck how many cards a
+list can hold at a table, so the planner offers no case that cannot arise. Lists of players are of DEALT cards: a copier
+that became a Phoenix or a Werewolf is not in them (section 8 of the owner's directions). A plan without variables draws exactly what it always did.
 
 The one thing decided live is a copy: `night.planStep` on a copy step executes at once (see "Copiers" above), from the
 stream `night:copy:<seat>`, and its look is exempt from night noise.
@@ -572,9 +574,10 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   dragging a handle, by arrow keys on it, or by its earlier and later buttons, with warnings on the rows they concern
   and a reset; read-only for everyone but the host. The setup's section says "The default order" or "Custom night order".
 - **Night** (`PlanBuilder.tsx`, `CentreStage.tsx`, `TurnTrack` in `Table.tsx`): the planning countdown, the order the
-  night will resolve in, and "I am ready". One click writes an unconditional rule; a step after another can use what it told (a target, a role or a condition); a step after a look can branch on
-  sets of cards; a target can be a rule ("at random", "at random, not my group", "at random, not a card I have
-  seen"); steps that name a role show the legal roles. A copier chooses what to copy first (it happens at once), then
+  night will resolve in, and "I am ready". One click writes an unconditional rule; what an earlier step will have told is a tile like any other ("The Phoenix").
+  More unfolds only when asked for: the role to name once a card is chosen; what to do if there is none or several, once
+  such a tile is chosen and if the deck allows it; what "At random" leaves out, once it is chosen; and conditions behind
+  "Depends on what I see / learn". Finished rules fold to one line. A copier chooses what to copy first (it happens at once), then
   the copied card's steps appear with the same editor (`as`). A step without a rule says it will be decided at random.
 - **Day and vote** (`SidePanel.tsx`, `CentreStage.tsx`): private notices (copy, bite, Heir), the ready toggle, the
   ballot on the table, once-per-game powers (seals, forged seals, the cut, the day swap), what you know (the personal

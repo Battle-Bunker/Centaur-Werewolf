@@ -23,7 +23,7 @@ import { NIGHT_ACTION } from "../../shared/nightActions";
 import { holds, isVar, varsFor, type Cond, type NightVar, type Target, type VarRef } from "../../shared/nightVars";
 import { aRole, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { requiredCards } from "../../shared/mustDeal";
-import { describe, oneLabel, slotLabel, targetLabel, varLabel, viaLabel } from "../../shared/text";
+import { condLabel, decisionLabel, describe, oneLabel, slotLabel, targetLabel, varLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
 import { actsAtNight, isCopier, TEAMS } from "../app/teams";
@@ -305,7 +305,9 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
     if (!b.look && !when.length) removeBranch(at); else setRow(at, { when });
   };
   /** What a new condition on a variable starts as. */
-  const freshCond = (x: NightVar): Cond => (x.type === "cards" ? { var: x.id, some: true } : x.type === "roles" ? { var: x.id, roles: [] } : x.type === "teams" ? { var: x.id, teams: [] } : x.type === "flag" ? { var: x.id, is: true } : { var: x.id, min: 1 });
+  /** A new condition starts at the likeliest case that this table leaves open. */
+  const freshCards = (x: NightVar): Cond => (range(x).min === 0 ? { var: x.id, some: true } : range(x).max > 1 ? { var: x.id, min: 2 } : { var: x.id, has: { k: "p", i: mine.seat === 0 ? 1 : 0 } });
+  const freshCond = (x: NightVar): Cond => (x.type === "cards" ? freshCards(x) : x.type === "roles" ? { var: x.id, roles: [] } : x.type === "teams" ? { var: x.id, teams: [] } : x.type === "flag" ? { var: x.id, is: true } : { var: x.id, min: 1 });
   const removeBranch = (at: number) => { commit({ ...draft, branches: draft.branches.filter((_, i) => i !== at) }); setFocus("else"); };
 
   const targets = useMemo(() => legalTargets(step, mine.seat, shape), [step, mine.seat, shape]);
@@ -367,6 +369,14 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
       ...(r.max > uses ? [<p key={`${x.id}-many`} className="case-note">If there are {uses > 1 ? "more" : "several"}: <b>{t.nearest ? "nearest clockwise from me" : "one at random"}</b> <button type="button" className="link-btn" onClick={() => set(!t.nearest)}>{t.nearest ? "at random" : "nearest to me"}</button>{at === "else" && !draft.branches.some(b => b.when.some(c => c.var === x.id && "min" in c)) && <> <button type="button" className="link-btn" onClick={() => addRow({ when: [{ var: x.id, min: uses + 1 }] })}>something else</button></>}</p>] : []),
     ];
   });
+  /** A finished rule that is not being worked on, as one line; a click opens it. */
+  const folded = (at: Focus, when: string) => (
+    <button key={String(at)} type="button" className={`rule rule-fold${at === "else" ? " rule-else" : ""}`} onClick={() => setFocus(at)} title="Change this rule.">
+      <span className="rule-if">{when}</span> <span>{decisionLabel(decisionAt(at)!, step, v, mine.seat, role.id)}</span>
+    </button>
+  );
+  const rowLabel = (b: Row) => `If ${[...(b.look ? [`I see ${b.roles.map(roleName).join(" / ")}`] : []), ...b.when.map(c => condLabel(c, v, mine.seat, role.id))].join(", and ")}:`;
+  const foldElse = canRule && draft.branches.length > 0 && focus !== "else" && !!draft.otherwise;
   /** What the quiet button that unfolds the conditions says. */
   const ask = draft.branches.length ? "Add another case" : canBranch ? "Depends on what I see" : "Depends on what I learn";
 
@@ -380,8 +390,9 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
       )}
       {canRule && draft.branches.map((b, i) => {
         const more = condVars.filter(x => !b.when.some(c => c.var === x.id));
+        if (focus !== i && rowReady(b) && b.decision) return folded(i, rowLabel(b));
         return (
-          <div key={i} className={`rule${focus === i ? " is-focus" : ""}`} onFocusCapture={() => setFocus(i)} onMouseDown={() => setFocus(i)}>
+          <div key={i} className={`rule${focus === i ? " is-focus" : ""}`} onClickCapture={() => setFocus(i)}>
             <div className="rule-head">
               <span className="rule-if">{b.look ? "If I see" : "If"}</span>
               <span className="rule-sum">{b.look ? (b.roles.length ? `${b.roles.length} card${b.roles.length > 1 ? "s" : ""}` : "no cards yet") : ""}</span>
@@ -411,13 +422,13 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
           </div>
         );
       })}
-      <div className={`rule rule-else${focus === "else" ? " is-focus" : ""}${canRule && draft.branches.length ? "" : " is-plain"}`} onFocusCapture={() => setFocus("else")} onMouseDown={() => setFocus("else")}>
+      {foldElse ? folded("else", "Otherwise:") : <div className={`rule rule-else${focus === "else" ? " is-focus" : ""}${canRule && draft.branches.length ? "" : " is-plain"}`} onClickCapture={() => setFocus("else")}>
         {canRule && draft.branches.length > 0 && (
           <div className="rule-head"><span className="rule-if">Otherwise</span><span className="rule-sum">{!draft.branches.some(alone) ? "" : rest.length ? rest.map(roleName).join(", ") : "nothing left"}</span></div>
         )}
         {picker("else")}
         {cases("else")}
-      </div>
+      </div>}
       {canRule && !asking && <button type="button" className="link-btn ask" onClick={() => setAsking(true)}><IconPlus size={13} /> {ask}</button>}
       {asking && condVars.length > 0 && (
         <div className="add-cond">
@@ -512,7 +523,12 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
   const rotate = step.effects.some(e => e.kind === "rotate");
   const label = (s: Target) => targetLabel(s, v, seat, role);
   const canSkip = step.optional;
-  const random: RandomPick | undefined = value?.kind === "pick" ? value.random : undefined;
+  const name = (r: RoleId | VarRef) => { if (drawn) { setDrawn(false); onChoose({ kind: "pick", targets: [], random: { avoid: [] }, role: r }); } else onName(r); };
+  /** "At random" was chosen and the role to name with it is still to come. */
+  const [drawn, setDrawn] = useState(false);
+  const random: RandomPick | undefined = value?.kind === "pick" ? value.random : drawn ? { avoid: [] } : undefined;
+  /** The role to name comes up once there is a card to name it for. */
+  const naming = step.names && (!step.pick || picks.length > 0 || !!random || !!named);
   return (
     <div className="decision">
       {step.pick && (
@@ -522,7 +538,7 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
             const at = picks.flatMap((p, k) => (isVar(p) && p.var === t.var && p.except === t.except ? [k + 1] : [])), on = at.length > 0;
             const text = several(x) ? label(t).replace(/^The (?=Phoenix)/, "A ") : label(t);
             return (
-              <button key={`${t.var}-${t.except ?? ""}`} type="button" className={`target is-learned${on ? " is-on" : ""}`} aria-pressed={on} title="Whoever you learn it is, by the time your action plays." onClick={() => onTarget(t)}>
+              <button key={`${t.var}-${t.except ?? ""}`} type="button" className={`target is-learned${x.pools?.every(p => p === "center") ? " is-centre" : ""}${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => { setDrawn(false); onTarget(t); }}>
                 <span className="target-face">{art ? <RoleIcon role={art} /> : x.pools?.every(p => p === "center") ? <CardBack /> : <IconEye size={18} />}</span>
                 <span className="target-name">{text}</span>
                 {on && <span className="target-order">{count > 1 ? at.join("+") : <IconCheck size={11} strokeWidth={3} />}</span>}
@@ -534,7 +550,7 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
             const on = k >= 0;
             const p = s.k === "p" ? v.players[s.i] : null;
             return (
-              <button key={`${s.k}${s.i}`} type="button" className={`target${on ? " is-on" : ""}${s.k === "c" ? " is-centre" : ""}`} aria-pressed={on} onClick={() => onTarget(s)}
+              <button key={`${s.k}${s.i}`} type="button" className={`target${on ? " is-on" : ""}${s.k === "c" ? " is-centre" : ""}`} aria-pressed={on} onClick={() => { setDrawn(false); onTarget(s); }}
                 title={on && count > 1 ? `Picked ${k + 1} of ${count}. Click to unpick.` : `${label(s)}`}>
                 <span className="target-face">{s.k === "c" ? <CardBack /> : <Avatar name={p?.name ?? "?"} bot={p?.bot} size="sm" />}</span>
                 <span className="target-name">{label(s)}</span>
@@ -544,31 +560,14 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
           })}
         </div>
       )}
-      {step.names && (
-        <div className="name-pick">
-          <span className="rule-then">{step.pick ? "and name" : "name"} a role</span>
-          <div className="role-chip-group" role="group" aria-label="Name a role">
-            {names.map(r => (
-              <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${named === r ? " is-on" : ""}`} aria-pressed={named === r} onClick={() => onName(r)}>
-                <RoleIcon role={r} />{roleName(r)}{named === r && <IconCheck size={12} strokeWidth={2.6} />}
-              </button>
-            ))}
-            {roleVars.map(x => {
-              const on = isVar(named) && named.var === x.id;
-              return <button key={x.id} type="button" className={`chip chip-var${on ? " is-on" : ""}`} aria-pressed={on} title="What you will have learned by then; one of them at random if there are several." onClick={() => onName({ var: x.id })}>{oneLabel({ var: x.id }, role)}</button>;
-            })}
-            {!names.length && <span className="step-note">There is no role you can name.</span>}
-          </div>
-        </div>
-      )}
-      {((!step.pick && !step.names) || canSkip || (canRandom && (!step.names || !!named))) && (
+      {((!step.pick && !step.names) || canSkip || canRandom) && (
         <div className="choices">
           {!step.pick && !step.names && <button type="button" className={`chip chip-do${value?.kind === "do" ? " is-on" : ""}`} aria-pressed={value?.kind === "do"} onClick={() => onChoose({ kind: "do" })}>{step.doLabel ?? "Do it"}</button>}
           {canSkip && <button type="button" className={`chip chip-skip${value?.kind === "skip" ? " is-on" : ""}`} aria-pressed={value?.kind === "skip"} onClick={() => onChoose({ kind: "skip" })}>{step.skipLabel ?? "Skip"}</button>}
-          {canRandom && (!step.names || !!named) && <button type="button" className={`chip chip-rule${random ? " is-on" : ""}`} aria-pressed={!!random} title="Drawn when your action plays, among the targets allowed." onClick={() => onChoose({ kind: "pick", targets: [], random: random ?? { avoid: [] }, ...(step.names ? { role: named } : {}) })}>At random</button>}
+          {canRandom && <button type="button" className={`chip chip-rule${random ? " is-on" : ""}`} aria-pressed={!!random} title="Drawn when your action plays, among the targets allowed." onClick={() => (step.names && !named ? setDrawn(true) : onChoose({ kind: "pick", targets: [], random: random ?? { avoid: [] }, ...(step.names ? { role: named } : {}) }))}>At random</button>}
         </div>
       )}
-      {random && avoidable.length > 0 && (
+      {random && !drawn && avoidable.length > 0 && (
         <div className="add-cond">
           <span className="add-cond-label">but not</span>
           {avoidable.map(a => {
@@ -578,6 +577,23 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
           })}
         </div>
       )}
+      {naming && (
+        <div className="name-pick">
+          <span className="rule-then">{step.pick ? "and name" : "name"} a role</span>
+          <div className="role-chip-group" role="group" aria-label="Name a role">
+            {names.map(r => (
+              <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${named === r ? " is-on" : ""}`} aria-pressed={named === r} onClick={() => name(r)}>
+                <RoleIcon role={r} />{roleName(r)}{named === r && <IconCheck size={12} strokeWidth={2.6} />}
+              </button>
+            ))}
+            {roleVars.map(x => {
+              const on = isVar(named) && named.var === x.id;
+              return <button key={x.id} type="button" className={`chip chip-var${on ? " is-on" : ""}`} aria-pressed={on} title="What you will have learned by then; one of them at random if there are several." onClick={() => name({ var: x.id })}>{oneLabel({ var: x.id }, role)}</button>;
+            })}
+            {!names.length && <span className="step-note">There is no role you can name.</span>}
+          </div>
+        </div>
+      )}
       {count > 1 && (
         <p className="sequence" aria-live="polite">
           {random ? "Drawn at random." : picks.length === 0 ? `Pick ${count} cards in order.` : picks.length < count ? <>{picks.map(label).join(" → ")} <span className="quiet">· {count - picks.length} more</span></>
@@ -585,7 +601,7 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
             : <>{picks.map(label).join(" and ")}</>}
         </p>
       )}
-      {step.pick && step.names && picks.length === count && !named && <p className="step-note warn-text">Name a role to finish this choice.</p>}
+      {step.pick && step.names && (picks.length === count || drawn) && !named && <p className="step-note warn-text">Name a role to finish this choice.</p>}
     </div>
   );
 }

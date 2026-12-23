@@ -137,6 +137,8 @@ export function varsFor(role: RoleDef, stepId: string, rules?: Rules): NightVar[
   return steps.slice(0, at)
     // A step done instead of this one, or under a rule that is off, never tells anything.
     .filter(s => step.insteadOf !== s.id && (!rules || !s.ifRule || !!rules[s.ifRule as keyof Rules]))
+    // "Was another dealt X?" says nothing in a step that only happens if not.
+    .filter(s => !step.ifNotDealt || !s.effects.some(e => e.kind === "learnDealt" && e.role === step.ifNotDealt))
     .flatMap(varsOfStep)
     // The lone wolf's step happens only when the pack it was told of is empty.
     .filter(v => (!step.onlyIfAlone || v.tag !== step.onlyIfAlone) && (!rules || !v.when || v.when(rules)));
