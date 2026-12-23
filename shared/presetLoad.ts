@@ -12,6 +12,7 @@
  * check of its shape adds one line to `FIELDS` naming the command that sets it.
  */
 import { availability, COMMAND, type CommandContext, type CommandId } from "./commands";
+import { withRequired } from "./mustDeal";
 import { NOT_IN_PRESET, snapshotConfig, type Config } from "./presets";
 import { ROLE, roleName } from "./roles";
 import { RULE_DEF, type RuleId } from "./settings";
@@ -78,6 +79,19 @@ const FIELDS: Record<string, Field> = {
     const why = refusal("setup.setNightOrder", { order: value }, { ...ctx, deck });
     if (why) dropped.push(`the night order (${why.replace(/\.$/, "")})`);
     else out.nightOrder = value;
+  },
+  // The required cards, team by team. A role the loaded deck lacks counts for nothing (shared/mustDeal.ts): left out, silently.
+  mustDeal: (value, out, ctx, dropped) => {
+    if (!isPlain(value)) { dropped.push("the required cards (not a set of roles for each team)"); return; }
+    const deck = Array.isArray(out.deck) ? (out.deck as string[]) : ctx.deck;
+    let must: Record<string, string[]> | undefined;
+    for (const [team, set] of Object.entries(value)) {
+      const roles = Array.isArray(set) ? set.filter(id => typeof id !== "string" || !ROLE[id] || deck.includes(id)) : set;
+      const why = refusal("setup.setMustDeal", { team, roles }, { ...ctx, deck });
+      if (why) dropped.push(`the required cards of ${quoted(team)} (${why.replace(/\.$/, "")})`);
+      else must = withRequired(must, team, roles as string[]);
+    }
+    if (must) out.mustDeal = must; else delete out.mustDeal;
   },
   rules: (value, out, ctx, dropped) => {
     if (!isPlain(value)) { dropped.push("the rules (not a set of rule settings)"); return; }

@@ -134,6 +134,7 @@ export function tableDigest(view: SeatView, rulesText: string): string {
     "# This table",
     `Deck: ${t.deckSize} cards, ${t.centreCards} in the centre, one per player. By team: ${(t.deckByTeam as { team: string; cards: number }[]).map(x => `${x.team} ${x.cards}`).join(", ")}.`,
     t.werewolves,
+    ...((t.requiredCards ?? []) as string[]).map(r => `Certain about the deal: ${r}`),
     "Cards in the deck:",
     ...roles,
     "",

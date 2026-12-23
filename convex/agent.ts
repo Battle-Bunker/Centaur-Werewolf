@@ -12,6 +12,7 @@ import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { actionName } from "../shared/nightActions";
+import { describeRequired } from "../shared/mustDeal";
 import { describeOrder, entryAction } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
@@ -223,12 +224,14 @@ export const view = internalQuery({
         /** The preset the setup was loaded from or saved as, and whether it was changed since (null: built by hand). */
         preset: (p => (p ? { name: p.name, builtIn: p.builtIn, modified: p.modified, customNightOrder: p.nightOrder } : null))(loadedFrom(room, me)),
         rules: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, means: r.means })),
+        /** Teams with a card that is certain to be dealt to a player (setup_setMustDeal); empty: any card may lie in the centre. */
+        requiredCards: describeRequired(deckIds, room.settings.mustDeal),
         werewolves: werewolfCensus(deckIds),
         nightNoise: nightNoiseLine(rules),
         nightOrder: nightOrderView(deckIds, game ? orderOf(game.state) : room.settings.nightOrder),
         caveats: caveats(deckIds, rules),
         /** In the lobby: what must change before game_start will deal (null: ready to start). */
-        startProblem: game ? null : deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rules),
+        startProblem: game ? null : deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rules, room.settings.mustDeal),
       },
       learned: null, nightTimeline: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
       chat: chat(scope, rows, a.chatSince ?? 0),
@@ -482,6 +485,7 @@ export const rules = internalQuery({
         timersSeconds: { nightPlanning: scope.room.settings.duskSeconds, discussion: scope.room.settings.daySeconds, vote: scope.room.settings.voteSeconds ?? 20 },
         playtest: scope.room.playtest ? "This is a play-test table: its host may fix the deal and sees every card." : null,
         ruleSettings: describeRules(rules).map(r => ({ rule: r.rule, title: r.title, value: r.value, isDefault: r.isDefault, means: r.means })),
+        requiredCards: describeRequired(deck, scope.room.settings.mustDeal),
         werewolves: werewolfCensus(deck),
         nightNoise: nightNoiseLine(rules),
         caveats: caveats(deck, rules),

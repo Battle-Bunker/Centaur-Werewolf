@@ -7,6 +7,8 @@ import { availability, COMMAND, SCOPE_ORDER, TIMERS, type AccountScope, type Com
 import { isAuto, legalTargets, type Decision } from "../../shared/engine";
 import { CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
+import { requiredCards } from "../../shared/mustDeal";
+import { rosterOf } from "../../shared/roster";
 import { describeOrder, moveInOrder, nightOrderProblem } from "../../shared/nightOrder";
 import { isCopier } from "../app/teams";
 import { decisionLabel, slotLabel } from "../../shared/text";
@@ -175,6 +177,22 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
         if (def.kind === "choice") return { kind: "pick", title: def.title, options: def.options.map(o => ({ id: o.value, label: o.value, detail: o.means })), onPick: o => set(o) };
         return { kind: "field", title: def.title, label: `${def.min} to ${def.max}`, initial: String(v.settings.rules[id as RuleId]), validate: x => (/^\d+$/.test(x.trim()) && +x >= def.min && +x <= def.max ? null : `A whole number from ${def.min} to ${def.max}.`), onSubmit: x => set(Number(x)) };
       },
+    };
+  },
+  "setup.setMustDeal": env => {
+    const v = env.view!, deck = v.settings.deck, now = requiredCards(deck, v.settings.mustDeal);
+    const marked = (team: string) => now.find(r => r.team === team)?.roles ?? [];
+    return {
+      kind: "pick", title: "Require a team's cards to be dealt",
+      options: rosterOf(deck).teams.map(t => ({ id: t.team, label: TEAM_NAME[t.team], detail: marked(t.team).length ? `At least one of: ${marked(t.team).map(roleName).join(", ")}` : "Nothing required" })),
+      onPick: team => ({
+        kind: "pick", title: "At least one of these must be dealt to a player",
+        options: [
+          ...rosterOf(deck).teams.find(t => t.team === team)!.entries.map(e => ({ id: e.role as string, role: e.role, label: roleName(e.role), detail: marked(team).includes(e.role) ? "Marked: pick to unmark" : "Not marked: pick to mark" })),
+          ...(marked(team).length ? [{ id: "", label: "Require nothing of this team", detail: "Every card of it may lie in the centre" }] : []),
+        ],
+        onPick: async role => { await env.exec("setup.setMustDeal", { team, roles: !role ? [] : marked(team).includes(role) ? marked(team).filter(x => x !== role) : [...marked(team), role] }); },
+      }),
     };
   },
   "setup.moveNightAction": env => {
