@@ -78,7 +78,17 @@ describe("night actions are entities of their own", () => {
     expect(performersOf("pack")).toEqual(ROLES.filter(r => r.tags.includes("pack") && r.id !== "sleeper").map(r => r.id));
     expect(performersOf("brood")).toEqual(ROLES.filter(r => r.tags.includes("kindler")).map(r => r.id));
     expect(performersOf("read")).toEqual(["sage", "moonsage", "hollowsage"]); // a twin references its original's action
-    for (const r of ROLES.filter(x => x.twinOf)) expect(ownActions(r.id), r.id).toEqual(ownActions(r.twinOf!));
+    // A twin that moves cards has its own action, with its original's script, right after it; every other twin shares its original's.
+    const apart = { duskrustler: "duskrustle", horsethief: "thieve", drover: "drive" } as Record<string, string>;
+    for (const r of ROLES.filter(x => x.twinOf)) {
+      const own = ownActions(r.id), original = ownActions(r.twinOf!);
+      expect(own, r.id).toEqual(apart[r.id] ? [apart[r.id]] : original);
+      expect(own.flatMap(a => NIGHT_ACTION[a].steps), r.id).toEqual(original.flatMap(a => NIGHT_ACTION[a].steps));
+      if (apart[r.id]) expect(defaultOrder([r.id, r.twinOf!]).slice(-2), r.id).toEqual([original[0], own[0]]);
+    }
+    // Different characters share an action that changes the game only where their order cannot matter: every proclamation
+    // is published together, in random order, and a twin's own turn would unmask it.
+    expect(NIGHT_ACTIONS.filter(a => isMutating(a) && !a.group && performersOf(a.id).length > 1).map(a => a.id)).toEqual(["proclaim"]);
     expect(performersOf("read", ["moonsage", "centaur"])).toEqual(["moonsage"]);
   });
   it("a character's script is derived from its actions, and is step for step what it was", () => {
@@ -91,7 +101,7 @@ describe("night actions are entities of their own", () => {
   });
   it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
     const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
-    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "stoke", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "bond", "lateswap", "bite", "unmask"]);
+    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "stoke", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "forge", "poach", "rustle", "duskrustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "thieve", "bolt", "matchmake", "stampede", "drive", "bond", "lateswap", "bite", "unmask"]);
     for (const a of NIGHT_ACTIONS) {
       const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
       expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "swapIn", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge", "reveal"].includes(k)));
@@ -115,7 +125,7 @@ describe("the default night order is derived", () => {
       "glean", "echo",
       "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire",
       "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge",
-      "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede",
+      "poach", "rustle", "duskrustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "thieve", "bolt", "matchmake", "stampede", "drive",
       "count", "den", "bond",
       "lateswap",
       "watch", "picket", "bite", "flank", "wake", "tend", "unmask", "dew", "listen",
