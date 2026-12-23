@@ -1,0 +1,22 @@
+{
+ "id": "DP8",
+ "name": "Two-Foal Pyre Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Rustler -> second Foal: only 7 of 28 replays of Pyre Eight flipped. (23 Dec 2026, from P8)"
+}

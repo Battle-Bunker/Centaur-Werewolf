@@ -1,0 +1,22 @@
+{
+ "id": "DF8",
+ "name": "Two-Foal Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Sentry -> second Foal in the best eight-player deck. (23 Dec 2026, from LE8)"
+}

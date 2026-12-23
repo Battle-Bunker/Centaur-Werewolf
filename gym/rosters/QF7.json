@@ -1,0 +1,21 @@
+{
+ "id": "QF7",
+ "name": "Two-Foal Hush",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "hush",
+  "phoenix",
+  "kindler",
+  "sage",
+  "rustler",
+  "echo",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "A home for the Hush and the plain Kindler; the Echo adds one more true duplicate claim. (23 Dec 2026, from DF6)"
+}

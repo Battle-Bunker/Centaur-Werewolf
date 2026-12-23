@@ -1,0 +1,22 @@
+{
+ "id": "PD8",
+ "name": "Pale Two-Foal Eight",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "DF8 with a Pale Foal: every read of a Foal or a Sage can be wrong. (23 Dec 2026, from DF8)"
+}
