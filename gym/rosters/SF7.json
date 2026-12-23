@@ -1,0 +1,21 @@
+{
+ "id": "SF7",
+ "name": "Pale Stampede",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "spooker",
+  "phoenix",
+  "lure",
+  "sage",
+  "drover",
+  "rustler",
+  "centaur",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "A home for the Spooker and Drover: two shufflers with one story, and a Foal reading that clears nobody. (23 Dec 2026, from SP7D)"
+}

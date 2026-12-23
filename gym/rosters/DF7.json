@@ -1,0 +1,21 @@
+{
+ "id": "DF7",
+ "name": "Two-Foal Seven",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "DF6 plus a Pickpocket: the same claims, and cards that may have moved. (23 Dec 2026, from DF6)"
+}

@@ -725,3 +725,19 @@ Considered and not built:
   speaks.
 - **A Phoenix that burns only if someone outside the Pyre voted for it.** It fixes the same lean as the Firefly but adds
   an exception to a core rule that every player must learn. Kept in reserve.
+
+## 10. Duplicate claims (23 Dec 2026, after 145 games)
+
+Replays of one night ended differently in only 38% of pairs, against 55% on 9 Dec. The gym lead's reading of the games:
+the Centaurs solve the table by counting, because every role has one copy and any false claim is contradicted at once.
+Twelve rosters (DF5, DS5, KF5, DF6, DF7, SF7, HF7, QF7, DF8, DS8, DP8, PD8) test the answer. All but KF5 and SF7
+hold two copies of the Foal or the Sage. KF5 swaps the Lure for a plain Kindler, and SF7 pairs the Spooker and Drover
+with a Pale Foal. The clean tests are DF5 and DS5 against PF5,
+DF8 and DS8 against LE8, and DP8 against P8, one card each. Prediction: duplicates raise the flip rate by 10 to 20
+points and cost the Centaurs 3 to 8 points of win share. If the flip rate does not move, counting was not what decided
+the day.
+
+The predictors' reading of 118 replayed draws adds a rival cause: the winner repeats when the table accuses the same
+person again (86% same winner, against 24% when the top suspect changes), and a dealt Sentry goes with fewer flips.
+DF5, DS5 and DF8 all drop the Sentry, so NS5 and NS8 drop it without adding a copy. If they flip as often as those
+three, the Sentry is the cause and not the second copy.

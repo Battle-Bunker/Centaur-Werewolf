@@ -1,0 +1,20 @@
+{
+ "id": "MF6",
+ "name": "Two-Foal Six with the Moonsage",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "moonsage",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "DF6 with the Sentry -> Moonsage: a dealt Moonsage went with more flips tonight and a dealt Sentry with fewer. (23 Dec 2026, from DF6)"
+}

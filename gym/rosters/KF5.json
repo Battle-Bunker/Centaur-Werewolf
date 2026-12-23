@@ -1,0 +1,17 @@
+{
+ "id": "KF5",
+ "name": "Pale Pyre, plain Kindler",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "kindler",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Lure -> Kindler: a home for the plain Kindler, and a night the disguise has not already decided. (23 Dec 2026, from PF5)"
+}
