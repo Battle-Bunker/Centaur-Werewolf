@@ -85,11 +85,12 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
   const at = (verb: NightVerb, zones: Zone[]) => [...new Set(zones)].map(zone => ({ verb, zone }));
   switch (e.kind) {
     case "look": return at("see", e.targets === "picks" ? picks(step) : e.targets.flatMap(r => refZones(r, step, steps)));
+    case "swapIn": return at("move", [...refZones(e.with, step, steps), "centre"]);
     case "swap": return at("move", [...refZones(e.a, step, steps), ...refZones(e.b, step, steps)]);
     case "rotate": return at("move", picks(step));
-    case "learnSeats": case "followSwaps": return at("learn", ["players"]);
+    case "learnSeats": case "followSwaps": case "learnActive": return at("learn", ["players"]);
     case "learnMoved": return at("see", ["own", "players"]);
-    case "lookBelievers": return at("see", ["players"]);
+    case "lookBelievers": case "lookDealt": case "reveal": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);
     case "countNeighbours": return at("see", ["players"]);
     case "learnDealt": return at("learn", ["players"]);
@@ -110,16 +111,16 @@ function derive(r: RoleDef): Profile {
   for (const s of steps) if (!s.onlyIfAlone && !s.ifRule) for (const e of s.effects) for (const d of deeds(e, s, steps)) if (!night.some(x => x.verb === d.verb && x.zone === d.zone)) night.push(d);
   if (!night.length) night.push({ verb: "sleep" });
   const day: DayTrait[] = [];
-  if (r.vote && (r.vote.weight || r.vote.weightAgainst || r.vote.breaksTie || r.vote.protectsTarget || r.vote.takesTargetDown)) day.push("vote"); // immunity is what it IS (nature), not a vote power
+  if (r.vote && (r.vote.weight || r.vote.weightAgainst || r.vote.breaksTie || r.vote.turnsWolf || r.vote.protectsTarget || r.vote.takesTargetDown)) day.push("vote"); // immunity is what it IS (nature), not a vote power
   if (r.chat) day.push("seal");
   if (r.dayPower) day.push("act");
   const nature: NatureTrait[] = [];
   if (r.tags.includes("wolf")) nature.push("wolf");
   else if (isWolfAlly(r)) nature.push("ally");
-  if (r.tags.includes("pack")) nature.push("pack");
+  if (r.night?.includes("pack")) nature.push("pack");
   if (r.twinOf) nature.push("twin");
   if (r.vote?.immune) nature.push("immune");
-  if (r.decoy || r.heir || r.tags.includes("phoenix") || r.vote?.protectsTarget || r.vote?.takesTargetDown) nature.push("fate");
+  if (r.decoy || r.heir || r.tags.includes("phoenix") || r.vote?.takesTargetDown) nature.push("fate");
   return { night, day, nature };
 }
 

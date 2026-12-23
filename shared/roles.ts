@@ -61,6 +61,17 @@ export type Effect =
    * only, never the cards. The Lure under the table rule "The Lure follows the ember" sees the Ember-Carrier's swap.
    */
   | { kind: "followSwaps"; step: string; label: string }
+  /** The card at `with` changes places with a `role` card lying in the centre right now (one at random if there are several); nothing happens if there is none. */
+  | { kind: "swapIn"; with: Ref; role: RoleId }
+  /**
+   * The actor looks at the card, as it is now, of every other player who was DEALT a card that passes for one of
+   * `roles` (the role itself, or a twin that looks as it).
+   */
+  | { kind: "lookDealt"; roles: RoleId[]; label: string }
+  /** The actor learns which other players have looked at or moved a card so far tonight: seats only. */
+  | { kind: "learnActive"; label: string }
+  /** If the card the actor was just shown at this step's pick is on the Centaur team, everyone is shown it at dawn: the seat and the role the actor saw. */
+  | { kind: "reveal" }
   /** The actor learns whether their own and each neighbour's card has been moved tonight. */
   | { kind: "learnMoved"; scope: "selfAndNeighbours" }
   /** Everyone is shown "at least one of the two picked centre cards is a <role>" (one of the two, at random), not who showed it, at dawn. */
@@ -144,6 +155,10 @@ export interface StepDef {
   ifNotDealt?: RoleId;
   /** The step only happens if the actor has not become a copy earlier tonight (the Turncoat's second look). */
   unlessCopied?: boolean;
+  /** Declining this step means doing the next one instead (its `insteadOf`), so it may be declined even where night steps are mandatory. */
+  alternative?: boolean;
+  /** The step only happens if the actor declined this earlier step. */
+  insteadOf?: string;
   /** The step only happens when this table rule is on. */
   ifRule?: string;
   effects: Effect[];
@@ -194,7 +209,7 @@ export interface RoleDef {
   /** DERIVED, never written in a role definition: the role's whole night script, the steps of its `night` actions in order. */
   steps?: StepDef[];
   /** Day-vote modifiers, applied by the card a player HOLDS when the vote is counted. */
-  vote?: { weight?: number; /** If the vote ties for the most, and the holder voted for one of the tied seats, only that seat is eliminated (before Blood Price). */ breaksTie?: boolean; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
+  vote?: { weight?: number; /** If the vote ties for the most, and the holder voted for one of the tied seats, only that seat is eliminated (before Blood Price). */ breaksTie?: boolean; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated: if nobody else has the most votes, the next most voted (2 votes or more) fall instead. */ immune?: boolean; /** If a player holding a Werewolf card votes for the holder, this card becomes a Werewolf before anything is counted. */ turnsWolf?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
   /** How a loner's holder wins (a bitten holder loses it). */
   win?: WinRule;
   /** If the holder is eliminated, this card's team wins the main result, whatever else falls. */
@@ -478,7 +493,7 @@ export const ROLES: RoleDef[] = [
     card: "Cannot be eliminated",
     library: "extended",
     blurb: "Whoever holds this card at the vote cannot be eliminated.",
-    rules: "Whoever holds this card at the vote cannot be eliminated. Anyone tied with them still falls.",
+    rules: "Whoever holds this card at the vote cannot be eliminated. Anyone tied with them still falls; if they alone have the most votes, whoever has the next most (at least 2) falls instead.",
   },
   {
     id: "bellwether", name: "Bellwether", team: "centaur", tags: [], max: 12, vote: { breaksTie: true },
@@ -665,6 +680,111 @@ for (const t of TWINS) {
 }
 
 /**
+ * Characters added so that every One Night Ultimate Werewolf role has an equivalent here (shared/onu.ts maps the names).
+ * All extended library: none has been balance-tested.
+ */
+ROLES.push(
+  {
+    id: "sire", name: "Sire", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "sire"],
+    card: "Makes a player a Werewolf, unseen",
+    library: "extended",
+    blurb: "A Werewolf who swaps another player's card with a Werewolf card from the centre. That player is not told.",
+    rules: `You are a Werewolf. ${PACK_RULE} If you are the only pack card dealt to a player, you may also learn which team one player's card is on. Then you must swap another player's card with a Werewolf card from the centre; they are not told. With a Sire in the deck, at least one Werewolf card is always dealt to the centre.`,
+  },
+  {
+    id: "keeneye", name: "Keen-Eye", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "pry"],
+    card: "A Werewolf who may see a player's card",
+    library: "extended",
+    blurb: "A Werewolf who may look at another player's card.",
+    rules: `You are a Werewolf. ${PACK_RULE} If you are the only pack card dealt to a player, you may also learn which team one player's card is on. Then you may look at another player's card.`,
+  },
+  {
+    id: "sleeper", name: "Sleeper", team: "werewolf", tags: ["wolf", "pack"], max: 12,
+    card: "The pack knows it. It knows nobody.",
+    library: "extended",
+    blurb: "A Werewolf who sleeps while the pack wakes: the pack learns who it is, but it learns nothing.",
+    rules: "You are a Werewolf, but you sleep through the night. The pack learns that you are one of them; you do not learn who they are.",
+  },
+  {
+    id: "yokemate", name: "Yokemate", team: "centaur", tags: ["yoke"], max: 12, night: ["yoke"],
+    card: "Yokemates know each other",
+    library: "extended",
+    blurb: "Learns which other players were dealt a Yokemate.",
+    rules: "You learn which other players were dealt a Yokemate, if any.",
+  },
+  {
+    id: "stargazer", name: "Stargazer", team: "centaur", tags: ["seer"], max: 12, night: ["stargaze"],
+    card: "Sees a player's card or two centre cards",
+    library: "extended",
+    blurb: "Looks at another player's card, or at two centre cards.",
+    rules: "Look at another player's card, or at two centre cards.",
+  },
+  {
+    id: "dewreader", name: "Dewreader", team: "centaur", tags: ["seer"], max: 12, night: ["dew"],
+    card: "Learns who looked at or moved cards",
+    library: "extended",
+    blurb: "At the end of the night, learns which players looked at or moved a card.",
+    rules: "At the end of the night, you learn which other players looked at a card or moved one tonight: who, not what they did.",
+  },
+  {
+    id: "brumby", name: "Brumby", team: "centaur", tags: [], max: 12, night: ["bolt"],
+    card: "May swap any two players' cards, blind",
+    library: "extended",
+    blurb: "May swap any two players' cards, their own included, without looking.",
+    rules: "You may swap any two players' cards, your own included, without looking. They are not told. If you move your own card, you are now on your new card's team.",
+  },
+  {
+    id: "nightmare", name: "Night Mare", team: "centaur", tags: [], max: 12, night: ["wake"],
+    card: "Sees its own card at night's end",
+    library: "extended",
+    blurb: "At the end of the night, looks at their own card.",
+    rules: "At the end of the night, you look at your own card, which may have changed. You are on its team.",
+  },
+  {
+    id: "groom", name: "Groom", team: "centaur", tags: [], max: 12, night: ["tend"],
+    card: "Sees the seers' cards at night's end",
+    library: "extended",
+    blurb: "At the end of the night, looks at the card of every player dealt a Stargazer, a Sage, an Apprentice Sage or a Foal.",
+    rules: "At the end of the night, you look at the card of every other player who was dealt a Stargazer, a Sage, an Apprentice Sage or a Foal, or a card that passes for one. You see each card as it is then.",
+  },
+  {
+    id: "torchbearer", name: "Torchbearer", team: "centaur", tags: ["seer"], max: 12, night: ["unmask"],
+    card: "Reveals a Centaur's card to everyone",
+    library: "extended",
+    blurb: "May look at another player's card; if it is on the Centaur team, everyone is shown it at dawn.",
+    rules: "At the end of the night, you may look at another player's card. If you see a Centaur-team card, everyone is shown it at dawn; otherwise only you know. A disguise fools you, and so everyone.",
+  },
+  {
+    id: "yearling", name: "Yearling", team: "centaur", tags: [], max: 12,
+    card: "Has no power at all",
+    library: "extended",
+    blurb: "A Centaur with no power.",
+    rules: "You have no power. Find the Werewolves by talking, and vote.",
+  },
+  {
+    id: "mule", name: "Mule", team: "centaur", tags: [], max: 12, vote: { takesTargetDown: true },
+    card: "If eliminated, takes their target too",
+    library: "extended",
+    blurb: "If whoever holds this card is eliminated, so is the player they voted for.",
+    rules: "If whoever holds this card is eliminated, the player they voted for is eliminated too. If that player is a Werewolf, the Mule's own fall does not count towards the Blood Price.",
+  },
+  {
+    id: "warder", name: "Warder", team: "centaur", tags: [], max: 12, vote: { protectsTarget: true },
+    card: "Whoever they vote for is safe",
+    library: "extended",
+    blurb: "The player that this card's holder votes for cannot be eliminated.",
+    rules: "The player that this card's holder votes for cannot be eliminated. If that player has the most votes, whoever has the next most (at least 2) falls instead.",
+  },
+  {
+    id: "moonstruck", name: "Moonstruck", team: "centaur", tags: [], max: 12, vote: { turnsWolf: true },
+    card: "A Werewolf's vote makes it a Werewolf",
+    library: "extended",
+    blurb: "If a player holding a Werewolf card votes for this card's holder, it becomes a Werewolf.",
+    rules: "If any player holding a Werewolf card votes for whoever holds this card, it becomes a Werewolf before the votes are counted: its holder is on the Werewolf team, and counts as a Werewolf if eliminated. Otherwise it stays a Centaur-team card.",
+  },
+);
+
+/**
  * Research additions (players-5 session): Centaur-team twins of Werewolf-team originals. Same steps, same public turn,
  * so a true description of the original's night no longer proves its team.
  */
@@ -699,7 +819,7 @@ for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
 /** Effects by which a card learns something at night. */
-export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "lookDealt", "learnActive", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
 // The derived tag "scout": a Centaur-team card that learns something at night (the Tracker's quarry). A copier is not
 // one: what it looks at is the card it becomes.
 for (const r of ROLES) {
@@ -723,6 +843,9 @@ export function condSource(role: RoleDef, stepId: string): StepDef | undefined {
   for (let i = at - 1; i >= 0; i--) if (steps[i].effects.some(e => e.kind === "look" && e.reveal === "role")) return steps[i];
   return undefined;
 }
+
+/** Whether a step may be declined at this table: an optional one, unless night steps are mandatory here; one with an alternative (`alternative`) always. */
+export const canDecline = (step: StepDef, shape: Pick<Shape, "mandatory">) => !!step.optional && (!shape.mandatory || !!step.alternative);
 
 /** How many targets a step takes at a table of this shape. */
 export const pickCount = (step: StepDef, shape: Shape) => (!step.pick ? 0 : step.pick.wideCenter && shape.center >= step.pick.wideCenter[0] ? step.pick.wideCenter[1] : step.pick.count);

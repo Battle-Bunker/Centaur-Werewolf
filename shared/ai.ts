@@ -168,6 +168,7 @@ export function seatBlock(view: SeatView): string {
     ...mine.map(r => `${r.position}. ${r.name}${r.yourPlaceInThisStack ? ` (you were ${r.yourPlaceInThisStack} in this stack)` : ""}: ${r.yourEvents.join(" ")}`),
     !mine.length && (view.learned ?? []).length ? `\n# What you learned at night\n${(view.learned as string[]).join("\n")}` : null,
     (view.proclamations ?? []).length ? `\n# Proclamations (public)\n${(view.proclamations as { says: string }[]).map(p => `- ${p.says}`).join("\n")}` : null,
+    (view.revealed ?? []).length ? `\n# Revealed to everyone\n${(view.revealed as { says: string; note: string }[]).map(r => `- ${r.says} ${r.note}`).join("\n")}` : null,
     (view.marks ?? []).length ? `\n# Public marks\n${(view.marks as { what: string; on: string; note: string | null }[]).map(m => `- ${m.what} on ${m.on}${m.note ? `: ${m.note}` : ""}`).join("\n")}` : null,
   ]);
 }

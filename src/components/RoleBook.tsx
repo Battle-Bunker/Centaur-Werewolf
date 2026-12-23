@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
 import { describeOrder } from "../../shared/nightOrder";
 import { ROLE, ROLES, type RoleDef, type RoleId, type Team } from "../../shared/roles";
+import { foundBy, foundByOnu } from "../../shared/onu";
 import { countWith, describeProfile, FACETS, facetValue, matches, selectedCount, toggle, type Selection } from "../../shared/traits";
 import { teamShort, TEAMS } from "../app/teams";
 
@@ -65,14 +66,13 @@ export function CharacterGallery() {
   const [full, setFull] = useFullLibrary();
   const grid = useRef<HTMLDivElement>(null);
 
-  const query = q.trim().toLowerCase();
   const inTab = (r: RoleDef) => tab === "all" || (tab === "deck" ? deck.includes(r.id) : r.team === tab);
-  const hit = (r: RoleDef) => !query || `${r.name} ${r.card} ${r.blurb}`.toLowerCase().includes(query);
+  const hit = (r: RoleDef) => foundBy(r, q);
   // The cards this tab and search reach, before the facets: the primary set (plus the deck's cards) unless the full library is open.
   const reach = ROLES.filter(r => inTab(r) && hit(r));
-  const pool = reach.filter(r => tab === "deck" || offered(r, deck, full)).map(r => r.id);
+  const pool = reach.filter(r => tab === "deck" || offered(r, deck, full) || foundByOnu(r.id, q)).map(r => r.id);
   const shown = pool.filter(id => matches(id, sel));
-  const hiddenHits = tab === "deck" || full ? 0 : reach.filter(r => !offered(r, deck, false) && matches(r.id, sel)).length;
+  const hiddenHits = tab === "deck" || full ? 0 : reach.filter(r => !offered(r, deck, false) && !foundByOnu(r.id, q) && matches(r.id, sel)).length;
   const main = shown.filter(id => ROLE[id].library === "primary" || deck.includes(id)), extra = shown.filter(id => !main.includes(id));
   const nOn = selectedCount(sel);
   const r = ROLE[picked];
@@ -123,7 +123,7 @@ export function CharacterGallery() {
           {tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`filter${tab === t.id ? " is-on" : ""}${t.id !== "all" && t.id !== "deck" ? ` team-${t.id}` : ""}`} onClick={() => { setTab(t.id); setDetail(false); }}>{t.id !== "all" && t.id !== "deck" && <span className="team-pip" aria-hidden />}{t.label} <span className="filter-n">{t.n}</span></button>)}
         </div>
         <div className="gallery-tools">
-          <label className="deck-search"><IconSearch size={15} /><input className="input" value={q} onChange={e => { setQ(e.target.value); setDetail(false); }} placeholder="Search by name or power" aria-label="Search the characters" /></label>
+          <label className="deck-search"><IconSearch size={15} /><input className="input" value={q} onChange={e => { setQ(e.target.value); setDetail(false); }} placeholder="Name, power or One Night role" aria-label="Search the characters" /></label>
           <button type="button" className={`btn btn-plain gallery-filter-toggle${nOn ? " has-on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><IconSliders size={15} /> Filters{nOn ? ` · ${nOn}` : ""}</button>
           {tab !== "deck" && (
             <button type="button" className="btn btn-quiet library-toggle" aria-pressed={full} onClick={() => setFull(!full)} title="The primary set is the lean, tested core; the extended library holds every other card, all playable.">

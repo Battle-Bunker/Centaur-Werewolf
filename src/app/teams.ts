@@ -56,7 +56,7 @@ export function deckWarnings(deck: RoleId[], rules?: Pick<Rules, "nightNoise">):
   if (twins.length) out.push({ key: "twin", text: `Shadow twins here (${names(twins)}): a true account of a role's night does not prove its team.` });
   const copiers = by(r => effects(r).some(e => e.kind === "adopt"));
   if (copiers.length) out.push({ key: "copy", text: `Copiers here (${names(copiers)}): two players can truthfully claim the same role.` });
-  const movers = by(r => effects(r).some(e => e.kind === "swap" || e.kind === "rotate"));
+  const movers = by(r => effects(r).some(e => e.kind === "swap" || e.kind === "swapIn" || e.kind === "rotate"));
   if (movers.length) out.push({ key: "move", text: `Cards move here (${names(movers)}): yours may have been moved without your knowing.` });
   const cut = cutters(deck);
   if (cut.length) out.push({ key: "cut", text: `${names(cut)}: a player who drops offline may have lost their connection, or may have been cut off. Only the results say which.` });

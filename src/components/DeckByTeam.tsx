@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { actionName } from "../../shared/nightActions";
 import { requiredCards, type MustDeal } from "../../shared/mustDeal";
 import { turnKey } from "../../shared/nightOrder";
+import { onuOf } from "../../shared/onu";
 import { ROLE, TEAM_NAME, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { rosterOf } from "../../shared/roster";
 import { actsAtNight, sharesTurn, TEAM_NOTE } from "../app/teams";
@@ -50,7 +51,7 @@ export function DeckRoleRow({ r, count, onOpen, trailing }: {
         ? <button type="button" className="role-token deck-role-art" onClick={onOpen} aria-label={`${r.name}: open the role reference`}><RoleIcon role={r.id} loading="lazy" />{count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}</button>
         : <span className="role-token deck-role-art"><RoleIcon role={r.id} loading="lazy" />{count > 0 && <span className="deck-role-count" aria-hidden>{count}</span>}</span>}
       <div className="deck-role-text">
-        <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}{r.library === "extended" && <span className="lib-tag" title="In the extended library: playable, but outside the lean primary set">extended</span>}</b>
+        <b>{r.name}{r.twinOf && <span className="twin-tag" title={`A shadow twin of the ${ROLE[r.twinOf]?.name}`}>twin</span>}{r.library === "extended" && <span className="lib-tag" title="In the extended library: playable, but outside the lean primary set">extended</span>}{onuOf(r.id) && <span className="lib-tag onu-tag" title={`In One Night Ultimate Werewolf: ${onuOf(r.id)!.name}`}>ONU: {onuOf(r.id)!.name}</span>}</b>
         <span className="quiet">{r.blurb}</span>
         {tags.length > 0 && <span className="deck-role-tags">{tags.map(t => <span key={t} className="mini-tag">{t.startsWith("Night") ? <IconMoon size={11} /> : <IconSun size={11} />}{t}</span>)}</span>}
       </div>

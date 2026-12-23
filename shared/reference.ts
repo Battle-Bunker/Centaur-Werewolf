@@ -5,6 +5,7 @@
  * and a test fails if the committed file is out of date.
  */
 import { isWolfAlly, pickCount, PRIMARY_ROLES, ROLE, ROLES, TEAM_NAME, type Effect, type RoleDef, type StepDef } from "./roles";
+import { onuOf } from "./onu";
 import { DEFAULT_RULES, describeRules, RULE_DEFS } from "./settings";
 import { TIMERS } from "./commands";
 import { NIGHT_ACTION, NIGHT_ACTIONS, NIGHT_PHASES, actionTraits, isCopy, isMutating } from "./nightActions";
@@ -26,6 +27,10 @@ function effectWords(e: Effect, s: StepDef): string {
     case "learnSeats": return `learns which other seats were DEALT a card tagged "${e.tag}"${e.limit ? ` (only ${e.limit}, chosen at random)` : ""}${e.named ? ", and which card each was dealt" : ""} (journal label "${e.label}")`;
     case "lookBelievers": return `sees the card, as it is now, of every other player who believes they hold a card tagged "${e.tag}" (what they were dealt, unless they have since learned otherwise about their own card); none if nobody does (journal label "${e.label}")`;
     case "followSwaps": return `learns which seats the swaps made so far tonight at the "${e.step}" step exchanged: seat numbers only, never the cards (journal label "${e.label}")`;
+    case "swapIn": return `swaps the chosen card with a ${ROLE[e.role]?.name ?? e.role} card lying in the centre right now (one at random if there are several; nothing happens if there is none); the deal always leaves one there`;
+    case "lookDealt": return `sees the card, as it is now, of every other player who was DEALT one of ${e.roles.map(r => ROLE[r]?.name ?? r).join(", ")} or a card that passes for one; none if nobody was`;
+    case "learnActive": return `learns which other seats looked at or moved a card so far tonight: seat numbers only (journal label "${e.label}")`;
+    case "reveal": return "if the card just seen showed a Centaur-team role, everyone is shown that role at that seat at dawn (as the actor saw it: a disguise or a twin fools it too), not who revealed it";
     case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
@@ -50,10 +55,11 @@ function stepWords(s: StepDef): string {
   if (s.onlyIfAlone) parts.push(`only if no other player was dealt a "${s.onlyIfAlone}" card`);
   if (s.unlessCopied) parts.push("only if it has not already become a copy tonight");
   if (s.ifNotDealt) parts.push(`only if no other player was dealt a ${ROLE[s.ifNotDealt]?.name ?? s.ifNotDealt} or a card that passes for one`);
+  if (s.insteadOf) parts.push("only if the step before was declined");
   if (s.pick) parts.push(`chooses ${targets(s)}`);
   if (s.names) parts.push(s.names === "deck" ? "names any role in the deck" : "names a role in the deck that acts at night and is not of the pack (not itself)");
   parts.push(s.effects.map(e => effectWords(e, s)).join("; then "));
-  const kind = s.optional ? "OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)" : s.pick || s.names ? "MANDATORY" : "automatic";
+  const kind = s.alternative ? "OPTIONAL (declining it means doing the next step instead, under any table rule)" : s.optional ? "OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)" : s.pick || s.names ? "MANDATORY" : "automatic";
   return `*${s.title}* (${kind}): ${parts.join("; ")}.`;
 }
 
@@ -70,16 +76,17 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   lines.push(`### ${r.name} (\`${r.id}\`)`);
   lines.push("");
   lines.push(`- **Library:** ${r.library === "primary" ? "primary (shown first when building a deck)" : "extended (the archive: fully playable, shown on request)"}. **In one line:** ${r.card.replace(/\.$/, "")}.`);
-  lines.push(`- **Team:** ${TEAM_NAME[r.team]}. **Counts as a Werewolf:** ${wolf ? "yes" : "no"}.${pack ? " **Pack:** wakes knowing the other pack seats and gets the census." : ""} Tags: ${r.tags.length ? r.tags.join(", ") : "none"}. Copies allowed: up to ${r.max}.`);
+  lines.push(`- **Team:** ${TEAM_NAME[r.team]}. **Counts as a Werewolf:** ${wolf ? "yes" : "no"}.${pack ? r.night?.includes("pack") ? " **Pack:** wakes knowing the other pack seats and gets the census." : " **Pack:** the pack learns its seat, but it does not wake with them." : ""} Tags: ${r.tags.length ? r.tags.join(", ") : "none"}. Copies allowed: up to ${r.max}.`);
   const where = (a: string) => `${NIGHT_ACTION[a].name} (\`${a}\`${NIGHT_ACTION[a].group ? ", a group action" : ""}; entry ${turnPos.get(a)} of the full roster's default night order${performersOf(a).length > 1 ? `, with ${performersOf(a).filter(x => x !== r.id).map(x => ROLE[x].name).join(", ")}` : ""})`;
   lines.push(`- **Night:** ${r.night?.length ? `performs ${r.night.map(where).join("; and ")}${r.twinOf ? `. A shadow twin of the ${ROLE[r.twinOf].name}` : ""}.` : "no night action."}`);
   for (const s of r.steps ?? []) lines.push(`  - ${stepWords(s)}`);
   lines.push(`- **A look at this card shows:** ${r.looksAs ? `a ${ROLE[r.looksAs].name} (it passes for its original), except to Werewolf-team looks` : "this card"}${r.looksAs ? "" : ", unless distorted"}.`);
   const powers: string[] = [];
   if (r.vote?.weight) powers.push(`the holder's vote counts ${r.vote.weight} times`);
-  if (r.vote?.protectsTarget) powers.push("the holder's vote target cannot be eliminated");
-  if (r.vote?.immune) powers.push("whoever holds it cannot be eliminated, however many votes they get");
-  if (r.vote?.takesTargetDown) powers.push("if the holder is eliminated, their vote target is too");
+  if (r.vote?.protectsTarget) powers.push("the holder's vote target cannot be eliminated; if that leaves nobody with the most votes to fall, the next most voted (at least 2) fall instead");
+  if (r.vote?.immune) powers.push("whoever holds it cannot be eliminated, however many votes they get; if nobody else has the most votes, the next most voted (at least 2) fall instead");
+  if (r.vote?.takesTargetDown) powers.push("if the holder is eliminated, their vote target is too (and if that target is a Werewolf, the holder's own fall does not count towards the Blood Price)");
+  if (r.vote?.turnsWolf) powers.push("if a player holding a Werewolf card votes for the holder, this card becomes a Werewolf before anything is counted");
   if (r.vote?.breaksTie) powers.push("if the vote ties for the most and the holder voted for one of the tied seats, only that seat is eliminated (before the Blood Price; a protection still applies)");
   if (r.chat === "signed") powers.push("once, the player DEALT it posts a free-text message sealed \"the Signet\", with no name on it (chat_sendSigned)");
   if (r.chat === "report") powers.push("once, the player DEALT it posts a sealed report the game composes from its night look, \"at least one of <A>'s and <B>'s cards was a <role>\", with no name on it (chat_sendReport)");
@@ -96,6 +103,8 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   if (r.heir === "werewolf") win.push("if no player holds a Werewolf card at dawn, this card becomes a Werewolf for the rest of the game (its holder is told, with the census under the Den Census rule)");
   if (r.vote?.weightAgainst) win.push(`its holder's vote counts ${r.vote.weightAgainst.weight} when cast for a holder of a "${r.vote.weightAgainst.tag}" card`);
   lines.push(`- **Win:** ${win.join("; ")}.`);
+  const onu = onuOf(r.id);
+  if (onu) lines.push(`- **One Night Ultimate Werewolf name:** ${onu.name}${onu.differs ? `. ${onu.differs}` : "."}`);
   lines.push(`- **Card text:** ${r.rules}`);
   return lines.join("\n");
 }

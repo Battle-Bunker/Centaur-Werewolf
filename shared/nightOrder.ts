@@ -75,9 +75,9 @@ function turnInfo(turn: ActionId, deck: RoleId[]): TurnInfo {
   return { action: NIGHT_ACTION[turn], parts, effects };
 }
 const has = (t: TurnInfo, ...kinds: Effect["kind"][]) => t.effects.some(e => kinds.includes(e.kind));
-const moves = (t: TurnInfo) => has(t, "swap", "rotate");
+const moves = (t: TurnInfo) => has(t, "swap", "swapIn", "rotate");
 /** A look a disguise can fool: a card look or a proclamation by a character that is not on the Werewolf team (theirs see the truth). */
-const foolable = (t: TurnInfo) => !isCopy(t.action) && has(t, "look", "announce") && t.parts.some(p => p.role.team !== "werewolf");
+const foolable = (t: TurnInfo) => !isCopy(t.action) && has(t, "look", "lookDealt", "announce") && t.parts.some(p => p.role.team !== "werewolf");
 /** An action an Eavesdropper could name a performer of: a night character outside the pack performs it. */
 const overhearable = (t: TurnInfo) => t.parts.some(p => !p.role.tags.includes("pack"));
 
@@ -137,6 +137,11 @@ export const ORDER_RULES: OrderRule[] = [
     id: "moves-before-flank", level: "warn", says: "A count of the neighbours' teams comes after every move that could change it.",
     first: moves, then: t => has(t, "countNeighbours"),
     why: (mover, count) => `${count} would come before ${mover}, and would count the neighbours' teams before that move changes them.`,
+  },
+  {
+    id: "moves-before-last-look", level: "warn", says: "A look at the cards as the night ends comes after every move.",
+    first: moves, then: t => t.action.phase === "last" && has(t, "look", "lookDealt") && !has(t, "bite"),
+    why: (mover, look) => `${look} would come before ${mover}: meant to see the cards as the night ends, it would miss that move.`,
   },
   {
     id: "night-before-listen", level: "warn", says: "An overheard copy comes after everything it could copy.",
