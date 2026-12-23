@@ -1,0 +1,21 @@
+{
+ "id": "CD7",
+ "name": "Two-Foal Seven with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "centaur",
+  "centaur",
+  "cutpurse",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "CD8 without the Echo. (23 Dec 2026, from CD8)"
+}

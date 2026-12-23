@@ -1,0 +1,26 @@
+{
+ "id": "CA7",
+ "name": "Stoked Seven with the One Night swappers",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "hollowsage",
+  "ostler",
+  "centaur",
+  "cutpurse",
+  "wrangler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "CA8 without the Echo: no seven-player deck is balanced yet. (23 Dec 2026, from CA8)"
+}

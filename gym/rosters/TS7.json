@@ -1,0 +1,21 @@
+{
+ "id": "TS7",
+ "name": "Two-Foal Seven with an Ostler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "ostler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "TS6 plus a second Foal. (23 Dec 2026, from TS6)"
+}

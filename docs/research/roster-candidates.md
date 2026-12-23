@@ -801,3 +801,15 @@ SD8 and SD7 join the Stoker to two Foals, and BD8 and BD5 join the Brander to th
 the Herder, Stray Herder, Spooker, Drover, Kindler, Mirage and Hush into DF8, the most even deck, because the primary
 set is judged by how many balanced decks each card fits. Predictions: SD8 26 to 32% for every team; the Brander decks
 within 8 points of their parents for every team; GS8 and ZD8 balanced, and MD8 and UD8 leaning to the Werewolves.
+
+## 15. After 1,117 games (23 Dec 2026)
+
+- **The two-Foal effect shrank.** DF5, DF8 and DP8 flip 30 of 52 pairs (58%), against 23.8 of 55 (43%) in their parents:
+  a gap of 14 points, standard error about 10. The later two-Foal decks (BD5, BD8, SD7, SD8, CD8) flip 27.1 of 58
+  (47%). DF8 itself fell from 36/36/27 over 22 games to 45/39/16 over 38, while DF5 is 42/29/29 over 48.
+- **The Stoker does not fix the Pyre.** The Pyre wins 32 of 140 (23%) in SM6, SM7, SM8, SD7, SD8 and CA8, which is the
+  average of all decks. SD8 and CA8 are balanced for other reasons.
+- **The Brander works at five seats and fails at eight.** Pyre 15 of 45 in BR5 and BD5, 2 of 29 in BR8 and BD8.
+- **The One Night swappers fit.** CD8, CA8, CA5, TW5 and TS6 all have a 75% or better chance of being balanced. A dealt
+  Cutpurse goes with 13 more points of flips (p = 0.07).
+- **Seven seats has no good deck.** The best chance is 45% (PY7, TM7). CA7, CD7, CP7 and TS7 carry the swappers there.

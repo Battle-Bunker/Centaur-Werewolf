@@ -7208,6 +7208,187 @@
     "meanPyreHands": 1.455,
     "absentShare": 0.109
    }
+  },
+  {
+   "id": "CA7",
+   "name": "Stoked Seven with the One Night swappers",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "hollowsage",
+    "ostler",
+    "centaur",
+    "cutpurse",
+    "wrangler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "CA8",
+   "priority": 1,
+   "thesis": "CA8 without the Echo: no seven-player deck is balanced yet.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.008,
+    "wolves1": 0.175,
+    "wolves2plus": 0.817,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.008,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.283,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "CD7",
+   "name": "Two-Foal Seven with a Cutpurse",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "centaur",
+    "centaur",
+    "cutpurse",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "CD8",
+   "priority": 1,
+   "thesis": "CD8 without the Echo.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.008,
+    "wolves1": 0.175,
+    "wolves2plus": 0.817,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.008,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.283,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.075
+   }
+  },
+  {
+   "id": "CP7",
+   "name": "Pyre Seven, two Pyre cards, with a Cutpurse",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "cutpurse",
+    "centaur",
+    "pickpocket",
+    "sentry"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY7",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse in PY7: a dealt Cutpurse went with more flips.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "TS7",
+   "name": "Two-Foal Seven with an Ostler",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "ostler",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "TS6",
+   "priority": 1,
+   "thesis": "TS6 plus a second Foal.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
   }
  ]
 }
