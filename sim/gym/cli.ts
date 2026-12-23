@@ -222,9 +222,13 @@ function next() {
     /** How balanced one posterior sample of the roster's team shares is: the weakest team's share against an even one. */
     const thompson = (x: typeof st[number]) => { const k = x.teams.length; const sh = x.wins.map(w => { const a = gammaSample(1 + w), b = gammaSample(k - 1 + x.played - w); return a / (a + b); }); return x.weight * Math.min(1, Math.min(...sh) * k) - Math.max(0, Math.max(...sh) - 1.5 / k); };
     const drawFor = (x: typeof st[number]) => { for (let i = 1; i <= c.draws; i++) { const draw = `${x.rid}/d${i}`, have = (f.byDraw.get(`${ns}/${draw}`) ?? []).length + (busy.get(`${ns}/${draw}`) ?? 0) + (takenDraw.get(draw) ?? 0); if (have < perBatch) return { draw, n: have - (takenDraw.get(draw) ?? 0) }; } return null; };
+    // Which unprobed roster next: early in the list and well predicted, plus chance, because workers that ask at the same
+    // moment cannot see each other's claims yet and would otherwise all pick the same games.
+    const urge = new Map(st.map(x => [x.rid, x.weight * (rank[x.rid] ?? 0.5) - x.i / st.length + 0.8 * Math.random()]));
     for (let guard = 0; guard < 40 && slots >= 3; guard++) {
       const fits = st.filter(x => x.seats <= slots && x.n < maxGames);
-      const fresh = fits.filter(x => x.n < probe).sort((a, b) => Number(a.later) - Number(b.later) || (b.n % perBatch) - (a.n % perBatch) || (rank[b.rid] ?? 0.5) * b.weight - (rank[a.rid] ?? 0.5) * a.weight || a.i - b.i);
+      const fresh = fits.filter(x => x.n < probe).sort((a, b) => Number(a.later) - Number(b.later) || (b.n % perBatch) - (a.n % perBatch) || urge.get(b.rid)! - urge.get(a.rid)!);
+      if (Math.random() < 0.3) fresh.sort((a, b) => Number(a.later) - Number(b.later) || urge.get(b.rid)! - urge.get(a.rid)!);
       const known = fits.filter(x => x.n >= probe && x.played >= probe / 2);
       const x = fresh.length && (!known.length || Math.random() < 0.5) ? fresh[0] : known.map(y => ({ y, v: thompson(y) })).sort((a, b) => b.v - a.v)[0]?.y ?? fresh[0];
       if (!x) break;
