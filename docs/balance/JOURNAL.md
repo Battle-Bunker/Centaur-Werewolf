@@ -36,9 +36,9 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   and a Kindler, 11% otherwise. Test: the Stoker decks SM6, SM7, SM8, with the Stoker always dealt. Falsifier: Pyre under
   20% at 16 games each.
 - 11:05: Chris asked that the Robber, Witch and Troublemaker equivalents have One Night's exact logic and join this
-  search. Ostler and Wrangler (and its twin the Horse Thief) are version 2; the Robber becomes a role of its own, because
-  Chris wants the Cutpurse's must-swap kept as well. In gym nights these optional swaps are declined one time in three.
-  One-card decks for each (TO, TS, TD8, TM; TW, TD6, TP), then the Robber decks and all three together.
+  search: Cutpurse, Ostler, Wrangler (and its twin the Horse Thief), all version 2. In gym nights they decline one time in
+  three. One-card decks for each (CU, CD8; TO, TS, TD8, TM; TW, TD6, TP) and all three together (CA5, CA8). The blind swap
+  Chris also wants kept is the Pickpocket, unchanged.
 - Quota: Chris's meter read 38% at 11:03 UTC after about 2,700 seats, so 1% is at least 71 seats. No limit reset tonight.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
