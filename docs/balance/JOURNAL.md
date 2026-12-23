@@ -60,9 +60,28 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   rest from their turn file, and most do; one said it answered without its style. The brief now says so up front, from the
   next pin (not moved tonight). None of 6,031 votes was a random fallback: a vote answered in the wrong format uses the
   seat's last stated lean.
+- 12:21, 1,017 games counted. 5 more were thrown out: two Echo nights (SD8 draw 3, UD8 draw 3) came out differently on
+  replay although the final cards matched. Cause not found; the fingerprint check catches it. The One Night cards make the
+  best new decks: CD8 (Two Foals plus the Cutpurse) 42/26/35 with 11.5 of 16 replays flipping, CA8 34/34/31 with 9 of 15.
+  DF5 holds at 43 games (40/33/28, 13.7 of 22). DF8 slid to 17% Pyre at 36 games. Now at half speed; the last games go to
+  the leaders.
 - Quota: the all-models meter read 38% at 11:03 UTC and 71% at 11:56. 448 games (2,964 seats) were recorded in between, so
   1% is about 13.6 games or 90 seats, and a full double week is about 1,350 games. Plan from 11:57: full speed to 12:20,
   half speed, then no new game once about 285 more are recorded (about 92%), so running games finish by about 96%.
+- 12:31: paused at about 93% of the weekly quota by the ledger; 1,155 games recorded, 1,122 counted. All 21 workers stopped
+  cleanly.
+
+**Answers** (full results: ../research/results/gbo1.md)
+
+1. Two Pyre cards at seven and eight seats: the 9 December Pyre lean is gone even with three (P8 27%). With two, the Pyre is
+   often too weak.
+2. Firefly: no. FF8 gave the Pyre 0 of 8, and FF7 leans to the Centaurs with 12% for the Werewolves.
+3. PY6 and MP6 no longer look balanced (9 and 12 games). AS6 is the best six-seat deck.
+4. Primary cards still without a balanced home: Kindler, Mirage, Hush, Spooker, Drover, Herder and Stray Herder.
+5. No forecasting principle beats an unprimed forecaster. Use forecasts only to rule out lopsided decks.
+
+**Next run, first:** seven-player decks CA7, CD7, CP7, TS7; then DF5, CA8 and AS6 on new draws with self-planned nights; and
+the Echo nights that do not replay identically.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
 
