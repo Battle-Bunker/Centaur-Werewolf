@@ -52,7 +52,7 @@ for (const role of v.settings.deck) await run("setup.removeRole", ada, code, { r
 for (const role of deck) await run("setup.addRole", ada, code, { role });
 await run("setup.setCenter", ada, code, { count: 4 });
 for (const [timer, seconds] of [["dusk", 1], ["day", 600], ["vote", 45]] as const) await run("setup.setTimer", ada, code, { timer, seconds });
-for (const [rule, value] of [["nightNoise", 25], ["bloodPrice", false], ["census", "three"], ["openingStatements", true], ["openingSeconds", 90], ["eliminationVotes", 3], ["cutSeconds", 30]] as const) await run("setup.setRule", ada, code, { rule, value });
+for (const [rule, value] of [["nightNoise", 25], ["bloodPrice", false], ["census", "three"], ["chatDuringVote", true], ["eliminationVotes", 3], ["cutSeconds", 30]] as const) await run("setup.setRule", ada, code, { rule, value });
 await run("setup.fixDeal", ada, code, { seed: 11, nightSeed: 12 });
 const before = (await view(code, ada))!.settings;
 const saved = (await run("preset.save", ada, code, { name: "  Friday   night " })) as { id: string; name: string };

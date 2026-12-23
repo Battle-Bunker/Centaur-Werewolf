@@ -40,7 +40,6 @@ No model polls. The server decides when a seat has a turn, and the turn asks for
   There is no cap on messages: the discussion's clock is the limit, or everyone being ready. In a silence each unready
   seat may break it once; if none does, they are made ready. A ready seat is asked again if it is named or three
   messages have come since. Among people who never pause, an AI interrupted twice in a row speaks up anyway.
-  (The `openingStatements` rule, off by default, still holds and reveals everyone's first message together.)
 - **Vote**: one VOTE turn per AI seat. Each SPEAK answer carries a `lean`; if the vote turn is not answered in time,
   the seat votes its last lean at the count instead of at random.
 
