@@ -195,7 +195,8 @@ player's view with the one they had.
 
 - It holds hidden information. No player is ever served it; read it with the deploy key (docs/gym/GAMEDB.md, `sync --app`).
   An all-AI game's runner may fetch it once the game has ended (`POST /ai/log`) and saves it as `gamelog.jsonl`.
-- Left out: secrets, video-call bookkeeping, and heartbeats of a player who stays online (a return after a gap is kept).
+- Left out: secrets, video-call bookkeeping, and heartbeats, except a return after a gap while a game is
+  being played.
   An AI turn's full prompt and reply stay on its `aiTurns` row. Not stored at all: speech and video, drafts not sent,
   what a player merely looked at or dragged on their own screen, and commands the server refused.
 - A value edited by hand in the dashboard is not logged, and replaying that game then stops with an error.

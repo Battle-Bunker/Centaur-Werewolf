@@ -200,12 +200,18 @@ describe("a game rebuilt from its log", () => {
     expect(last((await play()) as unknown as Entry[]).room.game.outcome).toBeTruthy();
   });
 
-  test("heartbeats fill no rows while a player stays online; a return after a gap is kept", async () => {
+  test("heartbeats fill no rows in the lobby or while a player stays online; a return during a game is kept", async () => {
     vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(1_800_000_000_000);
     try {
       const { t, run } = await table(CARDS);
       const beat = async (ms: number) => { vi.setSystemTime(Date.now() + ms); await run(bo, "presence.heartbeat"); return (await logOf(t)).length; };
-      const n = await beat(0);
+      const lobby = (await logOf(t)).length;
+      expect(await beat(0)).toBe(lobby);
+      expect(await beat(60_000)).toBe(lobby);
+      await run(ada, "game.start");
+      const seen = Object.values(last(await logOf(t, 1)).state.players).find((p: Json) => p.name === "Bo");
+      expect(seen.lastSeenAt).toBe(Date.now());
+      const n = (await logOf(t)).length;
       expect(await beat(5000)).toBe(n);
       expect(await beat(5000)).toBe(n);
       expect(await beat(60_000)).toBe(n + 1);
