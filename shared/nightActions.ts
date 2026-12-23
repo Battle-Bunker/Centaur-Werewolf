@@ -111,6 +111,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     ],
   },
   {
+    id: "brand", name: "Brand a card", phase: "opening",
+    description: "Makes one card look like a Werewolf until dawn.",
+    steps: [{ id: "brand", title: "Brand a card as a Werewolf", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "werewolf" }] }],
+  },
+  {
     id: "carry", name: "Carry the ember", phase: "opening",
     description: "Must blindly swap two other players' cards.",
     steps: [{ id: "carry", title: "Carry the ember", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
@@ -355,6 +360,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "watch", name: "Check the watch", phase: "last",
     description: "Learns whether its own card and each neighbour's card has been moved tonight.",
     steps: [{ id: "watch", title: "Check the watch", effects: [{ kind: "learnMoved", scope: "selfAndNeighbours" }] }],
+  },
+  {
+    id: "picket", name: "Count what moved", phase: "last",
+    description: "Learns how many cards moved tonight among its own and its neighbours'.",
+    steps: [{ id: "picket", title: "Count what moved", effects: [{ kind: "learnMoved", scope: "selfAndNeighbours", count: true }] }],
   },
   {
     id: "listen", name: "Overhear a role", phase: "last",

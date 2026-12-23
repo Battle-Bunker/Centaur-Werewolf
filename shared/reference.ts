@@ -31,7 +31,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "lookDealt": return `sees the card, as it is now, of every other player who was DEALT one of ${e.roles.map(r => ROLE[r]?.name ?? r).join(", ")} or a card that passes for one; none if nobody was`;
     case "learnActive": return `learns which other seats looked at or moved a card so far tonight: seat numbers only (journal label "${e.label}")`;
     case "reveal": return "if the card just seen showed a Centaur-team role, everyone is shown that role at that seat at dawn (as the actor saw it: a disguise or a twin fools it too), not who revealed it";
-    case "learnMoved": return "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
+    case "learnMoved": return e.count ? "learns how many cards, among their own and their two neighbours', have been moved so far tonight (never which)" : "learns, for their own seat and each neighbour, whether that card has been moved so far tonight (not by whom, not to where, not what it is)";
     case "announce": return "publishes to everyone \"at least one of these two centre cards is a <role>\", the role being what one of the two (chosen at random) shows right now; at dawn, without saying who proclaimed, indistinguishable from a Forger's";
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
     case "countNeighbours": return `learns how many of their two neighbours are on the ${TEAM_NAME[e.team]} right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "${e.label}")`;
@@ -39,7 +39,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "compare": return "learns whether the two cards are on the same team, by the role each shows to them (disguises fool it): yes or no, never which team";
     case "census": return "learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule";
     case "distort": return e.target === "card"
-      ? `distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows ${e.value === "chosen" ? "the role they name" : "one random other role from the deck, drawn once"}; it travels with the card`
+      ? `distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows ${e.value === "chosen" ? "the role they name" : e.value === "werewolf" ? "a Werewolf" : "one random other role from the deck, drawn once"}; it travels with the card`
       : `veils the chosen player: tonight every centre card they look at shows ${e.value === "chosen" ? "the role named" : "a random wrong role, drawn at each look"}`;
     case "witness": return `sees what the ${ROLE[e.by]?.name ?? e.by} proclaimed so far tonight (or that nothing was)`;
     case "forge": return `adds a forged proclamation "at least one of the two chosen centre cards is a <named role>", published at dawn exactly as the ${ROLE[e.as]?.name ?? e.as}'s, in random order with the real ones`;

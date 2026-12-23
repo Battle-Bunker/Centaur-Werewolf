@@ -1,0 +1,22 @@
+{
+ "id": "BR8",
+ "name": "Pyre Eight without ember, with a Brander",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "brander",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Brander in the best eight-player deck. (23 Dec 2026, from LE8)"
+}
