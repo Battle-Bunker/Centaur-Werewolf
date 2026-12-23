@@ -4,15 +4,16 @@
  * says how a person at a keyboard supplies the arguments.
  */
 import { availability, COMMAND, SCOPE_ORDER, TIMERS, type AccountScope, type CommandId } from "../../shared/commands";
-import { isAuto, legalTargets, type Decision } from "../../shared/engine";
+import { isAuto, legalTargets, targetVars, type Decision } from "../../shared/engine";
+import { isVar, varsFor, type Target } from "../../shared/nightVars";
 import { foundByOnu, onuOf } from "../../shared/onu";
-import { canDecline, CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
+import { canDecline, CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
 import { requiredCards } from "../../shared/mustDeal";
 import { rosterOf } from "../../shared/roster";
 import { describeOrder, moveInOrder, nightOrderProblem } from "../../shared/nightOrder";
 import { isCopier } from "../app/teams";
-import { decisionLabel, slotLabel } from "../../shared/text";
+import { decisionLabel, slotLabel, targetLabel } from "../../shared/text";
 import type { FreshKey, PresetList, View } from "../app/store";
 import { PRESET_LIMITS, type PresetSummary } from "../../shared/presets";
 import { fullLibrary, hiddenCount, offered } from "../app/library";
@@ -290,24 +291,28 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     const send = async (e: (typeof entries)[number], d: Decision) => { await env.exec("night.planStep", { step: e.step.id, plan: { branches: [], otherwise: d }, ...(e.as ? { as: e.as } : {}) }); };
     const title = (e: (typeof entries)[number]) => (e.as ? `As the ${roleName(e.as)}: ${e.step.title}` : e.step.title);
     /** Name a role, for a step that names one. */
-    const naming = (e: (typeof entries)[number], targets: Slot[] | null): Page => ({
+    const naming = (e: (typeof entries)[number], targets: Target[] | null): Page => ({
       kind: "pick", title: `${title(e)}: name a role`,
       options: legalRoles(e.step, shape.deck ?? [], e.role.id).map(r => ({ id: r, role: r, label: roleName(r), detail: ROLE[r].blurb })),
       onPick: async r => { await send(e, targets ? { kind: "pick", targets, role: r } : { kind: "name", role: r }); },
     });
     /** Targets one page at a time, in order, for a step that takes several. */
-    const nth = (e: (typeof entries)[number], picked: Slot[]): Page => {
+    const nth = (e: (typeof entries)[number], picked: Target[]): Page => {
       const count = pickCount(e.step, shape);
-      const options = legalTargets(e.step, mine.seat, shape).filter(t => !picked.some(p => sameSlot(p, t)));
+      const options = legalTargets(e.step, mine.seat, shape).filter(t => !picked.some(p => !isVar(p) && sameSlot(p, t)));
+      // What an earlier step will have told (the Phoenix's seat): a target like any other.
+      const known = targetVars(e.step, mine.seat, shape, varsFor(e.role, e.step.id, v.settings.rules)).filter(x => !x.picked && !picked.some(p => isVar(p) && p.var === x.id));
+      const say = (t: Target) => targetLabel(t, v, mine.seat, e.role.id);
       return {
         kind: "pick", title: count > 1 ? `${title(e)}: ${picked.length + 1} of ${count}` : title(e),
         options: [
-          ...options.map(t => ({ id: `${t.k}${t.i}`, label: slotLabel(t, v, mine.seat), detail: picked.length ? `After ${picked.map(p => slotLabel(p, v, mine.seat)).join(" → ")}` : count > 1 ? "First" : "Whatever you see before. Conditions are set in the plan panel." })),
+          ...known.map(x => ({ id: x.id, label: x.label, detail: "What you will have learned by then" })),
+          ...options.map(t => ({ id: `${t.k}${t.i}`, label: slotLabel(t, v, mine.seat), detail: picked.length ? `After ${picked.map(say).join(" → ")}` : count > 1 ? "First" : "Whatever you see before. Conditions are set in the plan panel." })),
           ...(canDecline(e.step, shape) && !picked.length ? [{ id: "skip", label: e.step.skipLabel ?? "Skip" }] : []),
         ],
         onPick: async id => {
           if (id === "skip") return send(e, { kind: "skip" });
-          const t = options.find(o => `${o.k}${o.i}` === id)!;
+          const t: Target = known.some(x => x.id === id) ? { var: id } : options.find(o => `${o.k}${o.i}` === id)!;
           const next = [...picked, t];
           if (next.length < count) return nth(e, next);
           if (e.step.names) return naming(e, next);

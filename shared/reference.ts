@@ -328,18 +328,18 @@ whatever the rule says. The results always show the true order.
 
 **Rules written in advance.** A decision is fixed targets, a named role, do, skip, or a **target rule**: "at random
 among the legal targets", optionally avoiding the seats the player is told of tonight (\`known\`: the pack it met, its
-fellow Kindlers) and the cards it has already looked at (\`seen\`). A step that follows a look in the same action may
-branch on the card seen. Steps that only happen in some cases (the lone wolf's scent, the Phoenix's kin) are
+fellow Kindlers) and the cards it has already looked at (\`seen\`). A step may also use anything an
+earlier step of the same player told them, in any of their actions, as a target, as the role to name or as a condition:
+the Phoenix's seat, the pack, the roles in the centre, a card seen, a team scented. If it turns out to hold nothing, the
+next rule that applies is used, and failing that only that part is drawn at random. Steps that only happen in some cases (the lone wolf's scent, the Phoenix's kin) are
 decided by the game when the action resolves. What each action needs:
 
 | Action | Steps | Conditions and target rules it uses |
 | --- | --- | --- |
 ${NIGHT_ACTIONS.map(a => { const deciding = a.steps.filter(st => st.pick || st.optional || st.names); const branch = a.steps.some((st, i) => (st.pick || st.optional || st.names) && a.steps.slice(0, i).some(p => p.effects.some(e => e.kind === "look" && e.reveal === "role"))); return `| ${a.name} (\`${a.id}\`) | ${a.steps.map(st => st.title).join("; ")} | ${!deciding.length ? "nothing to decide" : [deciding.some(st => st.pick) ? "fixed targets or a target rule" : null, deciding.some(st => st.names) ? "a named role" : null, deciding.some(st => st.optional) ? "do or decline" : null, branch ? "may branch on the card seen at its earlier step" : null, a.steps.some(st => st.onlyIfAlone) ? "happens only for a lone pack card (decided by the game)" : null, a.steps.some(st => st.ifRule) ? "happens only under a table rule" : null, isCopy(a) ? "made live during planning" : null].filter(Boolean).join("; ")} |`; }).join("\n")}
 
-Every existing action can be written as rules in advance. The one loss against a night played live: a second
-decision can branch only on a card seen earlier in the SAME action (the Rustler's trade, the Farrier's gift, the
-Biter's bite), not on what the player learned in an earlier, separate action; the target rule \`known\` covers the
-case that matters (a pack card avoiding its packmates).
+Every existing action can be written as rules in advance, with nothing lost against a night played live: whatever a
+player learns before a decision, the decision can depend on (shared/nightVars.ts).
 
 How the special cases map onto actions:
 - **Copiers** (Gleaner, Echo): above.

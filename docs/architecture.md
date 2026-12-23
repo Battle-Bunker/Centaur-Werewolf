@@ -422,11 +422,12 @@ A plan is per step:
 
 ```ts
 interface StepPlan {
-  branches: { roles: RoleId[]; decision: Decision }[]; // first branch naming the card seen earlier wins
+  branches: { roles?: RoleId[]; when?: Cond[]; decision: Decision }[]; // the first that applies wins: the card seen
+                                                       // earlier is one of `roles`, and every condition of `when` holds
   otherwise?: Decision;                                // everything else; alone, an unconditional decision
 }
-type Decision = { kind: "pick"; targets: Slot[]; role?: RoleId; random?: { avoid: ("known" | "seen")[] } }
-              | { kind: "name"; role: RoleId } | { kind: "do" } | { kind: "skip" };
+type Decision = { kind: "pick"; targets: (Slot | VarRef)[]; role?: RoleId | VarRef; random?: { avoid: string[] } }
+              | { kind: "name"; role: RoleId | VarRef } | { kind: "do" } | { kind: "skip" };
 ```
 
 Conditions are sets of cards seen at an earlier step, not fixed categories: "Werewolf team" is a shortcut that ticks
@@ -435,6 +436,15 @@ that team's cards; any card can then be unticked, which returns it to Otherwise.
 leaving out where possible the seats the actor was told of tonight (`known`: the pack it met, its fellow Kindlers, a
 an ally's Werewolves) or the cards it has already looked at (`seen`). The vocabulary per action is a table in section 8
 of the rules reference; every character's action can be written as advance rules.
+
+**Variables** (`shared/nightVars.ts`) let a step use what the steps before it will have told, as a workflow builder
+does. Every effect declares the typed values it produces (`cards`, `roles`, `teams`, `flag`, `number`), so a new action
+needs no extra code: `gather.phoenix` (the Phoenix's seat), `pack.pack`, `pack.centre` (the census), `peek.role` (the card
+seen), `scent.team`, `witness.role` and so on. `varsFor(role, step, rules)` lists those of every earlier step of the
+script, across actions. `{ var }` stands in place of a target or a named role; `when` tests one (`some`, `has`, `roles`,
+`teams`, `is`, `min`/`max`). Values are what the player was told, read from their own journal, never the truth. One that
+holds several gives one at random; a decision whose variable holds nothing usable is passed over for the next that
+applies, and if none is left only that part is drawn at random. A plan without variables draws exactly what it always did.
 
 The one thing decided live is a copy: `night.planStep` on a copy step executes at once (see "Copiers" above), from the
 stream `night:copy:<seat>`, and its look is exempt from night noise.
@@ -563,7 +573,7 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   dragging a handle, by arrow keys on it, or by its earlier and later buttons, with warnings on the rows they concern
   and a reset; read-only for everyone but the host. The setup's section says "The default order" or "Custom night order".
 - **Night** (`PlanBuilder.tsx`, `CentreStage.tsx`, `TurnTrack` in `Table.tsx`): the planning countdown, the order the
-  night will resolve in, and "I am ready". One click writes an unconditional rule; a step after a look can branch on
+  night will resolve in, and "I am ready". One click writes an unconditional rule; a step after another can use what it told (a target, a role or a condition); a step after a look can branch on
   sets of cards; a target can be a rule ("at random", "at random, not my group", "at random, not a card I have
   seen"); steps that name a role show the legal roles. A copier chooses what to copy first (it happens at once), then
   the copied card's steps appear with the same editor (`as`). A step without a rule says it will be decided at random.

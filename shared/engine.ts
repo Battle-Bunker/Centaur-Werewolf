@@ -4,6 +4,7 @@
  */
 import { actsOnCard, aRole, canDecline, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
+import { condHolds, condProblem, isVar, reuses, varProblem, varsFor, varValues, type Cond, type NightVar, type Target, type VarRef, type VarValue } from "./nightVars";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
 import { centreNeeds, meetsRequired, requiredCards, requirementsFit, type MustDeal } from "./mustDeal";
 import { applyRuleOrder, entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
@@ -34,42 +35,53 @@ export function seededRng(seed: number): Rng {
 
 /**
  * What an actor does at one step: pick targets (with a role, at a step that names one), name a role (at a step that
- * only names one), go ahead with a yes/no step, or decline an optional step.
+ * only names one), go ahead with a yes/no step, or decline an optional step. A target or a role may be a VARIABLE: what
+ * the actor will have learned at an earlier step (shared/nightVars.ts).
  */
-export type Decision = { kind: "pick"; targets: Slot[]; role?: RoleId; random?: RandomPick } | { kind: "name"; role: RoleId } | { kind: "do" } | { kind: "skip" };
+export type Decision = { kind: "pick"; targets: Target[]; role?: RoleId | VarRef; random?: RandomPick } | { kind: "name"; role: RoleId | VarRef } | { kind: "do" } | { kind: "skip" };
 /**
  * A target RULE, for a night planned in advance: instead of fixed targets (`targets` is then empty), the step's targets
  * are drawn at random among its legal ones when the action resolves, leaving out, where possible, what `avoid` names.
  * known: the seats the actor has been told of tonight (the pack it met, its fellow Kindlers, a Werewolf whispered).
- * seen: the cards the actor has already looked at tonight. If too few targets are left, the avoided ones are used.
+ * seen: the cards the actor has already looked at tonight. Any other
+ * entry is a variable's id: the cards it holds. If too few targets are left, the avoided ones are used.
  */
-export interface RandomPick { avoid: ("known" | "seen")[] }
+export interface RandomPick { avoid: string[] }
 
 /**
- * A queued decision for one step. `branches` are tried in order against what the actor saw at the step this one
- * depends on (see `condSource`); the first branch naming a seen role wins. `otherwise` covers everything else, so a
- * plan with no branches is an unconditional decision.
+ * A queued decision for one step. `branches` are tried in order; the first that applies wins. A branch applies if
+ * the card seen at the step this one depends on (see `condSource`) is one of its `roles` (if it names any) and every
+ * condition of its `when` holds. `otherwise` covers everything else, so a plan with no branches is an unconditional
+ * decision. A decision that uses a variable which turns out to hold nothing usable is passed over for the next that
+ * applies; if none is left, just that part of it is drawn at random.
  */
+export interface Branch { roles?: RoleId[]; when?: Cond[]; decision: Decision }
 export interface StepPlan {
-  branches: { roles: RoleId[]; decision: Decision }[];
+  branches: Branch[];
   otherwise?: Decision;
 }
+/** A decision with every variable replaced by a value. */
+type Settled = Exclude<Decision, { kind: "pick" | "name" }> | { kind: "pick"; targets: Slot[]; role?: RoleId; random?: RandomPick } | { kind: "name"; role: RoleId };
 export type Plan = Record<string, StepPlan>;
 
-export function resolvePlan(plan: StepPlan | undefined, seen: RoleId[] | undefined): Decision | undefined {
-  return resolveBranch(plan, seen)?.decision;
+const NOTHING = (): VarValue => ({});
+const applies = (b: Branch, seen: RoleId[] | undefined, value: (id: string) => VarValue) =>
+  !!(b.roles?.length || b.when?.length) && (!b.roles?.length || b.roles.some(r => !!seen?.includes(r))) && (b.when ?? []).every(c => condHolds(c, value));
+
+/** The decisions of a plan that apply, in the order they are tried. */
+function applicable(plan: StepPlan | undefined, seen: RoleId[] | undefined, value: (id: string) => VarValue): { decision: Decision; branch: Branch | null }[] {
+  if (!plan) return [];
+  return [...plan.branches.filter(b => applies(b, seen, value)).map(b => ({ decision: b.decision, branch: b })), ...(plan.otherwise ? [{ decision: plan.otherwise, branch: null }] : [])];
 }
-function resolveBranch(plan: StepPlan | undefined, seen: RoleId[] | undefined): { decision: Decision; branch: RoleId[] | null } | undefined {
-  if (!plan) return undefined;
-  if (seen) for (const b of plan.branches) if (b.roles.some(r => seen.includes(r))) return { decision: b.decision, branch: b.roles };
-  return plan.otherwise ? { decision: plan.otherwise, branch: null } : undefined;
+export function resolvePlan(plan: StepPlan | undefined, seen: RoleId[] | undefined, value: (id: string) => VarValue = NOTHING): Decision | undefined {
+  return applicable(plan, seen, value)[0]?.decision;
 }
 
 /** The roles a step's plan leaves undecided, out of the roles the actor could see. Empty: fully queued. */
 export function uncovered(plan: StepPlan | undefined, outcomes: RoleId[]): RoleId[] {
   if (!plan) return outcomes;
   if (plan.otherwise) return [];
-  const named = new Set(plan.branches.flatMap(b => b.roles));
+  const named = new Set(plan.branches.flatMap(b => (b.when?.length ? [] : b.roles ?? [])));
   return outcomes.filter(r => !named.has(r));
 }
 
@@ -231,7 +243,7 @@ export interface LogEntry {
   via: "auto" | "queued" | "live" | "forced";
   ev: LogEvent;
   /** A conditional plan's choice: what the actor saw, and the branch it matched (null: `otherwise`). */
-  cond?: { saw: RoleId[]; branch: RoleId[] | null };
+  cond?: { saw: RoleId[]; branch: RoleId[] | null; /** The branch's conditions on what the actor had learned. */ when?: Cond[] };
   /**
    * What only the post-game log may show: the true cards behind a glamoured look, where an Eavesdropper's copy came
    * from. Views strip it until the game has ended.
@@ -331,41 +343,95 @@ function stepVoid(step: StepDef, seat: number, state: GameState, progress?: Prog
 /** A step with nothing to decide: it just happens when the actor's turn comes. */
 export const isAuto = (step: StepDef) => !step.pick && !step.optional && !step.names;
 
-function roleProblem(step: StepDef, shape: Shape, role: RoleId | undefined, actor?: RoleId): string | null {
+function roleProblem(step: StepDef, shape: Shape, role: RoleId | VarRef | undefined, actor?: RoleId, vars: NightVar[] = []): string | null {
   if (!step.names) return role ? "This step takes no role." : null;
   if (!role) return "Name a role as well.";
+  if (isVar(role)) return role.except ? "\"except\" is for targets only." : varProblem(role.var, "roles", vars);
   const legal = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor);
   // Listed in alphabetical order: the engine's own deck order during a game is the deal, which must not show.
   return legal.includes(role) ? null : `You cannot name ${roleName(role)} here: choose one of ${legal.map(roleName).sort().join(", ") || "(none)"}.`;
 }
 
-export function validDecision(step: StepDef, seat: number, shape: Shape, d: Decision, actor?: RoleId): string | null {
+/** The variables that can give this step a target: those that hold cards which may be legal here, and which it does not act on already. */
+export const targetVars = (step: StepDef, seat: number, shape: Shape, vars: NightVar[]): NightVar[] => {
+  const legal = legalTargets(step, seat, shape);
+  return vars.filter(v => v.type === "cards" && !(v.picked && reuses(step, v.id.slice(0, v.id.lastIndexOf(".")))) && legalTargets({ ...step, pick: { pools: v.pools ?? [], count: 1 } }, seat, shape).some(t => legal.some(l => sameSlot(l, t))));
+};
+
+/** Why a decision is not legal at a step, or null. `vars`: the variables it may use (none by default). */
+export function validDecision(step: StepDef, seat: number, shape: Shape, d: Decision, actor?: RoleId, vars: NightVar[] = []): string | null {
   if (d.kind === "skip") return !step.optional ? "This step cannot be skipped." : !canDecline(step, shape) ? "At this table every night step is mandatory (the \"Mandatory night steps\" rule): this one cannot be skipped." : null;
   if (d.kind === "do") return step.pick ? "Choose a target." : step.names ? "Name a role." : null;
-  if (d.kind === "name") return step.pick ? "Choose a target (and a role)." : roleProblem(step, shape, d.role, actor);
+  if (d.kind === "name") return step.pick ? "Choose a target (and a role)." : roleProblem(step, shape, d.role, actor, vars);
   if (!step.pick) return step.names ? "This step takes a role only: use { \"kind\": \"name\", \"role\": <id> }." : "This step takes no target.";
   const count = pickCount(step, shape);
   // A target rule: the targets are drawn when the action resolves, so none are given now.
-  if (d.random) return d.targets.length ? "With \"random\", leave \"targets\" empty: they are drawn when your action resolves." : roleProblem(step, shape, d.role, actor);
+  if (d.random) {
+    if (d.targets.length) return "With \"random\", leave \"targets\" empty: they are drawn when your action resolves.";
+    for (const a of d.random.avoid) { const err = a === "known" || a === "seen" ? null : varProblem(a, "cards", vars); if (err) return err; }
+    return roleProblem(step, shape, d.role, actor, vars);
+  }
   if (d.targets.length !== count) return `Choose ${count} target${count === 1 ? "" : "s"}.`;
   const legal = legalTargets(step, seat, shape);
   for (const [n, t] of d.targets.entries()) {
+    if (isVar(t)) {
+      const err = varProblem(t.var, "cards", vars) ?? (t.except ? varProblem(t.except, "cards", vars) : null);
+      if (err) return err;
+      if (!targetVars(step, seat, shape, vars).some(v => v.id === t.var)) return `"${t.var}" is never a legal target at this step.`;
+      continue;
+    }
     if (!legal.some(l => sameSlot(l, t))) return `That target is not allowed${t.k === "p" && t.i === seat && !legal.some(l => l.k === "p" && l.i === seat) ? " (not your own card)" : ""}: choose from legalTargets.`;
-    if (d.targets.findIndex(o => sameSlot(o, t)) !== n) return "Choose different targets.";
+    if (d.targets.findIndex(o => !isVar(o) && sameSlot(o, t)) !== n) return "Choose different targets.";
   }
-  return roleProblem(step, shape, d.role, actor);
+  return roleProblem(step, shape, d.role, actor, vars);
 }
 
 export function validPlan(role: RoleDef, stepId: string, seat: number, shape: Shape, plan: StepPlan): string | null {
   const step = role.steps?.find(s => s.id === stepId);
   if (!step) return "No such step.";
   if (isAuto(step)) return "Nothing to decide at this step.";
-  if (plan.branches.length && !condSource(role, stepId)) return "This step has nothing to be conditional on.";
+  const vars = varsFor(role, stepId);
+  for (const b of plan.branches) {
+    if (!b.roles?.length && !b.when?.length) return "A branch needs \"roles\" or \"when\".";
+    if (!vars.length || (b.roles?.length && !condSource(role, stepId))) return vars.length ? "This step does not follow a look at a card: use \"when\" for its conditions." : "This step has nothing to be conditional on.";
+    for (const c of b.when ?? []) { const err = condProblem(c, vars); if (err) return err; }
+  }
   for (const d of [...plan.branches.map(b => b.decision), ...(plan.otherwise ? [plan.otherwise] : [])]) {
-    const err = validDecision(step, seat, shape, d, role.id);
+    const err = validDecision(step, seat, shape, d, role.id, vars);
     if (err) return err;
   }
   return null;
+}
+
+/** A target may be used once: the usable cards of a variable, given those already taken. */
+function usable(t: VarRef, legal: Slot[], taken: Slot[], value: (id: string) => VarValue): Slot[] {
+  const out = t.except ? value(t.except).cards ?? [] : [];
+  return legal.filter(l => value(t.var).cards?.some(c => sameSlot(c, l)) && ![...out, ...taken].some(x => sameSlot(x, l)));
+}
+/**
+ * A decision with its variables replaced by values, or null if one of them holds nothing usable here. A variable that
+ * holds several gives one of them at random. With `fill`, what is missing is drawn at random among what is legal
+ * instead. Draws nothing unless the decision uses a variable.
+ */
+function settle(d: Decision, step: StepDef, seat: number, shape: Shape, value: (id: string) => VarValue, rng: Rng, actor: RoleId, fill = false): Settled | null {
+  if (d.kind !== "pick" && d.kind !== "name") return d;
+  const one = <T>(xs: T[]): T | undefined => (xs.length > 1 ? xs[Math.floor(rng() * xs.length)] : xs[0]);
+  let role: RoleId | undefined;
+  if (isVar(d.role)) {
+    const legal = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor), held = value(d.role.var).roles ?? [];
+    role = one(legal.filter(r => held.includes(r))) ?? (fill ? one(legal) : undefined);
+    if (!role) return null;
+  } else role = d.role;
+  if (d.kind === "name") return { kind: "name", role: role! };
+  const legal = legalTargets(step, seat, shape);
+  const out: (Slot | null)[] = d.targets.map(t => (isVar(t) ? null : t));
+  const taken = () => out.filter((x): x is Slot => !!x);
+  for (const pass of [false, true]) for (const [n, t] of d.targets.entries()) {
+    if (!isVar(t) || out[n]) continue;
+    if (pass && !fill) return null;
+    out[n] = one(pass ? legal.filter(l => !taken().some(x => sameSlot(x, l))) : usable(t, legal, taken(), value)) ?? null;
+  }
+  return { kind: "pick", targets: taken(), ...(role ? { role } : {}), ...(d.random ? { random: d.random } : {}) };
 }
 
 /** How many distinct legal decisions a step has (ordered target choices × named roles, plus declining). */
@@ -377,7 +443,7 @@ export function decisionCount(step: StepDef, seat: number, shape: Shape, actor?:
 }
 
 /** A uniformly random legal decision: every ordered choice of targets, every named role, and declining weigh the same. */
-export function randomDecision(step: StepDef, seat: number, shape: Shape, rng: Rng, actor?: RoleId): Decision {
+export function randomDecision(step: StepDef, seat: number, shape: Shape, rng: Rng, actor?: RoleId): Settled {
   const roles = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor);
   const total = decisionCount(step, seat, shape, actor);
   if (canDecline(step, shape) && Math.floor(rng() * total) === 0) return { kind: "skip" };
@@ -761,15 +827,21 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
       progress.step++;
       continue;
     }
-    let decision: Decision | undefined, via: LogEntry["via"] = "auto", cond: LogEntry["cond"];
+    let decision: Settled | undefined, via: LogEntry["via"] = "auto", cond: LogEntry["cond"];
     if (isAuto(step)) decision = { kind: "do" };
     else {
       const src = condSource(role, step.id), seen = src ? progress.seen[src.id] : undefined;
-      const chosen = resolveBranch(plan[step.id], seen);
-      decision = chosen?.decision;
+      const journal = [...(opts.history ?? []), ...log];
+      const value = varValues(role, seat, journal, progress.picks);
+      const options = applicable(plan[step.id], seen, value);
+      // The first decision whose variables all hold something; failing that, the last one ("otherwise"), filled in at random.
+      let chosen: (typeof options)[number] | undefined;
+      for (const o of options) { const d = settle(o.decision, step, seat, shape, value, rng, role.id); if (d) { decision = d; chosen = o; break; } }
+      if (!chosen && options.length) { chosen = options[options.length - 1]; decision = settle(chosen.decision, step, seat, shape, value, rng, role.id, true) ?? undefined; }
       via = opts.live === step.id ? "live" : "queued";
-      if (chosen && seen && plan[step.id].branches.length) cond = { saw: seen, branch: chosen.branch };
-      if (decision && validDecision(step, seat, shape, decision, role.id)) decision = undefined;
+      const branches = plan[step.id]?.branches ?? [];
+      if (chosen && branches.length && (seen || branches.some(b => b.when?.length))) cond = { saw: seen ?? [], branch: chosen.branch ? chosen.branch.roles ?? [] : null, ...(chosen.branch?.when?.length ? { when: chosen.branch.when } : {}) };
+      if (decision && validDecision(step, seat, shape, decision, role.id, varsFor(role, step.id))) decision = undefined;
       if (!decision) {
         if (!opts.force) break;
         decision = randomDecision(step, seat, shape, rng, role.id); via = "forced"; cond = undefined;
@@ -779,7 +851,7 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
     if (decision.kind === "skip") log.push(entry({ kind: "skip" }, via, extra));
     else {
       const history = [...(opts.history ?? []), ...log];
-      const picks = decision.kind !== "pick" ? [] : decision.random ? drawTargets(step, seat, shape, decision.random, history, rng) : decision.targets;
+      const picks = decision.kind !== "pick" ? [] : decision.random ? drawTargets(step, seat, shape, decision.random, history, rng, varValues(role, seat, history, progress.picks)) : decision.targets;
       const named = decision.kind === "pick" || decision.kind === "name" ? decision.role : undefined;
       progress.picks[step.id] = picks;
       for (const e of step.effects) {
@@ -795,11 +867,12 @@ export function advance(state: GameState, seat: number, plan: Plan, progress: Pr
 }
 
 /** The targets of a target rule, drawn as the action resolves: uniformly among the step's legal targets, without what the rule avoids where enough are left. */
-function drawTargets(step: StepDef, seat: number, shape: Shape, rule: RandomPick, history: LogEntry[], rng: Rng): Slot[] {
+function drawTargets(step: StepDef, seat: number, shape: Shape, rule: RandomPick, history: LogEntry[], rng: Rng, value: (id: string) => VarValue): Slot[] {
   const mine = history.filter(e => e.seat === seat);
   const avoided: Slot[] = [
     ...(rule.avoid.includes("known") ? mine.flatMap(e => (e.ev.kind === "seats" ? e.ev.seats.map(i => ({ k: "p" as const, i })) : [])) : []),
     ...(rule.avoid.includes("seen") ? mine.flatMap(e => (e.ev.kind === "look" ? e.ev.slots : [])) : []),
+    ...rule.avoid.flatMap(id => (id === "known" || id === "seen" ? [] : value(id).cards ?? [])),
   ];
   const legal = legalTargets(step, seat, shape), count = pickCount(step, shape);
   const free = legal.filter(t => !avoided.some(a => sameSlot(a, t))), rest = legal.filter(t => avoided.some(a => sameSlot(a, t)));
