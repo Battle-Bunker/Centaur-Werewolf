@@ -1,0 +1,26 @@
+{
+ "id": "SM7",
+ "name": "Stoked Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "The same two changes in AS7, where the Pyre has not won once. (23 Dec 2026, from AS7)"
+}

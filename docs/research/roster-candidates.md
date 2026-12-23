@@ -756,3 +756,17 @@ BR5, BR7 and BR8 swap the Lure for the Brander in PF5, PY7 and LE8. PK5 and PK8 
 and LE8. Predictions: the Brander moves 5 to 10 points from the Centaurs to the Pyre, which is winning less than its
 share tonight; the Picket takes about 5 from the Centaurs. Either replaces its primary card only if its rosters are at
 least as balanced as the originals over 16 or more games each, and if Chris agrees, because presets would change.
+
+## 12. The Pyre is missing, not weak (23 Dec 2026, after about 270 games)
+
+In 152 games at 6 to 8 seats with two Pyre cards, the Pyre won 22 of the 72 where players held both a Phoenix and a
+Kindler (31%), and 9 of the other 80 (11%). Both cards were held in only 47% of games. So the Pyre's low share comes
+mostly from the deal, and a stronger Pyre card would tilt the games it already contests.
+
+- **Stoker** (Kindler): if a Phoenix lies in the centre, it must swap it with another player's card. The new holder is
+  not told. Any game with a Stoker therefore starts the day with a Phoenix in play.
+- SM6, SM7 and SM8 swap the Lure for the Stoker in PY6, AS7 and LE8 and require the Stoker to be dealt to a player
+  (`mustDeal`), so both halves of the Pyre are there every game. SK8 makes the card change alone.
+
+Predictions: the Pyre wins 28 to 35% in SM6, SM7 and SM8, and 22 to 28% in SK8. If the SM decks stay under 20% over 16
+games each, presence was not the cause.

@@ -839,6 +839,13 @@ ROLES.push(
     rules: `${KINDLER_RULE} You also choose any card: until dawn it looks like a Werewolf, wherever it moves (the Werewolf team sees the truth).`,
   },
   {
+    id: "stoker", name: "Stoker", team: "pyre", tags: ["kindler"], max: 12, night: ["brood", "stoke"],
+    card: "Kindler who gives a player the Phoenix",
+    library: "extended",
+    blurb: "A Kindler who, if a Phoenix lies in the centre, swaps it with another player's card.",
+    rules: `${KINDLER_RULE} If a Phoenix lies in the centre, you must swap it with another player's card. They are not told.`,
+  },
+  {
     id: "firefly", name: "Firefly", team: "pyre", tags: [], max: 12, night: ["glance"], twinOf: "centaur",
     card: "Wins if the Phoenix burns. Must find it.",
     library: "extended",

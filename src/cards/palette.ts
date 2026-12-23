@@ -117,6 +117,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   heavyhand: { a: "#c17925", b: "#bca504", dir: "diag" },
   heir: { a: "#ffe67e", b: "#ffb06b", dir: "radial" },
   brander: { a: "#c2aa2c", b: "#fae786", dir: "down" },
+  stoker: { a: "#ef9441", b: "#dd7632", dir: "radial" },
   firefly: { a: "#ec9234", b: "#fbb538", dir: "down" },
   // Loners
   cuckoo: { a: "#78bbbd", b: "#598994", dir: "diag" },

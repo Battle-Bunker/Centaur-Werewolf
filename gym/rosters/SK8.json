@@ -1,0 +1,22 @@
+{
+ "id": "SK8",
+ "name": "Pyre Eight without ember, with a Stoker",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Stoker alone: separates the card from the required deal in SM8. (23 Dec 2026, from LE8)"
+}

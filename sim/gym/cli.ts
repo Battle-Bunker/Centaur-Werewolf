@@ -250,7 +250,7 @@ function next() {
     const r = roster(u.rid); const d = Number(u.draw.split("/d")[1]);
     const seed = hash(`${ns}/${u.draw}`);
     const night = c.night ?? "random";
-    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, playtest: true, timers: p.timers, scenario: { dealSeed: seed, seed: seed + d, ...(night === "random" ? { night: "random" } : {}) }, note: `gym ${u.unit}`, ...(u.seats[0].player.member ? { players: u.seats.map(s => s.player.member!) } : {}) };
+    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, ...(r.mustDeal ? { mustDeal: r.mustDeal } : {}), playtest: true, timers: p.timers, scenario: { dealSeed: seed, seed: seed + d, ...(night === "random" ? { night: "random" } : {}) }, note: `gym ${u.unit}`, ...(u.seats[0].player.member ? { players: u.seats.map(s => s.player.member!) } : {}) };
     const spec = `${HOME}/specs/${u.label}.json`;
     writeFileSync(spec, JSON.stringify({ games: [game] }, null, 1));
     append("claims", { unit: u.unit, label: u.label, seats: u.seats.length, players: u.seats.map(s => s.player.id) });
@@ -335,10 +335,10 @@ function record() {
   console.log(`${n} game(s) recorded.`);
 }
 
-/** Deck (sorted), centre count and full rules of a played game: two games with the same key used the same roster. */
-function rosterKeyOf(g: { deck: string[]; center: number; rules: Record<string, unknown> }) {
+/** Deck (sorted), centre count, full rules and required cards of a played game: two games with the same key used the same roster. */
+function rosterKeyOf(g: { deck: string[]; center: number; rules: Record<string, unknown>; mustDeal?: Record<string, string[]> }) {
   const rules = Object.fromEntries(Object.entries(g.rules ?? {}).sort(([a], [b]) => a.localeCompare(b)));
-  let h = 2166136261; for (const ch of `${[...g.deck].sort().join(",")}|${g.center}|${JSON.stringify(rules)}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  let h = 2166136261; for (const ch of `${[...g.deck].sort().join(",")}|${g.center}|${JSON.stringify(rules)}${g.mustDeal ? `|${JSON.stringify(g.mustDeal)}` : ""}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 

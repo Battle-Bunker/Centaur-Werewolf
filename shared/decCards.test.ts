@@ -1,4 +1,4 @@
-/** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly, Brander, Picket. */
+/** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly, Brander, Picket, Stoker. */
 import { describe, expect, it } from "vitest";
 import { dealFixed, deckProblem, freshProgress, orderOf, resolveVote, runTurn, type GameState, type LogEntry, type NightSeat, type Plan } from "./engine";
 import { ROLE, type RoleId, type Slot } from "./roles";
@@ -79,5 +79,21 @@ describe("Picket", () => {
     const s = state(["embercarrier", "sage", "picket", "centaur", "werewolf"], ["phoenix", "sentry", "werewolf"]);
     const log = night(s, { 0: { carry: pick([P(1), P(4)]) } });
     expect(log.filter(e => e.seat === 2).map(e => e.ev)).toEqual([{ kind: "count", label: "Moved cards among your three", n: 1 }]);
+  });
+});
+
+describe("Stoker", () => {
+  const stoke = { 0: { stoke: pick([P(1)]) } };
+  it("gives a player the Phoenix that lies in the centre", () => {
+    const s = state(["stoker", "sage", "rustler", "werewolf", "centaur"], ["phoenix", "sentry", "werewolf"]);
+    const log = night(s, stoke);
+    expect(s.cards[1]).toBe("phoenix");
+    expect(s.center).toContain("sage");
+    expect(log.filter(e => e.seat === 1 && JSON.stringify(e.ev).includes("phoenix"))).toEqual([]);
+  });
+  it("does nothing when a player was dealt the Phoenix", () => {
+    const s = state(["stoker", "sage", "phoenix", "werewolf", "centaur"], ["rustler", "sentry", "werewolf"]);
+    expect(of(night(s, stoke), 0, "stoke")).toMatchObject({ kind: "void" });
+    expect(s.cards[2]).toBe("phoenix");
   });
 });

@@ -116,6 +116,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "brand", title: "Brand a card as a Werewolf", pick: { pools: ["self", "others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "werewolf" }] }],
   },
   {
+    id: "stoke", name: "Stoke the fire", phase: "opening",
+    description: "Must swap another player's card with a Phoenix from the centre, if one lies there. That player is not told.",
+    steps: [{ id: "stoke", title: "Give a player the centre's Phoenix", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swapIn", with: { pick: 0 }, role: "phoenix" }] }],
+  },
+  {
     id: "carry", name: "Carry the ember", phase: "opening",
     description: "Must blindly swap two other players' cards.",
     steps: [{ id: "carry", title: "Carry the ember", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
