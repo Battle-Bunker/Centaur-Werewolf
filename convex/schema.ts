@@ -164,7 +164,8 @@ export default defineSchema({
   }).index("room", ["room"]).index("game", ["room", "game"]),
 
   /**
-   * A player's private suspicion tokens for one game (shared/suspicions.ts): seat → the tokens they put on it. Read only
+   * A player's private suspicion tokens for one game (shared/suspicions.ts): the seat ("2") or centre card ("c0") → the
+   * tokens they put on it. Read only
    * by that player's own view; the game never reads them and nobody else ever sees them. One row per player per round.
    */
   suspicions: defineTable({

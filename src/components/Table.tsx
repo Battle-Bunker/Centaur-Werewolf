@@ -26,7 +26,7 @@ import { RoleIcon } from "../cards/RoleIcon";
 import { SeatVideo, useMicMuted } from "./SeatVideo";
 import { useMedia } from "../app/media";
 import { canToken, myTokens, SeatTokens, TokenMenu } from "./Tokens";
-import { tokenName } from "../../shared/suspicions";
+import { tokenKey, tokenName } from "../../shared/suspicions";
 
 export function Table() {
   const { view, picker, exec } = useApp();
@@ -66,10 +66,11 @@ export function Table() {
   const order = (s: Slot) => pick ? pick.chosen.findIndex(l => sameSlot(l, s)) : -1;
 
   const bubbles = useBubbles(v);
-  // Suspicion tokens: the viewer's own, and the seat whose token menu is open.
+  // Suspicion tokens: the viewer's own, and the seat or centre card whose token menu is open.
   const tokens = myTokens(v), tokening = canToken(v);
-  const [tokenSeat, setTokenSeat] = useState<number | null>(null);
-  useEffect(() => { if (!tokening) setTokenSeat(null); }, [tokening]);
+  const [tokenAt, setTokenAt] = useState<Slot | null>(null);
+  const toggleTokens = (s: Slot) => setTokenAt(t => (t && sameSlot(t, s) ? null : s));
+  useEffect(() => { if (!tokening) setTokenAt(null); }, [tokening]);
   // The night's planning has begun: say so, even if the panel is hidden or showing the chat.
   const { toast, setTab } = useApp();
   const planning = !!myNight(v)?.planning && !!myNight(v)?.open;
@@ -101,7 +102,7 @@ export function Table() {
         <>
           <div className="felt" style={{ left: L.cx, top: L.cy, width: Math.max(160, (size.w - L.tw * 0.9)), height: Math.max(120, (size.h - L.th * 0.9)) }} aria-hidden />
           <div className="centre" style={{ left: L.cx - L.cw / 2, top: L.cy - L.ch / 2, width: L.cw, height: L.ch }}>
-            <CentreStage w={L.cw} h={L.ch} pick={pick} legal={legal} order={order} markers={markers} fresh={fresh} lead={lead} />
+            <CentreStage w={L.cw} h={L.ch} pick={pick} legal={legal} order={order} markers={markers} fresh={fresh} lead={lead} tokens={tokens} onTokens={tokening ? toggleTokens : undefined} />
           </div>
           {arrows.length > 0 && <VoteArrows L={L} arrows={arrows} reveal={!!final} />}
           {v.players.map((p, idx) => {
@@ -112,19 +113,43 @@ export function Table() {
             return (
               <Seat key={p.id} v={v} p={p} pos={pos} L={L} legal={legal(s)} order={order(s)} onPick={() => pick?.onPick(s)} marks={markers[slotKey(s)] ?? []}
                 bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={dealIndex} ordered={!!pick?.ordered}
-                tokens={tokens[String(p.seat)] ?? []} onTokens={tokening && !legal(s) ? () => setTokenSeat(t => (t === p.seat ? null : p.seat)) : undefined} />
+                tokens={tokens[String(p.seat)] ?? []} onTokens={tokening && !legal(s) ? () => toggleTokens(s) : undefined} />
             );
           })}
-          {tokenSeat !== null && tokening && L.seats[tokenSeat] && (() => {
-            const at = L.seats[tokenSeat], up = at.y > L.cy;
-            const x = Math.min(Math.max(at.x, 150), Math.max(150, size.w - 150));
-            const y = up ? at.y - L.th / 2 - 6 : at.y + L.th / 2 + L.nameH + 4;
-            return <TokenMenu v={v} seat={tokenSeat} pos={{ x, y, up }} onClose={() => setTokenSeat(null)} />;
+          {tokenAt && tokening && (() => {
+            const pos = tokenAt.k === "p" ? seatMenuPos(L, tokenAt.i, size.w) : centreMenuPos(box.current, tokenAt.i);
+            return pos && <TokenMenu key={tokenKey(tokenAt)} v={v} at={tokenAt} pos={pos} onClose={() => setTokenAt(null)} />;
           })()}
         </>
       )}
     </div>
   );
+}
+
+/** Where the token menu opens: its middle, and the edge it grows from (`up`: its bottom edge). */
+type MenuPos = { x: number; y: number; up: boolean };
+const MENU_HALF = 150;
+const menuX = (x: number, w: number) => Math.min(Math.max(x, MENU_HALF), Math.max(MENU_HALF, w - MENU_HALF));
+function seatMenuPos(L: TableLayout, seat: number, w: number): MenuPos | null {
+  const at = L.seats[seat];
+  if (!at) return null;
+  const up = at.y > L.cy;
+  return { x: menuX(at.x, w), y: up ? at.y - L.th / 2 - 6 : at.y + L.th / 2 + L.nameH + 4, up };
+}
+/** Beside the row of centre cards, on the marked card's side, where there is room: all of them stay in view and in reach. Otherwise under or over the card. */
+function centreMenuPos(table: HTMLElement | null, card: number): MenuPos | null {
+  const face = table?.querySelectorAll(".centre-card-face")[card], row = face?.closest(".centre-cards");
+  if (!table || !face || !row) return null;
+  const t = table.getBoundingClientRect(), r = face.getBoundingClientRect(), gap = 14;
+  const faces = [...row.querySelectorAll(".centre-card-face")].map(f => f.getBoundingClientRect());
+  const left = Math.min(...faces.map(f => f.left)) - t.left, right = Math.max(...faces.map(f => f.right)) - t.left;
+  const x = (r.left + r.right) / 2 - t.left, top = r.top - t.top, bottom = r.bottom - t.top;
+  const sides = [{ at: right + gap + MENU_HALF, fits: right + gap + MENU_HALF * 2 <= t.width }, { at: left - gap - MENU_HALF, fits: left - gap - MENU_HALF * 2 >= 0 }];
+  if (x < (left + right) / 2) sides.reverse();
+  const side = sides.find(s => s.fits);
+  if (side) return { x: side.at, y: top, up: false };
+  const up = top > t.height - bottom;
+  return { x: menuX(x, t.width), y: up ? top - gap : bottom + gap, up };
 }
 
 type Player = View["players"][number];
