@@ -1,0 +1,21 @@
+{
+ "id": "BR7",
+ "name": "Pyre Seven with a Brander",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "brander",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Brander in a deck where Centaurs win half and the Pyre a quarter. (23 Dec 2026, from PY7)"
+}

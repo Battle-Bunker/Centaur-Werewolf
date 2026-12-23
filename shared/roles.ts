@@ -72,8 +72,8 @@ export type Effect =
   | { kind: "learnActive"; label: string }
   /** If the card the actor was just shown at this step's pick is on the Centaur team, everyone is shown it at dawn: the seat and the role the actor saw. */
   | { kind: "reveal" }
-  /** The actor learns whether their own and each neighbour's card has been moved tonight. */
-  | { kind: "learnMoved"; scope: "selfAndNeighbours" }
+  /** The actor learns whether their own and each neighbour's card has been moved tonight; with `count`, only how many of the three were. */
+  | { kind: "learnMoved"; scope: "selfAndNeighbours"; count?: true }
   /** Everyone is shown "at least one of the two picked centre cards is a <role>" (one of the two, at random), not who showed it, at dawn. */
   | { kind: "announce" }
   /** The actor learns how many cards with `tag` are in the centre right now: a number, never which. Sees the truth. */
@@ -100,9 +100,9 @@ export type Effect =
    * Corrupts what others see tonight, the victim never told. target card: every look at the picked card shows a wrong
    * role until dawn, and the distortion travels with the card. target viewer: every look the picked PLAYER takes at a
    * centre card shows a wrong role. value chosen: the role the actor names; random: a random other role from the deck
-   * (for a card, drawn once when cast; for a viewer, at each look). The Werewolf team's own looks and counts see the truth.
+   * (for a card, drawn once when cast; for a viewer, at each look); werewolf: a Werewolf (cards only). The Werewolf team's own looks and counts see the truth.
    */
-  | { kind: "distort"; target: "card" | "viewer"; value: "chosen" | "random" }
+  | { kind: "distort"; target: "card" | "viewer"; value: "chosen" | "random" | "werewolf" }
   /** The actor sees what the `by` role proclaimed tonight so far, or that nothing was. */
   | { kind: "witness"; by: RoleId }
   /** A proclamation of the NAMED role at each picked card, published as if by the `as` role, indistinguishable from its. */
@@ -823,6 +823,20 @@ ROLES.push(
     library: "extended",
     blurb: "If this card's holder is eliminated, it does not count against the Centaurs.",
     rules: "Eliminating whoever holds this card never counts against the Centaurs under the Blood Price. They still need a Werewolf to fall.",
+  },
+  {
+    id: "picket", name: "Picket", team: "centaur", tags: [], max: 12, night: ["picket"],
+    card: "Counts nearby cards that moved",
+    library: "extended",
+    blurb: "Near the end of the night, learns how many cards moved among their own and their neighbours'.",
+    rules: "Near the end of the night you learn how many cards were moved tonight among your own and your two neighbours', but not which.",
+  },
+  {
+    id: "brander", name: "Brander", team: "pyre", tags: ["kindler"], max: 12, night: ["brood", "brand"],
+    card: "Kindler who brands a card as a Werewolf",
+    library: "extended",
+    blurb: "A Kindler who makes one card look like a Werewolf tonight.",
+    rules: `${KINDLER_RULE} You also choose any card: until dawn it looks like a Werewolf, wherever it moves (the Werewolf team sees the truth).`,
   },
   {
     id: "firefly", name: "Firefly", team: "pyre", tags: [], max: 12, night: ["glance"], twinOf: "centaur",

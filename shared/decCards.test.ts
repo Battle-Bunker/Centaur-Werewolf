@@ -1,4 +1,4 @@
-/** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly. */
+/** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly, Brander, Picket. */
 import { describe, expect, it } from "vitest";
 import { dealFixed, deckProblem, freshProgress, orderOf, resolveVote, runTurn, type GameState, type LogEntry, type NightSeat, type Plan } from "./engine";
 import { ROLE, type RoleId, type Slot } from "./roles";
@@ -62,5 +62,22 @@ describe("Firefly", () => {
   it("is hunted as a Kindler when nobody is on the Werewolf team", () => {
     expect(resolveVote(["firefly", "phoenix", "sage", "centaur"], [2, 0, 0, 0]).winningTeam).toBe("centaur");
     expect(ROLE.firefly.twinOf).toBe("centaur");
+  });
+});
+
+describe("Brander", () => {
+  it("makes the card it picks look like a Werewolf, wherever it moves", () => {
+    const s = state(["brander", "phoenix", "sage", "rustler", "embercarrier"], ["centaur", "sentry", "werewolf"]);
+    const log = night(s, { 0: { brand: pick([P(1)]) }, 4: { carry: pick([P(1), P(3)]) }, 2: { read: pick([P(3)]) } });
+    expect(of(log, 0, "brand")).toMatchObject({ kind: "distort", role: "werewolf" });
+    expect(of(log, 2, "read")).toMatchObject({ kind: "look", roles: ["werewolf"] });
+  });
+});
+
+describe("Picket", () => {
+  it("counts the moved cards among its three, and is not told which", () => {
+    const s = state(["embercarrier", "sage", "picket", "centaur", "werewolf"], ["phoenix", "sentry", "werewolf"]);
+    const log = night(s, { 0: { carry: pick([P(1), P(4)]) } });
+    expect(log.filter(e => e.seat === 2).map(e => e.ev)).toEqual([{ kind: "count", label: "Moved cards among your three", n: 1 }]);
   });
 });

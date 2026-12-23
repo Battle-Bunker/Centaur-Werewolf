@@ -625,9 +625,9 @@ function applyEffect(e: Effect, c: Ctx): Applied {
         // Rule lureSparesPhoenix: a Lure's dress cannot land on the card DEALT as a Phoenix (wherever it lies now).
         if (state.rules.lureSparesPhoenix && c.stepId === "lure" && ROLE[state.instRole[instAt(state, slot)]]?.tags.includes("phoenix"))
           return { ev: { kind: "void", why: "Dress a card for the pyre: did not happen, because at this table the Lure may not dress the card dealt as the Phoenix" } };
-        const role = e.value === "chosen" ? c.named! : wrongRole(state, cardAt(state, slot), c.rng);
+        const role = e.value === "chosen" ? c.named! : e.value === "werewolf" ? "werewolf" : wrongRole(state, cardAt(state, slot), c.rng);
         state.tokens[slotKey(slot)] = { ...state.tokens[slotKey(slot)], distort: role };
-        return { ev: { kind: "distort", slot, role: e.value === "chosen" ? role : null }, hidden: e.value === "random" ? { role } : undefined };
+        return { ev: { kind: "distort", slot, role: e.value === "random" ? null : role }, hidden: e.value === "random" ? { role } : undefined };
       }
       if (slot.k !== "p") throw new Error("Only a player can be veiled.");
       state.veils[String(slot.i)] = { role: e.value === "chosen" ? c.named! : null };
@@ -695,7 +695,8 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     }
     case "learnMoved": {
       const slots: Slot[] = [...new Set([(seat + players - 1) % players, seat, (seat + 1) % players])].map(i => ({ k: "p" as const, i }));
-      return { ev: told({ kind: "moved", slots, moved: slots.map(s => state.moved.includes(slotKey(s))) }) };
+      const moved = slots.map(s => state.moved.includes(slotKey(s)));
+      return { ev: told(e.count ? { kind: "count", label: "Moved cards among your three", n: moved.filter(Boolean).length } : { kind: "moved", slots, moved }) };
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+ "id": "PK5",
+ "name": "Pale Pyre with a Picket",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "picket",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> Picket: the watch says how many cards moved, not whose, so it points at no single seat. (23 Dec 2026, from PF5)"
+}

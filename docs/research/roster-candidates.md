@@ -741,3 +741,18 @@ The predictors' reading of 118 replayed draws adds a rival cause: the winner rep
 person again (86% same winner, against 24% when the top suspect changes), and a dealt Sentry goes with fewer flips.
 DF5, DS5 and DF8 all drop the Sentry, so NS5 and NS8 drop it without adding a copy. If they flip as often as those
 three, the Sentry is the cause and not the second copy.
+
+## 11. Two plainer rivals for primary cards (23 Dec 2026, after 251 games)
+
+The two primary cards that shift the result most when dealt are the Lure (Centaurs down 30 points, standard error 7)
+and the Sentry (Centaurs up 26, standard error 9). Each gets a rival with a new id, so that the Lure and Sentry games
+already played still count and the recommended presets do not change:
+
+- **Brander** (Kindler): the chosen card looks like a Werewolf. The Lure's player also names a role. Gym nights pick
+  targets at random, so a gym Lure mostly shows an arbitrary role; the Brander's disguise always matters.
+- **Picket** (Centaur): learns how many cards moved among its three, not which.
+
+BR5, BR7 and BR8 swap the Lure for the Brander in PF5, PY7 and LE8. PK5 and PK8 swap the Sentry for the Picket in PF5
+and LE8. Predictions: the Brander moves 5 to 10 points from the Centaurs to the Pyre, which is winning less than its
+share tonight; the Picket takes about 5 from the Centaurs. Either replaces its primary card only if its rosters are at
+least as balanced as the originals over 16 or more games each, and if Chris agrees, because presets would change.

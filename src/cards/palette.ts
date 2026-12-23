@@ -74,6 +74,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   bellwether: { a: "#3887bd", b: "#8c69fa", dir: "right" },
   outrider: { a: "#02519b", b: "#5fbbff", dir: "right" },
   assayer: { a: "#8093d7", b: "#b8c2f3", dir: "right" },
+  picket: { a: "#223e72", b: "#aea4de", dir: "anti" },
   scapegoat: { a: "#4b66de", b: "#264c80", dir: "down" },
   turncoat: { a: "#4053c7", b: "#038de5", dir: "diag" },
   // Werewolf team: wolves
@@ -115,6 +116,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   falsewitness: { a: "#eaca01", b: "#c37b06", dir: "diag" },
   heavyhand: { a: "#c17925", b: "#bca504", dir: "diag" },
   heir: { a: "#ffe67e", b: "#ffb06b", dir: "radial" },
+  brander: { a: "#c2aa2c", b: "#fae786", dir: "down" },
   firefly: { a: "#ec9234", b: "#fbb538", dir: "down" },
   // Loners
   cuckoo: { a: "#78bbbd", b: "#598994", dir: "diag" },
