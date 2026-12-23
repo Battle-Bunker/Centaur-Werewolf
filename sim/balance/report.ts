@@ -38,8 +38,10 @@ export function pBalanced(wins: number[], n: number, samples = 3000): number {
 /** Replay pairs of the same draw, and how many of them ended with different winners. */
 export function flips(games: Game[]): { pairs: number; flipped: number } {
   const by = new Map<string, Game[]>(); for (const g of games) { const k = `${drawKey(g)}/${g.fingerprint ?? ""}`; (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
+  // Each night counts for its number of replays after the first, however many pairs those make, so that one night played
+  // six times does not outweigh ten nights played twice.
   let pairs = 0, flipped = 0;
-  for (const gs of by.values()) for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { pairs++; if (winners(gs[i]).join() !== winners(gs[j]).join()) flipped++; }
+  for (const gs of by.values()) { let n = 0, f = 0; for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { n++; if (winners(gs[i]).join() !== winners(gs[j]).join()) f++; } if (n) { pairs += gs.length - 1; flipped += (gs.length - 1) * f / n; } }
   return { pairs, flipped };
 }
 
@@ -98,11 +100,11 @@ if (process.argv[1]?.endsWith("report.ts")) {
   const share = (t: Team) => { const gs = games.filter(g => rosters.find(r => r.id === canon(g.roster))!.teams.includes(t)); return gs.filter(g => winners(g).includes(t)).length / Math.max(1, gs.length); };
   const md = [
     `# Balance scoreboard, ${new Date().toISOString().slice(0, 16)}Z (epoch ${epoch ?? HARNESS_EPOCH})`, "",
-    `${games.length} valid games (${rows.length - games.length} invalid) of ${rosters.length} rosters, ${hour} in the last hour, about ${Math.round(seatGames * 0.089)}M seat tokens. Overall: Centaurs ${pct(share("centaur"))}, Werewolves ${pct(share("werewolf"))}, Pyre ${pct(share("pyre"))} of the games of decks that hold them; replays of the same night ended differently ${pct(all.flipped / Math.max(1, all.pairs))} of the time (${all.pairs} pairs).`,
+    `${games.length} valid games (${rows.length - games.length} invalid) of ${rosters.length} rosters, ${hour} in the last hour, about ${Math.round(seatGames * 0.089)}M seat tokens. Overall: Centaurs ${pct(share("centaur"))}, Werewolves ${pct(share("werewolf"))}, Pyre ${pct(share("pyre"))} of the games of decks that hold them; replays of the same night ended differently ${pct(all.flipped / Math.max(1, all.pairs))} of the time (${all.pairs} replays).`,
     `Seats: ${Object.entries(models).map(([m, n]) => `${m} ${n}`).join(", ")}.`, "",
     "## Rosters", "", "Best first. Good = P(balanced) x flip rate. Below about 16 games treat a row as a lead, not a finding.", "",
     "| roster | name | seats | games | Centaur | Werewolf | Pyre | P(balanced) | flips | good |", "|---|---|---|---|---|---|---|---|---|---|",
-    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${r.flipped}/${r.pairs} | ${r.good.toFixed(2)} |`), "",
+    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${+r.flipped.toFixed(1)}/${r.pairs} | ${r.good.toFixed(2)} |`), "",
     "## Cards", "", "Shift: how many points each team's win share moves when the card is dealt to a player instead of lying in the centre (same roster). Holder: points by which the player dealt it wins more or less often than an average seat. Both with one standard error; under two standard errors is noise.", "",
     "| card | team | in rosters | of them balanced | dealt / centre | Centaur | Werewolf | Pyre | +- | holder | +- |", "|---|---|---|---|---|---|---|---|---|---|---|",
     ...cards.map(c => `| ${c.name}${c.primary ? "" : " (extended)"} | ${c.team} | ${c.rosters} | ${c.good} | ${c.dealt} / ${c.centre} | ${TEAMS.map(t => pts(c.shift[t])).join(" | ")} | ${pts(c.se).replace("+", "")} | ${pts(c.holder)} | ${pts(c.holderSe).replace("+", "")} |`), "",

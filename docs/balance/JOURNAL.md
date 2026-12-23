@@ -18,6 +18,13 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
 **Decisions**
 
 - 09:58: 8 workers, then 16. Queue: 42 rosters, 8 games each, then half the games follow the balance estimate.
+- 10:30, 134 games: team shares are close to even (Centaur 37, Werewolf 40, Pyre 25), and P8 lost its Pyre lean. The
+  problem is now dynamism: replays of one night end differently about 40% of the time, against 56% on 9 December. The
+  winner repeats 86% of the time when both replays accuse the same seat most, and 24% when they do not. So rosters are
+  now ranked by balance times flip rate, and the scheduler samples on both. Stopped: AS7 (Pyre 0 of 13), PY8, PF6.
+- 10:32: new question. Do Centaurs win by counting, because every role has one copy? Two-copy decks DF5, DS5, DF8, DS8,
+  DP8. Falsifier: they must beat PF5, LE8 and P8 by about 10 points of flip rate over 20 or more replays, and also beat
+  NS5 and NS8, which only take the Sentry out (a dealt Sentry goes with fewer flips).
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
 
