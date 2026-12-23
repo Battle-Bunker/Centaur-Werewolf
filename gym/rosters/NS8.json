@@ -1,0 +1,22 @@
+{
+ "id": "NS8",
+ "name": "Pyre Eight without ember or Sentry",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "drifter",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Sentry -> Drifter: the same control for DF8. (23 Dec 2026, from LE8)"
+}
