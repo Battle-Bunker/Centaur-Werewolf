@@ -90,13 +90,13 @@ by `UpdateParticipant` on everyone connected when the phase changes. The client 
 | Lobby, after the game | yes | yes | yes | Social; members who joined mid-game included. |
 | Night | no | no | no | Players act in secret, in turn. A lit face, moving eyes, a click or a breath says who is awake. Chat is closed at night too. |
 | Discussion | yes | yes | yes | The talk the game is about. |
-| Vote | follows `chatDuringVote` (off by default) | yes | yes | The talk ends when the chat does; faces stay. |
+| Vote | no | no | no | The call going dark, with the crimson screen and the gong, says it is time to vote. A table with `chatDuringVote` on keeps everything open. |
 | Watching a game (not seated) | no | no | yes (not at night) | No tile, no part in the talk. |
 
 A closed gate (the Hush) overrides every row: nothing in, nothing out, no token.
 
-Tiles at night are avatars for everyone at once, and the controls say why. Cameras physically stop (the browser's
-camera light goes off) and restart at dawn.
+Tiles at night and in the vote are avatars for everyone at once, and the controls say why. Cameras physically stop (the browser's
+camera light goes off) and restart at dawn, or when the votes are in.
 
 ## The Hush
 
@@ -222,7 +222,7 @@ Screenshots from that run (fake camera: Chrome's green test pattern):
 |---|---|
 | ![Three live tiles in the lobby](../screenshots/video-lobby.webp) The lobby, three people in the call | ![Eight seats, five of them bots](../screenshots/video-eight-seats.webp) Eight seats: bots keep their avatars |
 | ![A cut player as the others see them](../screenshots/video-cut-observer.webp) 17 s into a Hush cut, as another player sees it | ![A dropped player as the others see them](../screenshots/video-drop-observer.webp) 17 s into a real network loss, the same view |
-| ![The cut player's own page](../screenshots/video-cut-player.webp) The cut player's own page: others frozen, own picture running | ![The vote](../screenshots/video-vote.webp) The vote: cameras on, microphones closed |
+| ![The cut player's own page](../screenshots/video-cut-player.webp) The cut player's own page: others frozen, own picture running | ![The vote](../screenshots/video-vote.webp) The vote: cameras and microphones closed |
 | ![Night](../screenshots/video-night.webp) Night: every tile an avatar | ![Phone](../screenshots/video-phone.webp) A phone: the controls take a row of their own |
 
 ## Recording plan (not built)

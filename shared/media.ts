@@ -35,7 +35,9 @@ export const MEDIA_CLOSED: MediaPolicy = { audio: false, video: false, subscribe
  *  - night: everything closed. Players act in secret, in turn; a face lit by a plan builder, eyes moving, a click or a
  *    breath on an open microphone all tell the table who is awake. The table is silent at night for chat already.
  *  - day (discussion): everything open for seated players. This is the talk the game is about.
- *  - vote: cameras stay on; microphones follow the table's `chatDuringVote` rule, so the talk ends when the chat does.
+ *  - vote: everything closed, for everyone at once: with the crimson screen and the gong, the call going dark is how
+ *    the table knows the talk is over and it is time to vote. A table that keeps its chat open during the vote
+ *    (`chatDuringVote`) keeps talking on the call too.
  *  - someone watching a game they are not seated in: receives, never sends (they have no tile and no part in the talk).
  *
  * The Hush is not decided here: a closed gate (convex/presence.ts `gateOf`) overrides every policy (see `mediaAccess`).
@@ -47,8 +49,8 @@ export function mediaPolicy(i: { phase: Phase; seated: boolean; rules: Pick<Rule
     case "night": return { ...MEDIA_CLOSED, note: "The table is dark and silent at night: cameras and microphones rest until dawn." };
     case "day": return i.seated ? MEDIA_OPEN : { audio: false, video: false, subscribe: true, note: "You are watching this round: you can see and hear the table, but not join the talk." };
     case "vote":
-      if (!i.seated) return { audio: false, video: false, subscribe: true, note: "You are watching this round: you can see and hear the table, but not join the talk." };
-      return i.rules.chatDuringVote ? MEDIA_OPEN : { audio: false, video: true, subscribe: true, note: "The talk is over: microphones are closed during the vote at this table." };
+      if (!i.rules.chatDuringVote) return { ...MEDIA_CLOSED, note: "Voting: cameras and microphones are off until the votes are in." };
+      return i.seated ? MEDIA_OPEN : { audio: false, video: false, subscribe: true, note: "You are watching this round: you can see and hear the table, but not join the talk." };
   }
 }
 

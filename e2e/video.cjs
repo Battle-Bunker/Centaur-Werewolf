@@ -219,15 +219,19 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
   check('the one cut off keeps their own picture in both cases', shape(dropSelf) === shape(cutSelf) && !/frozen|avatar/.test(shape(cutSelf)));
   check('no page reloaded during the run', pages.every(p => (p.__loads ?? 0) <= 1), pages.map(p => p.__loads).join('/'));
 
-  // ── vote: cameras stay, microphones close (chat is closed during the vote at this table) ──
+  // ── vote: the call goes dark for everyone at once, and comes back with the result ──
   await run('day.endDiscussion', A, code);
-  ps = await until(async () => { const x = await participants(room); return x.length === 3 && x.every(p => p.perm.pub && p.perm.sub && p.perm.sources.join() === 'CAMERA' && p.tracks.join() === 'CAMERA') ? x : null; }, 8000);
-  check('vote, server side: only the camera may be published, and each still publishes it; no microphone remains', ps, perms(await participants(room)));
-  ok = await until(async () => all((await everyone()).flat(), t => t.state === 'live' && t.playing), 8000);
-  check('vote: every picture is still live on every page', ok, (await everyone()).map(fmt).join(' / '));
-  const micDisabled = await a.page.evaluate(() => document.querySelector('[data-command="ui.toggleMic"]')?.disabled);
-  check('vote: the microphone button is closed and says why', micDisabled, await a.page.evaluate(() => document.querySelector('.media-note')?.textContent ?? ''));
+  ok = await until(async () => all((await everyone()).flat(), t => t.state === 'off'), 6000);
+  check('vote: every tile is an avatar on every page', ok, (await everyone()).map(fmt).join(' / '));
+  ps = await until(async () => { const x = await participants(room); return x.length === 3 && x.every(p => !p.perm.pub && !p.perm.sub && !p.tracks.length) ? x : null; }, 8000);
+  check('vote, server side: LiveKit has revoked publish and subscribe for all and holds no tracks', ps, perms(await participants(room)));
+  const closed = await a.page.evaluate(() => ['ui.toggleMic', 'ui.toggleCamera'].every(c => document.querySelector(`[data-command="${c}"]`)?.disabled));
+  const note = await a.page.evaluate(() => document.querySelector('.media-note')?.textContent ?? '');
+  check('vote: the microphone and camera buttons are closed and say why', closed && /Voting/.test(note), note);
   await shot(a.page, '12-vote');
+  for (const [t, seat] of [[A, 1], [B, 2], [C, 0]]) await run('day.vote', t, code, { seat }).catch(() => {});
+  ok = await until(async () => { const e = await everyone(); return (await view(A, code)).phase === 'ended' && all(e.flat(), t => t.state === 'live' && t.playing); }, 40000);
+  check('the result: everyone is live again without touching anything', ok, (await everyone()).map(fmt).join(' / '));
 
   // ── leaving is said out loud ──
   await b.page.click('[data-command="ui.leaveMedia"]');

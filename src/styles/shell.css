@@ -1,6 +1,7 @@
 /* The frame: header, stage (table + side panel), assistant dock, toasts, phase curtain, front page. */
 .app { height: 100%; display: flex; flex-direction: column; overflow: clip; background: var(--paper); color: var(--ink); transition: background-color var(--t-slow) var(--ease); }
-.app[data-phase="night"], .app[data-phase="dusk"] { background: radial-gradient(120% 90% at 50% 0%, #11261c 0%, var(--paper) 60%); }
+.app[data-phase="night"], .app[data-phase="vote"] { background: radial-gradient(120% 90% at 50% 0%, #a3161d 0%, var(--paper) 55%, #5c090f 100%); transition: none; }
+.app[data-phase="dusk"] { background: radial-gradient(120% 90% at 50% 0%, #11261c 0%, var(--paper) 60%); }
 .app[data-phase="dusk"] { background: radial-gradient(120% 90% at 50% 0%, #241a36 0%, #10201a 45%, var(--paper) 80%); }
 
 /* ── header ── */
@@ -90,6 +91,14 @@
 .curtain { position: fixed; inset: 0; z-index: 800; pointer-events: none; display: grid; place-items: center; animation: curtain 2.3s var(--ease) both; }
 .curtain-night { background: radial-gradient(80% 70% at 50% 45%, rgb(26 18 44 / .92), rgb(6 14 10 / .97)); color: #eadfc4; }
 .curtain-day { background: radial-gradient(80% 70% at 50% 55%, rgb(250 238 205 / .95), rgb(232 214 170 / .97)); color: #1a241e; }
+/* The vote does not fade in: it slams. */
+.curtain-vote { background: radial-gradient(80% 70% at 50% 48%, rgb(200 22 30), rgb(92 6 13)); color: #fff3df; animation: curtain-slam 1.9s linear both; }
+.curtain-vote .curtain-body { max-width: 900px; animation: vote-slam 1.9s var(--ease-out) both; }
+.curtain-vote .curtain-glyph { color: #ffc933; margin: 0; }
+.curtain.curtain-vote h2 { font-size: clamp(64px, 15vw, 190px); font-weight: 800; font-style: normal; line-height: .92; letter-spacing: -.03em; text-transform: uppercase; color: #ffc933; }
+.curtain-vote p { font-size: clamp(18px, 2.2vw, 26px); font-weight: 500; opacity: 1; }
+@keyframes curtain-slam { 0% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vote-slam { 0% { transform: scale(1.7); opacity: 0; } 14% { transform: scale(.97); opacity: 1; } 22% { transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
 .curtain-ended { background: radial-gradient(80% 70% at 50% 50%, rgb(245 236 214 / .95), rgb(214 200 165 / .97)); color: #1a241e; }
 .curtain-body { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; max-width: 560px; animation: curtain-rise 2.3s var(--ease-out) both; }
 .curtain-glyph { color: #e4b452; margin-bottom: 6px; }
@@ -193,3 +202,59 @@
 .time-warning.is-urgent { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); animation: time-warning-pulse 1s ease-in-out infinite; }
 @keyframes time-warning-pulse { 50% { box-shadow: 0 0 0 4px rgb(150 42 42 / .18); } }
 @media (prefers-reduced-motion: reduce) { .time-warning.is-urgent { animation: none; } }
+
+/* ── the countdown to the vote, and the vote's (src/components/VoteClock.tsx) ──
+   --heat runs from 0 to 1 over the final minute; --left is the share of the phase's time still to go. */
+.vote-clock { --bg: var(--card); --fg: var(--ink); --fill: color-mix(in srgb, var(--amber) 30%, transparent); position: relative; isolation: isolate; flex: none; display: flex; align-items: center; justify-content: center; gap: 22px; min-height: 54px; padding: 4px 52px; overflow: hidden; background: var(--bg); color: var(--fg); border-bottom: 2px solid var(--line-strong); z-index: 7; }
+.vote-clock-bar { position: absolute; inset: 0; z-index: -1; background: var(--fill); transform: scaleX(var(--left)); transform-origin: left; transition: transform .2s linear; }
+.vote-clock-time { font: 700 34px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vote-clock-words { display: flex; flex-direction: column; font-size: 15px; line-height: 1.2; min-width: 0; }
+.vote-clock-words b { font: 600 19px/1.15 var(--display); }
+.vote-clock.is-calm .vote-clock-words b { font-weight: 500; font-style: italic; }
+.vote-clock-sound.btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: inherit; padding: 5px 8px; }
+.vote-clock-sound.btn:hover:not(:disabled) { color: inherit; background: rgb(0 0 0 / .14); }
+.vote-clock:is(.is-final, .is-last) { --bg: color-mix(in oklab, #ffc42e, #d3121b calc(var(--heat) * 100%)); --fg: #1f0a02; --fill: rgb(255 255 255 / .3); min-height: 84px; border-bottom-color: #1f0a02; }
+.vote-clock:is(.is-final, .is-last) .vote-clock-time { font-size: calc(46px + var(--heat) * 26px); animation: vote-beat .5s var(--ease-out); }
+.vote-clock:is(.is-final, .is-last) .vote-clock-words b { font-size: calc(22px + var(--heat) * 6px); font-weight: 700; }
+.vote-clock.is-last { --fg: #fff; --fill: rgb(0 0 0 / .22); }
+.vote-clock.is-vote { --bg: #ffc933; --fg: #2b0306; --fill: rgb(255 255 255 / .45); min-height: 92px; border-bottom: 4px solid #2b0306; }
+.vote-clock.is-vote .vote-clock-time { font-size: 66px; animation: vote-beat .5s var(--ease-out); }
+.vote-clock.is-vote .vote-clock-words { font-size: 18px; font-weight: 500; }
+.vote-clock.is-vote .vote-clock-words b { font: 800 38px/1 var(--display); text-transform: uppercase; letter-spacing: -.01em; }
+.vote-clock.is-cast { --bg: var(--card); --fg: var(--ink); --fill: rgb(255 201 51 / .2); min-height: 92px; border-bottom: 4px solid var(--amber); }
+.vote-clock.is-cast .vote-clock-time { font-size: 44px; }
+.vote-clock.is-cast .vote-clock-words b { font-size: 24px; }
+@keyframes vote-beat { from { transform: scale(calc(1.06 + var(--heat) * .2)); } }
+/* The edges of the window close in. */
+.vote-glow { position: fixed; inset: 0; z-index: 790; pointer-events: none; opacity: calc(.15 + var(--heat) * .85); box-shadow: inset 0 0 calc(30px + var(--heat) * 90px) calc(4px + var(--heat) * 14px) color-mix(in oklab, #ffb21e, #d3121b calc(var(--heat) * 100%)); }
+.vote-glow.is-last { animation: vote-glow 1s ease-in-out infinite; }
+.vote-glow.is-vote { box-shadow: inset 0 0 0 8px #ffc933, inset 0 0 70px 10px rgb(255 201 51 / .4); animation: vote-glow 1.4s ease-in-out infinite; }
+@keyframes vote-glow { 50% { opacity: .45; } }
+/* The last seconds, across the table. Never in the way of a click. */
+.vote-count { position: absolute; inset: 84px 0 0; z-index: 8; display: grid; place-items: center; pointer-events: none; font: 800 min(52vh, 60vw)/1 var(--display); font-variant-numeric: lining-nums tabular-nums; color: #d3121b; -webkit-text-stroke: 3px #fff3df; paint-order: stroke fill; animation: vote-count 1s var(--ease-out) both; }
+.vote-count.is-vote { color: #ffc933; -webkit-text-stroke-color: #2b0306; }
+@keyframes vote-count { 0% { transform: scale(1.5); opacity: 0; } 15% { transform: scale(1); opacity: .85; } 55% { opacity: .5; } 100% { transform: scale(.86); opacity: 0; } }
+/* The ballot: every tile you may vote for glows until you have. */
+.app[data-phase="vote"] .table.is-picking .seat.is-legal .seat-media { animation: vote-seat 1.2s ease-in-out infinite; }
+@keyframes vote-seat { 0%, 100% { box-shadow: var(--shadow-2), 0 0 0 4px var(--amber), 0 0 0 9px rgb(255 201 51 / .3); } 50% { box-shadow: var(--shadow-2), 0 0 0 4px var(--amber), 0 0 26px 14px rgb(255 201 51 / .45); } }
+.phase-chip.phase-vote { color: var(--amber); font-weight: 800; text-transform: uppercase; font-style: normal; letter-spacing: .04em; }
+@media (max-width: 600px) {
+  .vote-clock { gap: 10px; min-height: 44px; padding: 3px 44px 3px 10px; justify-content: flex-start; }
+  .vote-clock-time { font-size: 28px; }
+  .vote-clock-words { font-size: 13.5px; }
+  .vote-clock-words b { font-size: 17px; }
+  .vote-clock:is(.is-final, .is-last), .vote-clock.is-vote, .vote-clock.is-cast { min-height: 64px; }
+  .vote-clock:is(.is-final, .is-last) .vote-clock-time { font-size: calc(36px + var(--heat) * 12px); }
+  .vote-clock:is(.is-final, .is-last) .vote-clock-words b { font-size: 18px; }
+  .vote-clock.is-vote .vote-clock-time { font-size: 48px; }
+  .vote-clock.is-vote .vote-clock-words { font-size: 14px; }
+  .vote-clock.is-vote .vote-clock-words b { font-size: 27px; }
+  .vote-clock.is-cast .vote-clock-time { font-size: 34px; }
+  .vote-clock.is-cast .vote-clock-words b { font-size: 18px; }
+}
+/* Less motion: nothing pulses or flies; the last seconds stand still instead of fading, and colour and size still tell. */
+@media (prefers-reduced-motion: reduce) {
+  .vote-count { animation: none; opacity: .4; }
+  .curtain-vote, .curtain-vote .curtain-body { animation: none; }
+  .vote-glow, .app[data-phase="vote"] .table.is-picking .seat.is-legal .seat-media { animation: none; }
+}

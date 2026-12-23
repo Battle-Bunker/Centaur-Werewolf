@@ -93,6 +93,47 @@
   color-scheme: dark;
 }
 
+/* The vote: the whole app turns crimson, unlike the day's parchment and the night's forest, so that nobody can take it
+   for more talking. Gold is what you can click; near-white is what you chose. */
+:root[data-theme="vote"] {
+  --paper: #7d0f16;
+  --paper-2: #6a0b12;
+  --card: #4e070d;
+  --ink: #fff3df;
+  --ink-2: #ffe1cf;
+  --muted: #f3bfae;
+  --line: #a02a2c;
+  --line-strong: #cf5a4e;
+  --primary: #ffc933;
+  --primary-hover: #ffd866;
+  --primary-ink: #2b0306;
+  --primary-soft: #6e1a12;
+  --secondary: #fff3df;
+  --secondary-ink: #4e070d;
+  --secondary-soft: #8f2524;
+  --amber: #ffc933;
+  --amber-text: #ffd45c;
+  --amber-soft: #5f1a08;
+  --danger: #ffb4a4;
+  --danger-soft: #3a0408;
+  --ember: #ff9a5c;
+  --ember-text: #ffb285;
+  --ember-soft: #5f1a08;
+  --felt-1: #5a080f;
+  --felt-2: #45060b;
+  --shadow-1: 0 1px 0 rgb(0 0 0 / .25), 0 1px 3px rgb(0 0 0 / .4);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / .25), 0 12px 30px -8px rgb(0 0 0 / .6);
+  --shadow-3: 0 30px 80px -20px rgb(0 0 0 / .8);
+  --focus: #ffffff;
+  --team-centaur: #c3c8ff;
+  --team-werewolf: #ffb0a6;
+  --team-pyre: #ffc56b;
+  --team-loner: #cfdde1;
+  --grain-blend: screen;
+  --grain-opacity: .07;
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body { font: 400 16px/1.45 var(--font); background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; transition: background-color var(--t-slow) var(--ease), color var(--t-slow) var(--ease); }
@@ -173,7 +214,7 @@ kbd { font: 500 12px/1 var(--mono); border: 1px solid var(--line-strong); border
 .team-loner { --team: var(--team-loner); }
 .team-pyre { --team: var(--team-pyre); }
 .team-centaur, .team-werewolf, .team-loner, .team-pyre { --team-soft: color-mix(in srgb, var(--team) 16%, var(--card)); --team-text: color-mix(in srgb, var(--team) 82%, #000); }
-:root[data-theme="night"] :is(.team-centaur, .team-werewolf, .team-loner, .team-pyre) { --team-text: var(--team); }
+:root:is([data-theme="night"], [data-theme="vote"]) :is(.team-centaur, .team-werewolf, .team-loner, .team-pyre) { --team-text: var(--team); }
 .team-pip { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--team, var(--muted)); flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--team, var(--muted)) 22%, transparent); }
 .team-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--team-text); }
 

@@ -26,8 +26,8 @@ describe("the phase rule for media (mediaPolicy)", () => {
   it("opens the discussion to seated players", () => {
     expect(mediaPolicy({ phase: "day", seated: true, rules })).toEqual(MEDIA_OPEN);
   });
-  it("keeps cameras on in the vote and lets microphones follow the chat rule", () => {
-    expect(mediaPolicy({ phase: "vote", seated: true, rules })).toMatchObject({ audio: false, video: true, subscribe: true, note: expect.stringMatching(/vote/) });
+  it("closes everything in the vote, for everyone, unless the table keeps talking through it", () => {
+    for (const seated of [true, false]) expect(mediaPolicy({ phase: "vote", seated, rules })).toMatchObject({ audio: false, video: false, subscribe: false, note: expect.stringMatching(/Voting/) });
     expect(mediaPolicy({ phase: "vote", seated: true, rules: { ...rules, chatDuringVote: true } })).toEqual(MEDIA_OPEN);
   });
   it("lets someone watching a game receive but never send", () => {
@@ -54,7 +54,7 @@ describe("the gate over the policy (mediaAccess, accessOf)", () => {
     expect(accessOf(room("day", game(cut)), 1, now - 1001)).toEqual({ open: true, policy: MEDIA_OPEN });
   });
   it("follows the gate's own rule for a cut that runs into the vote", () => {
-    expect(accessOf(room("vote", game(cut)), 1, now)).toMatchObject({ open: true, policy: { video: true, audio: false } });
+    expect(accessOf(room("vote", game(cut)), 1, now)).toMatchObject({ open: true, policy: { video: false, audio: false, subscribe: false } });
     expect(accessOf(room("vote", game(cut), { cutDuringVote: true }), 1, now)).toEqual({ open: false, policy: MEDIA_CLOSED });
   });
   it("counts everyone as a player before a deal, and an unseated member as a watcher during one", () => {
@@ -71,18 +71,19 @@ describe("grants and permissions", () => {
     for (const k of ["roomAdmin", "roomCreate", "roomList", "roomRecord", "hidden"]) expect(g[k]).toBeUndefined();
   });
   it("publishes only what the policy allows", () => {
-    const vote = mediaPolicy({ phase: "vote", seated: true, rules });
-    expect(publishSources(vote)).toEqual(["camera"]);
-    expect(playerGrant("r", vote)).toMatchObject({ canPublish: true, canPublishSources: ["camera"], canSubscribe: true });
+    const cameraOnly = { audio: false, video: true, subscribe: true, note: "" };
+    expect(publishSources(cameraOnly)).toEqual(["camera"]);
+    expect(playerGrant("r", cameraOnly)).toMatchObject({ canPublish: true, canPublishSources: ["camera"], canSubscribe: true });
+    expect(playerGrant("r", mediaPolicy({ phase: "vote", seated: true, rules }))).toMatchObject({ canPublish: false, canSubscribe: false });
     expect(playerGrant("r", mediaPolicy({ phase: "night", seated: true, rules }))).toMatchObject({ canPublish: false, canSubscribe: false });
     expect(playerGrant("r", mediaPolicy({ phase: "day", seated: false, rules }))).toMatchObject({ canPublish: false, canSubscribe: true });
   });
   it("gives the same permission to LiveKit's RoomService, and recognises it in either spelling", () => {
-    const vote = participantPermission(mediaPolicy({ phase: "vote", seated: true, rules }));
-    expect(vote).toEqual({ canSubscribe: true, canPublish: true, canPublishData: false, canPublishSources: ["CAMERA"], canUpdateMetadata: false });
-    expect(samePermission({ can_subscribe: true, can_publish: true, can_publish_sources: ["CAMERA"] }, vote)).toBe(true);
-    expect(samePermission({ canSubscribe: true, canPublish: true, canPublishSources: ["CAMERA"] }, vote)).toBe(true);
-    expect(samePermission({ can_subscribe: true, can_publish: true, can_publish_sources: ["MICROPHONE", "CAMERA"] }, vote)).toBe(false);
+    const cameraOnly = participantPermission({ audio: false, video: true, subscribe: true, note: "" });
+    expect(cameraOnly).toEqual({ canSubscribe: true, canPublish: true, canPublishData: false, canPublishSources: ["CAMERA"], canUpdateMetadata: false });
+    expect(samePermission({ can_subscribe: true, can_publish: true, can_publish_sources: ["CAMERA"] }, cameraOnly)).toBe(true);
+    expect(samePermission({ canSubscribe: true, canPublish: true, canPublishSources: ["CAMERA"] }, cameraOnly)).toBe(true);
+    expect(samePermission({ can_subscribe: true, can_publish: true, can_publish_sources: ["MICROPHONE", "CAMERA"] }, cameraOnly)).toBe(false);
     expect(samePermission({ can_subscribe: true, can_publish: true, can_publish_sources: ["MICROPHONE", "CAMERA"] }, participantPermission(MEDIA_OPEN))).toBe(true);
     // LiveKit leaves out what is false: a participant with nothing allowed reports only the sources it once had.
     const night = participantPermission(MEDIA_CLOSED);

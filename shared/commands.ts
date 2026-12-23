@@ -691,6 +691,10 @@ export const COMMANDS = [
     description: "Shows or hides the side panel with the caller's role, plan and journal.", tooltip: "Open or close the side panel, to give the table more room.", keywords: ["side", "journal", "role", "plan", "focus"], params: none, shortcut: "N",
   }),
   define({
+    id: "ui.toggleSounds", perceivable: false, title: "Turn the clock's sounds on or off", group: "view", runs: "client", effect: "read", confirm: "none", caller: "anyone", contexts: ["lobby", "night", "day", "vote", "ended"],
+    description: "Turns the sounds of the countdown to the vote, and of the vote opening, on or off in this browser.", tooltip: "Turn the countdown's bells, ticks and the vote's gong on or off, for you alone.", keywords: ["sound", "bell", "gong", "timer", "countdown", "quiet", "mute"], params: none,
+  }),
+  define({
     id: "ui.toggleMic", perceivable: false, title: "Mute or unmute your microphone", group: "talk", runs: "client", effect: "read", confirm: "none", caller: "member", contexts: ["lobby", "night", "day", "vote", "ended"],
     description: "Turns the caller's microphone off or on in the video call.", tooltip: "Mute or unmute your microphone.", keywords: ["mic", "mute", "audio", "voice", "sound"], params: none, shortcut: "M",
     available: ctx => (ctx.media ? OK : no("Video is not set up on this server.", true)),

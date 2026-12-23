@@ -124,7 +124,7 @@ export class MediaSession {
     const was = this.policy;
     this.policy = p;
     if (was.audio === p.audio && was.video === p.video && was.subscribe === p.subscribe) return;
-    // Nothing is received now (night): every tile is an avatar, for everyone at once, and nothing is left "held".
+    // Nothing is received now (night, the vote): every tile is an avatar, for everyone at once, and nothing is left "held".
     if (!p.subscribe && (Object.keys(this.state.tiles).length || this.state.micMuted.size)) this.set({ tiles: {}, speaking: new Set(), micMuted: new Set() });
     void this.apply();
   }

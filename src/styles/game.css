@@ -162,8 +162,6 @@ details.deck-group[open] > summary::after { transform: rotate(90deg); }
 .msg-forged { display: inline-block; align-self: flex-start; font: 700 12px var(--font); letter-spacing: .1em; text-transform: uppercase; color: #f3dcd5; background: var(--danger); padding: 2px 8px; transform: rotate(-2deg); animation: stamp-in .5s var(--spring) both; }
 @keyframes stamp-in { from { transform: rotate(-2deg) scale(1.8); opacity: 0; } }
 .chat-caveat { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); padding: 6px 10px; margin: 4px 0; border: 1px dashed var(--line-strong); border-radius: var(--r2); }
-.curtain-vote { background: radial-gradient(80% 70% at 50% 55%, rgb(236 226 244 / .95), rgb(208 192 226 / .97)); color: #1a1426; }
-.curtain-vote .curtain-glyph { color: #5a2c8c; }
 
 /* ── result ── */
 .verdict-pyre h2 { color: var(--ember-text); }
