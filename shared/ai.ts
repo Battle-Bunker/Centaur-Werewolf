@@ -28,20 +28,24 @@ export const AI_TIERS: Record<AiTier, string> = { strong: "Strong (slower, sharp
 /** At most this many AI players at a table. */
 export const AI_MAX_SEATS = 11;
 
-/** Scheduler limits (convex/ai.ts), also told to the model so it can pace itself. */
+/** The scheduler's pace (convex/ai.ts). There is no cap on talking: the discussion's clock is the limit. */
 export const AI_LIMITS = {
-  /** Speaking turns per AI seat per discussion (opening statement included). */
-  seatTurns: 5,
-  /** Messages per AI seat per discussion. */
-  seatMessages: 4,
-  /** Speaking rounds per discussion, whatever the table size. */
-  dayBatches: 6,
-  /** Wait after the last new message before the next round is asked (ms). */
-  debounceMs: 3500,
-  /** Spacing between messages of one released round (ms). */
-  postSpacingMs: 1200,
-  /** A round not fully answered by then is released without the missing answers (ms). */
-  batchMs: 120_000,
+  /** A turn not answered by then is dropped (ms). */
+  answerMs: 120_000,
+  /** How long one seat may compose before another may speak instead (ms). */
+  floorMs: 30_000,
+  /** With people at the table: the pause after a message before an AI player takes the floor (ms). */
+  breathMs: 3500,
+  /** With people at the table: words are heard this long after the seat got the floor, at random in between (ms). */
+  paceMs: [5000, 14_000],
+  /** With people at the table: a seat interrupted this often in a row speaks up anyway. */
+  redrafts: 2,
+  /** A seat named in what it has not answered yet is this much likelier to speak next. */
+  namedWeight: 4,
+  /** A seat that said it is ready is asked again after this many new messages, or if it is named. */
+  readyStirs: 3,
+  /** A safety stop against a runaway table, far above any real talk: speaking turns per AI seat per discussion. */
+  runawayTurns: 60,
   /** Characters per message. */
   sayMax: 600,
 };
@@ -62,10 +66,10 @@ export interface TurnInput {
   chatSeen?: number;
   /** An opening-statement turn (rule openingStatements). */
   opening?: boolean;
-  /** Speaking turns left after this one. */
-  turnsLeft?: number;
-  /** Messages the seat may still post. */
-  messagesLeft?: number;
+  /** Asked because the table has gone quiet. */
+  quiet?: boolean;
+  /** What the seat was about to say when others spoke first (nobody heard it). */
+  draft?: string;
   /** Heuristic ids of the prompt pack (default: the pack's default set). */
   heuristics?: string[];
   /**
@@ -224,11 +228,12 @@ function speakAsk(view: SeatView, input: TurnInput): string {
   const day = view.day ?? {};
   const powers = powerOptions(view);
   return lines([
-    input.opening ? "# Now: your OPENING STATEMENT" : "# Now: SPEAK or pass",
+    input.opening ? "# Now: your OPENING STATEMENT" : input.draft !== undefined ? "# Now: others spoke before you could. SPEAK or pass" : input.quiet ? "# Now: the table has gone quiet. SPEAK or pass" : "# Now: SPEAK or pass",
     input.opening
       ? "Every player posts one statement now; all are revealed together in seat order. Make your opening claim (or a deliberate non-claim)."
       : `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${day.discussionEnds?.secondsLeft ?? "?"}s.`,
-    `You may post ${input.messagesLeft ?? AI_LIMITS.seatMessages} more message(s) and have ${input.turnsLeft ?? 0} more speaking turn(s) after this one.`,
+    input.draft !== undefined ? `You were about to say: "${input.draft}". NOBODY HEARD IT: the newest messages came first. Say it, change it, or drop it, now that you have heard them.` : null,
+    input.quiet ? "Nobody has more to say so far. If nobody speaks now, the talk ends." : null,
     powers.length ? `Your once-per-game powers (use at most one, via "power"): ${powers.join(" | ")}` : null,
     "",
     "Answer with ONE JSON object:",

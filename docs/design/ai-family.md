@@ -73,7 +73,7 @@ and the vote and lean records. No model call is needed for the archive axes.
 
 | Descriptor | Definition | Range |
 | --- | --- | --- |
-| **Disclosure** (axis A) | On Centaur-team seats: share of games where the true role and night result are stated in the first speaking round, minus share where they are withheld past round two | guarded, mixed, open |
+| **Disclosure** (axis A) | On Centaur-team seats: share of games where the true role and night result stated in the seat's first message, minus share where they are withheld until late in the talk | guarded, mixed, open |
 | **Initiative** (axis B) | Share of games where the member is the first to name a vote target, plus share of final votes that differ from the plurality when it was not the first | listener, mixed, leader |
 | **Wolf line** (side-specific tag) | On Werewolf-team seats, the modal line: `safe-claim` (a centre or uncounterable role), `counter-claim` (a role another seat holds), `frame` (accuses first, claims late), `blend` (few claims, follows) | categorical |
 | Talk volume | Messages per game and mean characters per message | reported |

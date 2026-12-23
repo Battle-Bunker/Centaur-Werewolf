@@ -21,7 +21,7 @@ export const serve = internalAction({
     if (!c) return;
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) return;
-    const req = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, conversation: c.prior });
+    const req = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, quiet: c.quiet, draft: c.draft, conversation: c.prior });
     const started = Date.now();
     try {
       const out = await callModel(new Anthropic(), req, c.tier as AiTier);

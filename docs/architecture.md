@@ -363,8 +363,8 @@ in `shared/nightActions.test.ts`, regenerate the rules reference (`npx tsx sim/m
 ## AI players
 
 A host can seat AI players (`room.addAI`) that play through the same dispatcher as everyone, seeing only their own
-seat's view; the server decides when they have a turn (night plan, speaking rounds, vote) and releases each round's
-words together so no timing reaches the table. Design, drivers, costs and the owner step: [ai-players.md](ai-players.md).
+seat's view; the server decides when they have a turn (night plan, talk, vote). By day one seat speaks at a time and
+has heard all that was said before; words overtaken by someone else's are never posted. Design, drivers, costs and the owner step: [ai-players.md](ai-players.md).
 
 ## Presence and the gate
 

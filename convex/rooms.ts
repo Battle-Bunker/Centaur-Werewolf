@@ -96,11 +96,11 @@ export const view = query({
       /** Video and audio: whether this server has it, and what the viewer may send and receive in this phase (convex/media.ts `accessOf`). */
       media: { configured: mediaConfigured(), policy: accessOf(room, seat, now).policy },
       /**
-       * AI players at this table (convex/ai.ts): who answers their turns, the model tier, and whether a speaking round
-       * or the vote is being decided right now. Table-level only (never per seat), and never at night, so it tells
-       * nobody anything about a seat.
+       * AI players at this table (convex/ai.ts): who answers their turns, the model tier, and whether they are still
+       * at it: by day, any AI player that is not ready; in the vote, any vote still to come. Table-level only (never per
+       * seat, never that one is composing right now), and never at night, so it tells nobody anything about a seat.
        */
-      ai: { driver: aiDriver(room), tier: room.ai?.tier ?? "strong", thinking: game && (room.phase === "day" || room.phase === "vote") ? (await ctx.db.query("aiTurns").withIndex("room", q => q.eq("room", room._id).eq("round", room.round)).collect()).some(t => t.kind !== "plan" && (t.status === "pending" || t.status === "claimed" || t.status === "answered")) : false },
+      ai: { driver: aiDriver(room), tier: room.ai?.tier ?? "strong", thinking: !!game && (room.phase === "day" ? players.some(p => p.ai && game.seats.includes(p._id) && !game.ready?.[game.seats.indexOf(p._id)]) : room.phase === "vote" && (await ctx.db.query("aiTurns").withIndex("room", q => q.eq("room", room._id).eq("round", room.round)).collect()).some(t => t.kind === "vote" && (t.status === "pending" || t.status === "claimed" || t.status === "answered"))) },
       watchers: game ? players.filter(p => !game.seats.includes(p._id)).map(p => p.name) : [],
       game: game ? {
         /** The night: one planning phase for everyone (these are its start and end), then it resolves at once. */

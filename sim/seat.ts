@@ -38,5 +38,5 @@ for (;;) {
   }
   if (existsSync(`${dir}/${code}.ended`)) { console.log("GAME OVER: the game has ended. Stop now and reply with the word done."); process.exit(0); }
   if (Date.now() > until) { console.log("No turn for you yet (the others are still talking). Run the same command again."); process.exit(0); }
-  await sleep(1000);
+  await sleep(300);
 }

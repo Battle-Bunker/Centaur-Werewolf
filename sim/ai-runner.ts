@@ -141,13 +141,13 @@ async function fakeBrain(t: Turn): Promise<Omit<Answered, "turn" | "seat" | "kin
   if (t.kind === "plan") {
     answer = { notes: "fake: random targets", rules: randomNightRules(u) };
   } else if (t.kind === "speak") {
-    const said = /\(yours\)|You may post 3/.test(u);
+    const said = new RegExp(`\\(seat ${t.seat}\\): `).test(u.slice(u.indexOf("# Table talk")));
     answer = { notes: "fake", say: said ? "" : `Seat ${t.seat} here. I have nothing to hide.`, ready: said, lean: (t.seat + 1) % 3 };
   } else {
     const m = u.match(/Seats you may vote for: (\d+)/);
     answer = { notes: "fake", vote: m ? Number(m[1]) : (t.seat + 1) % 3 };
   }
-  await sleep(200 + Math.random() * 1500); // latency that varies by seat: the server's release rules must hide it
+  await sleep(200 + Math.random() * 1500); // latency that varies by seat: the server decides who speaks, never the fastest model
   return { costUsd: 0, ms: 0, systemChars: t.request.system.length, userChars: u.length, text: JSON.stringify(answer) };
 }
 
@@ -243,9 +243,9 @@ function agentBrain(dir: string) {
     const started = Date.now();
     while (!existsSync(ans)) {
       if (Date.now() > t.deadline + 5_000) return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text: "", error: "queue: no answer before the deadline" };
-      await sleep(700);
+      await sleep(250);
     }
-    await sleep(200);
+    await sleep(150);
     const text = readFileSync(ans, "utf8");
     return { costUsd: 0, ms: Date.now() - started, systemChars: t.request.system.length, userChars: t.request.user.length, text };
   };
@@ -286,7 +286,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         inFlight.delete(t.turn);
       })();
     }
-    await sleep(800);
+    await sleep(300);
   }
   while (inFlight.size) await sleep(300);
 }
@@ -373,7 +373,7 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, ...(g.mustDeal ? { mustDeal: g.mustDeal } : {}), scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, ...(g.mustDeal ? { mustDeal: g.mustDeal } : {}), talk: "flow", scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, player: g.players?.length ? g.players[(s.seat as number) % g.players.length] : undefined, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,

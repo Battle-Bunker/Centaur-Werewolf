@@ -98,5 +98,5 @@ The losses are mostly structural rather than errors of deduction:
   through files. Specs gain `aids` and `playtest`.
 - `sim/seat.ts DIR <code|label> <seat>` serves a seat's next turn (question first) and waits up to 90 s.
 - `sim/run-pair.sh` starts runners for game labels.
-- `AI_BATCH_MS` overrides the AI release batch window, for slow agent seats.
+- `AI_BATCH_MS` (since 24 Dec 2026 `AI_ANSWER_MS`) overrides the AI release batch window, for slow agent seats.
 - Playtest tables may set any timer up to 1800 s.

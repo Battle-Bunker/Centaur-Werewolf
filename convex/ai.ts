@@ -8,13 +8,21 @@
  *
  * The SERVER decides when a turn exists (no model ever polls):
  *   night  one PLAN turn per AI seat at the deal (a copier gets a second one after its copy is made);
- *   day    speaking ROUNDS: a batch of SPEAK turns for the AI seats that have something new to answer, asked a few
- *          seconds after the table goes quiet (debounce), capped per seat and per game; an opening-statement round
- *          first under that rule;
+ *   day    one live conversation (below);
  *   vote   one VOTE turn per AI seat.
- * Every perceivable effect of a round (messages, ready marks, votes) is released only when the WHOLE round is in (or
- * its deadline passes), in a random order and at a fixed spacing, so how long one model took never reaches the table
- * (the 22 Nov runs showed liars composing their first claim later). Plans are not perceivable and apply at once.
+ *
+ * THE DAY IS TABLE TALK, as people have it: every message goes to everyone the moment it is said, and whoever speaks has
+ * heard everything said before. One AI seat at a time has the FLOOR: it hears the whole talk and says one thing, or
+ * lets it pass (which nobody sees). Then the floor goes to another seat with something new to answer, drawn at random,
+ * likelier the more it has not answered and if it was named. If anyone speaks while a seat is still composing, its
+ * words are NOT posted: it hears what was said and decides again (`land`). So no message is ever a commitment made in
+ * ignorance of the ones before it, and nobody can lean on such a thing. Seats are never asked side by side for a
+ * round of talk (owner, 24 Dec 2026: no mechanism that people talking at a table would not have). No cap on messages:
+ * the discussion's clock ends the talk, or everyone being ready.
+ *
+ * No timing tells: who speaks next is the server's draw, not whose model was fastest (the 22 Nov runs showed liars
+ * composing their first claim later). Where people sit at the table an answer also waits out a random pause. Votes
+ * are released together, as hands go up together. Plans are not perceivable and apply at once.
  *
  * Drivers answer the turns (shared/ai.ts is the contract): the EXTERNAL runner (sim/ai-runner.ts, for simulations and
  * local play) claims turns over HTTP with the room's runner key; the SERVER driver (convex/aiServer.ts) is a Convex
@@ -24,13 +32,14 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { AI_LIMITS, commandsFor, parseDecision, type AiTurnKind } from "../shared/ai";
+import { AI_LIMITS, commandsFor, parseDecision, type AiDecision, type AiTurnKind } from "../shared/ai";
 import { secureRng, shuffle } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
 import { gateOf } from "./presence";
 
-/** A round's answer window. AI_BATCH_MS (a deployment env var) lengthens it for simulations whose players answer slowly. */
-const batchMs = () => Number(process.env.AI_BATCH_MS) || AI_LIMITS.batchMs;
+/** A turn's answer window, and how long a seat keeps the floor. Deployment env vars lengthen them for simulations whose players answer slowly. */
+const answerMs = () => Number(process.env.AI_ANSWER_MS) || AI_LIMITS.answerMs;
+const floorMs = () => Number(process.env.AI_FLOOR_MS) || AI_LIMITS.floorMs;
 import { loadScope, contextOf } from "./scope";
 import type { Game } from "./game";
 import { dispatch } from "./commands";
@@ -66,25 +75,26 @@ async function turnsOf(ctx: QueryCtx, room: Doc<"rooms">) {
 async function stateOf(ctx: MutationCtx, room: Doc<"rooms">): Promise<Doc<"aiState">> {
   const s = await ctx.db.query("aiState").withIndex("room", q => q.eq("room", room._id)).unique();
   if (s && s.round === room.round) return s;
-  const fresh = { room: room._id, round: room.round, batch: 0, open: false, dayBatches: 0 };
+  const fresh = { room: room._id, round: room.round, batch: 0 };
   if (s) { await ctx.db.replace(s._id, fresh); return { ...s, ...fresh, tickAt: undefined }; }
   const id = await ctx.db.insert("aiState", fresh);
   return (await ctx.db.get(id))!;
 }
 const gateOpen = (room: Doc<"rooms">, seat: number) => gateOf(room.game as Game, room.phase, rulesOf(room.settings.rules), seat, Date.now()).open;
 
-/** Creates turns for these seats as one batch, and hands them to the server driver if it is the room's driver. */
-async function ask(ctx: MutationCtx, room: Doc<"rooms">, kind: AiTurnKind, seats: { player: Doc<"players">; seat: number }[], deadline: number, opts: { opening?: boolean; batch?: number } = {}) {
+/** Creates turns for these seats (a vote's or an opening's are one batch, released together), and hands them to the server driver if it is the room's driver. */
+async function ask(ctx: MutationCtx, room: Doc<"rooms">, kind: AiTurnKind, seats: { player: Doc<"players">; seat: number }[], deadline: number, opts: { opening?: boolean; batch?: number; quiet?: boolean; draft?: string; redrafts?: number } = {}) {
   if (!seats.length) return;
   const st = await stateOf(ctx, room);
   const batch = opts.batch ?? st.batch + 1;
-  if (opts.batch === undefined) await ctx.db.patch(st._id, { batch, open: kind !== "plan" });
+  if (opts.batch === undefined) await ctx.db.patch(st._id, { batch });
   const now = Date.now();
   for (const s of seats) {
-    const id = await ctx.db.insert("aiTurns", { room: room._id, round: room.round, player: s.player._id, seat: s.seat, kind, batch, status: "pending", createdAt: now, deadline, ...(opts.opening ? { opening: true } : {}) });
+    const id = await ctx.db.insert("aiTurns", { room: room._id, round: room.round, player: s.player._id, seat: s.seat, kind, batch, status: "pending", createdAt: now, deadline, ...(opts.opening ? { opening: true } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(opts.draft !== undefined ? { draft: opts.draft, redrafts: opts.redrafts } : {}) });
+    if (kind === "speak" && !opts.opening) await ctx.scheduler.runAt(deadline, internal.ai.expire, { turn: id });
     if (aiDriver(room) === "server") await ctx.scheduler.runAfter(0, internal.aiServer.serve, { turn: id });
   }
-  if (kind !== "plan") await ctx.scheduler.runAt(deadline, internal.ai.release, { room: room._id, round: room.round, batch });
+  if (kind === "vote" || opts.opening) await ctx.scheduler.runAt(deadline, internal.ai.release, { room: room._id, round: room.round, batch });
 }
 
 // ───────────── phase hooks (called by convex/commands.ts and convex/game.ts) ─────────────
@@ -100,18 +110,16 @@ export async function onNight(ctx: MutationCtx, room: Doc<"rooms">) {
   await ctx.scheduler.runAfter(PULSE_MS, internal.ai.pulse, { room: room._id, round: room.round });
 }
 
-/** Dawn: the opening-statement round (under that rule) or the first speaking round. */
+/** Dawn: the opening statements (under that rule), or the talk begins. */
 export async function onDay(ctx: MutationCtx, room: Doc<"rooms">) {
   const seats = (await aiSeats(ctx, room)).filter(s => gateOpen(room, s.seat));
   if (!seats.length) return;
   const game = room.game as Game;
-  const opening = !!game.opening && !game.opening.done;
-  const st = await stateOf(ctx, room);
-  await ctx.db.patch(st._id, { dayBatches: 1 });
-  await ask(ctx, room, "speak", seats, Math.min(Date.now() + batchMs(), opening ? game.opening!.until - 500 : game.dayEndsAt! - 2000), { opening });
+  if (game.opening && !game.opening.done) return ask(ctx, room, "speak", seats, Math.min(Date.now() + answerMs(), game.opening.until - 500), { opening: true });
+  await soon(ctx, room);
 }
 
-/** The vote opens: one VOTE turn per AI seat (any round still out is abandoned). */
+/** The vote opens: one VOTE turn per AI seat (anyone still composing is too late, as at a table). */
 export async function onVote(ctx: MutationCtx, room: Doc<"rooms">) {
   const seats = (await aiSeats(ctx, room)).filter(s => gateOpen(room, s.seat));
   for (const t of await turnsOf(ctx, room)) if (t.kind === "speak" && (t.status === "pending" || t.status === "claimed" || t.status === "answered")) await ctx.db.patch(t._id, { status: "dropped" });
@@ -135,20 +143,29 @@ export async function onEnded(ctx: MutationCtx, room: Doc<"rooms">) {
   for (const p of await playersOf(ctx, room._id)) if (isAi(p) && p.lastSeenAt !== undefined) await ctx.db.patch(p._id, { lastSeenAt: undefined });
 }
 
-/** Something was said: unless a round is out, ask the next one once the table has been quiet for a moment. */
+/** Something was said: once people have had a moment to take it in, the floor is open again. */
 export async function onMessage(ctx: MutationCtx, room: Doc<"rooms">) {
   if (room.phase !== "day" || !(await aiSeats(ctx, room)).length) return;
+  await soon(ctx, room);
+}
+
+// ───────────── the day's talk ─────────────
+
+const messagesOf = (ctx: QueryCtx, room: Doc<"rooms">) => ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", room.round)).collect();
+/** Is a person (or a person's assistant) seated? Then the talk keeps a human pace. */
+const peopleSeated = async (ctx: QueryCtx, room: Doc<"rooms">) => { const g = room.game as Game; return (await playersOf(ctx, room._id)).some(p => g.seats.includes(p._id) && !p.ai && !p.bot); };
+const isOut = (t: Turn) => t.kind === "speak" && (t.status === "pending" || t.status === "claimed" || t.status === "answered");
+/** Mentions of a seat by name or number in messages it has not heard. */
+const addressed = (name: string, seat: number, texts: string[]) => texts.some(t => t.toLowerCase().includes(name.toLowerCase()) || new RegExp(`seat ${seat}\\b`, "i").test(t));
+
+/** Offers the floor after `ms` (default: the table's breath). An offer already due sooner stands. */
+async function soon(ctx: MutationCtx, room: Doc<"rooms">, ms?: number) {
+  const now = Date.now(), at = now + (ms ?? ((await peopleSeated(ctx, room)) ? AI_LIMITS.breathMs : 0));
   const st = await stateOf(ctx, room);
-  if (st.open) return;
-  const at = Date.now() + AI_LIMITS.debounceMs;
+  if (st.tickAt !== undefined && st.tickAt <= at && st.tickAt > now - 10_000) return;
   await ctx.db.patch(st._id, { tickAt: at });
   await ctx.scheduler.runAt(at, internal.ai.tick, { room: room._id, round: room.round, at });
 }
-
-// ───────────── the day's rounds ─────────────
-
-/** Mentions of a seat by name or number in messages it has not seen. */
-const addressed = (name: string, seat: number, texts: string[]) => texts.some(t => t.toLowerCase().includes(name.toLowerCase()) || t.includes(`seat ${seat}`));
 
 export const tick = internalMutation({
   args: { room: v.id("rooms"), round: v.number(), at: v.number() },
@@ -156,37 +173,96 @@ export const tick = internalMutation({
     const room = await ctx.db.get(a.room);
     if (!room || room.round !== a.round || room.phase !== "day") return;
     const st = await stateOf(ctx, room);
-    if (st.open || st.tickAt !== a.at) return; // superseded by a later message, or a round is out
-    const game = room.game as Game;
-    if (game.opening && !game.opening.done) return;
-    const seats = await aiSeats(ctx, room);
-    const turns = (await turnsOf(ctx, room)).filter(t => t.kind === "speak");
-    const msgs = await ctx.db.query("messages").withIndex("game", q => q.eq("room", room._id).eq("game", room.round)).collect();
-    const eligible: typeof seats = [];
-    const done: typeof seats = [];
-    for (const s of seats) {
-      if (!gateOpen(room, s.seat)) continue;
-      const mine = turns.filter(t => t.seat === s.seat);
-      const posted = mine.filter(t => t.meta?.posted).length;
-      const seen = Math.max(0, ...mine.map(t => t.chatSeen ?? 0));
-      const fresh = msgs.slice(seen).filter(m => m.player !== s.player._id);
-      const capped = mine.length >= AI_LIMITS.seatTurns || posted >= AI_LIMITS.seatMessages || st.dayBatches >= AI_LIMITS.dayBatches;
-      const ready = !!game.ready?.[s.seat];
-      if (capped || !fresh.length) { if (!ready) done.push(s); continue; }
-      if (ready && !addressed(s.player.name, s.seat, fresh.map(m => m.text))) continue;
-      eligible.push(s);
-    }
-    if (eligible.length) {
-      await ctx.db.patch(st._id, { dayBatches: st.dayBatches + 1, tickAt: undefined });
-      await ask(ctx, room, "speak", eligible, Math.min(Date.now() + batchMs(), game.dayEndsAt! - 2000));
-      return;
-    }
-    // Nothing new to answer (or out of turns): those seats have finished talking.
-    for (const s of done) await dispatchAs(ctx, room, s.player._id, "day.ready", { ready: true });
+    if (st.tickAt !== a.at) return; // an earlier offer took its place
+    await ctx.db.patch(st._id, { tickAt: undefined });
+    await offerFloor(ctx, room);
   },
 });
 
-/** A round is complete or past its deadline: release its answers together, in a random order, evenly spaced. */
+/** Gives the floor to one AI seat, unless one has it. A seat that keeps it too long loses it, but may still finish (`land`). */
+async function offerFloor(ctx: MutationCtx, room: Doc<"rooms">) {
+  const game = room.game as Game, now = Date.now();
+  if (game.opening && !game.opening.done) return;
+  const turns = (await turnsOf(ctx, room)).filter(t => t.kind === "speak"), out = turns.filter(isOut);
+  const held = Math.max(0, ...out.map(t => t.createdAt + floorMs() - now));
+  if (held > 0) return soon(ctx, room, held);
+  const msgs = await messagesOf(ctx, room);
+  const seats = (await aiSeats(ctx, room)).filter(s => gateOpen(room, s.seat) && !out.some(t => t.seat === s.seat)).map(s => {
+    const mine = turns.filter(t => t.seat === s.seat), last = mine[mine.length - 1];
+    const heard = Math.max(0, ...mine.map(t => t.chatSeen ?? 0));
+    const fresh = msgs.slice(heard).filter(m => m.player !== s.player._id).map(m => m.text);
+    return { ...s, fresh, named: addressed(s.player.name, s.seat, fresh), ready: !!game.ready?.[s.seat], asked: mine.length, quietAsked: !!last?.quiet && (last.chatSeen ?? 0) >= msgs.length };
+  });
+  const able = seats.filter(s => s.asked < AI_LIMITS.runawayTurns);
+  const give = (s: typeof seats[number], opts: { quiet?: boolean } = {}) => giveFloor(ctx, room, s, opts);
+  // Someone who has not spoken to what was said (or not been asked at all yet). A ready seat is left alone unless named or a good deal was said.
+  const keen = able.filter(s => (s.ready ? s.named || s.fresh.length >= AI_LIMITS.readyStirs : !s.asked || s.fresh.length > 0));
+  if (keen.length) {
+    const weight = (s: typeof keen[number]) => (1 + s.fresh.length) * (s.named ? AI_LIMITS.namedWeight : 1);
+    let r = secureRng() * keen.reduce((x, s) => x + weight(s), 0);
+    return give(keen.find(s => (r -= weight(s)) < 0) ?? keen[keen.length - 1]);
+  }
+  if (out.length) return; // still composing: its answer, or its deadline, opens the floor again
+  // Silence. Whoever is not ready may break it, once each; if nobody does, they have finished talking.
+  const waiting = seats.filter(s => !s.ready), breakers = waiting.filter(s => !s.quietAsked && s.asked < AI_LIMITS.runawayTurns);
+  if (breakers.length) return give(breakers[Math.floor(secureRng() * breakers.length)], { quiet: true });
+  for (const s of waiting) await dispatchAs(ctx, room, s.player._id, "day.ready", { ready: true });
+}
+async function giveFloor(ctx: MutationCtx, room: Doc<"rooms">, s: { player: Doc<"players">; seat: number }, opts: { quiet?: boolean; draft?: string; redrafts?: number }) {
+  await ask(ctx, room, "speak", [s], Math.min(Date.now() + answerMs(), (room.game as Game).dayEndsAt! - 1000), opts);
+  await soon(ctx, room, floorMs());
+}
+
+/**
+ * A seat's words reach the table, unless someone spoke since the talk it answers: then nothing of the answer is heard
+ * or shown, and it decides again with the new talk in front of it. Among people who never pause it would never get a
+ * word in, so there it speaks up after a few tries, as a slow typist does.
+ */
+async function land(ctx: MutationCtx, id: Id<"aiTurns">) {
+  const t = await ctx.db.get(id);
+  if (!t || t.status !== "answered") return;
+  const room = await ctx.db.get(t.room);
+  if (!room || room.round !== t.round) return;
+  if (room.phase === "day") {
+    const missed = (await messagesOf(ctx, room)).slice(t.chatSeen ?? 0).some(m => m.player !== t.player);
+    if (missed && !((t.redrafts ?? 0) >= AI_LIMITS.redrafts && (await peopleSeated(ctx, room)))) {
+      let say = "", lean: number | null = null;
+      try { const d = commandsFor("speak", parseDecision("speak", t.answer)); lean = d.lean; say = d.now.length ? String(d.now.find(c => c.id === "chat.send")?.args.text ?? "(a power of yours)") : ""; } catch { /* an unusable answer says nothing */ }
+      await ctx.db.patch(t._id, { status: "applied", unsaid: true, meta: { ...(t.meta ?? {}), posted: false } });
+      if (lean !== null) await setLean(ctx, room, t.seat, lean);
+      const p = await ctx.db.get(t.player);
+      if (say && p && gateOpen(room, t.seat)) await giveFloor(ctx, room, { player: p, seat: t.seat }, { draft: say, redrafts: (t.redrafts ?? 0) + 1 });
+      else await soon(ctx, room);
+      return;
+    }
+  }
+  await apply(ctx, id);
+  const after = await ctx.db.get(t.room);
+  if (after?.phase === "day" && after.round === t.round) await soon(ctx, after);
+}
+async function setLean(ctx: MutationCtx, room: Doc<"rooms">, seat: number, lean: number) {
+  const game = room.game as Game;
+  game.aiLean ??= game.seats.map(() => null);
+  game.aiLean[seat] = lean;
+  await ctx.db.patch(room._id, { game });
+}
+
+/** A speaking turn nobody answered in time is dropped, and the talk goes on. */
+export const expire = internalMutation({
+  args: { turn: v.id("aiTurns") },
+  handler: async (ctx, a) => {
+    const t = await ctx.db.get(a.turn);
+    if (!t || (t.status !== "pending" && t.status !== "claimed")) return;
+    await dropTurn(ctx, t, "not answered in time");
+  },
+});
+async function dropTurn(ctx: MutationCtx, t: Turn, why: string) {
+  await ctx.db.patch(t._id, { status: "dropped", errors: [...(t.errors ?? []), why] });
+  const room = await ctx.db.get(t.room);
+  if (t.kind === "speak" && !t.opening && room?.phase === "day" && room.round === t.round) await soon(ctx, room);
+}
+
+/** The votes (or, under that rule, the opening statements) are all in or past their deadline: release them together. */
 export const release = internalMutation({
   args: { room: v.id("rooms"), round: v.number(), batch: v.number() },
   handler: async (ctx, a) => {
@@ -196,21 +272,14 @@ export const release = internalMutation({
   },
 });
 async function releaseBatch(ctx: MutationCtx, room: Doc<"rooms">, batch: number) {
-  const st = await stateOf(ctx, room);
   const turns = (await turnsOf(ctx, room)).filter(t => t.batch === batch && t.kind !== "plan");
   if (!turns.length || turns.every(t => t.status === "applied" || t.status === "dropped")) return;
   const answered = shuffle(turns.filter(t => t.status === "answered"), secureRng);
-  for (const t of turns) if (t.status === "pending" || t.status === "claimed") await ctx.db.patch(t._id, { status: "dropped", errors: [...(t.errors ?? []), "not answered before the round's deadline"] });
-  if (st.batch === batch) await ctx.db.patch(st._id, { open: false });
-  if (turns[0].kind === "vote") { for (const t of answered) await apply(ctx, t._id); return; }
-  answered.forEach((t, i) => void ctx.scheduler.runAfter(i * AI_LIMITS.postSpacingMs, internal.ai.post, { turn: t._id }));
-  // The next round is asked after the last of these is posted and the table has had a moment (onMessage re-arms it).
-  const at = Date.now() + answered.length * AI_LIMITS.postSpacingMs + AI_LIMITS.debounceMs;
-  await ctx.db.patch(st._id, { open: false, tickAt: at });
-  await ctx.scheduler.runAt(at, internal.ai.tick, { room: room._id, round: room.round, at });
+  for (const t of turns) if (t.status === "pending" || t.status === "claimed") await ctx.db.patch(t._id, { status: "dropped", errors: [...(t.errors ?? []), "not answered in time"] });
+  for (const t of answered) await apply(ctx, t._id);
 }
 
-export const post = internalMutation({ args: { turn: v.id("aiTurns") }, handler: (ctx, a) => apply(ctx, a.turn) });
+export const post = internalMutation({ args: { turn: v.id("aiTurns") }, handler: (ctx, a) => land(ctx, a.turn) });
 
 /** Applies an answered turn: its commands, dispatched as the AI player (refusals are recorded, not retried). */
 async function apply(ctx: MutationCtx, id: Id<"aiTurns">) {
@@ -233,7 +302,7 @@ async function apply(ctx: MutationCtx, id: Id<"aiTurns">) {
       const fresh = (await ctx.db.get(room._id))!;
       const game = fresh.game as Game;
       if (t.kind === "speak") {
-        if (lean !== null) { game.aiLean ??= game.seats.map(() => null); game.aiLean[t.seat] = lean; await ctx.db.patch(fresh._id, { game }); }
+        if (lean !== null) await setLean(ctx, fresh, t.seat, lean);
         if (ready && !t.opening) await dispatchAs(ctx, fresh, t.player, "day.ready", { ready: true });
         else if (!ready && game.ready?.[t.seat]) await dispatchAs(ctx, fresh, t.player, "day.ready", { ready: false });
       }
@@ -268,7 +337,7 @@ async function dispatchAs(ctx: MutationCtx, room: Doc<"rooms">, player: Id<"play
 /**
  * Every few seconds while a game with AI seats is under way: each AI seat whose gate is open sends the heartbeat a
  * connected person's app would (so a cut AI seat goes "offline" exactly as a person's would), and claims that a driver
- * took but never answered are given back.
+ * took but never answered are given back. By day it also reopens the floor if nothing else has (a cut that ended).
  */
 export const pulse = internalMutation({
   args: { room: v.id("rooms"), round: v.number() },
@@ -279,6 +348,7 @@ export const pulse = internalMutation({
     for (const t of await turnsOf(ctx, room)) {
       if (t.status === "claimed" && Date.now() - (t.claimedAt ?? 0) > CLAIM_STALE_MS) await ctx.db.patch(t._id, { status: "pending", errors: [...(t.errors ?? []), "claim expired"] });
     }
+    if (room.phase === "day") await soon(ctx, room);
     await ctx.scheduler.runAfter(PULSE_MS, internal.ai.pulse, a);
   },
 });
@@ -300,12 +370,11 @@ export const claim = internalMutation({
     for (const t of candidates.slice(0, a.max ?? 50)) {
       if (t.status !== "pending") continue;
       const room = await ctx.db.get(t.room);
-      if (!room || room.round !== t.round || now > t.deadline) { await ctx.db.patch(t._id, { status: "dropped", errors: ["expired before it was claimed"] }); continue; }
+      if (!room || room.round !== t.round || now > t.deadline) { await dropTurn(ctx, t, "expired before it was claimed"); continue; }
       // A seat that is cut off is not asked anything (a person's view is refused the same way).
-      if (!gateOpen(room, t.seat)) { await ctx.db.patch(t._id, { status: "dropped", errors: ["the seat is cut off"] }); continue; }
+      if (!gateOpen(room, t.seat)) { await dropTurn(ctx, t, "the seat is cut off"); continue; }
       const prior = (await turnsOf(ctx, room)).filter(x => x.seat === t.seat && x.status === "applied" && x._id !== t._id).sort((x, y) => (x.answeredAt ?? 0) - (y.answeredAt ?? 0));
       const last = prior[prior.length - 1];
-      const speaks = (await turnsOf(ctx, room)).filter(x => x.seat === t.seat && x.kind === "speak");
       const scope = (await loadScope(ctx, { player: t.player }, room.code))!;
       const c = contextOf(scope);
       await ctx.db.patch(t._id, { status: "claimed", claimedAt: now, claimedBy: a.by });
@@ -314,7 +383,7 @@ export const claim = internalMutation({
         notes: last?.notes ?? "", chatSeen: last?.chatSeen ?? 0,
         /** This seat's earlier turns of this game, for the conversation format (only turns with a recorded exchange). */
         prior: prior.filter(x => x.sent !== undefined && x.reply !== undefined).map(x => ({ user: x.sent!, reply: x.reply, seatBlock: x.seatBlock ?? "", chatSeen: x.chatSeen ?? 0 })),
-        turnsLeft: Math.max(0, AI_LIMITS.seatTurns - speaks.length), messagesLeft: Math.max(0, AI_LIMITS.seatMessages - speaks.filter(x => x.meta?.posted).length),
+        quiet: !!t.quiet, ...(t.draft !== undefined ? { draft: t.draft } : {}),
         powers: c.phase === "day" ? powerTexts(c.chatPower) : [],
       });
     }
@@ -326,7 +395,7 @@ const powerTexts = (p: string | null): string[] => p === "signed" ? ['{"command"
   : p === "forge" ? ['{"command":"chat.forgeSeal","args":{"as":"signet","text":"<message>"}} or {"command":"chat.forgeSeal","args":{"as":"notary","seat":<a>,"seat2":<b>,"card":"<role id>"}}: post a forged seal']
   : [];
 
-/** A driver's answer. Plans apply at once; spoken words and votes wait for their round. */
+/** A driver's answer. Plans apply at once, votes wait for one another, spoken words are heard as they come. */
 export const answer = internalMutation({
   args: { turn: v.id("aiTurns"), answer: v.any(), chatSeen: v.number(), meta: v.optional(v.any()), error: v.optional(v.string()),
     /** Conversation format: what was sent, the reply as given (kept unchanged for the next turn) and the seat block. */
@@ -341,6 +410,14 @@ export const answer = internalMutation({
     try { const d = parseDecision(t.kind, a.answer); notes = d.notes; parsed = d; } catch (e) { errors = [...errors, (e as Error).message]; }
     await ctx.db.patch(t._id, { status: "answered", answer: parsed, notes: notes.slice(0, 2000), chatSeen: a.chatSeen, answeredAt: Date.now(), meta: a.meta, errors, ...(a.sent !== undefined && a.reply !== undefined && a.reply !== null ? { sent: a.sent, reply: a.reply, seatBlock: a.seatBlock } : {}) });
     if (t.kind === "plan") { await apply(ctx, t._id); return { ok: true }; }
+    if (t.kind === "speak" && !t.opening) {
+      // With people at the table, words come after a random pause from when the seat got the floor, so that how long its model took does not show.
+      const [least, most] = AI_LIMITS.paceMs, talks = !!parsed && !!commandsFor("speak", parsed as AiDecision).now.length;
+      const at = talks && !errors.length && (await peopleSeated(ctx, room)) ? t.createdAt + least + secureRng() * (most - least) : 0;
+      if (at > Date.now()) await ctx.scheduler.runAt(at, internal.ai.post, { turn: t._id });
+      else await land(ctx, t._id);
+      return { ok: true };
+    }
     const batch = (await turnsOf(ctx, room)).filter(x => x.batch === t.batch && x.kind === t.kind);
     if (batch.every(x => x._id === t._id || x.status === "answered" || x.status === "dropped" || x.status === "applied")) await releaseBatch(ctx, room, t.batch);
     return { ok: true };
@@ -360,7 +437,7 @@ export const turnsReport = internalQuery({
     const room = await ctx.db.get(a.room);
     if (!room) return [];
     return (await ctx.db.query("aiTurns").withIndex("room", q => q.eq("room", room._id).eq("round", a.round ?? room.round)).collect())
-      .map(t => ({ seat: t.seat, kind: t.kind, batch: t.batch, status: t.status, opening: !!t.opening, createdAt: t.createdAt, answeredAt: t.answeredAt, meta: t.meta, errors: t.errors, answer: t.answer }));
+      .map(t => ({ seat: t.seat, kind: t.kind, batch: t.batch, status: t.status, opening: !!t.opening, quiet: !!t.quiet, unsaid: !!t.unsaid, redrafts: t.redrafts ?? 0, createdAt: t.createdAt, answeredAt: t.answeredAt, meta: t.meta, errors: t.errors, answer: t.answer }));
   },
 });
 

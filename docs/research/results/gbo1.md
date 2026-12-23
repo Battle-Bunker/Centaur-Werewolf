@@ -1,5 +1,8 @@
 # Campaign gbo1, 23 December 2026
 
+> Measured with the old talk (all seats writing at once, messages released together, 4 each), which was replaced on
+> 24 December 2026. Do not pool with later games; see docs/balance/JOURNAL.md.
+
 The first full run of [Game Balance Optimisation](../../balance/README.md). 1,155 games in about 2.5 hours, played by Opus
 5.6 and Sonnet 5.6 in equal numbers; 1,122 count (9 invalid, the rest used an older version of a card). 67 rosters, nights
 drawn at random, each night usually played twice. Every row: [gbo1-scoreboard.md](gbo1-scoreboard.md).

@@ -7,11 +7,13 @@
  *
  *   gym-1  9 Dec 2026
  *   gym-2  23 Dec 2026: wolf allies know the Werewolves (PR 58), the Kindler hunt (PR 60), shorter role text (PR 64)
+ *   gym-3  24 Dec 2026: the day is one live conversation. Before, every seat wrote at once and a round's messages appeared
+ *          together, so two matching messages of one round proved they were independent; and talk was capped
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export const HARNESS_EPOCH = "gym-2";
+export const HARNESS_EPOCH = "gym-3";
 export const REPO = resolve(new URL("../..", import.meta.url).pathname);
 export const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
 

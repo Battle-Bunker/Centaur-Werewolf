@@ -2,7 +2,7 @@
  "campaign": "gbo1",
  "timers": {
   "dusk": 150,
-  "day": 600,
+  "day": 900,
   "vote": 150
  },
  "claimTtlMin": 45,
