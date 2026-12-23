@@ -62,7 +62,7 @@ roster (the order itself, with every action's id, phase and performers, is secti
 | read 17 | Moonsage | Werewolf | | The Sage's action at the Sage's entry | Ally; looks show a Sage |
 | glance 19 | Dun Centaur | Werewolf | wolf | The Centaur's action at its entry | A Werewolf outside the pack |
 | proclaim 20 | Pale Herald | Werewolf | | A Herald's proclamation at the Herald's entry | Ally; looks show a Herald |
-| rustle 23 | Dusk Rustler | Werewolf | wolf | The Rustler's action at its entry | A Werewolf outside the pack |
+| rustle 23 | Dusk Rustler | Werewolf | wolf | The Rustler's script, at its own entry right after it | A Werewolf outside the pack |
 | count 29 | Stray Herder | Werewolf | | The Herder's count at its entry | Ally; looks show a Herder |
 | – | Counterfeiter | Werewolf | | – | Day: one forged seal (Signet text or Notary report) |
 | – | Hush | Werewolf | | – | Day: once, cut a player off (a blackout seat effect) |
@@ -215,7 +215,7 @@ is the steps of those actions in order (`RoleDef.steps` is derived, never writte
 | `mark` | Bind a seat to the actor's dealt card (public at dawn, or private): the egg, the bond |
 | `adopt` | Become a copy of the card at the first pick, as it was dealt (only in an action of the copy phase) |
 
-Twins (`twinOf`, `looksAs`) reference their original's night actions, so they act at its entry, in its stack. Cards are instances (`inst`, `cinst`,
+Twins (`twinOf`, `looksAs`) reference their original's night actions, as actions of their own (`mirrors`), by default right after the original's. Cards are instances (`inst`, `cinst`,
 `instRole`), so marks follow the physical card whatever the number of copies. Look order: twin disguise, latest card
 distortion, viewer veil; the Werewolf team's looks and counts see the truth.
 
@@ -310,7 +310,7 @@ adopt, announce, forge), never declared, and a test pins the classification of e
   joins the group at the group's slot. `actorsOf(state, entry)` returns them as `{ seat, as }`.
 - *A copier that copies a copier* gets no action: it becomes a non-acting member of that card's team. There is no
   chain, including two copiers copying each other (`adopt` takes the card as dealt, `instRole`).
-- *Shadow twins* reference the original's actions (`night: o.night`), so they are part of its stack.
+- *Shadow twins* and other mirrors perform copies of the original's actions (`<action>-<role>`, MIRRORS), each with its own entry, by default right after the original's.
 - *Bitten players* have no action of their own: the bite is the last step of `bite` and takes effect at dawn.
 - *Conditional actions* (the lone wolf's `scent` with `onlyIfAlone`, the Phoenix's `kin` under `ifRule`) keep their
   entry whenever a card that performs them is in the deck; whether a step happens is decided per performer when the
@@ -421,11 +421,12 @@ A plan is per step:
 
 ```ts
 interface StepPlan {
-  branches: { roles: RoleId[]; decision: Decision }[]; // first branch naming the card seen earlier wins
+  branches: { roles?: RoleId[]; when?: Cond[]; decision: Decision }[]; // the first that applies wins: the card seen
+                                                       // earlier is one of `roles`, and every condition of `when` holds
   otherwise?: Decision;                                // everything else; alone, an unconditional decision
 }
-type Decision = { kind: "pick"; targets: Slot[]; role?: RoleId; random?: { avoid: ("known" | "seen")[] } }
-              | { kind: "name"; role: RoleId } | { kind: "do" } | { kind: "skip" };
+type Decision = { kind: "pick"; targets: (Slot | VarRef)[]; role?: RoleId | VarRef; random?: { avoid: string[] } }
+              | { kind: "name"; role: RoleId | VarRef } | { kind: "do" } | { kind: "skip" };
 ```
 
 Conditions are sets of cards seen at an earlier step, not fixed categories: "Werewolf team" is a shortcut that ticks
@@ -434,6 +435,17 @@ that team's cards; any card can then be unticked, which returns it to Otherwise.
 leaving out where possible the seats the actor was told of tonight (`known`: the pack it met, its fellow Kindlers, a
 an ally's Werewolves) or the cards it has already looked at (`seen`). The vocabulary per action is a table in section 8
 of the rules reference; every character's action can be written as advance rules.
+
+**Variables** (`shared/nightVars.ts`) let a step use what the steps before it will have told, as a workflow builder
+does. Every effect declares the typed values it produces (`cards`, `roles`, `teams`, `flag`, `number`), so a new action
+needs no extra code: `gather.phoenix` (the Phoenix's seat), `pack.pack`, `pack.centre` (the census), `peek.role` (the card
+seen), `scent.team`, `witness.role` and so on. `varsFor(role, step, rules)` lists those of every earlier step of the
+script, across actions. `{ var }` stands in place of a target or a named role; `when` tests one (`some`, `has`, `roles`,
+`teams`, `is`, `min`/`max`). Values are what the player was told, read from their own journal, never the truth. One that
+holds several gives one at random, or with `nearest` the first clockwise from the player; a decision whose variable holds nothing usable is passed over for the next that
+applies, and if none is left only that part is drawn at random. `holds` says from the public deck how many cards a
+list can hold at a table, so the planner offers no case that cannot arise. Lists of players are of DEALT cards: a copier
+that became a Phoenix or a Werewolf is not in them (section 8 of the owner's directions). A plan without variables draws exactly what it always did.
 
 The one thing decided live is a copy: `night.planStep` on a copy step executes at once (see "Copiers" above), from the
 stream `night:copy:<seat>`, and its look is exempt from night noise.
@@ -562,9 +574,10 @@ Nothing names a card id, so a new or changed card renders without UI changes; an
   dragging a handle, by arrow keys on it, or by its earlier and later buttons, with warnings on the rows they concern
   and a reset; read-only for everyone but the host. The setup's section says "The default order" or "Custom night order".
 - **Night** (`PlanBuilder.tsx`, `CentreStage.tsx`, `TurnTrack` in `Table.tsx`): the planning countdown, the order the
-  night will resolve in, and "I am ready". One click writes an unconditional rule; a step after a look can branch on
-  sets of cards; a target can be a rule ("at random", "at random, not my group", "at random, not a card I have
-  seen"); steps that name a role show the legal roles. A copier chooses what to copy first (it happens at once), then
+  night will resolve in, and "I am ready". One click writes an unconditional rule; what an earlier step will have told is a tile like any other ("The Phoenix").
+  More unfolds only when asked for: the role to name once a card is chosen; what to do if there is none or several, once
+  such a tile is chosen and if the deck allows it; what "At random" leaves out, once it is chosen; and conditions behind
+  "Depends on what I see / learn". Finished rules fold to one line. A copier chooses what to copy first (it happens at once), then
   the copied card's steps appear with the same editor (`as`). A step without a rule says it will be decided at random.
 - **Day and vote** (`SidePanel.tsx`, `CentreStage.tsx`): private notices (copy, bite, Heir), the ready toggle, the
   ballot on the table, once-per-game powers (seals, forged seals, the cut, the day swap), what you know (the personal

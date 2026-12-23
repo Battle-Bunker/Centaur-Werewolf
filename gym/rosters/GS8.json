@@ -1,0 +1,22 @@
+{
+ "id": "GS8",
+ "name": "Two-Foal Eight with both Herders",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "strayherder",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "herder"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pickpocket -> Herder and Hollow Sage -> Stray Herder: the pair of twins the primary set was built around. (23 Dec 2026, from DF8)"
+}

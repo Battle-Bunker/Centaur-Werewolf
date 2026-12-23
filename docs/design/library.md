@@ -117,7 +117,7 @@ Primary roles: 19. Extended roles: 31.
 | Nomad | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a chosen centre card; the Drifter without the look); never tested |
 | Stablemate | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a neighbour); never tested |
 | Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated; since 23 Dec 2026 the next most voted falls instead, with at least 2 votes); never tested |
-| Apprentice Sage | C | extended | added 9 Dec 2026 from docs/research/roster-candidates.md (reads a card in the Sage's turn only if no Sage was dealt to a player); never tested |
+| Apprentice Sage | C | extended | added 9 Dec 2026 from docs/research/roster-candidates.md (reads a card right after the Sage only if no Sage was dealt to a player); never tested |
 | Bellwether | C | extended | added 9 Dec 2026 from the roster candidates (its holder's vote breaks a tie for the most votes); never tested |
 | Outrider | C | extended | added 9 Dec 2026 from the roster candidates (last in the night, counts neighbours on the Werewolf team); never tested |
 | Turncoat | C | extended | added 9 Dec 2026 at the owner's request (looks at up to two cards, passively joins the first non-Centaur one); never tested |

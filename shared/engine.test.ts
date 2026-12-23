@@ -42,10 +42,10 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire", "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "picket", "bite", "flank", "wake", "tend", "unmask", "dew", "listen"]);
-    // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
-    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
-    expect(nightTurns(["moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "scent-palefoal", "scent-stalkinghorse", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire", "egg", "read", "read-moonsage", "read-hollowsage", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "glance-duncentaur", "glance-firefly", "glance-gadfly", "proclaim", "proclaim-paleherald", "forge", "poach", "rustle", "rustle-duskrustler", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "wrangle-horsethief", "bolt", "matchmake", "stampede", "stampede-drover", "count", "count-strayherder", "count-greyherder", "den", "bond", "lateswap", "watch", "picket", "bite", "flank", "flank-strayoutrider", "wake", "tend", "unmask", "dew", "listen"]);
+    // Every role has a turn of its own: a twin's follows its original's.
+    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["allies", "read", "read-moonsage", "glance"]);
+    expect(nightTurns(["moonsage", "centaur"])).toEqual(["allies", "read-moonsage", "glance"]);
   });
   it("retires Sagittarius, the Augur, the Hybrid and the Wildwood creatures; the Pyre is a team, Cuckoo, Oxpecker, Old Nag and Gadfly are loners", () => {
     for (const id of ["sagittarius", "augur", "hybrid", "sporeling", "moth", "elderbark"]) expect(ROLE[id]).toBeUndefined();
@@ -516,9 +516,9 @@ describe("duplicates and card instances", () => {
 });
 
 describe("shadow twins", () => {
-  it("acts in its original's turn with the original's steps, truthfully", () => {
+  it("acts in a turn of its own with the original's steps, truthfully", () => {
     const s = state(["moonsage", "sage", "werewolf", "centaur"], ["herald", "centaur", "rustler"]);
-    expect(ownActions("moonsage")).toEqual(ownActions("sage"));
+    expect(ownActions("moonsage").map(a => NIGHT_ACTION[a].mirrors)).toEqual(ownActions("sage"));
     expect(act(s, 0, { read: always(P(2)) })[1].ev).toEqual({ kind: "look", slots: [P(2)], roles: ["werewolf"] });
   });
   it("passes for its original under a look if it is that kind of twin, and counts as a Werewolf only if tagged", () => {
@@ -530,7 +530,7 @@ describe("shadow twins", () => {
     expect(resolveVote(["moonsage", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur"); // no wolf held: the ally stands in for one
     expect(resolveVote(["moonsage", "werewolf", "sage"], [1, 0, 0]).winningTeam).toBe("werewolf"); // a wolf held: an ally is no Werewolf
     expect(resolveVote(["duncentaur", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur");
-    expect(ROLE.moonsage.rules).toMatch(/not a Werewolf.*Sage's turn.*shows a Sage/);
+    expect(ROLE.moonsage.rules).toMatch(/not a Werewolf.*exactly what the Sage does.*shows a Sage/);
   });
 });
 

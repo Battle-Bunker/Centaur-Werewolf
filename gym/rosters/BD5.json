@@ -1,0 +1,17 @@
+{
+ "id": "BD5",
+ "name": "Two-Foal Pale Pyre with a Brander",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "brander",
+  "sage",
+  "rustler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Lure -> Brander. (23 Dec 2026, from DF5)"
+}

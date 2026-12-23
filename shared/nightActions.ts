@@ -3,8 +3,8 @@
  *
  * A night action has an id, a name, a player-facing description and a script of steps built from the effect primitives
  * of shared/roles.ts. A character REFERENCES the actions it performs (`RoleDef.night`, in the order it performs them):
- * none, one or several, and several characters may reference the same one (the Sage and its shadow twins all perform
- * `read`; every pack card performs `pack`). Nothing here names a character: who performs an action is read from the
+ * none, one or several. Every character has an action of its own, even one that mirrors another (MIRRORS below), and
+ * only a GROUP action has several (every pack card performs `pack`). Nothing here names a character: who performs an action is read from the
  * roles, so the same action can be handed to a new card without touching this file.
  *
  * WHERE an action sits in the night is declared here too, as reasons rather than numbers:
@@ -19,7 +19,7 @@
  * its own. Two shapes of sharing:
  *  - a GROUP action (`group: true`): one entry performed together by every character that references it, whatever
  *    their role (the pack's awakening; the allies learning the Werewolves; the brood's gathering). It is one thing, not a stack, and cannot be unpacked;
- *  - a STACK: the copies of an ordinary action held by several cards of the deck (two Sages; a Sage and its twin).
+ *  - a STACK: the copies of an ordinary action held by several copies of one card in the deck (two Sages).
  *    By default they are one entry that moves as a unit; the host may unpack it into one entry per copy.
  *
  * Whether an action is READ-ONLY (it only reveals information) or MUTATING (it changes what later actions or the
@@ -28,7 +28,7 @@
  *
  * This file imports only types: shared/roles.ts builds each character's script from it.
  */
-import type { Effect, Ref, StepDef } from "./roles";
+import type { Effect, Ref, RoleId, StepDef } from "./roles";
 
 export type ActionId = string;
 
@@ -61,6 +61,8 @@ export interface NightAction {
   steps: StepDef[];
   /** The stretch of the night it belongs to (a rider's is that of the turn it is performed in). */
   phase: PhaseId;
+  /** The action this one mirrors: the same script for another character, with an entry of its own. */
+  mirrors?: ActionId;
   /** This action is meant to come after these. */
   after?: OrderLink[];
   /** This action is meant to come before these. */
@@ -78,7 +80,7 @@ const scent: StepDef = { id: "scent", title: "Alone: scent a player", onlyIfAlon
  * tie-break of the derived default (shared/nightOrder.ts), so moving a line here moves it in the night only within its
  * phase, and never against a declared constraint.
  */
-export const NIGHT_ACTIONS: NightAction[] = [
+const DECLARED: NightAction[] = [
   // ── copy: before everything; made live during planning ──
   {
     id: "glean", name: "Glean a role", phase: "copy",
@@ -213,7 +215,7 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "apprentice", name: "Read in the Sage's place", phase: "look",
     description: "Learns whether a player was dealt a Sage; if none was, looks at one other player's card.",
-    after: [{ action: "read", level: "warn", why: "The Apprentice Sage wakes in the Sage's turn, right after it: placed elsewhere, its read no longer stands in for the Sage's, and a claim of either can be told apart by timing." }],
+    after: [{ action: "read", level: "warn", why: "The Apprentice Sage wakes right after the Sage: placed elsewhere, its read no longer stands in for the Sage's, and a claim of either can be told apart by timing." }],
     steps: [
       { id: "sense", title: "Learn whether a Sage was dealt", effects: [{ kind: "learnDealt", role: "sage" }] },
       { id: "read", title: "Read a player's card", ifNotDealt: "sage", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
@@ -415,6 +417,29 @@ export const NIGHT_ACTIONS: NightAction[] = [
   },
 ];
 
+/**
+ * Mirrors: characters that do exactly what another one does. Each has an action of its own, `<action>-<character>`, a
+ * copy of the original's declared right after it, so by default the two stand side by side in the night, and a table can
+ * move them apart. A constraint that names the original holds for its mirrors too.
+ */
+const MIRRORS: Record<ActionId, { role: RoleId; name: string }[]> = {
+  scent: [{ role: "palefoal", name: "Pale Foal" }, { role: "stalkinghorse", name: "Stalking Horse" }],
+  read: [{ role: "moonsage", name: "Moonsage" }, { role: "hollowsage", name: "Hollow Sage" }],
+  glance: [{ role: "duncentaur", name: "Dun Foal" }, { role: "firefly", name: "Firefly" }, { role: "gadfly", name: "Gadfly" }],
+  proclaim: [{ role: "paleherald", name: "Pale Herald" }],
+  rustle: [{ role: "duskrustler", name: "Dusk Rustler" }],
+  wrangle: [{ role: "horsethief", name: "Horse Thief" }],
+  stampede: [{ role: "drover", name: "Drover" }],
+  count: [{ role: "strayherder", name: "Stray Herder" }, { role: "greyherder", name: "Grey Herder" }],
+  flank: [{ role: "strayoutrider", name: "Stray Outrider" }],
+};
+/** The id of the action with which a character mirrors another's. */
+export const mirrorOf = (action: ActionId, role: RoleId): ActionId => `${action}-${role}`;
+const alsoMirrors = (links?: OrderLink[]) => links?.flatMap(l => [l, ...(MIRRORS[l.action] ?? []).map(m => ({ ...l, action: mirrorOf(l.action, m.role) }))]);
+export const NIGHT_ACTIONS: NightAction[] = DECLARED.flatMap(a => {
+  const linked = { ...a, ...(a.after ? { after: alsoMirrors(a.after) } : {}), ...(a.before ? { before: alsoMirrors(a.before) } : {}) };
+  return [linked, ...(MIRRORS[a.id] ?? []).map(m => ({ ...linked, id: mirrorOf(a.id, m.role), name: `${a.name} (${m.name})`, mirrors: a.id }))];
+});
 export const NIGHT_ACTION: Record<ActionId, NightAction> = Object.fromEntries(NIGHT_ACTIONS.map(a => [a.id, a]));
 export const actionName = (id: ActionId) => NIGHT_ACTION[id]?.name ?? id;
 /** Every action, in declaration order: each has one entry in the night order. */

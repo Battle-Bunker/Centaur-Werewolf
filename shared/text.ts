@@ -1,5 +1,6 @@
 /** Words for slots, decisions and log entries, in the second person for your own journal and the third for the log. */
 import type { Decision, LogEntry, LogEvent, RandomPick } from "./engine";
+import { isVar, scriptVars, type Cond, type Target, type VarRef } from "./nightVars";
 import { aRole, ROLE, roleName, TEAM_NAME, type RoleId, type Slot, type StepDef } from "./roles";
 
 /** All the wording needs of a table: its players' names by seat. */
@@ -19,16 +20,43 @@ export function cardOf(s: Slot, v: Names, viewer: number): string {
   return s.i === viewer ? "your card" : `${seatName(s.i, v)}'s card`;
 }
 
-export function decisionLabel(d: Decision, step: StepDef, v: Names, viewer: number): string {
+/** A variable in the player's words ("The Phoenix (as dealt)"); `role`: whose script it belongs to. */
+export const varLabel = (ref: VarRef | string, role: RoleId): string => {
+  const name = (id: string) => scriptVars(ROLE[role]).find(v => v.id === id)?.label ?? id;
+  if (typeof ref === "string") return name(ref);
+  return `${name(ref.var)}${ref.except ? `, not ${lower(name(ref.except))}` : ""}`;
+};
+const lower = (x: string) => x[0].toLowerCase() + x.slice(1);
+/** One of what a variable holds, as a target or a role to name: "A fellow Kindler". */
+export const oneLabel = (ref: VarRef, role: RoleId): string => {
+  const def = scriptVars(ROLE[role]).find(v => v.id === ref.var);
+  return `${def?.one ?? varLabel(ref.var, role)}${ref.except ? `, not ${lower(oneLabel({ var: ref.except }, role))}` : ""}${ref.nearest ? " (nearest clockwise)" : ""}`;
+};
+export const targetLabel = (t: Target, v: Names, viewer: number, role: RoleId) => (isVar(t) ? oneLabel(t, role) : slotLabel(t, v, viewer));
+const roleWord = (r: RoleId | VarRef, role: RoleId) => (isVar(r) ? lower(oneLabel(r, role)) : roleName(r));
+
+/** A condition in words: "the Phoenix (as dealt) is Alice (seat 2)". */
+export function condLabel(c: Cond, v: Names, viewer: number, role: RoleId): string {
+  const what = lower(varLabel(c.var, role));
+  if ("some" in c) return `${what}: ${c.some ? "at least one" : "none"}`;
+  if ("has" in c) return `${what}: ${isVar(c.has) ? `includes ${lower(varLabel(c.has, role))}` : slotLabel(c.has, v, viewer)}`;
+  if ("roles" in c) return `${what}: ${c.roles.map(roleName).join(" / ")}`;
+  if ("teams" in c) return `${what}: ${c.teams.map(t => TEAM_NAME[t]).join(" / ")}`;
+  if ("is" in c) return `${what}: ${c.is ? "yes" : "no"}`;
+  return `${what}: ${c.min === c.max ? c.min : [c.min !== undefined ? `at least ${c.min}` : "", c.max !== undefined ? `at most ${c.max}` : ""].filter(Boolean).join(", ")}`;
+}
+
+/** `role`: the role whose step it is (needed only to name its variables). */
+export function decisionLabel(d: Decision, step: StepDef, v: Names, viewer: number, role: RoleId = ""): string {
   if (d.kind === "skip") return step.skipLabel ?? "Skip";
   if (d.kind === "do") return step.doLabel ?? "Do it";
-  if (d.kind === "name") return roleName(d.role);
-  if (d.random) return `${randomLabel(d.random)}${d.role ? ` as ${roleName(d.role)}` : ""}`;
-  return `${d.targets.map(t => slotLabel(t, v, viewer)).join(" + ")}${d.role ? ` as ${roleName(d.role)}` : ""}`;
+  if (d.kind === "name") return roleWord(d.role, role);
+  const as = d.role ? ` as ${roleWord(d.role, role)}` : "";
+  return d.random ? `${randomLabel(d.random, role)}${as}` : `${d.targets.map(t => targetLabel(t, v, viewer, role)).join(" + ")}${as}`;
 }
 
 /** A target rule in words: "At random, not my group". */
-export const randomLabel = (r: RandomPick) => `At random${r.avoid.includes("known") ? ", not my group" : ""}${r.avoid.includes("seen") ? ", not a card I looked at" : ""}`;
+export const randomLabel = (r: RandomPick, role: RoleId = "") => `At random${r.avoid.map(a => `, not ${a === "known" ? "my group" : a === "seen" ? "a card I looked at" : lower(varLabel(a, role))}`).join("")}`;
 
 const VIA: Record<LogEntry["via"], string> = { auto: "", queued: "by your rule", live: "chosen", forced: "random: no rule" };
 export const viaLabel = (e: LogEntry) => VIA[e.via];
@@ -103,7 +131,11 @@ export function describe(e: LogEntry, v: Names, viewer: number): string {
   const mine = e.seat === viewer && e.seat >= 0;
   const who = e.seat < 0 ? "The game" : mine ? "You" : seatName(e.seat, v);
   let text = sentence(e.ev, e.role, e.step, who, e.seat, mine, v, viewer);
-  if (e.cond) text += ` (${mine ? "your" : "their"} plan for having seen ${e.cond.saw.map(roleName).join(", ")}: ${e.cond.branch ? `the branch for ${e.cond.branch.map(roleName).join(" / ")}` : "the \"otherwise\" decision"})`;
+  if (e.cond) {
+    const { saw, branch, when } = e.cond;
+    const rule = branch === null ? "the \"otherwise\" decision" : when ? `the branch for ${[...(branch.length ? [branch.map(roleName).join(" / ")] : []), ...when.map(c => condLabel(c, v, viewer, e.role))].join(", and ")}` : `the branch for ${branch.map(roleName).join(" / ")}`;
+    text += ` (${mine ? "your" : "their"} plan${saw.length ? ` for having seen ${saw.map(roleName).join(", ")}` : ""}: ${rule})`;
+  }
   return text;
 }
 

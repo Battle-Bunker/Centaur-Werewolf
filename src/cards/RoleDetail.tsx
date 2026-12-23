@@ -63,7 +63,7 @@ export function RoleDetail({ role, atNight, headingId }: {
                   <span><b>{a.name}</b> <i>· {phaseName(a.phase)}{a.group ? " · all its performers together" : ""}</i></span>
                   <span>{a.description}</span>
                   <span className="role-detail-when">
-                    {at >= 0 && <>By default, {ordinal(at + 1)} of the roster's {ROSTER_TURNS.length} night turns{r.twinOf && !a.group ? `, the ${roleName(r.twinOf)}'s turn (a shadow twin)` : ""}. </>}
+                    {at >= 0 && <>By default, {ordinal(at + 1)} of the roster's {ROSTER_TURNS.length} night turns. </>}
                     {kin.length > 0 && <>Also in this turn: {kin.map(roleName).join(", ")}.</>}
                   </span>
                 </span>

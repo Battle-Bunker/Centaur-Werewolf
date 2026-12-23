@@ -36,7 +36,7 @@ swaps, touching its own card". That is the whole vocabulary; there are no hidden
 - **Day** is separate from night because it is a different moment of play with different tools: vote weight, seals
   (real or forged) and day powers (the Moon-Thief's swap, the Hush's cut).
 - **"It is…"** holds identity that is not an action: counting as a Werewolf when eliminated (the thing the Centaurs
-  hunt), waking with the pack, being a shadow twin (same turn as another role, other team), and a special fate when
+  hunt), waking with the pack, being a shadow twin (does what another role does, other team), and a special fate when
   eliminated (the Phoenix burns, a decoy wins for its team, an heir takes over). A future "cannot be eliminated" or
   "takes someone down with it" card belongs here (the `vote.protectsTarget` and `vote.takesTargetDown` flags already
   file there).

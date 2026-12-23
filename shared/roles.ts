@@ -9,7 +9,7 @@
  * `curse`, `metamorph`), a once-per-game `chat` power and a `dayPower` of the player dealt the card.
  */
 
-import { NIGHT_ACTION, type ActionId } from "./nightActions";
+import { mirrorOf, NIGHT_ACTION, type ActionId } from "./nightActions";
 
 /** pyre: the third team (the Phoenix and its Kindlers). loner: cards that win by their own rule alongside the result. */
 export type Team = "centaur" | "werewolf" | "pyre" | "loner";
@@ -232,7 +232,7 @@ export interface RoleDef {
    * phase ends. cut: once, cut one player off the table for a while, exactly as if their connection dropped.
    */
   dayPower?: "swap" | "cut";
-  /** A twin: performs the named role's night actions (so it acts in the same turn), on another team. */
+  /** A twin: does what the named role does at night, on another team, in a turn of its own. */
   twinOf?: RoleId;
   /** What a look at this card shows instead of the card itself (a twin that passes for its original). */
   looksAs?: RoleId;
@@ -252,7 +252,7 @@ export const ROLES: RoleDef[] = [
     rules: `${PACK_RULE} If you are the only pack card dealt to a player, you may also learn which team one player's card is on. Your team wins if no Werewolf is eliminated or, under the Blood Price, if at least as many Centaurs fall as Werewolves.`,
   },
   {
-    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", "scent"], decoy: true,
+    id: "stalkinghorse", name: "Stalking Horse", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", "scent-stalkinghorse"], decoy: true,
     card: "Knows the pack. Voted out, wolves win.",
     library: "extended",
     blurb: "Wakes with the pack and knows what it knows, but is not a Werewolf. Eliminated, its team wins.",
@@ -383,7 +383,7 @@ export const ROLES: RoleDef[] = [
     card: "Reads a card if the Sage is away",
     library: "extended",
     blurb: "Learns whether a Sage was dealt; if not, reads one other player's card in the Sage's place.",
-    rules: "In the Sage's turn you learn whether another player was dealt a Sage, or a card that passes for one. If not, look at one other player's card.",
+    rules: "At night you learn whether another player was dealt a Sage, or a card that passes for one. If not, look at one other player's card.",
   },
   {
     id: "centaur", name: "Foal", team: "centaur", tags: [], max: 12, night: ["glance"],
@@ -613,7 +613,7 @@ export const ROLES: RoleDef[] = [
     rules: "Whoever holds this card wins if they are eliminated, whatever team wins. The elimination counts for neither side.",
   },
   {
-    id: "gadfly", name: "Gadfly", team: "loner", tags: [], max: 12, night: ["glance"], win: "drawsVotes",
+    id: "gadfly", name: "Gadfly", team: "loner", tags: [], max: 12, night: ["glance-gadfly"], win: "drawsVotes",
     card: "Wins if voted for, but survives",
     library: "extended",
     blurb: "A loner who looks at one centre card, and wins if at least two players vote for its holder but the holder is not eliminated.",
@@ -637,15 +637,15 @@ export const ROLES: RoleDef[] = [
 ];
 
 /**
- * Shadow twins: an enemy-team card that performs the SAME night actions as a Centaur original, so it acts IN the original's turn (the
- * public timetable shows one turn for both), so its holder can truthfully describe the original's action. `looksAs`:
+ * Shadow twins: an enemy-team card that does the SAME at night as a Centaur original, in a turn of its own (by default right after the
+ * original's, see MIRRORS in shared/nightActions.ts). Its holder can truthfully describe the original's action. `looksAs`:
  * whether a look at it shows the original (it passes) or the twin itself. `wolf`: whether it counts as a Werewolf.
  */
 const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; passes: boolean; library: Library; card: string; blurb: string }[] = [
   { id: "moonsage", name: "Moonsage", of: "sage", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Reads, passes as Sage.", blurb: "A wolf ally who reads a card exactly as the Sage does, and looks like a Sage." },
-  { id: "duncentaur", name: "Dun Foal", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf outside the pack who looks at a centre card in the Foal's turn." },
+  { id: "duncentaur", name: "Dun Foal", of: "centaur", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who looks at a centre card", blurb: "A Werewolf outside the pack who looks at a centre card, as the Foal does." },
   { id: "paleherald", name: "Pale Herald", of: "herald", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Proclaims, passes as Herald.", blurb: "A wolf ally who proclaims exactly as the Herald does, and looks like a Herald." },
-  { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf outside the pack who peeks and may trade in the Rustler's turn." },
+  { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf outside the pack who peeks and may trade, as the Rustler does." },
   { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "A Werewolf: reads, passes as Sage.", blurb: "A Werewolf outside the pack who reads a card exactly as the Sage does, and looks like a Sage." },
   { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Counts, passes as Herder.", blurb: "A wolf ally who counts the centre's wolves as the Herder does, and looks like a Herder." },
   { id: "horsethief", name: "Horse Thief", of: "wrangler", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Swaps, passes as Wrangler.", blurb: "A wolf ally who may swap two other players' cards exactly as the Wrangler does, and looks like a Wrangler." },
@@ -656,8 +656,8 @@ const lowerFirst = (x: string) => x[0].toLowerCase() + x.slice(1);
 for (const t of TWINS) {
   const o = ROLES.find(r => r.id === t.of)!;
   ROLES.push({
-    id: t.id, name: t.name, team: t.team, tags: t.wolf ? ["wolf"] : [], max: 12, night: o.night, twinOf: o.id, ...(t.passes ? { looksAs: o.id } : {}), library: t.library, card: t.card, blurb: t.blurb,
-    rules: `${t.wolf ? "You are a Werewolf, but not of the pack: you and the pack are not told about each other. " : ""}You act in the ${o.name}'s turn, exactly as the ${o.name} does: ${lowerFirst(o.rules)} ${t.passes ? `Every look at your card shows ${/^[AEIOU]/.test(o.name) ? "an" : "a"} ${o.name}, except the Werewolf team's.` : `A look at your card shows the ${t.name}.`}`,
+    id: t.id, name: t.name, team: t.team, tags: t.wolf ? ["wolf"] : [], max: 12, night: o.night?.map(a => mirrorOf(a, t.id)), twinOf: o.id, ...(t.passes ? { looksAs: o.id } : {}), library: t.library, card: t.card, blurb: t.blurb,
+    rules: `${t.wolf ? "You are a Werewolf, but not of the pack: you and the pack are not told about each other. " : ""}At night you do exactly what the ${o.name} does: ${lowerFirst(o.rules)} ${t.passes ? `Every look at your card shows ${/^[AEIOU]/.test(o.name) ? "an" : "a"} ${o.name}, except the Werewolf team's.` : `A look at your card shows the ${t.name}.`}`,
   });
 }
 // Research variants (players-7 study, docs/research/results/players-7-log.md): additive, the originals are unchanged.
@@ -672,11 +672,11 @@ for (const t of TWINS) {
       rules: `You are a Werewolf. ${PACK_RULE} Then choose any card but your own, and any role in the deck: until dawn every look at that card shows that role, wherever it moves. The Werewolf team's looks and the Herder's count see the truth.`,
     },
     {
-      id: "greyherder", name: "Grey Herder", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", ...herder.night!], twinOf: "herder", looksAs: "herder",
+      id: "greyherder", name: "Grey Herder", team: "werewolf", tags: ["pack"], max: 12, night: ["pack", ...herder.night!.map(a => mirrorOf(a, "greyherder"))], twinOf: "herder", looksAs: "herder",
       card: "Not a Werewolf. Knows pack, counts wolves.",
       library: "extended",
       blurb: "A Stray Herder (Werewolf team, not a Werewolf) that wakes with the pack: it knows the pack and the census, and the pack knows it.",
-      rules: `You are on the Werewolf team, but not a Werewolf. ${PACK_RULE} You also act in the Herder's turn, exactly as the Herder does: ${lowerFirst(herder.rules)} Every look at your card shows a Herder, except the Werewolf team's.`,
+      rules: `You are on the Werewolf team, but not a Werewolf. ${PACK_RULE} You also do exactly what the Herder does: ${lowerFirst(herder.rules)} Every look at your card shows a Herder, except the Werewolf team's.`,
     },
   );
 }
@@ -787,24 +787,23 @@ ROLES.push(
 );
 
 /**
- * Research additions (players-5 session): Centaur-team twins of Werewolf-team originals. Same steps, same public turn,
+ * Research additions (players-5 session): Centaur-team twins of Werewolf-team originals. Same steps,
  * so a true description of the original's night no longer proves its team.
  */
 {
-  const sp = ROLES.find(r => r.id === "spooker")!;
   ROLES.push({
-    id: "drover", name: "Drover", team: "centaur", tags: [], max: 12, night: sp.night, twinOf: "spooker",
+    id: "drover", name: "Drover", team: "centaur", tags: [], max: 12, night: ["stampede-drover"], twinOf: "spooker",
     card: "Centaur who shuffles three cards, unseen",
     library: "primary",
-    blurb: "A Centaur who stampedes three cards in the Spooker's turn, exactly as the Spooker does.",
-    rules: "You act in the Spooker's turn, exactly as the Spooker does: choose three cards other than your own, from players or the centre. The first moves to the second's place, the second to the third's and the third to the first's. You see none of them. You are on the Centaur team.",
+    blurb: "A Centaur who stampedes three cards, exactly as the Spooker does.",
+    rules: "At night you do exactly what the Spooker does: choose three cards other than your own, from players or the centre. The first moves to the second's place, the second to the third's and the third to the first's. You see none of them. You are on the Centaur team.",
   });
 }
 
 /** The 23 Dec 2026 additions (docs/research/roster-candidates.md section 9): chosen for effect per word of rules. */
 ROLES.push(
   {
-    id: "palefoal", name: "Pale Foal", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "scent"], looksAs: "centaur",
+    id: "palefoal", name: "Pale Foal", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "scent-palefoal"], looksAs: "centaur",
     card: "A Werewolf that looks like a Foal",
     library: "extended",
     blurb: "A Werewolf of the pack who looks like a Foal to every look.",
@@ -846,11 +845,11 @@ ROLES.push(
     rules: `${KINDLER_RULE} If a Phoenix lies in the centre, you must swap it with another player's card. They are not told.`,
   },
   {
-    id: "firefly", name: "Firefly", team: "pyre", tags: [], max: 12, night: ["glance"], twinOf: "centaur",
+    id: "firefly", name: "Firefly", team: "pyre", tags: [], max: 12, night: ["glance-firefly"], twinOf: "centaur",
     card: "Wins if the Phoenix burns. Must find it.",
     library: "extended",
     blurb: "A Pyre card that looks at a centre card as the Foal does, and does not know who the Phoenix is.",
-    rules: "Look at one centre card, in the Foal's turn. The Pyre wins if a player holding a Phoenix is eliminated, but you do not know who that is. You and the Kindlers are not told about each other. For every other rule you are a Kindler.",
+    rules: "Look at one centre card. The Pyre wins if a player holding a Phoenix is eliminated, but you do not know who that is. You and the Kindlers are not told about each other. For every other rule you are a Kindler.",
   },
 );
 

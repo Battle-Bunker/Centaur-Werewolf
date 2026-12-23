@@ -40,7 +40,7 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   apprentice: [31, "sense", "read"], turncoat: [31, "look1", "look2"], outrider: [97, "flank"], strayoutrider: [97, "flank"],
 };
 /** The cards that learn something after the bite (their actions, in the last phase), which an overheard copy waits for. */
-const waitsForDawn = (r: string) => !!ROLE[r].night?.some(a => ["flank", "wake", "tend", "unmask", "dew"].includes(a));
+const waitsForDawn = (r: string) => !!ROLE[r].night?.some(a => ["flank", "wake", "tend", "unmask", "dew"].includes(NIGHT_ACTION[a].mirrors ?? a));
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
 
 describe("night actions are entities of their own", () => {
@@ -77,9 +77,35 @@ describe("night actions are entities of their own", () => {
     // The Sleeper is one of the pack, but sleeps through its waking.
     expect(performersOf("pack")).toEqual(ROLES.filter(r => r.tags.includes("pack") && r.id !== "sleeper").map(r => r.id));
     expect(performersOf("brood")).toEqual(ROLES.filter(r => r.tags.includes("kindler")).map(r => r.id));
-    expect(performersOf("read")).toEqual(["sage", "moonsage", "hollowsage"]); // a twin references its original's action
-    for (const r of ROLES.filter(x => x.twinOf)) expect(ownActions(r.id), r.id).toEqual(ownActions(r.twinOf!));
-    expect(performersOf("read", ["moonsage", "centaur"])).toEqual(["moonsage"]);
+    // Every other action belongs to one character: no two roles share a place in the night.
+    for (const a of NIGHT_ACTIONS.filter(x => !x.group)) expect(performersOf(a.id), a.id).toHaveLength(1);
+    expect(performersOf("read", ["moonsage", "centaur"])).toEqual([]);
+    expect(performersOf("read-moonsage", ["moonsage", "centaur"])).toEqual(["moonsage"]);
+  });
+  it("a mirror does its original's script in a turn of its own, by default right after it, and a table can move either", () => {
+    const mirrors = NIGHT_ACTIONS.filter(a => a.mirrors);
+    for (const r of ROLES.filter(x => x.twinOf)) expect(ownActions(r.id).map(a => NIGHT_ACTION[a].mirrors), r.id).toEqual(ownActions(r.twinOf!));
+    for (const m of mirrors) {
+      const [mirror] = performersOf(m.id), [original] = performersOf(m.mirrors!), deck = [mirror, original];
+      expect(m.steps, m.id).toEqual(NIGHT_ACTION[m.mirrors!].steps);
+      const order = defaultOrder(deck);
+      expect(order.indexOf(m.id), m.id).toBe(order.indexOf(m.mirrors!) + 1);
+      const apart = moveInOrder(order, m.id, 1);
+      expect(nightSchedule(deck, apart), m.id).toEqual(apart);
+    }
+    // In the whole roster too, each family of mirrors stands together.
+    const all = defaultOrder(ALL);
+    for (const base of new Set(mirrors.map(m => m.mirrors!))) {
+      const at = all.flatMap((id, i) => id === base || NIGHT_ACTION[id].mirrors === base ? [i] : []);
+      expect(at[at.length - 1] - at[0], base).toBe(at.length - 1);
+    }
+  });
+  it("a mirror keeps what its original's place needs, and follows it in an order saved before it had an entry", () => {
+    expect(defaultOrder(["apprentice", "moonsage"])).toEqual(["allies", "read-moonsage", "apprentice"]);
+    expect(nightSchedule(["sage", "moonsage", "centaur"], ["allies", "glance", "read"])).toEqual(["allies", "glance", "read", "read-moonsage"]);
+    expect(nightSchedule(["sage", "moonsage", "hollowsage", "centaur"], ["read", "allies", "glance"])).toEqual(["read", "read-moonsage", "read-hollowsage", "allies", "glance"]);
+    // The original's place stands for its mirror when only the mirror is in the deck.
+    expect(nightSchedule(["moonsage", "centaur"], ["allies", "glance", "read"])).toEqual(["allies", "glance", "read-moonsage"]);
   });
   it("a character's script is derived from its actions, and is step for step what it was", () => {
     for (const r of ROLES) {
@@ -91,7 +117,7 @@ describe("night actions are entities of their own", () => {
   });
   it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
     const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
-    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "stoke", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "bond", "lateswap", "bite", "unmask"]);
+    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "stoke", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "proclaim-paleherald", "forge", "poach", "rustle", "rustle-duskrustler", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "wrangle-horsethief", "bolt", "matchmake", "stampede", "stampede-drover", "bond", "lateswap", "bite", "unmask"]);
     for (const a of NIGHT_ACTIONS) {
       const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
       expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "swapIn", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge", "reveal"].includes(k)));
@@ -113,12 +139,12 @@ describe("the default night order is derived", () => {
   it("pins the default order of the full roster", () => {
     expect(defaultOrder(ALL)).toEqual([
       "glean", "echo",
-      "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire",
-      "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge",
-      "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede",
-      "count", "den", "bond",
+      "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "scent-palefoal", "scent-stalkinghorse", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire",
+      "egg", "read", "read-moonsage", "read-hollowsage", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "glance-duncentaur", "glance-firefly", "glance-gadfly", "proclaim", "proclaim-paleherald", "forge",
+      "poach", "rustle", "rustle-duskrustler", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "wrangle-horsethief", "bolt", "matchmake", "stampede", "stampede-drover",
+      "count", "count-strayherder", "count-greyherder", "den", "bond",
       "lateswap",
-      "watch", "picket", "bite", "flank", "wake", "tend", "unmask", "dew", "listen",
+      "watch", "picket", "bite", "flank", "flank-strayoutrider", "wake", "tend", "unmask", "dew", "listen",
     ]);
     // The tie-break: phase, then declaration; except that an overheard copy waits for the Outrider's count (declared after it).
     expect(defaultOrder(ALL)).toEqual([...NIGHT_ACTIONS.map(a => a.id).filter(a => a !== "listen"), "listen"]);
@@ -157,12 +183,12 @@ describe("the default night order is derived", () => {
     } finally { delete count.before; delete NIGHT_ACTION.read.before; }
     expect(defaultOrder(deck)).toEqual(["read", "glance", "count"]);
   });
-  it("gives one entry per action in the deck, dealt or not; duplicates and twins are one stack", () => {
+  it("gives one entry per action in the deck, dealt or not; duplicates are one stack, a twin has its own", () => {
     expect(nightTurns(["moonthief", "sage", "chiron"])).toEqual(["pack", "read"]);
     expect(nightTurns(["phoenix", "centaur"])).toEqual(["kin", "glance"]);
     expect(nightTurns(["chiron", "signet"])).toEqual([]);
-    expect(nightTurns(["sage", "sage", "moonsage", "werewolf", "werewolf", "biter"])).toEqual(["pack", "allies", "scent", "read", "bite"]);
-    expect(copiesOf("read", ["sage", "sage", "moonsage"])).toBe(3);
+    expect(nightTurns(["sage", "sage", "moonsage", "werewolf", "werewolf", "biter"])).toEqual(["pack", "allies", "scent", "read", "read-moonsage", "bite"]);
+    expect(copiesOf("read", ["sage", "sage", "moonsage"])).toBe(2);
     expect(copiesOf("pack", ["werewolf", "werewolf", "biter"])).toBe(3);
   });
 });

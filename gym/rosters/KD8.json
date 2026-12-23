@@ -1,0 +1,22 @@
+{
+ "id": "KD8",
+ "name": "Two-Foal Eight, plain Kindler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "kindler",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Kindler. (23 Dec 2026, from DF8)"
+}

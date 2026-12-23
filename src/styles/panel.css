@@ -248,7 +248,8 @@
 /* With the larger type a long, unbroken name (a double-barrelled surname) must wrap rather than run off the panel. */
 .side-body, .side-chat { overflow-wrap: anywhere; }
 .target { max-width: 100%; }
-.target-name { min-width: 0; overflow-wrap: anywhere; }
+.target-name { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.target.is-centre .target-name { text-align: center; }
 
 /* ── the night's card picker, sized to be hit easily (players asked for a bigger card selection) ──
    Targets are an even grid of large tiles, a centre card shows as a card rather than a chip, and the roles to name are

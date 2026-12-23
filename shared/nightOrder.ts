@@ -213,7 +213,7 @@ export function defaultOrder(deck: RoleId[]): ActionId[] {
  *    has an entry; a copy the list leaves out follows the last listed copy; a copy beyond the deck's count is dropped.
  *    A group action, or one a single card performs, is never unpacked.
  *  - An action of the deck the list leaves out goes just before the first listed entry whose action follows it in the
- *    default order, or last if none does.
+ *    default order, or last if none does. A mirror follows its original.
  */
 /**
  * The table rule "The Lure follows the ember" (`lureAfterEmber`): every Lure entry moves to just after the last
@@ -234,7 +234,10 @@ export function applyRuleOrder(order: Entry[], rules?: { lureAfterEmber?: boolea
 export function nightSchedule(deck: RoleId[], custom?: readonly Entry[] | null): Entry[] {
   const base = defaultOrder(deck);
   if (!custom?.length) return base;
-  const listed = custom.filter(e => typeof e === "string" && base.includes(entryAction(e)));
+  // An entry whose action is not in the deck stands for the deck's mirrors of it (an order saved when they shared one entry).
+  const names = new Set(custom.filter(e => typeof e === "string").map(entryAction));
+  const listed = custom.filter(e => typeof e === "string").flatMap(e =>
+    base.includes(entryAction(e)) ? [e] : base.filter(a => NIGHT_ACTION[a].mirrors === entryAction(e) && !names.has(a)));
   const unpacked = new Set(listed.filter(e => entryCopy(e) !== null && canUnpack(entryAction(e), deck)).map(entryAction));
   const out: Entry[] = [];
   for (const e of listed) {
@@ -250,6 +253,9 @@ export function nightSchedule(deck: RoleId[], custom?: readonly Entry[] | null):
   }
   for (const id of base) {
     if (out.some(e => entryAction(e) === id)) continue;
+    // A mirror the list leaves out (an order saved before it had an entry, say) follows its original.
+    const family = NIGHT_ACTION[id].mirrors, kin = family ? out.reduce((at, e, i) => { const a = entryAction(e); return a === family || NIGHT_ACTION[a]?.mirrors === family ? i : at; }, -1) : -1;
+    if (kin >= 0) { out.splice(kin + 1, 0, id); continue; }
     const later = new Set(base.slice(base.indexOf(id) + 1));
     const at = out.findIndex(x => later.has(entryAction(x)));
     out.splice(at < 0 ? out.length : at, 0, id);
