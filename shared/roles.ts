@@ -161,6 +161,8 @@ export interface StepDef {
   alternative?: boolean;
   /** The step only happens if the actor declined this earlier step. */
   insteadOf?: string;
+  /** This step happens only if the named earlier step was done, not declined. */
+  onlyAfter?: string;
   /** The step only happens when this table rule is on. */
   ifRule?: string;
   effects: Effect[];
@@ -429,10 +431,10 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "cutpurse", name: "Cutpurse", team: "centaur", tags: [], max: 12, night: ["steal"],
-    card: "Must swap with a player, then looks",
+    card: "May swap with a player, then looks",
     library: "extended",
-    blurb: "Must swap cards with a player, then looks at the card they took.",
-    rules: "You must swap cards with another player, then you look at your new card and join its team. They are not told.",
+    blurb: "May swap cards with a player, then looks at the card they took.",
+    rules: "You may swap cards with another player. If you do, look at your new card: you are now on its team. They are not told.",
   },
   {
     id: "pickpocket", name: "Pickpocket", team: "centaur", tags: [], max: 12, night: ["lift"],
@@ -457,10 +459,10 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "ostler", name: "Ostler", team: "centaur", tags: [], max: 12, night: ["stable"],
-    card: "Sees a centre card, must give it out",
+    card: "May see and give out a centre card",
     library: "extended",
-    blurb: "Looks at a centre card, then must swap it with any player's card (their own included).",
-    rules: "Look at one centre card. You must then swap it with a player's card: your own or anyone's. Another player is not told.",
+    blurb: "May look at a centre card, but must then swap it with any player's card (their own included).",
+    rules: "You may look at one centre card. If you do, you must swap it with a player's card: your own or anyone's. Another player is not told.",
   },
   {
     id: "drifter", name: "Drifter", team: "centaur", tags: [], max: 12, night: ["drift"],
@@ -506,10 +508,10 @@ export const ROLES: RoleDef[] = [
   },
   {
     id: "wrangler", name: "Wrangler", team: "centaur", tags: [], max: 12, night: ["wrangle"],
-    card: "Swaps two other players' cards, blind",
+    card: "May swap two other players' cards, blind",
     library: "extended",
-    blurb: "Must swap the cards of two other players, seeing neither. Their holders are not told.",
-    rules: "You must swap the cards of two other players, without looking. They are not told.",
+    blurb: "May swap the cards of two other players, seeing neither. Their holders are not told.",
+    rules: "You may swap the cards of two other players, without looking. They are not told.",
   },
   {
     id: "matchmaker", name: "Matchmaker", team: "centaur", tags: [], max: 12, night: ["matchmake"],
@@ -648,7 +650,7 @@ const TWINS: { id: RoleId; name: string; of: RoleId; team: Team; wolf: boolean; 
   { id: "duskrustler", name: "Dusk Rustler", of: "rustler", team: "werewolf", wolf: true, passes: false, library: "extended", card: "Werewolf who peeks, may trade", blurb: "A Werewolf outside the pack who peeks and may trade in the Rustler's turn." },
   { id: "hollowsage", name: "Hollow Sage", of: "sage", team: "werewolf", wolf: true, passes: true, library: "primary", card: "A Werewolf: reads, passes as Sage.", blurb: "A Werewolf outside the pack who reads a card exactly as the Sage does, and looks like a Sage." },
   { id: "strayherder", name: "Stray Herder", of: "herder", team: "werewolf", wolf: false, passes: true, library: "primary", card: "Not a Werewolf. Counts, passes as Herder.", blurb: "A wolf ally who counts the centre's wolves as the Herder does, and looks like a Herder." },
-  { id: "horsethief", name: "Horse Thief", of: "wrangler", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Swaps, passes as Wrangler.", blurb: "A wolf ally who swaps two other players' cards exactly as the Wrangler does, and looks like a Wrangler." },
+  { id: "horsethief", name: "Horse Thief", of: "wrangler", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Swaps, passes as Wrangler.", blurb: "A wolf ally who may swap two other players' cards exactly as the Wrangler does, and looks like a Wrangler." },
   { id: "strayoutrider", name: "Stray Outrider", of: "outrider", team: "werewolf", wolf: false, passes: true, library: "extended", card: "Not a Werewolf. Counts, passes as Outrider.", blurb: "A wolf ally who counts the Werewolf team beside it as the Outrider does, and looks like an Outrider." },
 ];
 /** A rule quoted after a colon. */

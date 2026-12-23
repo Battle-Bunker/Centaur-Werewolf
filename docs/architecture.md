@@ -57,7 +57,7 @@ roster (the order itself, with every action's id, phase and performers, is secti
 | veil 12 / fog 13 | Mistweaver / Fogbank | Werewolf | | Veils a player's centre looks: a chosen / random wrong role | Team |
 | attest 18 | Notary | Centaur | seer | Reads two players' cards | Day: one nameless sealed report "at least one of A's and B's cards was a <role>" (`chat: "report"`) |
 | poach 22 | Poacher | Werewolf | | Must swap with a player, then looks at the new card | Team (its card's team goes to the victim) |
-| steal 24 / lift 25 / drift 26 | Cutpurse / Pickpocket / Drifter | Centaur | | Must swap (then look) / swap blind / swap with a centre card (then look) | Team |
+| steal 24 / lift 25 / drift 26 | Cutpurse / Pickpocket / Drifter | Centaur | | May swap (then look) / must swap blind / must swap with a centre card (then look) | Team |
 | lateswap 31 | Latecomer | Centaur | | Must swap blind with a player, late | Team |
 | read 17 | Moonsage | Werewolf | | The Sage's action at the Sage's entry | Ally; looks show a Sage |
 | glance 19 | Dun Centaur | Werewolf | wolf | The Centaur's action at its entry | A Werewolf outside the pack |

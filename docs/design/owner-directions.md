@@ -27,7 +27,8 @@ the original's turn with the same action, so a defector can truthfully describe 
 
 **Direction.** Variants of "swap my card with another's", across teams, several per deck, mostly mandatory.
 
-**Realised** (all mandatory, built from `swap` + `look`): Cutpurse (swap, then look at what you took), Pickpocket
+**Realised** (built from `swap` + `look`; all mandatory but the Cutpurse, which has been optional since 23 Dec 2026, when
+the owner asked for the Robber's, Witch's and Troublemaker's exact logic): Cutpurse (swap, then look at what you took), Pickpocket
 (blind swap), Drifter (swap with a centre card, then look), Poacher (Werewolf-team; swap then look, so its team goes to
 the victim), Latecomer (late, wake 88, blind). The Rustler remains "look, then choose". The room rule
 `mandatorySteps` (default off) makes every optional step mandatory, for A/B tests of the round-1 finding that AI

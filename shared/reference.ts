@@ -57,6 +57,7 @@ function stepWords(s: StepDef): string {
   if (s.unlessCopied) parts.push("only if it has not already become a copy tonight");
   if (s.ifNotDealt) parts.push(`only if no other player was dealt a ${ROLE[s.ifNotDealt]?.name ?? s.ifNotDealt} or a card that passes for one`);
   if (s.insteadOf) parts.push("only if the step before was declined");
+  if (s.onlyAfter) parts.push("only if the step before was done");
   if (s.pick) parts.push(`chooses ${targets(s)}`);
   if (s.names) parts.push(s.names === "deck" ? "names any role in the deck" : "names a role in the deck that acts at night and is not of the pack (not itself)");
   parts.push(s.effects.map(e => effectWords(e, s)).join("; then "));

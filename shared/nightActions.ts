@@ -273,8 +273,8 @@ export const NIGHT_ACTIONS: NightAction[] = [
   },
   {
     id: "steal", name: "Cut a purse", phase: "move",
-    description: "Must swap cards with a player, then looks at the card taken.",
-    steps: [{ id: "steal", title: "Swap with a player", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
+    description: "May swap cards with a player, then looks at the card taken.",
+    steps: [{ id: "steal", title: "Swap with a player?", optional: true, doLabel: "Swap", skipLabel: "Keep my card", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swap", a: "self", b: { pick: 0 } }, look(["self"])] }],
   },
   {
     id: "lift", name: "Pick a pocket", phase: "move",
@@ -306,16 +306,16 @@ export const NIGHT_ACTIONS: NightAction[] = [
   },
   {
     id: "stable", name: "Stable a horse", phase: "move",
-    description: "Looks at a centre card, then must swap it with any player's card.",
+    description: "May look at a centre card; if it does, must swap it with any player's card.",
     steps: [
-      { id: "peek", title: "Peek at a centre card", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] },
-      { id: "stable", title: "Give that card to…", pick: { pools: ["self", "others"], count: 1 }, effects: [{ kind: "swap", a: { from: "peek", pick: 0 }, b: { pick: 0 } }] },
+      { id: "peek", title: "Peek at a centre card?", optional: true, doLabel: "Look", skipLabel: "Don't look", pick: { pools: ["center"], count: 1 }, effects: [look("picks")] },
+      { id: "stable", title: "Give that card to…", onlyAfter: "peek", pick: { pools: ["self", "others"], count: 1 }, effects: [{ kind: "swap", a: { from: "peek", pick: 0 }, b: { pick: 0 } }] },
     ],
   },
   {
     id: "wrangle", name: "Wrangle two cards", phase: "move",
-    description: "Must swap two other players' cards, seeing neither.",
-    steps: [{ id: "wrangle", title: "Swap two players' cards, blind", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+    description: "May swap two other players' cards, seeing neither.",
+    steps: [{ id: "wrangle", title: "Swap two players' cards, blind?", optional: true, doLabel: "Swap", skipLabel: "Leave them be", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
   },
   {
     id: "bolt", name: "Bolt through the herd", phase: "move",
@@ -433,5 +433,5 @@ export const isCopy = (a: NightAction): boolean => a.steps.some(s => s.effects.s
 /** What a script asks of its performer. automatic: nothing to decide. optional: every decision may be declined. conditional: some step happens only under a table rule, when the performer is alone, or when a role was not dealt. */
 export function actionTraits(a: NightAction): { automatic: boolean; optional: boolean; conditional: boolean } {
   const deciding = a.steps.filter(s => s.pick || s.optional || s.names);
-  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule || s.ifNotDealt || s.unlessCopied || s.insteadOf) };
+  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule || s.ifNotDealt || s.unlessCopied || s.insteadOf || s.onlyAfter) };
 }
