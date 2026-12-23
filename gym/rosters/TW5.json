@@ -1,0 +1,17 @@
+{
+ "id": "TW5",
+ "name": "Pale Pyre with a Wrangler",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "wrangler",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> Wrangler (the Troublemaker), with the Rustler as the Robber: two cards from One Night in the best five-player deck. (23 Dec 2026, from PF5)"
+}

@@ -1,0 +1,22 @@
+{
+ "id": "TO8",
+ "name": "Pyre Eight without ember, with an Ostler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "ostler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pickpocket -> Ostler in the best eight-player deck. (23 Dec 2026, from LE8)"
+}

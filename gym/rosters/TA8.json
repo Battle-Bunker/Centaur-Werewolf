@@ -1,0 +1,27 @@
+{
+ "id": "TA8",
+ "name": "Stoked Eight with all three One Night swappers",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "hollowsage",
+  "echo",
+  "ostler",
+  "centaur",
+  "rustler",
+  "wrangler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "SM8 with the Sentry -> Ostler and the Pickpocket -> Wrangler: Robber, Witch and Troublemaker together, with the Pyre always in play. (23 Dec 2026, from SM8)"
+}
