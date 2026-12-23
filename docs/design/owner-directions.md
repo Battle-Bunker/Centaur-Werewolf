@@ -299,3 +299,9 @@ Standing process directions from the owner, gathered 9 Dec from the original ses
   behaviour in a card's own text, or make another card. This is why "Mandatory night steps" was removed.
 - Keep distinct mechanics as distinct cards: the Cutpurse (the Robber: may swap, then looks) and the Pickpocket (must
   swap, blind).
+
+## 18. Night positions (23 Dec 2026)
+
+- Every role has its own place in the night order. The only position necessarily tied to another card is a copier's.
+- Roles that mirror one another on different teams stand next to each other by default, and a table can move them.
+- Mirrored roles have identical night logic. (Kept shared: the group turns, in which a team recognises its members.)

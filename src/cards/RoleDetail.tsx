@@ -9,7 +9,6 @@
  */
 import type { ReactNode } from "react";
 import { NIGHT_ACTION, NIGHT_PHASES } from "../../shared/nightActions";
-import { inTurnOf } from "../../shared/nightOrder";
 import { onuOf } from "../../shared/onu";
 import { ROLE, TEAM_NAME, roleName, type RoleDef, type RoleId } from "../../shared/roles";
 import { ordinal } from "../../shared/text";
@@ -64,7 +63,7 @@ export function RoleDetail({ role, atNight, headingId }: {
                   <span><b>{a.name}</b> <i>· {phaseName(a.phase)}{a.group ? " · all its performers together" : ""}</i></span>
                   <span>{a.description}</span>
                   <span className="role-detail-when">
-                    {at >= 0 && <>By default, {ordinal(at + 1)} of the roster's {ROSTER_TURNS.length} night turns{inTurnOf(r.id) && !a.group ? `, the ${roleName(inTurnOf(r.id)!)}'s turn (a shadow twin)` : ""}. </>}
+                    {at >= 0 && <>By default, {ordinal(at + 1)} of the roster's {ROSTER_TURNS.length} night turns. </>}
                     {kin.length > 0 && <>Also in this turn: {kin.map(roleName).join(", ")}.</>}
                   </span>
                 </span>
