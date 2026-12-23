@@ -21,10 +21,10 @@ export interface Marker {
 
 const who = (v: View, i: number, viewer: number) => (i === viewer ? "your card" : `${v.players[i]?.name ?? `seat ${i}`}'s card`);
 const where = (s: Slot, v: View, viewer: number) => (s.k === "c" ? `centre card ${s.i + 1}` : who(v, s.i, viewer));
-/** "The Phoenix (as dealt)" → "Phoenix", "Fellow Kindlers" → "Kindler", "The pack" → "Pack". */
+/** "The Phoenix (as dealt)" → "Phoenix", "Fellow Kindlers" → "Kindler", "The Werewolves (as dealt)" → "Werewolf", "The pack" → "Pack". */
 const pinWord = (label: string) => {
   const w = label.replace(/\s*\(.*\)$/, "").replace(/^(A|An|The|Your|Fellow)\s+/i, "");
-  const one = /^\w+$/.test(w) ? w.replace(/(\w\w)s$/, "$1") : w;
+  const one = /^\w+$/.test(w) ? w.replace(/lves$/, "lf").replace(/(\w\w)s$/, "$1") : w;
   return one.charAt(0).toUpperCase() + one.slice(1);
 };
 

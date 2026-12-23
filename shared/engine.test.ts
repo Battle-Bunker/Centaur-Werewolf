@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { availability, COMMAND, COMMANDS, HOME_CONTEXT, mcpAccess, toolDefinitions } from "./commands";
 import { actingRole, advance, cardAt, copierOptions, countLine, dawn, daySwap, deal, dealFixed, decisionCount, deckProblem, freshProgress, heldRoles, inform, isPhoenix, legalTargets, nightTurns, publicMarks, randomDecision, resolvePlan, resolveVote, runTurn, secureRng, seededRng, shapeOf, shuffle, turnKey, uncovered, validDecision, validPlan, visibleShown, type GameState, type LogEntry, type NightInfo, type NightSeat, type Plan, type StepPlan } from "./engine";
+import { NIGHT_ACTION } from "./nightActions";
+import { ownActions } from "./nightOrder";
 import { actsOnCard, CENTER_MAX, CENTER_MIN, legalRoles, recommendedDeck, ROLE, ROLES, type RoleId, type Slot } from "./roles";
 import { DEFAULT_RULES, describeRules, LEGACY_RULES, RULE_DEFS, ruleValueProblem, rulesOf, type Rules } from "./settings";
 import { describe as say, noiseNote, revealHidden } from "./text";
@@ -40,10 +42,10 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "whisper", "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "listen"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "allies", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "listen"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
-    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["read", "glance"]);
-    expect(nightTurns(["moonsage", "centaur"])).toEqual(["read", "glance"]);
+    expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
+    expect(nightTurns(["moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
   });
   it("retires Sagittarius, the Augur, the Hybrid and the Wildwood creatures; the Pyre is a team, Cuckoo, Oxpecker, Old Nag and Gadfly are loners", () => {
     for (const id of ["sagittarius", "augur", "hybrid", "sporeling", "moth", "elderbark"]) expect(ROLE[id]).toBeUndefined();
@@ -263,7 +265,7 @@ describe("night", () => {
     const wolf = act(s, 0).map(e => e.ev), horse = act(s, 1).map(e => e.ev);
     expect(wolf).toEqual([{ kind: "seats", label: "The pack", seats: [1] }, { kind: "census", roles: ["centaur", "herald", "rustler"], of: 3 }]);
     expect(horse).toEqual([{ kind: "seats", label: "The pack", seats: [0] }, wolf[1]]);
-    expect(act(state(["whisperer", "stalkinghorse", "werewolf"], ["sage", "centaur", "herald"]), 0)[0].ev).toEqual({ kind: "seats", label: "A Werewolf", seats: [2] });
+    expect(act(state(["whisperer", "stalkinghorse", "werewolf"], ["sage", "centaur", "herald"]), 0)[0].ev).toEqual({ kind: "seats", label: "The Werewolves (as dealt)", seats: [2] });
   });
   it("gives the census of the roles DEALT to the centre: all, three, or none, by table rule", () => {
     const dealt = ["werewolf", "rustler", "sage"], centre = ["werewolf", "centaur", "herald", "sentry", "farrier"];
@@ -318,7 +320,7 @@ describe("night", () => {
     }
   });
   it("makes forced multi-target moves legal", () => {
-    const d = randomDecision(ROLE.spooker.steps![0], 0, T, rng(3));
+    const d = randomDecision(NIGHT_ACTION.stampede.steps[0], 0, T, rng(3));
     expect(validPlan(ROLE.spooker, "stampede", 0, T, { branches: [], otherwise: d })).toBeNull();
   });
 });
@@ -366,7 +368,7 @@ describe("Forger", () => {
     const s = state(["herald", "forger", "sage"], ["werewolf", "werewolf", "rustler"]);
     act(s, 0, { proclaim: always(C(0), C(1)) }, 5);
     const f = act(s, 1, { forge: decide({ kind: "pick", targets: [C(1), C(2)], role: "sage" }) }, 6);
-    expect(f.map(e => e.ev)).toEqual([{ kind: "witness", by: "herald", slots: [C(0), C(1)], roles: ["werewolf"] }, { kind: "forge", slots: [C(1), C(2)], roles: ["sage"], as: "herald" }]);
+    expect(f.slice(1).map(e => e.ev)).toEqual([{ kind: "witness", by: "herald", slots: [C(0), C(1)], roles: ["werewolf"] }, { kind: "forge", slots: [C(1), C(2)], roles: ["sage"], as: "herald" }]);
     // The forgery is the same artefact as a real proclamation; only the hidden flag differs.
     expect(s.shown[1]).toEqual({ slots: [C(1), C(2)], role: "sage", by: "herald", turn: 6, atDawn: true, forged: true });
     expect(visibleShown(s)).toEqual([]);
@@ -376,7 +378,7 @@ describe("Forger", () => {
   it("forges a pair of centre cards, and sees that nothing was proclaimed when the Herald is unheld", () => {
     const s = state(["forger", "sage", "centaur"], ["herald", "centaur", "rustler", "sentry", "chiron"]);
     expect(validPlan(ROLE.forger, "forge", 0, { players: 3, center: 5, deck: [...s.dealt, ...s.dealtCenter] }, decide({ kind: "pick", targets: [C(0)], role: "sage" }))).toMatch(/Choose 2/);
-    expect(act(s, 0, { forge: decide({ kind: "pick", targets: [C(0), C(1)], role: "sage" }) })[0].ev).toEqual({ kind: "witness", by: "herald", slots: [], roles: [] });
+    expect(act(s, 0, { forge: decide({ kind: "pick", targets: [C(0), C(1)], role: "sage" }) })[1].ev).toEqual({ kind: "witness", by: "herald", slots: [], roles: [] });
     expect(s.shown).toHaveLength(1);
   });
 });
@@ -516,8 +518,8 @@ describe("duplicates and card instances", () => {
 describe("shadow twins", () => {
   it("acts in its original's turn with the original's steps, truthfully", () => {
     const s = state(["moonsage", "sage", "werewolf", "centaur"], ["herald", "centaur", "rustler"]);
-    expect(turnKey("moonsage")).toBe(turnKey("sage"));
-    expect(act(s, 0, { read: always(P(2)) })[0].ev).toEqual({ kind: "look", slots: [P(2)], roles: ["werewolf"] });
+    expect(ownActions("moonsage")).toEqual(ownActions("sage"));
+    expect(act(s, 0, { read: always(P(2)) })[1].ev).toEqual({ kind: "look", slots: [P(2)], roles: ["werewolf"] });
   });
   it("passes for its original under a look if it is that kind of twin, and counts as a Werewolf only if tagged", () => {
     const s = state(["sage", "moonsage", "duncentaur", "centaur"], ["herald", "centaur", "rustler"]);
@@ -584,14 +586,14 @@ describe("card stealers", () => {
     act(s, 3, { peek: always(P(6)), trade: decide({ kind: "do" }) }); // seat 3 holds the Werewolf, knowing it
     act(s, 5, { steal: always(P(4)) }); // the Cutpurse (seat 5) takes the Werewolf and sees it
     expect(s.beliefs).toEqual(["denkeeper", "werewolf", null, "werewolf", "werewolf", "werewolf", "werewolf"]);
-    const den = act(s, 0)[0].ev;
+    const den = act(s, 0)[1].ev;
     expect(den).toEqual({ kind: "look", slots: [P(1), P(3), P(4), P(5), P(6)], roles: ["pickpocket", "werewolf", "cutpurse", "werewolf", "rustler"] });
     expect(ROLE.denkeeper.team).toBe("werewolf");
     expect(ROLE.denkeeper.tags).not.toContain("wolf");
   });
   it("the Den Keeper finds no card when nobody believes they are a Werewolf", () => {
     const s = state(["denkeeper", "sage", "centaur"], ["werewolf", "werewolf", "sentry"]);
-    expect(act(s, 0)[0].ev).toEqual({ kind: "look", slots: [], roles: [] });
+    expect(act(s, 0)[1].ev).toEqual({ kind: "look", slots: [], roles: [] });
     expect(say({ seat: 0, role: "denkeeper", step: "den", turn: 1, ev: { kind: "look", slots: [], roles: [] } } as unknown as LogEntry, { players: [] }, 0)).toMatch(/no card/);
   });
   it("the Poacher's swap carries the Werewolf team to its victim", () => {
@@ -604,7 +606,7 @@ describe("card stealers", () => {
 describe("distortion", () => {
   it("Will-o'-Wisp: a random wrong role, drawn once, the same for every look; the log keeps both", () => {
     const s = state(["wisp", "sage", "notary", "werewolf"], ["herald", "centaur", "sentry"]);
-    const cast = act(s, 0, { wisp: always(P(3)) })[0];
+    const cast = act(s, 0, { wisp: always(P(3)) })[1];
     expect(cast.ev).toEqual({ kind: "distort", slot: P(3), role: null });
     const shown = cast.hidden!.role!;
     expect(shown).not.toBe("werewolf");
@@ -648,7 +650,7 @@ describe("table rules for passivity", () => {
   });
   it("forces a uniformly random move over every legal decision, multi-target and declining included", () => {
     const shape = { players: 4, center: 3 };
-    const step = ROLE.spooker.steps![0];
+    const step = NIGHT_ACTION.stampede.steps[0];
     expect(decisionCount(step, 0, shape)).toBe(6 * 5 * 4);
     const farrier = ROLE.farrier.steps![1]; // two targets or decline: 3 options
     let skips = 0; const N = 30000, r = rng(11);
@@ -1077,9 +1079,9 @@ describe("night noise (rule nightNoise)", () => {
     const r = counted();
     expect(inform(s, r, { kind: "card", truth: "werewolf", shown: "werewolf" })).toEqual({ kind: "card", truth: "werewolf", shown: "werewolf" });
     expect(r.n).toBe(0);
-    // The hash of this exact night with no noise rule at all (re-recorded when the pack became one group action).
-    expect(fnv(seededNight({}).text)).toBe("e08c387c");
-    expect(fnv(seededNight({ nightNoise: 0 }).text)).toBe("e08c387c");
+    // The hash of this exact night with no noise rule at all (re-recorded when the wolf allies' action was added).
+    expect(fnv(seededNight({}).text)).toBe("63d1139a");
+    expect(fnv(seededNight({ nightNoise: 0 }).text)).toBe("63d1139a");
     // A game stored before the rule existed has no value at all.
     const old = state(["sage", "werewolf", "centaur"], ["herald", "forger", "sentry"]);
     delete (old.rules as Partial<Rules>).nightNoise;
@@ -1154,11 +1156,11 @@ describe("night noise (rule nightNoise)", () => {
   });
 
   it("is deterministic under a fixed seed, and a different seed gives a different night", () => {
-    const a = seededNight({ nightNoise: 40 }), b = seededNight({ nightNoise: 40 });
+    const a = seededNight({ nightNoise: 40 }, 6000), b = seededNight({ nightNoise: 40 }, 6000);
     expect(a.text).toBe(b.text);
     expect(a.log.some(e => e.hidden?.noise)).toBe(true);
     expect(new Set([1, 2, 3, 4, 5, 6].map(k => seededNight({ nightNoise: 40 }, k * 1000).text)).size).toBeGreaterThan(1);
-    expect(a.text).not.toBe(seededNight({}).text);
+    expect(a.text).not.toBe(seededNight({}, 6000).text);
   });
 
   it("the journal says what the player was told; the result log tells the truth and marks the noisy look", () => {
@@ -1373,7 +1375,7 @@ describe("the 9 Dec characters (docs/research/roster-candidates.md): Apprentice 
     expect(act(t, 1).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 1 }]);
     // The Stray Outrider gets the same true count in the same turn, and passes for an Outrider.
     const u = state(["strayoutrider", "werewolf", "sage", "centaur"], ["outrider", "centaur", "sentry"]);
-    expect(act(u, 0).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 1 }]);
+    expect(act(u, 0).slice(1).map(e => e.ev)).toEqual([{ kind: "count", label: "Neighbours on the Werewolf team", n: 1 }]);
     expect(act(u, 2, { read: always(P(0)) })[0].ev).toMatchObject({ roles: ["outrider"] });
     // Last in the night: after every move and the bite (an overheard copy waits for it).
     expect(nightTurns(["outrider", "biter", "latecomer", "sentry", "eavesdropper", "centaur"])).toEqual(["pack", "glance", "lateswap", "watch", "bite", "flank", "listen"]);

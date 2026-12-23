@@ -53,7 +53,8 @@ describe("character traits (the gallery's taxonomy)", () => {
     expect(profileOf("stalwart").day).toEqual([]);
     expect(find({ night: ["move"], touches: ["own"] })).toEqual(expect.arrayContaining(["stablemate", "nomad", "ostler"]));
     expect(find({ night: ["see"], touches: ["players"] })).toContain("denkeeper");
-    expect(find({ night: ["sleep"] })).toEqual(expect.arrayContaining(["chiron", "signet", "hush", "counterfeiter"]));
+    expect(find({ night: ["sleep"] })).toEqual(expect.arrayContaining(["chiron", "signet"]));
+    expect(find({ night: ["learn"], touches: ["players"], nature: ["ally"] })).toEqual(expect.arrayContaining(["moonsage", "hush", "counterfeiter", "whisperer"])); // allies are told the Werewolves
     expect(find({ night: ["mark"] })).toEqual(expect.arrayContaining(["cuckoo", "oxpecker", "biter"]));
   });
 

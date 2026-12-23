@@ -18,7 +18,7 @@
  * a second action only where part of its night is a different thing in time: a GROUP action it takes part in, plus
  * its own. Two shapes of sharing:
  *  - a GROUP action (`group: true`): one entry performed together by every character that references it, whatever
- *    their role (the pack's awakening; the brood's gathering). It is one thing, not a stack, and cannot be unpacked;
+ *    their role (the pack's awakening; the allies learning the Werewolves; the brood's gathering). It is one thing, not a stack, and cannot be unpacked;
  *  - a STACK: the copies of an ordinary action held by several cards of the deck (two Sages; a Sage and its twin).
  *    By default they are one entry that moves as a unit; the host may unpack it into one entry per copy.
  *
@@ -122,6 +122,12 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "pack", title: "Meet the pack", effects: [{ kind: "learnSeats", tag: "pack", label: "The pack" }, { kind: "census" }] }],
   },
   {
+    /** The Werewolves' allies learn who they serve. One-way: nothing tells the Werewolves who their allies are. */
+    id: "allies", name: "The allies learn the Werewolves", phase: "opening", group: true,
+    description: "Every wolf ally that is not in the pack learns which players were dealt Werewolf cards. The Werewolves are not told who their allies are.",
+    steps: [{ id: "allies", title: "Learn the Werewolves", effects: [{ kind: "learnSeats", tag: "wolf", label: "The Werewolves (as dealt)" }] }],
+  },
+  {
     id: "scent", name: "The lone wolf's scent", phase: "opening",
     description: "A pack card with no other pack card at the table may learn which team one player's card is on.",
     steps: [scent],
@@ -155,11 +161,6 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "mirage", name: "Cast a mirage", phase: "opening",
     description: "Disguises a card that is not the caster's own as a chosen role until dawn.",
     steps: [{ id: "mirage", title: "Cast a mirage", names: "deck", pick: { pools: ["others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
-  },
-  {
-    id: "whisper", name: "Hear a name", phase: "opening",
-    description: "Is told the seat of one player dealt a Werewolf card.",
-    steps: [{ id: "whisper", title: "Hear a name", effects: [{ kind: "learnSeats", tag: "wolf", label: "A Werewolf", limit: 1 }] }],
   },
 
   // ── look: cards are read where they were dealt ──
