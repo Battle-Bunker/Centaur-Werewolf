@@ -128,9 +128,9 @@ function randomNightRules(user: string, seed = "") {
   // again until dusk ends, 150 idle seconds. Name one, the same in every replay: picked by the seat and the roles on offer.
   const roles = user.match(/Role to name, one of: ([^\n]+)/)?.[1].split(", ").sort() ?? [], seat = Number(user.match(/, seat (\d+)\./)?.[1] ?? 0);
   const named = (copied: boolean) => (copied && roles.length ? { role: roles[(seat * 7 + roles.length) % roles.length] } : {});
-  // One Night's optional swappers (the Robber's, Ostler's, Wrangler's and Horse Thief's) stay their hand on one night in three, fixed by
+  // One Night's optional swappers (Cutpurse, Ostler, Wrangler, Horse Thief) stay their hand on one night in three, fixed by
   // the draw's seeds. Other optional steps always act, as they have since 9 Dec: changing them would need a new epoch.
-  const idle = (step: string, line: string) => { if (!seed || !/^(steal|rob|peek|wrangle|horsethief)$/.test(step) || !/Optional/.test(line)) return false; let h = 2166136261; for (const ch of `${seed}/${seat}/${step}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) % 3 === 0; };
+  const idle = (step: string, line: string) => { if (!seed || !/^(steal|peek|wrangle|horsethief)$/.test(step) || !/Optional/.test(line)) return false; let h = 2166136261; for (const ch of `${seed}/${seat}/${step}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) % 3 === 0; };
   return [...user.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: idle(m[1], m[0]) ? { kind: "skip" } : { kind: "pick", targets: [], random: { avoid: [] }, ...named(!!m[2]) } } }));
 }
 
