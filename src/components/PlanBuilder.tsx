@@ -364,7 +364,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
                   <div className="cond-head">{(b.look || k > 0) && <span className="rule-if">and</span>}<b>{varLabel(c.var, role.id)}</b>
                     {(b.look || b.when.length > 1) && <button type="button" className="icon-btn" onClick={() => setCond(i, k, null)} title="Remove this part of the condition." aria-label={`Remove the condition on ${varLabel(c.var, role.id)}`}><IconX size={14} /></button>}
                   </div>
-                  {x && <CondEditor v={v} seat={mine.seat} role={role.id} x={x} others={vars.filter(y => y.type === "cards" && y.id !== x.id && !y.picked)} cond={c} outcomes={outcomes} shape={shape} onChange={next => setCond(i, k, next)} />}
+                  {x && <CondEditor v={v} seat={mine.seat} role={role.id} x={x} others={vars.filter(y => y.type === "cards" && y.id !== x.id && !y.picked && (x.swapped || y.swapped))} cond={c} outcomes={outcomes} shape={shape} onChange={next => setCond(i, k, next)} />}
                 </div>
               );
             })}
