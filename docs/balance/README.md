@@ -43,9 +43,10 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 
 ### 3. Size it
 
-- One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, three games at a time, and plays about 20
-  games an hour. On 9 December one weekly limit went on about 200M seat tokens plus overhead. Nobody in a thread can
-  read the quota meter: ask Chris for the percentage at the start and end when he is around, and correct these numbers.
+- One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, two or three games at a time, and plays
+  about 24 games an hour. On 23 December 1% of the all-models meter bought about 13.6 games (90 seats) during double
+  usage, so expect about half that in a normal week. Nobody in a thread can read the meter: ask Chris for the percentage
+  at the start and partway, and work out the games per 1% from two readings and the ledger.
 - Plan for less than you think you have, then ramp: test with one batch, start 8 workers, double once their games
   record clean, and keep adding while the pace would leave quota unused at the deadline.
 - When the limit hits, every game in flight dies. Workers start at different moments, so a few games die, not all. Near
@@ -79,7 +80,7 @@ This is the optimisation. Each time round:
 ### 6. Finish
 
 When quota or time is out: `cli.ts pause`, `record`, `report.ts --write`, `predict.ts score`, and the joint fit
-(`sim/gym/joint.ts --cv 5 --boot 200`). Then:
+(`sim/gym/joint.ts --boot 10`; about 2.5 minutes for 1,100 games, and `--cv 5` did not finish in 9). Then:
 
 - Write the results to `docs/research/results/<campaign>.md` and copy the scoreboard beside it.
 - Complete the JOURNAL entry: answers, surprises, what the next run should ask first.
