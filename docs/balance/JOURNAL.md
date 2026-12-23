@@ -45,6 +45,17 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   Sages at five seats (DS5) flipped 0 of 5 and stops, with DF7, KF5 and NS5.
 - 11:17: over 34 one-card pairs no forecaster foresees which way a swap moves the shares (best 54-55% right). Only games
   settle a one-card swap, so the swap decks get 12 or more games each.
+- 11:22: night steps can now use what earlier steps told (PR 92). This run's nights are random, so its games are
+  unaffected and stay on the pin. But random nights do not aim, so they may understate the Lure, Brander, Ember-Carrier,
+  Stoker, Glamour and Mirage. A later run should check the best decks with nights the players plan themselves.
+- 11:38, 625 games. Two-Foal decks flip 64% of 27 replays against 43% of 51 for PF5, LE8 and P8: likely, not settled (gap
+  21 points, standard error about 12). Next: combine two Foals with an always-dealt Stoker (SD8, SD7) or the Brander (BD8,
+  BD5), 16 games each; DF8 and DF5 to 32; then GS8, KD8, MD8, UD8, which give unused primary cards a home in DF8. TW8, TW6
+  and TP8 stop. ZD8 waits: its Spooker and Drover order changed in PR 93, after the pinned commit.
+- 11:51, 789 games, none invalid. The One Night cards hold up: CA5 (all three swappers) is 26/42/32 over 19 games with 6.8
+  of 10 replays flipping, better than its parent PF5 on flips; CD8, CA8 and TD6 also look balanced over 12 or 13. All go to
+  20 to 28 games. The Cutpurse alone starves the Pyre at five seats (CU5, 8%). SM7 and SM8 slipped (Werewolves 56-59%) and
+  stop: the Stoker without a second Foal does not fix the big tables.
 - Quota: Chris's meter read 38% at 11:03 UTC after about 2,700 seats, so 1% is at least 71 seats. No limit reset tonight.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
