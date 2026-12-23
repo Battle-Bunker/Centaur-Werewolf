@@ -11,6 +11,7 @@
  */
 import type { ReactNode } from "react";
 import { actionName } from "../../shared/nightActions";
+import { requiredCards, type MustDeal } from "../../shared/mustDeal";
 import { turnKey } from "../../shared/nightOrder";
 import { ROLE, TEAM_NAME, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { rosterOf } from "../../shared/roster";
@@ -58,12 +59,19 @@ export function DeckRoleRow({ r, count, onOpen, trailing }: {
   );
 }
 
-/** A deck, read-only: every card in it, by team, with its count. Reads the deck as a multiset (shared/roster.ts). */
-export function DeckByTeam({ deck }: { deck: readonly RoleId[] }) {
+/** A team's required cards (shared/mustDeal.ts), stated to whoever cannot change them. */
+export const MustDealNote = ({ roles }: { roles: readonly RoleId[] }) => (
+  <li className="must-deal is-set"><span className="must-deal-label"><b>{roles.length === 1 ? `At least one ${ROLE[roles[0]].name} is dealt to a player` : "At least one of these is dealt to a player"}</b>{roles.length > 1 && <span>{roles.map(id => ROLE[id].name).join(", ")}</span>}</span></li>
+);
+
+/** A deck, read-only: every card in it, by team, with its count and the team's required cards. Reads the deck as a multiset (shared/roster.ts). */
+export function DeckByTeam({ deck, mustDeal }: { deck: readonly RoleId[]; mustDeal?: MustDeal | null }) {
+  const required = requiredCards(deck, mustDeal);
   return (
     <div className="deck-builder">
       {rosterOf(deck).teams.map(t => (
         <DeckTeamSection key={t.team} team={t.team} inDeck={t.total} open>
+          {required.filter(r => r.team === t.team).map(r => <MustDealNote key="must" roles={r.roles} />)}
           {t.entries.map(e => <DeckRoleRow key={e.role} r={ROLE[e.role]} count={e.count} />)}
         </DeckTeamSection>
       ))}

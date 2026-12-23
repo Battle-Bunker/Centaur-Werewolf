@@ -16,6 +16,7 @@ import { PRESET_LIMITS } from "./presets";
 import { AI_MAX_SEATS } from "./ai";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
 import { TURN_ACTIONS, type ActionId } from "./nightActions";
+import { mustDealProblem, type MustDeal } from "./mustDeal";
 import { canUnpack, entryAction, moveInOrder, nightOrderProblem, nightSchedule, unpackInOrder } from "./nightOrder";
 import { TOKENS_PER_SEAT, tokenPlace, tokenProblem } from "./suspicions";
 
@@ -90,6 +91,8 @@ export interface CommandContext {
   rules: Rules;
   /** The table's own night order (action ids), or null when the night runs in the default order. */
   nightOrder: ActionId[] | null;
+  /** The table's required cards by team (shared/mustDeal.ts), or null when none are set. */
+  mustDeal: MustDeal | null;
   /** Video and audio are set up on this server (LiveKit). Without it the video commands are not offered at all. */
   media: boolean;
   /** Who answers AI players' turns at this table: the server (an API key is set) or a connected runner; null: nobody can. */
@@ -99,7 +102,7 @@ export interface CommandContext {
   /** The viewer sits out the next games (watches instead of taking a seat). */
   sittingOut: boolean;
 }
-export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, aiDriver: null, aiSeats: 0, sittingOut: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, media: false };
+export const HOME_CONTEXT: CommandContext = { phase: "home", member: false, seated: false, host: false, players: 0, center: CENTER_DEFAULT, deck: [], openSteps: [], adoptOpen: [], voted: false, chatPower: null, dayPower: null, ready: false, swapQueued: false, aiDriver: null, aiSeats: 0, sittingOut: false, playtest: false, rules: DEFAULT_RULES, nightOrder: null, mustDeal: null, media: false };
 
 export type Availability = { ok: true } | { ok: false; reason: string; hidden?: boolean };
 const OK: Availability = { ok: true };
@@ -304,6 +307,13 @@ export const COMMANDS = [
     tooltip: "Turn one of the table's rule variants on or off, or change its value.", keywords: ["rule", "variant", "blood price", "census", "setting", "option"],
     params: z.object({ rule: z.enum(RULE_DEFS.map(r => r.id) as [string, ...string[]]).describe("The rule's id."), value: ruleValue.describe("true/false, a choice's value, or a whole number, as the rule takes.") }).strict(),
     available: (_ctx, args) => (args?.rule !== undefined && args.value !== undefined ? ((p) => (p ? no(p) : OK))(ruleValueProblem(String(args.rule), args.value)) : OK),
+  }),
+  define({
+    id: "setup.setMustDeal", perceivable: true, title: "Require a team's cards to be dealt", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
+    description: "Sets which roles of one team must not all lie in the centre: at least one card among them is always dealt to a player. Arguments: { \"team\": <team>, \"roles\": [<role id>, ...] }, replacing that team's set; an empty list requires nothing of the team (the default for every team). The roles must be in the deck and on that team. Every other random deal stays equally likely, and every player sees the requirement. A role later taken out of the deck stops counting. An exact deal fixed with setup_fixDeal's `cards` is dealt as given.",
+    tooltip: "Choose roles of a team of which at least one is always dealt to a player.", keywords: ["require", "mandatory", "guarantee", "deal", "must", "at least one", "team", "centre", "werewolf"],
+    params: z.object({ team: z.enum([...new Set(ROLES.map(r => r.team))] as [string, ...string[]]).describe("The team."), roles: z.array(roleId).max(60).describe("Role ids of that team; at least one is dealt to a player. Empty: no requirement.") }).strict(),
+    available: (ctx, args) => (args?.team !== undefined && args.roles !== undefined ? (p => (p ? no(p) : OK))(mustDealProblem(ctx.deck, String(args.team), args.roles as string[])) : OK),
   }),
   define({
     id: "setup.setNightOrder", perceivable: true, title: "Set the night order", group: "setup", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
@@ -552,7 +562,7 @@ export const COMMANDS = [
     id: "game.start", perceivable: true, title: "Start the game", group: "play", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
     description: "Seats the players in a random circle, deals the deck (one card each, the rest to the centre) and begins the night.",
     tooltip: "Deal the cards and begin the night.", keywords: ["begin", "deal", "go", "play"], params: none, shortcut: "S",
-    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules) ?? nightOrderProblem(ctx.deck, ctx.nightOrder); return p ? no(p) : OK; },
+    available: ctx => { const p = deckProblem(ctx.deck, ctx.players, ctx.center, ctx.rules, ctx.mustDeal) ?? nightOrderProblem(ctx.deck, ctx.nightOrder); return p ? no(p) : OK; },
   }),
   define({
     id: "night.planStep", perceivable: false, title: "Write a night rule", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],

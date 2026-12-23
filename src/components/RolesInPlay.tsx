@@ -117,7 +117,7 @@ export function RolesInPlayDialog() {
           </span>
         </div>
         <p className="quiet small">One card per player plus {centre} for the centre: {players} players + {centre} centre. Every card below was dealt, to a player or face down to the centre; a count is how many copies exist. Hover or tap a card's picture for its full rule.</p>
-        <DeckByTeam deck={deck} />
+        <DeckByTeam deck={deck} mustDeal={view.settings.mustDeal} />
         <div className="inplay-sheet-foot"><CommandButton id="ui.showRoles" variant="quiet" icon={<IconBook size={16} />}>Every role in the game</CommandButton></div>
       </div>
     </Modal>

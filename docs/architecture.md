@@ -98,6 +98,7 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `pyreFallback` | `"kindler"` | kindler / none | With no Phoenix held, a Kindler's elimination is the burning, or the Pyre cannot win |
 | `kindlerHunt` | true | bool | With nobody on the Werewolf team, the Centaurs win by eliminating a Kindler without a burning |
 | night order | derived | a list of entries: `"<action>"` or `"<action>#<k>"` | Not a rule value but a setting of its own (`settings.nightOrder`): the order the night's entries resolve in, with stacks kept or unpacked. See "Night actions and the night order" |
+| required cards | none | per team, a list of role ids | Not a rule value but a setting of its own (`settings.mustDeal`, `shared/mustDeal.ts`, `setup.setMustDeal { team, roles }`): at least one of a team's listed roles is dealt to a player. `shuffleDeck` reshuffles until every set is met; roles not in the deck are ignored; a fixed deal's exact `cards` are dealt as given |
 | `nightNoise` | 0 | 0–100 (%) | Roughly the chance that a night look at a card shows a random card of the deck instead: card views only, except a copied card (see "Night information") |
 
 Timers (`setup.setTimer`): night planning (`dusk`, default 60 s, 10–600), discussion, vote (default 20 s, 5–120). There is no per-turn timer: a preset that still carries `turnSeconds` loads, and the value is dropped.

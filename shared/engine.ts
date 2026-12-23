@@ -5,6 +5,7 @@
 import { actsOnCard, aRole, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
+import { meetsRequired, requiredCards, type MustDeal } from "./mustDeal";
 import { applyRuleOrder, entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
 
 export { turnKey, turnsOf };
@@ -258,6 +259,20 @@ export function dealFixed(cards: RoleId[], players: number, rules: Partial<Rules
     // Which card is which copy of a stack: its own draw (`bindRng`), so it follows neither the seating nor the deal.
     bind: Object.fromEntries(turnsInDeck(cards).map(a => { const inst = cards.flatMap((r, i) => (turnsOf(r).includes(a) ? [i] : [])); return [a, bindRng ? shuffle(inst, bindRng) : inst]; })),
   };
+}
+
+/**
+ * A shuffled deck whose first `players` cards (the seats) meet the table's required cards (shared/mustDeal.ts). The
+ * whole deck is reshuffled until they do, so every deal that qualifies is equally likely. Without requirements this
+ * is one plain shuffle, and draws exactly what one draws.
+ */
+export function shuffleDeck(deck: RoleId[], players: number, rng: Rng, mustDeal?: MustDeal | null): RoleId[] {
+  const required = requiredCards(deck, mustDeal);
+  if (required.length > players) throw new Error("There are too few players to hold every required card.");
+  for (;;) {
+    const cards = shuffle(deck, rng);
+    if (meetsRequired(cards.slice(0, players), required)) return cards;
+  }
 }
 
 export function deal(deck: RoleId[], players: number, rng: Rng, rules: Partial<Rules> = {}, order?: readonly Entry[] | null): GameState {
@@ -1184,7 +1199,7 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
 }
 
 /** Deck checks for the lobby: the count, each role's copy limit, and the deck rules of the roster and table rules. */
-export function deckProblem(deck: RoleId[], players: number, center: number, rules: Partial<Rules> = {}): string | null {
+export function deckProblem(deck: RoleId[], players: number, center: number, rules: Partial<Rules> = {}, mustDeal?: MustDeal | null): string | null {
   const r = { ...DEFAULT_RULES, ...rules };
   if (players < 3) return `Needs 3 players (${players} seated).`;
   if (center < CENTER_MIN || center > CENTER_MAX) return `The centre holds ${CENTER_MIN} to ${CENTER_MAX} cards.`;
@@ -1203,6 +1218,8 @@ export function deckProblem(deck: RoleId[], players: number, center: number, rul
   if (deck.some(id => ROLE[id].chat === "forge" && !["signet", "notary"].some(x => deck.includes(x)))) return "A card that forges seals (Counterfeiter, False Witness) needs a Signet or a Notary in the deck: there must be a seal to forge.";
   if (deck.some(id => ROLE[id].chat === "signed" || ROLE[id].chat === "report") && !deck.some(id => ROLE[id].chat === "forge")) return "A Signet or a Notary needs a card that forges seals (Counterfeiter or False Witness) in the deck: every seal must be one a defector could have made.";
   if (r.daySwap && deck.some(id => ROLE[id].dayPower === "swap") && players < r.thiefMinPlayers) return `The Moon-Thief needs ${r.thiefMinPlayers} or more players at this table (the "Moon-Thief table size" rule).`;
+  const required = requiredCards(deck, mustDeal).length;
+  if (required > players) return `${players} players cannot hold a required card from each of ${required} teams: clear one team's required cards.`;
   return null;
 }
 

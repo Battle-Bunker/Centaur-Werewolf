@@ -232,7 +232,7 @@ function LobbyCentre({ w, h }: { w: number; h: number }) {
   const { view, ctx } = useApp();
   const v = view!;
   const need = v.players.length + v.settings.centerCount;
-  const problem = deckProblem(v.settings.deck, v.players.length, v.settings.centerCount, v.settings.rules);
+  const problem = deckProblem(v.settings.deck, v.players.length, v.settings.centerCount, v.settings.rules, v.settings.mustDeal);
   const fan = useMemo(() => v.settings.deck.slice(0, 10), [v.settings.deck]);
   const small = h < 230 || w < 280;
   const c = Math.max(30, Math.min(84, h * (small ? 0.36 : 0.3), (w * 0.9) / Math.max(4, fan.length * 0.55)));

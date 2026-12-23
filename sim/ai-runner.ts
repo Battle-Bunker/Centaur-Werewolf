@@ -286,7 +286,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; /** Required cards by team (setup.setMustDeal). */ mustDeal?: Record<string, string[]>; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
 
 /** Appends each seat's own family layer (gym/family/players/<id>.json) to its system prompt. */
 function memberLayers(g: GameSpec): ((seat: number) => string) | undefined {
@@ -317,6 +317,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   const timers = g.timers ?? { dusk: 150, day: 420, vote: 60 };
   for (const [timer, seconds] of Object.entries(timers)) await run("setup.setTimer", host, code, { timer, seconds });
   for (const [rule, value] of Object.entries(g.rules ?? {})) await run("setup.setRule", host, code, { rule, value });
+  for (const [team, roles] of Object.entries(g.mustDeal ?? {})) await run("setup.setMustDeal", host, code, { team, roles });
   if (g.nightOrder) await run("setup.setNightOrder", host, code, { order: g.nightOrder });
   const players = ((await view(code, host))!.players as { id: string; name: string; ai: boolean; sittingOut?: boolean }[]).filter(p => p.ai);
   if (g.scenario) await run("setup.fixDeal", host, code, { seats: players.map(p => p.id), ...(g.scenario.cards ? { cards: g.scenario.cards } : {}), ...(g.scenario.dealSeed !== undefined ? { seed: g.scenario.dealSeed } : {}), nightSeed: g.scenario.seed ?? 1 });
