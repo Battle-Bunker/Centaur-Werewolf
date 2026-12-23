@@ -1,0 +1,17 @@
+{
+ "id": "DS5",
+ "name": "Two-Sage Pale Pyre",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "sage",
+  "rustler",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> second Sage: a false Sage claim needs an argument to break it, not a count. (23 Dec 2026, from PF5)"
+}

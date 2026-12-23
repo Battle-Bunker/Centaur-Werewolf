@@ -1,0 +1,22 @@
+{
+ "id": "DS8",
+ "name": "Two-Sage Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pickpocket -> second Sage: two or three Sage claims can all be true, so the Hollow Sage is no longer half of a duel. (23 Dec 2026, from LE8)"
+}

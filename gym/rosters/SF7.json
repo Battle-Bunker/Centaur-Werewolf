@@ -1,0 +1,21 @@
+{
+ "id": "SF7",
+ "name": "Two-Foal Stampede",
+ "deck": [
+  "werewolf",
+  "spooker",
+  "phoenix",
+  "lure",
+  "sage",
+  "drover",
+  "rustler",
+  "sentry",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "A home for the Spooker and Drover: two shufflers with one story, and two Foals to hide among. (23 Dec 2026, from SP7D)"
+}

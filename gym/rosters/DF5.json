@@ -1,0 +1,17 @@
+{
+ "id": "DF5",
+ "name": "Two-Foal Pale Pyre",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> second Foal. Three cards read or claim as a Foal, so no Foal claim is contradicted by counting. (23 Dec 2026, from PF5)"
+}
