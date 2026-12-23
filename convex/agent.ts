@@ -10,11 +10,12 @@ import { tokenName, tokenSlot } from "../shared/suspicions";
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleRevealed, visibleShown, type Progress, type StepPlan } from "../shared/engine";
+import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, targetVars, visibleRevealed, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { actionName } from "../shared/nightActions";
 import { describeRequired } from "../shared/mustDeal";
 import { describeOrder, entryAction } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
+import { varsFor } from "../shared/nightVars";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
 import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
@@ -274,6 +275,9 @@ export const view = internalQuery({
           const optional = !!step.optional;
           const decisionFor = (n: number) => (step.pick ? { kind: "pick", targets: targets.slice(n, n + pickCount(step, shape)), ...(step.names ? { role: roles[0] } : {}) } : step.names ? { kind: "name", role: roles[0] } : { kind: "do" });
           const possible = [...new Set(shape.deck!)];
+          const vars = varsFor(role, step.id, rules), aims = targetVars(step, seat, shape, vars);
+          const canUse = vars.map(x => ({ var: x.id, holds: x.type, what: x.label, as: [...(aims.includes(x) ? ["target"] : []), ...(step.names && x.type === "roles" ? ["role"] : []), "condition"] }));
+          const lead = aims.find(x => !x.picked);
           return {
             step: step.id, title: step.title, ...(as ? { as, plansWith: `night_planStep { "step": "${step.id}", "as": "${as}", "plan": ... }` } : {}),
             status: plan ? "rule written (you can change it until planning ends)" : "NO RULE: a random legal decision is made for you when the night resolves",
@@ -290,6 +294,8 @@ export const view = internalQuery({
               canBranchOn: `what you will see at step "${src.id}"`, possibleCards: possible,
               exampleConditionalPlan: { step: step.id, ...(as ? { as } : {}), plan: { branches: [{ roles: possible.filter(r => ROLE[r].team === "werewolf"), decision: optional ? { kind: "skip" } : decisionFor(1) }], otherwise: decisionFor(0) } },
             }) : {}),
+            // What the earlier steps will have told by the time this one resolves (shared/nightVars.ts).
+            ...(canUse.length ? { canUse, ...(lead ? { exampleWithVariable: { step: step.id, ...(as ? { as } : {}), plan: { branches: [{ when: [{ var: lead.id, some: false }], decision: optional ? { kind: "skip" } : decisionFor(0) }], otherwise: { ...decisionFor(0), targets: [{ var: lead.id }, ...targets.slice(1, pickCount(step, shape))] } } } } : {}) } : {}),
             queuedPlan: plan ?? null,
           };
         });
@@ -461,6 +467,9 @@ Writing your night rules (tools night_planStep, night_ready)
 - Conditional on a card you will see: a step that says "canBranchOn" may depend on the card seen at the earlier step of the same action; "exampleConditionalPlan" is a ready-to-edit example built from your legal choices:
   { "step": "trade", "plan": { "branches": [ { "roles": ["werewolf", "tracker"], "decision": { "kind": "skip" } } ], "otherwise": { "kind": "do" } } }
   The first branch whose roles include the card you saw applies; "otherwise" covers every other card. Role ids are in table.deck. A branch whose cards are all named by an earlier branch never applies.
+- VARIABLES: a step's "canUse" lists what your earlier steps will have told you by the time it resolves (typed: cards, roles, teams, flag, number). Use one as a target, { "var": "gather.phoenix" } in place of a slot; as a role to name, "role": { "var": "pack.centre" }; or as a condition, a branch's "when" (all must hold). A Lure that dresses the Phoenix as a Werewolf, or itself if no player was dealt one:
+  { "step": "lure", "plan": { "branches": [ { "when": [{ "var": "gather.phoenix", "some": false }], "decision": { "kind": "pick", "targets": [{ "k": "p", "i": <your seat> }], "role": "sage" } } ], "otherwise": { "kind": "pick", "targets": [{ "var": "gather.phoenix" }], "role": "werewolf" } } }
+  Conditions by type: cards { "var", "some": true | false } or { "var", "has": <slot or { "var" }> }; roles { "var", "roles": [ids] } (or "some"); teams { "var", "teams": [...] }; flag { "var", "is": true | false }; number { "var", "min", "max" }. A target may leave some out: { "var": "follow.swapped", "except": "gather.phoenix" }; "random.avoid" may name a cards variable too. A variable that holds several gives one at random. A decision whose variable holds nothing usable is passed over for the next that applies; if none is left, that part is drawn at random. Variables hold what you were TOLD.
 - Steps that only happen in some cases (a lone wolf's scent) need no condition from you: write the rule, and if the step does not happen you are told why.
 - After the night, "nightTimeline" lists what you did and saw at each entry, which branch of your rule applied, any step that turned out not to happen (and why), and which decisions were random because you left no rule.
 

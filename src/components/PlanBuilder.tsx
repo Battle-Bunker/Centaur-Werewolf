@@ -9,6 +9,10 @@
  *   If I see  [Werewolf ✓] [Tracker ✓] [Sage] [Centaur] …  → target       a branch is a set of cards; tick to refine
  *   Otherwise (Sage, Centaur, …)                            → target       everything no branch names
  *
+ * Every step after one that tells the player something can also use what it will have told them (shared/nightVars.ts):
+ * as a target ("The Phoenix (as dealt)"), as the role to name ("Roles in the centre"), or as a condition
+ * (+ If: [The Phoenix…] → there is none / is Alice / …), alone or joined with "and".
+ *
  * A target may also be a RULE: "at random", optionally leaving out the players you are told of tonight (your pack) or
  * the cards you have looked at, for a choice that depends on what you only learn as the night resolves. A card belongs
  * to at most one branch. Whatever is left without a rule is decided at random.
@@ -17,10 +21,11 @@
  * became is shown with its own steps and the same editor (rules sent with `as: <role>`).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isAuto, legalTargets, uncovered, type Decision, type LogEntry, type Plan, type Progress, type RandomPick, type StepPlan } from "../../shared/engine";
+import { isAuto, legalTargets, targetVars, uncovered, type Decision, type LogEntry, type Plan, type Progress, type RandomPick, type StepPlan } from "../../shared/engine";
 import { NIGHT_ACTION } from "../../shared/nightActions";
+import { isVar, varsFor, type Cond, type NightVar, type Target, type VarRef } from "../../shared/nightVars";
 import { aRole, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
-import { describe, randomLabel, slotLabel, viaLabel } from "../../shared/text";
+import { describe, randomLabel, slotLabel, targetLabel, varLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
 import { actsAtNight, isCopier, TEAMS } from "../app/teams";
@@ -28,13 +33,24 @@ import { Avatar, Card, CommandButton } from "./bits";
 import { IconCheck, IconClock, IconMirror, IconPlus, IconX } from "./icons";
 import { CardBack, RoleIcon } from "../cards/RoleIcon";
 
-interface Row { roles: RoleId[]; decision?: Decision }
+/** `look`: the row has a condition on the card seen (its `roles`, perhaps none ticked yet). */
+interface Row { look: boolean; roles: RoleId[]; when: Cond[]; decision?: Decision }
 interface Draft { branches: Row[]; otherwise?: Decision }
 type Focus = number | "else";
 
+const sameTarget = (a: Target, b: Target) => (isVar(a) || isVar(b) ? isVar(a) && isVar(b) && a.var === b.var && a.except === b.except : sameSlot(a, b));
+const sameRole = (a: RoleId | VarRef | undefined, b: RoleId | VarRef | undefined) => (isVar(a) || isVar(b) ? isVar(a) && isVar(b) && a.var === b.var : a === b);
 const sameDecision = (a: Decision | undefined, b: Decision) =>
-  !!a && a.kind === b.kind && (a.kind !== "pick" || (b.kind === "pick" && a.role === b.role && JSON.stringify(a.random ?? null) === JSON.stringify(b.random ?? null) && a.targets.length === b.targets.length && a.targets.every((t, i) => sameSlot(t, b.targets[i])))) && (a.kind !== "name" || (b.kind === "name" && a.role === b.role));
-const toPlan = (d: Draft): StepPlan => ({ branches: d.branches.flatMap(b => (b.roles.length && b.decision ? [{ roles: b.roles, decision: b.decision }] : [])), ...(d.otherwise ? { otherwise: d.otherwise } : {}) });
+  !!a && a.kind === b.kind && (a.kind !== "pick" || (b.kind === "pick" && sameRole(a.role, b.role) && JSON.stringify(a.random ?? null) === JSON.stringify(b.random ?? null) && a.targets.length === b.targets.length && a.targets.every((t, i) => sameTarget(t, b.targets[i])))) && (a.kind !== "name" || (b.kind === "name" && sameRole(a.role, b.role)));
+/** A condition still being filled in (no card or team ticked) does not count yet. */
+const complete = (c: Cond) => !("roles" in c && !c.roles.length) && !("teams" in c && !c.teams.length);
+const rowReady = (b: Row) => (b.look || b.when.length > 0) && (!b.look || b.roles.length > 0) && b.when.every(complete);
+const toPlan = (d: Draft): StepPlan => ({ branches: d.branches.flatMap(b => (rowReady(b) && b.decision ? [{ ...(b.look ? { roles: b.roles } : {}), ...(b.when.length ? { when: b.when } : {}), decision: b.decision }] : [])), ...(d.otherwise ? { otherwise: d.otherwise } : {}) });
+const toDraft = (p: StepPlan | undefined): Draft => ({ branches: p?.branches.map(b => ({ look: !!b.roles?.length, roles: b.roles ?? [], when: b.when ?? [], decision: b.decision })) ?? [], otherwise: p?.otherwise });
+/** The variables a decision uses. */
+const varsIn = (d: Decision | undefined): string[] => (d?.kind === "pick" ? [...d.targets, d.role] : d?.kind === "name" ? [d.role] : []).flatMap(x => (isVar(x) ? [x.var] : []));
+/** A plan as text with its keys in order: the server returns them sorted, and an echo of what was sent must read as the same plan (else unfinished rows are lost). */
+const canon = (x: unknown): string => JSON.stringify(x, (_k, y: unknown) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
 const isEmpty = (p: StepPlan) => !p.branches.length && !p.otherwise;
 const FRESH: Progress = { step: 0, picks: {}, seen: {}, done: false };
 
@@ -197,47 +213,51 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
   const seen = src ? progress.seen[src.id] : undefined;
   /** Branching is on offer while the earlier look has not happened yet. */
   const canBranch = !!src && !seen;
+  const vars = useMemo(() => (live ? [] : varsFor(role, step.id, v.settings.rules)), [live, role, step.id, v.settings.rules]);
+  /** What else a condition can test: everything learned before, but the card seen (it has its own row) and the player's own picks. */
+  const condVars = vars.filter(x => !x.picked && x.id !== (src ? `${src.id}.role` : ""));
+  const canRule = canBranch || condVars.length > 0;
   const count = pickCount(step, shape);
   const names = useMemo(() => legalRoles(step, shape.deck ?? [], role.id), [step, shape.deck, role.id]);
   const server = plan[step.id] as StepPlan | undefined;
-  const serverJson = JSON.stringify(server ?? null);
+  const serverJson = canon(server ?? null);
   const sent = useRef(serverJson);
-  const [draft, setDraft] = useState<Draft>(() => ({ branches: server?.branches.map(b => ({ ...b })) ?? [], otherwise: server?.otherwise }));
-  const [partial, setPartial] = useState<Record<string, Slot[]>>({});
-  const [partialRole, setPartialRole] = useState<Record<string, RoleId>>({});
+  const [draft, setDraft] = useState<Draft>(() => toDraft(server));
+  const [partial, setPartial] = useState<Record<string, Target[]>>({});
+  const [partialRole, setPartialRole] = useState<Record<string, RoleId | VarRef>>({});
   const [focus, setFocus] = useState<Focus>("else");
   const [flash, setFlash] = useState(0);
   useEffect(() => {
     if (serverJson === sent.current) return;
     sent.current = serverJson;
-    setDraft({ branches: server?.branches.map(b => ({ ...b })) ?? [], otherwise: server?.otherwise });
+    setDraft(toDraft(server));
   }, [serverJson]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = (next: Draft) => {
     setDraft(next);
     const p = toPlan(next);
-    const json = isEmpty(p) ? "null" : JSON.stringify(p);
+    const json = isEmpty(p) ? "null" : canon(p);
     if (json === sent.current) return;
     sent.current = json;
     if (!isEmpty(p)) setFlash(f => f + 1);
     const args = { step: step.id, ...(as ? { as } : {}) };
-    void (isEmpty(p) ? exec("night.clearStep", args) : exec("night.planStep", { ...args, plan: p })).catch(() => { sent.current = serverJson; setDraft({ branches: server?.branches.map(b => ({ ...b })) ?? [], otherwise: server?.otherwise }); });
+    void (isEmpty(p) ? exec("night.clearStep", args) : exec("night.planStep", { ...args, plan: p })).catch(() => { sent.current = serverJson; setDraft(toDraft(server)); });
   };
   const decisionAt = (at: Focus) => (at === "else" ? draft.otherwise : draft.branches[at]?.decision);
   const setAt = (d: Draft, at: Focus, dec: Decision | undefined): Draft => (at === "else" ? { ...d, otherwise: dec } : { ...d, branches: d.branches.map((b, i) => (i === at ? { ...b, decision: dec } : b)) });
   const clearPartial = (at: Focus) => { setPartial(p => ({ ...p, [String(at)]: [] })); };
   const choose = (at: Focus, d: Decision) => { clearPartial(at); commit(setAt(draft, at, sameDecision(decisionAt(at), d) ? undefined : d)); };
   /** The targets picked so far in a row, in order: the queued ones, or the ones being picked. */
-  const picksAt = (at: Focus): Slot[] => { const d = decisionAt(at); return d?.kind === "pick" ? d.targets : partial[String(at)] ?? []; };
-  const roleAt = (at: Focus): RoleId | undefined => { const d = decisionAt(at); return d?.kind === "pick" || d?.kind === "name" ? d.role : partialRole[String(at)]; };
+  const picksAt = (at: Focus): Target[] => { const d = decisionAt(at); return d?.kind === "pick" ? d.targets : partial[String(at)] ?? []; };
+  const roleAt = (at: Focus): RoleId | VarRef | undefined => { const d = decisionAt(at); return d?.kind === "pick" || d?.kind === "name" ? d.role : partialRole[String(at)]; };
   /** A pick step that also names a role is complete only with both. */
-  const finish = (at: Focus, targets: Slot[], named: RoleId | undefined) => {
+  const finish = (at: Focus, targets: Target[], named: RoleId | VarRef | undefined) => {
     if (targets.length < count || (step.names && !named)) return false;
     clearPartial(at);
     commit(setAt(draft, at, { kind: "pick", targets, ...(step.names ? { role: named } : {}) }));
     return true;
   };
-  const pickTarget = (at: Focus, s: Slot) => {
+  const pickTarget = (at: Focus, s: Target) => {
     setFocus(at);
     const cur = picksAt(at), named = roleAt(at);
     if (count <= 1) {
@@ -246,27 +266,43 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
       if (!finish(at, [s], named)) { setPartial(p => ({ ...p, [String(at)]: [s] })); if (decisionAt(at)) commit(setAt(draft, at, undefined)); }
       return;
     }
-    const has = cur.some(t => sameSlot(t, s));
-    const next = has ? cur.filter(t => !sameSlot(t, s)) : [...cur, s];
+    const has = cur.some(t => sameTarget(t, s));
+    const next = has ? cur.filter(t => !sameTarget(t, s)) : [...cur, s];
     if (finish(at, next, named)) return;
     setPartial(p => ({ ...p, [String(at)]: next }));
     if (decisionAt(at)) commit(setAt(draft, at, undefined));
   };
-  const nameRole = (at: Focus, r: RoleId) => {
+  const nameRole = (at: Focus, r: RoleId | VarRef) => {
     setFocus(at);
     if (!step.pick) return choose(at, { kind: "name", role: r });
     setPartialRole(p => ({ ...p, [String(at)]: r }));
     if (!finish(at, picksAt(at), r)) { if (decisionAt(at)) commit(setAt(draft, at, undefined)); }
   };
+  const setRow = (at: number, row: Partial<Row>) => commit({ ...draft, branches: draft.branches.map((b, i) => (i === at ? { ...b, ...row } : b)) });
+  const flip = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
+  /** Between rows that depend on the card alone, a card belongs to one row at most. */
+  const alone = (b: Row) => b.look && !b.when.length;
   const toggleRole = (at: number, r: RoleId) => commit({
     ...draft,
-    branches: draft.branches.map((b, i) => (i === at ? { ...b, roles: b.roles.includes(r) ? b.roles.filter(x => x !== r) : [...b.roles, r] } : { ...b, roles: b.roles.filter(x => x !== r) })),
+    branches: draft.branches.map((b, i) => (i === at ? { ...b, roles: flip(b.roles, r) } : alone(b) && alone(draft.branches[at]) ? { ...b, roles: b.roles.filter(x => x !== r) } : b)),
   });
-  const addBranch = (roles: RoleId[]) => { commit({ ...draft, branches: [...draft.branches, { roles }] }); setFocus(draft.branches.length); };
+  const addRow = (row: Partial<Row>) => { commit({ ...draft, branches: [...draft.branches, { look: false, roles: [], when: [], ...row }] }); setFocus(draft.branches.length); };
+  const addBranch = (roles: RoleId[]) => addRow({ look: true, roles });
+  const setCond = (at: number, k: number, c: Cond | null) => {
+    const b = draft.branches[at], when = c ? b.when.map((x, i) => (i === k ? c : x)) : b.when.filter((_, i) => i !== k);
+    if (!b.look && !when.length) removeBranch(at); else setRow(at, { when });
+  };
+  /** What a new condition on a variable starts as. */
+  const freshCond = (x: NightVar): Cond => (x.type === "cards" ? { var: x.id, some: true } : x.type === "roles" ? { var: x.id, roles: [] } : x.type === "teams" ? { var: x.id, teams: [] } : x.type === "flag" ? { var: x.id, is: true } : { var: x.id, min: 1 });
   const removeBranch = (at: number) => { commit({ ...draft, branches: draft.branches.filter((_, i) => i !== at) }); setFocus("else"); };
 
   const targets = useMemo(() => legalTargets(step, mine.seat, shape), [step, mine.seat, shape]);
-  const taken = new Set(draft.branches.flatMap(b => b.roles));
+  const aims = useMemo<VarRef[]>(() => {
+    const found = targetVars(step, mine.seat, shape, vars), seats = found.filter(x => x.tag);
+    return found.flatMap(x => [{ var: x.id }, ...(x.swapped ? seats.map(y => ({ var: x.id, except: y.id })) : [])]);
+  }, [step, mine.seat, shape, vars]);
+  const roleVars = step.names ? vars.filter(x => x.type === "roles") : [];
+  const taken = new Set(draft.branches.flatMap(b => (alone(b) ? b.roles : [])));
   const rest = outcomes.filter(r => !taken.has(r));
   const open = uncovered(toPlan(draft), outcomes);
   const teams = TEAMS.filter(t => rest.some(r => ROLE[r]?.team === t) && !outcomes.every(r => ROLE[r]?.team === t));
@@ -280,12 +316,12 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
     const left = count - focusedPicks.length;
     const pools = step.pick.pools;
     const what = pools.includes("center") && pools.some(p => p !== "center") ? "a card (player or centre)" : pools.includes("center") ? "a centre card" : "a player";
-    const rowName = at === "else" ? (canBranch && draft.branches.length ? "Otherwise" : "") : `If I see ${draft.branches[at]?.roles.map(roleName).join(", ") || "…"}`;
+    const rowName = at === "else" ? (canRule && draft.branches.length ? "Otherwise" : "") : draft.branches[at]?.look && !draft.branches[at].when.length ? `If I see ${draft.branches[at].roles.map(roleName).join(", ") || "…"}` : `Condition ${at + 1}`;
     const prefix = `${as ? `As the ${roleName(as)}: ` : ""}${rowName ? `${rowName}: ` : ""}`;
     const needsName = step.names && !roleAt(at);
     setPicker({
       legal: targets,
-      chosen: focusedPicks,
+      chosen: focusedPicks.filter((t): t is Slot => !isVar(t)),
       ordered: count > 1,
       done: left === 0 && !needsName,
       hint: (left === 0 ? (needsName ? `${prefix}now name a role in your panel.` : `${prefix}queued. Click another to change it.`)
@@ -296,9 +332,12 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
   }, [publish, focus, focusedJson, JSON.stringify(draft), JSON.stringify(partialRole), step.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Target rules on offer: at random; and, where the actor will have met a group or looked at a card, at random without them.
-  const rules: RandomPick[] = !step.pick || live ? [] : [{ avoid: [] }, ...((role.night ?? []).some(a => NIGHT_ACTION[a].group) && step.pick.pools.includes("others") ? [{ avoid: ["known"] } as RandomPick] : []), ...(src ? [{ avoid: ["seen"] } as RandomPick] : [])];
-  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} rules={rules}
+  const rules: RandomPick[] = !step.pick || live ? [] : [{ avoid: [] }, ...((role.night ?? []).some(a => NIGHT_ACTION[a].group) && step.pick.pools.includes("others") ? [{ avoid: ["known"] } as RandomPick] : []), ...(src ? [{ avoid: ["seen"] } as RandomPick] : []), ...(l => (l.length > 1 ? l.map((x): RandomPick => ({ avoid: [x.id] })) : []))(targetVars(step, mine.seat, shape, vars).filter(x => x.tag))];
+  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} rules={rules} role={role.id} aims={aims} roleVars={roleVars}
     onTarget={s => pickTarget(at, s)} onName={r => nameRole(at, r)} onChoose={d => { setFocus(at); choose(at, d); }} />;
+
+  /** Variables the last rule relies on that may hold nothing, with no rule yet for that case. */
+  const maybeNone = vars.filter(x => !x.sure && varsIn(draft.otherwise).includes(x.id) && !draft.branches.some(b => b.when.some(c => c.var === x.id && "some" in c && !c.some)));
 
   return (
     <div className={`editor${live ? " is-live" : ""}`}>
@@ -308,37 +347,54 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
           <p>You saw <b>{seen.map(roleName).join(", ")}</b>. Your rule for this is below.</p>
         </div>
       )}
-      {canBranch && draft.branches.map((b, i) => (
-        <div key={i} className={`rule${focus === i ? " is-focus" : ""}`} onFocusCapture={() => setFocus(i)} onMouseDown={() => setFocus(i)}>
-          <div className="rule-head">
-            <span className="rule-if">If I see</span>
-            <span className="rule-sum">{b.roles.length ? `${b.roles.length} card${b.roles.length > 1 ? "s" : ""}` : "no cards yet"}</span>
-            <button type="button" className="icon-btn" onClick={() => removeBranch(i)} title="Remove this condition. Its cards go back to Otherwise." aria-label="Remove this condition"><IconX size={14} /></button>
+      {canRule && draft.branches.map((b, i) => {
+        const more = condVars.filter(x => !b.when.some(c => c.var === x.id));
+        return (
+          <div key={i} className={`rule${focus === i ? " is-focus" : ""}`} onFocusCapture={() => setFocus(i)} onMouseDown={() => setFocus(i)}>
+            <div className="rule-head">
+              <span className="rule-if">{b.look ? "If I see" : "If"}</span>
+              <span className="rule-sum">{b.look ? (b.roles.length ? `${b.roles.length} card${b.roles.length > 1 ? "s" : ""}` : "no cards yet") : ""}</span>
+              <button type="button" className="icon-btn" onClick={() => removeBranch(i)} title={b.look && !b.when.length ? "Remove this condition. Its cards go back to Otherwise." : "Remove this rule."} aria-label="Remove this condition"><IconX size={14} /></button>
+            </div>
+            {b.look && <RoleChips label="Cards this condition covers" outcomes={outcomes} on={r => b.roles.includes(r)} elsewhere={r => alone(b) && !b.roles.includes(r) && taken.has(r)} onToggle={r => toggleRole(i, r)} />}
+            {b.when.map((c, k) => {
+              const x = condVars.find(y => y.id === c.var) ?? vars.find(y => y.id === c.var);
+              return (
+                <div key={c.var} className="cond">
+                  <div className="cond-head">{(b.look || k > 0) && <span className="rule-if">and</span>}<b>{varLabel(c.var, role.id)}</b>
+                    {(b.look || b.when.length > 1) && <button type="button" className="icon-btn" onClick={() => setCond(i, k, null)} title="Remove this part of the condition." aria-label={`Remove the condition on ${varLabel(c.var, role.id)}`}><IconX size={14} /></button>}
+                  </div>
+                  {x && <CondEditor v={v} seat={mine.seat} role={role.id} x={x} others={vars.filter(y => y.type === "cards" && y.id !== x.id && !y.picked && (x.swapped || y.swapped))} cond={c} outcomes={outcomes} shape={shape} onChange={next => setCond(i, k, next)} />}
+                </div>
+              );
+            })}
+            {(more.length > 0 || (canBranch && !b.look)) && (
+              <div className="add-cond">
+                <span className="add-cond-label"><IconPlus size={14} /> and</span>
+                {canBranch && !b.look && <button type="button" className="chip chip-add" onClick={() => setRow(i, { look: true })}>The card I see…</button>}
+                {more.map(x => <button key={x.id} type="button" className="chip chip-add" onClick={() => setRow(i, { when: [...b.when, freshCond(x)] })}>{x.label}…</button>)}
+              </div>
+            )}
+            {rowReady(b) ? <><div className="rule-then">then</div>{picker(i)}</> : <p className="step-note">Tick at least one {b.when.some(c => "teams" in c && !c.teams.length) ? "team" : "card"}.</p>}
           </div>
-          <div className="role-chips" role="group" aria-label="Cards this condition covers">
-            {TEAMS.map(t => outcomes.filter(r => ROLE[r]?.team === t)).filter(g => g.length).map((g, gi) => (
-              <span key={gi} className="role-chip-group">
-                {g.map(r => {
-                  const on = b.roles.includes(r), elsewhere = !on && taken.has(r);
-                  return (
-                    <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${on ? " is-on" : ""}${elsewhere ? " is-elsewhere" : ""}`} aria-pressed={on} onClick={() => toggleRole(i, r)}>
-                      <RoleIcon role={r} />{roleName(r)}{on && <IconCheck size={12} strokeWidth={2.6} />}{elsewhere && <span className="sr-only"> (in another condition: moves here)</span>}
-                    </button>
-                  );
-                })}
-              </span>
-            ))}
-          </div>
-          {b.roles.length ? <><div className="rule-then">then</div>{picker(i)}</> : <p className="step-note">Tick at least one card.</p>}
-        </div>
-      ))}
-      <div className={`rule rule-else${focus === "else" ? " is-focus" : ""}${canBranch && draft.branches.length ? "" : " is-plain"}`} onFocusCapture={() => setFocus("else")} onMouseDown={() => setFocus("else")}>
-        {canBranch && draft.branches.length > 0 && (
-          <div className="rule-head"><span className="rule-if">Otherwise</span><span className="rule-sum">{rest.length ? rest.map(roleName).join(", ") : "nothing left"}</span></div>
+        );
+      })}
+      <div className={`rule rule-else${focus === "else" ? " is-focus" : ""}${canRule && draft.branches.length ? "" : " is-plain"}`} onFocusCapture={() => setFocus("else")} onMouseDown={() => setFocus("else")}>
+        {canRule && draft.branches.length > 0 && (
+          <div className="rule-head"><span className="rule-if">Otherwise</span><span className="rule-sum">{!draft.branches.some(alone) ? "" : rest.length ? rest.map(roleName).join(", ") : "nothing left"}</span></div>
         )}
-        {canBranch && !draft.branches.length && <div className="rule-head"><span className="rule-if">Whatever I see</span></div>}
+        {canRule && !draft.branches.length && <div className="rule-head"><span className="rule-if">{canBranch ? "Whatever I see" : "Always"}</span></div>}
         {picker("else")}
+        {maybeNone.map(x => (
+          <p key={x.id} className="step-note var-note">If there is none ({x.label.toLowerCase()}), that part is drawn at random. <button type="button" className="chip chip-add" onClick={() => addRow({ when: [{ var: x.id, some: false }] })}><IconPlus size={12} /> Say what to do then</button></p>
+        ))}
       </div>
+      {condVars.length > 0 && (
+        <div className="add-cond">
+          <span className="add-cond-label"><IconPlus size={14} /> If</span>
+          {condVars.map(x => <button key={x.id} type="button" className="chip chip-add" onClick={() => addRow({ when: [freshCond(x)] })} title="Adds a condition on what you will have learned by then.">{x.label}…</button>)}
+        </div>
+      )}
       {canBranch && (
         <div className="add-cond">
           <span className="add-cond-label"><IconPlus size={14} /> If I see</span>
@@ -352,6 +408,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
       )}
       <p key={flash} className={`coverage${open.length ? "" : " is-full"}${flash ? " is-flash" : ""}`} aria-live="polite">
         {!open.length ? <><IconCheck size={14} strokeWidth={2.4} /> {live ? "Chosen." : "A rule for every outcome."}</>
+          : canRule && toPlan(draft).branches.length > 0 && open.length === outcomes.length ? "No rule for any other case: that is decided at random."
           : canBranch && open.length < outcomes.length ? `No rule if you see ${open.map(roleName).join(", ")}: that case is decided at random.`
           : live ? "Choose now: it happens at once and cannot be changed. Left alone, a card is copied at random when planning ends." : "No rule yet: this step would be decided at random."}
       </p>
@@ -359,20 +416,72 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
   );
 }
 
+/** Role chips by team, each ticked or not. */
+function RoleChips({ label, outcomes, on, elsewhere, onToggle }: { label: string; outcomes: RoleId[]; on(r: RoleId): boolean; elsewhere?(r: RoleId): boolean; onToggle(r: RoleId): void }) {
+  return (
+    <div className="role-chips" role="group" aria-label={label}>
+      {TEAMS.map(t => outcomes.filter(r => ROLE[r]?.team === t)).filter(g => g.length).map((g, gi) => (
+        <span key={gi} className="role-chip-group">
+          {g.map(r => {
+            const is = on(r), away = !is && !!elsewhere?.(r);
+            return (
+              <button key={r} type="button" className={`role-chip team-${ROLE[r].team}${is ? " is-on" : ""}${away ? " is-elsewhere" : ""}`} aria-pressed={is} onClick={() => onToggle(r)}>
+                <RoleIcon role={r} />{roleName(r)}{is && <IconCheck size={12} strokeWidth={2.6} />}{away && <span className="sr-only"> (in another condition: moves here)</span>}
+              </button>
+            );
+          })}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A condition on one variable, by its type: cards (any, none, this player, one of another list), roles, teams, yes or no, a number. */
+function CondEditor({ v, seat, role, x, others, cond, outcomes, shape, onChange }: {
+  v: View; seat: number; role: RoleId; x: NightVar; others: NightVar[]; cond: Cond; outcomes: RoleId[]; shape: Shape; onChange(c: Cond): void;
+}) {
+  if (x.type === "roles") {
+    const roles = "roles" in cond ? cond.roles : [];
+    return <RoleChips label={x.label} outcomes={outcomes} on={r => roles.includes(r)} onToggle={r => onChange({ var: x.id, roles: roles.includes(r) ? roles.filter(y => y !== r) : [...roles, r] })} />;
+  }
+  const chips: { label: string; cond: Cond; on?: boolean }[] =
+    x.type === "cards" ? [
+      { label: "At least one", cond: { var: x.id, some: true } }, { label: "None", cond: { var: x.id, some: false } },
+      ...legalTargets({ id: "", title: "", effects: [], pick: { pools: x.pools ?? [], count: 1 } }, seat, shape).map(s => ({ label: slotLabel(s, v, seat), cond: { var: x.id, has: s } })),
+      ...others.map(o => ({ label: `Includes ${varLabel(o.id, role).replace(/^./, c => c.toLowerCase())}`, cond: { var: x.id, has: { var: o.id } } })),
+    ]
+    : x.type === "teams" ? TEAMS.map(t => {
+      const teams = "teams" in cond ? cond.teams : [];
+      return { label: TEAM_NAME[t].replace(/ \(.*\)$/, ""), on: teams.includes(t), cond: { var: x.id, teams: teams.includes(t) ? teams.filter(y => y !== t) : [...teams, t] } };
+    })
+    : x.type === "flag" ? [{ label: "Yes", cond: { var: x.id, is: true } }, { label: "No", cond: { var: x.id, is: false } }]
+    : [{ label: "None", cond: { var: x.id, max: 0 } }, ...[1, 2, 3].map(n => ({ label: `${n} or more`, cond: { var: x.id, min: n } }))];
+  return (
+    <div className="choices" role="group" aria-label={x.label}>
+      {chips.map(c => {
+        const on = c.on ?? JSON.stringify(c.cond) === JSON.stringify(cond);
+        return <button key={c.label} type="button" className={`chip${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => onChange(c.cond)}>{c.label}</button>;
+      })}
+    </div>
+  );
+}
+
 /** One decision: the targets as small tiles (picked in order when there are several), a role to name, plus Skip or Do it. */
-function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, rules, onTarget, onName, onChoose }: {
-  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Slot[]; named: RoleId | undefined; names: RoleId[]; rules: RandomPick[];
-  onTarget(s: Slot): void; onName(r: RoleId): void; onChoose(d: Decision): void;
+function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, rules, role, aims, roleVars, onTarget, onName, onChoose }: {
+  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Target[]; named: RoleId | VarRef | undefined; names: RoleId[]; rules: RandomPick[];
+  /** The role whose step it is, and what it will have learned that can be a target or a role to name. */
+  role: RoleId; aims: VarRef[]; roleVars: NightVar[];
+  onTarget(s: Target): void; onName(r: RoleId | VarRef): void; onChoose(d: Decision): void;
 }) {
   const rotate = step.effects.some(e => e.kind === "rotate");
-  const label = (s: Slot) => slotLabel(s, v, seat);
-  const canSkip = !!step.optional;
+  const label = (s: Target) => targetLabel(s, v, seat, role);
+  const canSkip = step.optional;
   return (
     <div className="decision">
       {step.pick && (
         <div className="targets" role="group" aria-label={count > 1 ? `Choose ${count} in order` : "Choose one"}>
           {targets.map(s => {
-            const k = picks.findIndex(t => sameSlot(t, s));
+            const k = picks.findIndex(t => sameTarget(t, s));
             const on = k >= 0;
             const p = s.k === "p" ? v.players[s.i] : null;
             return (
@@ -386,13 +495,22 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
           })}
         </div>
       )}
+      {step.pick && aims.length > 0 && (
+        <div className="choices" role="group" aria-label="Or what you will have learned">
+          <span className="rule-then">or</span>
+          {aims.map(t => {
+            const k = picks.findIndex(p => sameTarget(p, t)), on = k >= 0;
+            return <button key={`${t.var}-${t.except ?? ""}`} type="button" className={`chip chip-var${on ? " is-on" : ""}`} aria-pressed={on} title="What you will have learned by then; one of them at random if there are several." onClick={() => onTarget(t)}>{label(t)}{on && count > 1 && <b> {k + 1}</b>}</button>;
+          })}
+        </div>
+      )}
       {step.pick && rules.length > 0 && (
         <div className="choices" role="group" aria-label="Or choose by rule">
           <span className="rule-then">or</span>
           {rules.map(r => {
             const on = value?.kind === "pick" && !!value.random && JSON.stringify(value.random) === JSON.stringify(r);
             const needsName = !!step.names && !named;
-            return <button key={r.avoid.join()} type="button" className={`chip chip-rule${on ? " is-on" : ""}`} aria-pressed={on} disabled={needsName} title={needsName ? "Name a role first." : "The target is drawn when your action plays, among the ones allowed."} onClick={() => onChoose({ kind: "pick", targets: [], random: r, ...(step.names ? { role: named } : {}) })}>{randomLabel(r)}</button>;
+            return <button key={r.avoid.join()} type="button" className={`chip chip-rule${on ? " is-on" : ""}`} aria-pressed={on} disabled={needsName} title={needsName ? "Name a role first." : "The target is drawn when your action plays, among the ones allowed."} onClick={() => onChoose({ kind: "pick", targets: [], random: r, ...(step.names ? { role: named } : {}) })}>{randomLabel(r, role)}</button>;
           })}
         </div>
       )}
@@ -405,6 +523,10 @@ function DecisionPicker({ v, step, seat, targets, count, value, picks, named, na
                 <RoleIcon role={r} />{roleName(r)}{named === r && <IconCheck size={12} strokeWidth={2.6} />}
               </button>
             ))}
+            {roleVars.map(x => {
+              const on = isVar(named) && named.var === x.id;
+              return <button key={x.id} type="button" className={`chip chip-var${on ? " is-on" : ""}`} aria-pressed={on} title="What you will have learned by then; one of them at random if there are several." onClick={() => onName({ var: x.id })}>{x.label}</button>;
+            })}
             {!names.length && <span className="step-note">There is no role you can name.</span>}
           </div>
         </div>
