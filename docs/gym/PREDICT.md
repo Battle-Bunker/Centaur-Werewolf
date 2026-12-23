@@ -42,6 +42,8 @@ a winner that repeats. Its leads are worth a one-card roster contrast, not a con
   between batches. Never paste results into a predictor's prompt.
 - **First answer counts.** Rows are append-only and the first row with an id wins.
 - **Statistical members** (`base-rate`, `similar-decks`), corrections and weights leave the predicted roster's own games out.
+- **`own-past`** is the exception: after a card changes, it says the deck will do what it did before the change. It is the
+  forecast to beat for a rule change. Predictors still never see the deck's own results.
 - **Backtests** (`brief --backtest --epoch <old epoch>`) ask about games that already exist. Run them from a checkout of the
   rules those games were played under. They are always reported apart from real forecasts.
 
@@ -50,6 +52,8 @@ a winner that repeats. Its leads are worth a one-card roster contrast, not a con
 - **Skill** is measured against `base-rate`, which says every deck is the average deck. Above 0 is real knowledge of the deck.
 - **After correction** is the table that tells principles apart: each predictor's steady lean is removed using the other
   rosters, and what is left is whether it can tell decks apart.
+- **Foreseeing a card change** appears once decks have been forecast and played (8 games) both before and after a card
+  changed. Old forecasts keep their old games; brief and register the same decks again after the change lands.
 - With fewer than about 15 scored rosters the ranges overlap. Do not crown or drop a principle on less.
 
 ## Improving the principles
