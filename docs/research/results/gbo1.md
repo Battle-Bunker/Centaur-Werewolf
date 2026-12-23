@@ -24,12 +24,12 @@ at 45%.
 
 ## Findings
 
-1. **The One Night cards are the best addition.** Four of the seven decks with a 75% or better chance of balance and 16 or
-   more games that are not controls or two-Foal decks hold a Cutpurse, Ostler or Wrangler (CA8, CA5, TW5, TS6). They do not
+1. **The One Night cards are the best addition.** Of the 13 decks with 16 or more games and a 75% or better chance
+   of balance, five hold a Cutpurse, Ostler or Wrangler (CA8, CD8, CA5, TW5, TS6). They do not
    suit every deck: a Cutpurse alone left the Pyre at 13% in CU5, and TW8 gave the Pyre nothing in 12 games.
 2. **A second Foal probably makes the day matter more.** DF5, DF8 and DP8 flipped 30 of 52 replays, their parents 23.8 of 55:
    14 points, standard error about 10. A second Sage does not help.
-3. **The Pyre is the weakest team** (23% overall). The Stoker does not fix that: 23% across six Stoker decks. The Brander
+3. **The Pyre is the weakest team** (23% overall). The Stoker does not fix that: 22% over the seven Stoker decks with 16 or more games. The Brander
    suits five seats (15 of 45) and fails at eight (2 of 29).
 4. **The winner follows the table's top suspect.** When both replays pile on the same seat the same team wins 84% of the
    time, otherwise 22%. No feature of a night predicts flips well enough to use.
