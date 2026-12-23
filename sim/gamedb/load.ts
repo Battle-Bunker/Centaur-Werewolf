@@ -1,9 +1,12 @@
 /**
  * The game database's loaders: one finished game in, rows out (docs/gym/GAMEDB.md). Pure, so they can be tested.
+ * People's games come from the app's own log (shared/gameLog.ts), which rebuilds them exactly.
  * Every role is written with today's name, whatever it was called when the game was played.
  */
-import { ROLE, ROLES } from "../../shared/roles.ts";
 import { parseTalk } from "../../shared/claims.ts";
+import { replay, type Entry, type Frame } from "../../shared/gameLog.ts";
+import { ROLE, ROLES } from "../../shared/roles.ts";
+import { nightLine } from "../../shared/text.ts";
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS games (
@@ -11,14 +14,15 @@ CREATE TABLE IF NOT EXISTS games (
   roster TEXT, roster_name TEXT, players INTEGER, centre INTEGER, night TEXT, talk TEXT, draw TEXT, night_key TEXT, deal_seed INTEGER, night_seed INTEGER,
   winner TEXT, centaur_won INTEGER, werewolf_won INTEGER, pyre_won INTEGER, headline TEXT, notes TEXT,
   wolves_dealt INTEGER, wolves INTEGER, wolf_team INTEGER, pyre_team INTEGER, phoenix INTEGER, moved INTEGER,
-  fell INTEGER, wolves_fell INTEGER, centaurs_fell INTEGER, phoenix_fell INTEGER, messages INTEGER, seconds REAL, deck TEXT, rules TEXT, path TEXT);
+  fell INTEGER, wolves_fell INTEGER, centaurs_fell INTEGER, phoenix_fell INTEGER, messages INTEGER, seconds REAL, deck TEXT, rules TEXT, settings TEXT, build TEXT, path TEXT);
 CREATE TABLE IF NOT EXISTS seats (
   game TEXT, seat INTEGER, name TEXT, player TEXT, model TEXT, dealt TEXT, held TEXT, became TEXT, plays TEXT, dealt_team TEXT, team TEXT, is_wolf INTEGER,
   moved INTEGER, won INTEGER, fell INTEGER, votes_against INTEGER, vote INTEGER, vote_random INTEGER, vote_plays TEXT, vote_team TEXT, vote_wolf INTEGER, vote_fell INTEGER,
   claim TEXT, claim_true INTEGER, messages INTEGER, why TEXT, PRIMARY KEY (game, seat));
 CREATE TABLE IF NOT EXISTS centre (game TEXT, card INTEGER, dealt TEXT, final TEXT, PRIMARY KEY (game, card));
 CREATE TABLE IF NOT EXISTS events (game TEXT, n INTEGER, step TEXT, seat INTEGER, kind TEXT, target INTEGER, target2 INTEGER, centre INTEGER, role TEXT, true_role TEXT, text TEXT, PRIMARY KEY (game, n));
-CREATE TABLE IF NOT EXISTS messages (game TEXT, n INTEGER, seat INTEGER, phase TEXT, text TEXT, PRIMARY KEY (game, n));
+CREATE TABLE IF NOT EXISTS messages (game TEXT, n INTEGER, seat INTEGER, phase TEXT, text TEXT, at TEXT, name TEXT, via TEXT, seal TEXT, forged INTEGER, PRIMARY KEY (game, n));
+CREATE TABLE IF NOT EXISTS actions (game TEXT, n INTEGER, at TEXT, phase TEXT, seat INTEGER, name TEXT, action TEXT, via TEXT, args TEXT, changed TEXT, PRIMARY KEY (game, n));
 CREATE TABLE IF NOT EXISTS turns (game TEXT, n INTEGER, seat INTEGER, kind TEXT, notes TEXT, say TEXT, ready INTEGER, pick INTEGER, pick_plays TEXT, pick_team TEXT, raw TEXT, PRIMARY KEY (game, n));
 CREATE TABLE IF NOT EXISTS claims (game TEXT, n INTEGER, seat INTEGER, kind TEXT, target INTEGER, centre INTEGER, role TEXT, is_true INTEGER);
 CREATE TABLE IF NOT EXISTS roles (id TEXT, name TEXT PRIMARY KEY, team TEXT, wolf INTEGER, library TEXT);
@@ -29,7 +33,7 @@ CREATE VIEW nights AS SELECT night_key, min(roster) roster, min(epoch) epoch, co
   count(DISTINCT winner) outcomes, count(DISTINCT winner) > 1 AS flipped, group_concat(id, ' ') games FROM games WHERE valid = 1 AND night_key IS NOT NULL GROUP BY night_key;
 `;
 export type Row = Record<string, string | number | null>;
-export interface Rows { games: Row; seats: Row[]; centre: Row[]; events: Row[]; messages: Row[]; turns: Row[]; claims: Row[] }
+export interface Rows { games: Row; seats: Row[]; centre: Row[]; events: Row[]; messages: Row[]; turns: Row[]; claims: Row[]; actions: Row[] }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const byName = new Map<string, string>();
@@ -105,6 +109,19 @@ function finish(g: Row, seats: Row[], rest: Omit<Rows, "games" | "seats">): Rows
   return { games: g, seats, ...rest };
 }
 
+/** What each seat said about itself and its looks, checked against the record (shared/claims.ts misses some, invents few). */
+function claimsIn(chat: Any[], names: { id: string; name: string }[], seats: Row[], events: Row[]): Row[] {
+  const talk = parseTalk(chat.map((m, i) => ({ n: m.n ?? i, seat: m.seat, from: m.from, text: m.text, phase: m.phase })), names, seats.map(s => ({ seat: s.seat as number, name: s.name as string })));
+  const saw = (seat: number, role: string, where: (e: Row) => boolean) => Number(events.some(e => e.kind === "look" && e.seat === seat && e.role === today(role) && where(e)));
+  const claims: Row[] = [
+    ...talk.claims.map(c => { const s = seats[c.seat], role = today(c.role); return { n: c.n, seat: c.seat, kind: "role", target: c.seat, centre: null, role, is_true: s ? Number([s.dealt, s.became, s.held, s.plays].includes(role)) : null }; }),
+    ...talk.looks.map(c => ({ n: c.n, seat: c.by, kind: "look", target: c.seat, centre: null, role: today(c.role), is_true: saw(c.by, c.role, e => e.target === c.seat) })),
+    ...talk.centre.map(c => ({ n: c.n, seat: c.by, kind: "centre", target: null, centre: c.i, role: today(c.role), is_true: saw(c.by, c.role, e => e.centre === c.i) })),
+  ].sort((a, b) => a.n - b.n);
+  for (const s of seats) { const c = claims.find(x => x.kind === "role" && x.seat === s.seat); if (c) { s.claim = c.role; s.claim_true = c.is_true; } }
+  return claims;
+}
+
 /** A game of the AI players: `result` is result.json (the host's view), `game` game.json, `answers` the seats' turns. */
 export function aiGame(result: Any, game: Any, answers: { seat: string | number; kind: string; answer?: string }[], led: Ledger): Rows {
   const r = result.result, chat = (result.chat ?? []) as Any[];
@@ -120,14 +137,7 @@ export function aiGame(result: Any, game: Any, answers: { seat: string | number;
   });
   const events: Row[] = (r.nightLog ?? []).map((l: string, n: number) => ({ n, ...parseEvent(l) }));
   const turns = answers.map((a, n) => ({ n, ...parseTurn(a) })) as Row[];
-  // What each seat said about itself and its looks, checked against the record (shared/claims.ts misses some, invents few).
-  const talk = parseTalk(chat.map((m, i) => ({ n: m.n ?? i, seat: m.seat, from: m.from, text: m.text, phase: m.phase })), names, seats.map(s => ({ seat: s.seat as number, name: s.name as string })));
-  const claims: Row[] = [
-    ...talk.claims.map(c => { const s = seats[c.seat], role = today(c.role); return { n: c.n, seat: c.seat, kind: "role", target: c.seat, centre: null, role, is_true: s ? Number([s.dealt, s.became, s.held, s.plays].includes(role)) : null }; }),
-    ...talk.looks.map(c => ({ n: c.n, seat: c.by, kind: "look", target: c.seat, centre: null, role: today(c.role), is_true: Number(events.some(e => e.kind === "look" && e.seat === c.by && e.target === c.seat && e.role === today(c.role))) })),
-    ...talk.centre.map(c => ({ n: c.n, seat: c.by, kind: "centre", target: null, centre: c.i, role: today(c.role), is_true: Number(events.some(e => e.kind === "look" && e.seat === c.by && e.centre === c.i && e.role === today(c.role))) })),
-  ].sort((a, b) => a.n - b.n);
-  for (const s of seats) { const c = claims.find(x => x.kind === "role" && x.seat === s.seat); if (c) { s.claim = c.role; s.claim_true = c.is_true; } }
+  const claims = claimsIn(chat, names, seats, events);
   return finish({
     id: led.label, source: "ai", at: game.at, campaign: led.campaign ?? null, session: led.session ?? null, epoch: led.epoch ?? null, role_key: led.roleKey ?? "", current: 0, valid: Number(led.valid ?? true), invalid_why: led.why ?? null,
     roster: led.roster ?? null, roster_name: null, night: led.night ?? null, talk: game.talk ?? "rounds", draw: led.draw ? `${led.seeds ?? led.campaign}/${led.draw}` : null, night_key: r.scenario?.fingerprint ? `${led.epoch}/${led.roster}/${r.scenario.fingerprint}` : null, deal_seed: game.dealSeed ?? r.dealSeed ?? null, night_seed: game.nightSeed ?? r.scenario?.nightSeed ?? null,
@@ -135,7 +145,7 @@ export function aiGame(result: Any, game: Any, answers: { seat: string | number;
     messages: chat.filter(m => m.phase === "day" && m.seat !== null).length, seconds: game.seconds ?? null, deck: deck.map(today).join(", "), rules: JSON.stringify(game.rules ?? {}), path: led.raw ?? null,
   }, seats, {
     centre: (r.dealtCentre ?? r.scenario?.dealtCentre ?? []).map((d: string, i: number) => ({ card: i + 1, dealt: today(d), final: today(r.centre?.[i]) })),
-    events, turns, claims, messages: chat.map((m, i) => ({ n: m.n ?? i, seat: m.seat ?? null, phase: m.phase ?? null, text: m.text })),
+    events, turns, claims, actions: [], messages: chat.map((m, i) => ({ n: m.n ?? i, seat: m.seat ?? null, phase: m.phase ?? null, text: m.text })),
   });
 }
 
@@ -149,16 +159,71 @@ export function ledgerGame(led: Ledger & Any): Rows {
   return x;
 }
 
-/** A game played by people in the app: one row of the `roundResults` table. It has no talk, notes or night log. */
-export function peopleGame(x: Any): Rows {
-  const seats: Row[] = x.seats.map((s: Any, i: number) => ({
-    seat: i, name: s.name, player: null, model: null, dealt: today(s.dealt), held: today(s.held), became: null, plays: today(s.playedAs), team: team(s.team), moved: Number(s.dealt !== s.held),
-    won: bit(s.won), fell: bit(s.eliminated), votes_against: s.votesAgainst, vote: s.vote, vote_random: bit(s.randomVote), messages: null, why: s.counted?.text ?? null, claim: null, claim_true: null,
+/** One row of the app's `roundResults` table: how a finished game was counted. */
+export type Round = Any;
+/** A message as the app stores it. */
+export type Said = { _creationTime?: number; at?: number; player: string; name: string; text: string; phase: string; via: string; seal?: string; mark?: string; forged?: boolean };
+
+/**
+ * A game played in the app, from its log and the row written at the count. Either may be missing: a game from before the
+ * log has the row alone (and its typed chat), and a game that was never finished has the log alone.
+ */
+export function peopleGame(x: Round | null, log: Entry[] = [], said: Said[] = []): Rows | null {
+  const frames = [...replay(log)], played = frames.filter(f => f.room?.game), last: Frame | undefined = played.filter(f => f.room.phase === "ended").at(-1) ?? played.at(-1);
+  if (!x && !last) return null;
+  const g = last?.room.game, s = g?.state, everyone: Any = Object.assign({}, ...frames.map(f => f.state.players), last?.state.players), nameOf = (id: string) => everyone[id]?.name ?? "(left)";
+  const names = g ? { players: g.seats.map((id: string) => ({ name: nameOf(id) })) } : { players: x.seats };
+  const seatOfPlayer = (id: string | undefined, name: string) => { const i = g && id ? g.seats.indexOf(id) : names.players.findIndex((p: Any) => p.name === name); return i < 0 ? null : i; };
+  const round = x ?? { code: log[0].code, round: log[0].game, at: log.at(-1)!.at, seats: g.seats.map((_: Any, i: number) => ({ name: names.players[i].name, dealt: s.dealt[i], held: s.cards[i], playedAs: s.adopted[String(s.inst[i])] ?? s.cards[i], vote: g.votes[i] })), center: s.center, dealtCenter: s.dealtCenter, deck: last!.room.settings.deck, rules: s.rules, dealSeed: g.dealSeed, headline: `Not finished: the game was left ${last!.room.phase === "night" ? "in the night" : `in the ${last!.room.phase}`}.` };
+  const seats: Row[] = round.seats.map((p: Any, i: number) => ({
+    seat: i, name: p.name, player: null, model: null, dealt: today(p.dealt), held: today(p.held), became: today(s?.adopted[String(i)]), plays: today(p.playedAs), team: team(p.team) ?? roleTeam(p.playedAs), moved: Number(s ? s.inst[i] !== i : p.dealt !== p.held),
+    won: bit(p.won), fell: bit(p.eliminated), votes_against: p.votesAgainst ?? null, vote: p.vote ?? null, vote_random: bit(p.randomVote), messages: null, why: g?.outcome?.why?.[i] ?? p.counted?.text ?? null, claim: null, claim_true: null,
   }));
-  return finish({
-    id: `table-${x.code}-${new Date(x.at).toISOString().slice(0, 10)}-${x.round}`, source: "people", at: new Date(x.at).toISOString(), campaign: null, session: x.code, epoch: null, role_key: "", current: null, valid: 1, invalid_why: null,
-    roster: null, roster_name: null, night: "played", talk: "aloud", draw: null, night_key: null, deal_seed: x.dealSeed ?? null, night_seed: null,
-    centaur_won: Number(x.winningTeam === "centaur"), werewolf_won: Number(x.winningTeam === "werewolf"), pyre_won: Number(!!(x.pyreWon ?? x.burned)), headline: x.headline, notes: (x.notes ?? []).join(" ") || null,
-    messages: null, seconds: null, deck: x.deck.map(today).join(", "), rules: JSON.stringify(x.rules ?? {}), path: "convex roundResults",
-  }, seats, { centre: x.dealtCenter.map((d: string, i: number) => ({ card: i + 1, dealt: today(d), final: today(x.center[i]) })), events: [], turns: [], claims: [], messages: [] });
+  const events: Row[] = (g?.log ?? []).map((e: Any, n: number) => ({ n, ...parseEvent(nightLine(e, s, names)) }));
+  // The log keeps each message with the entry it came in; before the log there is the messages table alone.
+  const logged = frames.flatMap(f => f.entry.changes.filter(c => c.t === "messages" && !c.ops[0]?.p.length && c.ops[0]?.v).map(c => ({ ...(c.ops[0].v as Said), at: f.entry.at })));
+  const seen = new Set(logged.map(m => `${m.player} ${m.text}`));
+  const talk = [...said.filter(m => !seen.has(`${m.player} ${m.text}`)).map(m => ({ ...m, at: m.at ?? m._creationTime })), ...logged].sort((a, b) => a.at! - b.at!).map((m, n) => ({ ...m, n, seat: seatOfPlayer(m.player, m.name) }));
+  const claims = claimsIn(talk.map(m => ({ n: m.n, seat: m.seat, from: m.name, text: m.text, phase: m.phase })), [...new Set(round.deck as string[])].map(id => ({ id, name: today(id)! })), seats, events);
+  for (const p of seats) p.messages = talk.filter(m => m.seat === p.seat && m.phase === "day").length;
+  const turns = Object.values(last?.state.aiTurns ?? {}).map((t: Any, n) => ({ n, ...parseTurn({ seat: t.seat, kind: t.kind, answer: JSON.stringify(t.answer ?? null) }), notes: t.notes ?? null })) as Row[];
+  // Everything anybody did, and what the server did by itself: one row each, in order.
+  const actions: Row[] = frames.flatMap(({ entry, room }) => {
+    const of = (act?: number) => { const cs = entry.changes.filter(c => c.act === act).map(({ act: _, ...c }) => c); return cs.length ? JSON.stringify(cs) : null; };
+    const phase = room?.phase ?? null, row = (r: Row): Row => ({ at: iso(entry.at), phase, ...r });
+    return [...entry.acts.map((a, i) => row({ seat: a.seat ?? null, name: a.player ? nameOf(a.player) : null, action: a.id, via: a.via, args: a.args === undefined ? null : JSON.stringify(a.args), changed: of(i) })), ...(of() ? [row({ seat: null, name: null, action: "server", via: "server", args: null, changed: of() })] : [])];
+  }).map((r, n) => ({ n, ...r }));
+  const end = frames.find(f => f.room?.phase === "ended");
+  const out = finish({
+    id: `table-${round.code}-${iso(round.at).slice(0, 10)}-${round.round}`, source: "people", at: iso(round.at), campaign: null, session: round.code, epoch: null, role_key: "", current: null, valid: Number(!!x), invalid_why: x ? null : "not finished",
+    roster: null, roster_name: null, night: "played", talk: "aloud", draw: null, night_key: null, deal_seed: round.dealSeed ?? null, night_seed: g?.nightSeed ?? null,
+    centaur_won: Number(round.winningTeam === "centaur"), werewolf_won: Number(round.winningTeam === "werewolf"), pyre_won: Number(!!(round.pyreWon ?? round.burned)), headline: round.headline, notes: (round.notes ?? []).join(" ") || null,
+    messages: talk.filter(m => m.phase === "day").length, seconds: g ? ((end?.entry.at ?? log.at(-1)!.at) - g.planStartsAt) / 1000 : null, deck: round.deck.map(today).join(", "), rules: JSON.stringify(round.rules ?? {}),
+    settings: last ? JSON.stringify(last.room.settings) : null, build: log.at(-1)?.build ?? null, path: log.length ? "convex gameLog" : "convex roundResults",
+  }, seats, {
+    centre: round.dealtCenter.map((d: string, i: number) => ({ card: i + 1, dealt: today(d), final: today(round.center[i]) })), events, turns, claims, actions,
+    messages: talk.map(m => ({ n: m.n, seat: m.seat, phase: m.phase, text: m.text, at: iso(m.at!), name: m.name, via: m.via, seal: m.seal ?? (m.mark === "signed" ? "signet" : null), forged: m.seal ? Number(!!m.forged) : null })),
+  });
+  if (!x) Object.assign(out.games, { winner: null, centaur_won: null, werewolf_won: null, pyre_won: null });
+  return out;
+}
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** A game from before 10 December 2026, when the app kept nothing of a finished game but what was typed during it. */
+function talkOnly(code: string, n: number, said: Said[]): Rows | null {
+  if (!said.some(m => m.phase === "day")) return null;
+  const x = peopleGame({ code, round: n, at: said[0]._creationTime, seats: [], center: [], dealtCenter: [], deck: [], rules: {}, headline: "Only the typed talk of this game was kept.", winningTeam: null }, [], said)!;
+  Object.assign(x.games, { valid: 0, invalid_why: "only its talk was kept", winner: null, centaur_won: null, werewolf_won: null, pyre_won: null, players: null, rules: null });
+  return x;
+}
+
+/** Every game of the app: its log rows, its counted rounds and its messages, as they were exported (sim/gamedb/app.ts). */
+export function appGames(log: (Entry & { _creationTime?: number })[], rounds: Round[], said: (Said & { room: string; game?: number; round: number })[], codes: Record<string, string> = {}): { rows: Rows[]; failed: string[] } {
+  const games = new Map<string, { log: Entry[]; round: Round | null; said: Said[] }>(), failed: string[] = [], rows: Rows[] = [];
+  const of = (room: string, n: number) => { const k = `${room} ${n}`; if (!games.has(k)) games.set(k, { log: [], round: null, said: [] }); return games.get(k)!; };
+  for (const e of [...log].sort((a, b) => (a._creationTime ?? a.at) - (b._creationTime ?? b.at))) of(e.room, e.game).log.push(e);
+  for (const r of rounds) of(r.room, r.round).round = r;
+  for (const m of said) of(m.room, m.game ?? m.round).said.push(m);
+  for (const [k, g] of games) { try { const r = peopleGame(g.round, g.log, g.said) ?? talkOnly(codes[k.split(" ")[0]] ?? "?", Number(k.split(" ")[1]), g.said); if (r) rows.push(r); } catch (e) { failed.push(`${g.round?.code ?? k}: ${(e as Error).message}`); } }
+  return { rows, failed };
 }

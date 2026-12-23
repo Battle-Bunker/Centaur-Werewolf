@@ -1,5 +1,7 @@
 /** Words for slots, decisions and log entries, in the second person for your own journal and the third for the log. */
-import type { Decision, LogEntry, LogEvent, RandomPick } from "./engine";
+import { orderOf, type Decision, type GameState, type LogEntry, type LogEvent, type RandomPick } from "./engine";
+import { actionName } from "./nightActions";
+import { entryAction } from "./nightOrder";
 import { isVar, scriptVars, type Cond, type Target, type VarRef } from "./nightVars";
 import { aRole, ROLE, roleName, TEAM_NAME, type RoleId, type Slot, type StepDef } from "./roles";
 
@@ -159,6 +161,12 @@ export function revealHidden(e: LogEntry, v: Names): string {
   if (h.instance) out.push(`acted ${h.instance.n} of ${h.instance.of} in this stack`);
   if (h.source !== undefined) out.push(h.source === "ghost" ? "nobody held it: a ghost result from their own seat" : h.source === "none" ? "nobody held it" : `copied from ${seatName(h.source, v)}`);
   return out.length ? ` [${out.join("; ")}]` : "";
+}
+
+/** One log entry as the post-game log lists it: the action it belongs to, what happened, and what was really true. */
+export function nightLine(e: LogEntry, s: GameState, v: Names): string {
+  const order = orderOf(s), when = e.turn > order.length ? (e.step === "day" ? "Day" : "Dawn") : actionName(entryAction(order[e.turn - 1] ?? "?"));
+  return `[${when}] ${describe(e, v, -1)}${revealHidden(e, v)}${e.via === "forced" ? " (random: no rule)" : ""}${e.hidden?.instance ? ` (acted ${e.hidden.instance.n} of ${e.hidden.instance.of} in this stack)` : ""}`;
 }
 
 /** How a seat's vote reads in the results: by whom, for whom, and whether the game cast it. */

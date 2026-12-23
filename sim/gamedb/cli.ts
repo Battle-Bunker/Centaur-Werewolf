@@ -2,6 +2,7 @@
  * The game database: every recorded game in one SQLite file, to find games by what happened in them.
  *
  *   npx tsx sim/gamedb/cli.ts sync                                   load games recorded since the last sync
+ *   npx tsx sim/gamedb/cli.ts sync --app                             and fetch the games people played in the app
  *   npx tsx sim/gamedb/cli.ts find --dealt "Pale Foal" --no-dealt @wolf --won centaur --current
  *   npx tsx sim/gamedb/cli.ts show <game id>                         the whole game: truth, night, talk, private notes
  *   npx tsx sim/gamedb/cli.ts sql "SELECT ..."                       anything else
@@ -18,7 +19,8 @@ import { DatabaseSync } from "node:sqlite";
 import { ROLES } from "../../shared/roles.ts";
 import { HOME, isCurrent, REPO, roster } from "../gym/epoch.ts";
 import { canon, readLedger } from "../gym/joint.ts";
-import { aiGame, ledgerGame, peopleGame, SCHEMA, type Ledger, type Row, type Rows } from "./load.ts";
+import { exported, pull } from "./app.ts";
+import { aiGame, appGames, ledgerGame, SCHEMA, type Ledger, type Row, type Rows } from "./load.ts";
 import { parseFlags, where, type Flags } from "./query.ts";
 
 const { flags, args } = parseFlags(process.argv.slice(2)), [cmd = "help", ...rest] = args;
@@ -54,6 +56,7 @@ function refresh(db: DatabaseSync) {
 const json = async (f: string) => JSON.parse(await readFile(f, "utf8"));
 const jsonl = (s: string) => s.split("\n").filter(l => l.startsWith("{")).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 async function sync() {
+  if (has("app")) await pull();
   const dir = mkdtempSync(join(tmpdir(), "gamedb-sync-")), file = join(dir, "games.db");
   if (existsSync(SHARED) && !has("rebuild")) copyFileSync(SHARED, file);
   const db = open(file); db.exec("PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF"); db.exec(SCHEMA);
@@ -76,8 +79,11 @@ async function sync() {
   }
   // Each game is about 1 MB on a network mount: many small reads at once, few enough to stay light on memory.
   await Promise.all(Array.from({ length: 24 }, async () => { for (let j = jobs.pop(); j; j = jobs.pop()) { try { await folder(j.path, j.led); } catch (e) { failed.push(`${j.led.label}: ${(e as Error).message}`); } } }));
-  // Rounds that people played in the app: sync --people FILE (docs/gym/GAMEDB.md says how to get the file).
-  const people = get("people"); if (people) for (const x of jsonl(await readFile(people, "utf8"))) put(peopleGame(x));
+  // Games in the app: read again each time, since one still going has more to it now.
+  if (has("app") || has("rebuild")) {
+    const app = appGames(...exported()); failed.push(...app.failed);
+    for (const r of app.rows) { for (const t of Object.keys(r)) db.prepare(`DELETE FROM ${t} WHERE ${t === "games" ? "id" : "game"} = ?`).run(r.games.id); if (seen.delete(r.games.id as string)) added--; put(r); }
+  }
 
   refresh(db);
   const n = db.prepare("SELECT count(*) n FROM games").get() as { n: number };
@@ -121,7 +127,9 @@ function show(db: DatabaseSync, id: string) {
     ...seats.map(s => `${s.seat} ${s.name}: ${s.dealt}${s.held !== s.dealt ? ` > ${s.held}` : ""}${s.plays !== s.held ? ` (as ${s.plays})` : ""}, ${s.team}, ${s.won ? "won" : "lost"}${s.fell ? ", ELIMINATED" : ""}; voted ${who(s.vote)}${s.vote_random ? " (random)" : ""}; ${s.votes_against} against${s.claim ? `; claimed ${s.claim}${s.claim_true ? "" : " (false)"}` : ""}${s.player ? `; ${s.player}/${s.model}` : ""}`),
   ].join("\n"));
   const events = all("SELECT * FROM events WHERE game = ? ORDER BY n"); if (events.length) console.log(`\n## Night\n${events.map(e => `[${e.step}] ${e.text}`).join("\n")}`);
-  const messages = all("SELECT * FROM messages WHERE game = ? ORDER BY n"); if (messages.length) console.log(`\n## Talk\n${messages.map(m => `${m.n} ${who(m.seat)}: ${m.text}`).join("\n")}`);
+  const messages = all("SELECT * FROM messages WHERE game = ? ORDER BY n"); if (messages.length) console.log(`\n## Talk\n${messages.map(m => `${m.n} ${m.seat === null ? m.name ?? "nobody" : who(m.seat)}${m.seal ? ` (sealed: ${m.seal}${m.forged ? ", forged" : ""})` : ""}: ${m.text}`).join("\n")}`);
+  const actions = all("SELECT * FROM actions WHERE game = ? AND action <> 'server' AND action NOT LIKE 'chat.%' ORDER BY n");
+  if (actions.length) console.log(`\n## Everything done\n${actions.map(a => `${a.at.slice(11, 19)} [${a.phase}] ${a.seat === null ? a.name ?? "" : who(a.seat)} ${a.action}${a.args && a.args !== "{}" ? ` ${a.args}` : ""}`).join("\n")}`);
   const turns = has("no-notes") ? [] : all("SELECT * FROM turns WHERE game = ? AND notes IS NOT NULL ORDER BY seat, n");
   if (turns.length) console.log(`\n## Private notes\n${turns.map(t => `${who(t.seat)} (${t.kind}${t.pick === null ? "" : `, ${t.kind === "vote" ? "votes" : "leans"} ${who(t.pick)}`}): ${t.notes}`).join("\n")}`);
 }

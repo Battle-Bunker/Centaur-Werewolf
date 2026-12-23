@@ -13,15 +13,15 @@ import type { Id } from "./_generated/dataModel";
 import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, targetVars, visibleRevealed, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { actionName } from "../shared/nightActions";
 import { describeRequired } from "../shared/mustDeal";
-import { describeOrder, entryAction } from "../shared/nightOrder";
+import { describeOrder } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
 import { varsFor } from "../shared/nightVars";
 import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
 import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
-import { cardOf, describe, revealHidden, seatName, voteLine, type Names } from "../shared/text";
-import { nightLength, seatedHumans, type Game } from "./game";
+import { cardOf, describe, nightLine, revealHidden, seatName, voteLine, type Names } from "../shared/text";
+import { seatedHumans, type Game } from "./game";
 import { liveness, ONLINE_TIMEOUT_MS } from "./presence";
 import { redact, sealNote } from "./rooms";
 import { loadScope, talkGame, type Scope } from "./scope";
@@ -408,7 +408,7 @@ export const view = internalQuery({
         dealSeed: game.dealSeed ?? null,
         heldInstances: { seats: s.inst, centre: s.cinst, note: "The physical card each seat (and centre slot) holds at the end: instance i < players was dealt to seat i, instance players + n to centre card n + 1." },
         scenario: { fingerprint: game.fingerprint ?? null, dealSeed: game.dealSeed ?? null, nightSeed: game.nightSeed ?? null, dealt: s.dealt.map(r => ROLE[r].name), dealtCentre: s.dealtCenter.map(r => ROLE[r].name), note: "Runs with the same fingerprint had the same deal, night seed and night (every action and result): only the day differed." },
-        nightLog: game.log.map(e => `[${e.turn > nightLength(game) ? (e.step === "day" ? "Day" : "Dawn") : actionName(entryAction(orderOf(game.state)[e.turn - 1] ?? "?"))}] ${describe(e, names, -1)}${revealHidden(e, names)}${e.via === "forced" ? " (random: no rule)" : ""}${e.hidden?.instance ? ` (acted ${e.hidden.instance.n} of ${e.hidden.instance.of} in this stack)` : ""}`),
+        nightLog: game.log.map(e => nightLine(e, game.state, names)),
       };
     }
     return out;

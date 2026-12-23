@@ -29,7 +29,8 @@
  * action calling the Anthropic API, only where ANTHROPIC_API_KEY is set on the deployment.
  */
 import { v } from "convex/values";
-import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { AI_LIMITS, commandsFor, parseDecision, type AiDecision, type AiTurnKind } from "../shared/ai";

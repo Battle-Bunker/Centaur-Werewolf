@@ -4,7 +4,8 @@
  * the `list` query. Nothing else reads or writes the `presets` table.
  */
 import { ConvexError, v, type GenericValidator } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { mutation } from "./recorded";
 import type { Doc } from "./_generated/dataModel";
 import { deckProblem } from "../shared/engine";
 import { loadConfig, loadNotice } from "../shared/presetLoad";

@@ -17,7 +17,8 @@
  * Secrets are never stored: only their SHA-256 hashes are.
  */
 import { v } from "convex/values";
-import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalQuery, type MutationCtx } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import type { Id } from "./_generated/dataModel";
 import { isAccountScope, SCOPE_ORDER, type AccountScope } from "../shared/commands";
 import type { User } from "./identity";

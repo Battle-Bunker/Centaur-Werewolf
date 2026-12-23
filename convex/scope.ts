@@ -20,12 +20,7 @@ export interface Scope {
   seat: number;
 }
 
-/**
- * The game a room's table talk belongs to right now. A game is numbered by its deal (`round`); the lobby already
- * belongs to the game that follows, so the talk starts afresh the moment the table returns to the lobby (play again
- * or abandon), and the result screen keeps the talk of the game just finished until then.
- */
-export const talkGame = (room: Pick<Doc<"rooms">, "round" | "phase">) => room.round + (room.phase === "lobby" ? 1 : 0);
+export { talkGame } from "../shared/gameLog";
 
 export async function loadScope(ctx: QueryCtx, caller: { user: string | null } | { player: Id<"players"> }, code: string | undefined): Promise<Scope | null> {
   if (!code) return null;

@@ -4,7 +4,8 @@
  * permission each needs; these act for `user`, the account the connection belongs to, and nothing else.
  */
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import * as presets from "./presets";
 
 /** rooms_list: the tables the person sits at. */

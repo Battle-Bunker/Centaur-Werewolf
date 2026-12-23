@@ -15,7 +15,8 @@
  * Without the three LIVEKIT_* environment variables all of this is inert and the game runs exactly as without video.
  */
 import { ConvexError, v } from "convex/values";
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { mediaAccess, mediaConfig, mediaIdentity, mediaPolicy, mediaRoomName, mintAccessToken, mintServerToken, participantPermission, samePermission, TOKEN_TTL_S, type MediaPolicy, type ParticipantPermission, type RoomMeta } from "../shared/media";

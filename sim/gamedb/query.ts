@@ -23,9 +23,9 @@ const PLACES: Record<string, { from: string; col: string; team?: string }> = {
   fell: { from: "seats x WHERE x.game = g.id AND x.fell = 1", col: "x.plays", team: "x.team" },
   centre: { from: "centre x WHERE x.game = g.id", col: "x.dealt" },
 };
-const TABLES: Record<string, string> = { seat: "seats", event: "events", message: "messages", turn: "turns", claim: "claims" };
+const TABLES: Record<string, string> = { seat: "seats", event: "events", message: "messages", turn: "turns", claim: "claims", action: "actions" };
 /** Flags that stand alone; every other flag takes a value. */
-export const SWITCHES = new Set(["current", "flipped", "invalid", "count", "json", "show", "random", "no-notes", "rebuild"]);
+export const SWITCHES = new Set(["current", "flipped", "invalid", "count", "json", "show", "random", "no-notes", "rebuild", "app"]);
 const LISTS = ["dealt", "held", "fell", "centre", "deck"];
 
 export type Flags = [string, string][];

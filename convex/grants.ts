@@ -21,7 +21,8 @@
  * belongs to, and its code is released only to that connection, once.
  */
 import { ConvexError, v } from "convex/values";
-import { internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import type { Doc, Id } from "./_generated/dataModel";
 import { GRANT_HOURS, PERMISSION_ORDER, type RoomPermission } from "../shared/commands";
 import { SIGNED_OUT, userOf, type User } from "./identity";

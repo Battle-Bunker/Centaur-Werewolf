@@ -30,7 +30,7 @@ Flags combine with AND. Any flag with a value can be negated with `--no-`, and r
 | `--current` | the game followed today's rules and card versions |
 | `--flipped`, `--replays 2` | the same deal and night, played again, ended differently; was played at least this often |
 | `--seat SQL` | some seat matches, e.g. `--seat "x.dealt='Sage' AND x.fell AND x.claim_true"` |
-| `--event`, `--message`, `--turn`, `--claim SQL` | the same for a night event, message, AI turn or claim |
+| `--event`, `--message`, `--turn`, `--claim`, `--action SQL` | the same for a night event, message, AI turn, claim, or thing done in the app |
 | `--where SQL` | anything about the game `g`, e.g. `--where "g.wolves = 0 AND g.moved >= 2"` |
 | `--invalid` | also include games the gym ruled invalid (left out by default) |
 
@@ -49,7 +49,8 @@ Output: `--count`, `--limit N`, `--random` (a random sample), `--show` (whole ga
 | `games` | game | `winner` such as `centaur+pyre`; `wolves`, `phoenix`, `wolf_team`, `pyre_team` count seats at the vote; `*_fell` count eliminations; `current` |
 | `seats` | player | `plays` is the card that counted; `claim` and `claim_true` are the first role claimed; `vote_wolf`, `vote_team`: what the voted player held; `player` and `model` are the AI's style and model |
 | `events` | night log line | `kind` (look, swap, disguise, copy, team, learned, ...), `role` as shown and `true_role` |
-| `messages` | chat message | |
+| `messages` | chat message | in people's games also the time, and `seal` / `forged` for a sealed one |
+| `actions` | thing done in the app, in order | people's games only: night rules set and changed, votes and changes of vote, tokens, ready, timers; `args` as sent, `changed` every stored value it changed |
 | `turns` | AI decision | `notes`, `say`, and `pick`: the seat it leaned to or voted for, with `pick_team` and `pick_plays` |
 | `claims` | role or look claimed in chat | read by pattern matching, see below |
 | `centre`, `roles` | centre card; role as it is today | |
@@ -80,19 +81,23 @@ npx tsx sim/gamedb/cli.ts sql "SELECT turn, count(*) n, avg(pick_team = 'werewol
 - **Claims are read by patterns.** The role claims are good enough to count. A look claim (`kind = 'look'`) is often
   misread, so read the message before calling someone a liar.
 - **Names are today's.** The Foal was called Centaur until 10 December, and the chat of those games still says so.
-- **People's games** (`source = 'people'`) hold the deal, votes and result only: the app keeps no talk or night log. Their
-  rules are whatever that table set, so `current` is empty and `--current` leaves them out.
+- **People's games** (`source = 'people'`) hold the night, votes, tokens, typed talk and every action, but not what was
+  said aloud. Their rules are whatever that table set (`rules`, `settings`, and the commit in `build`), so `current` is
+  empty and `--current` leaves them out. An unfinished game is there with `--invalid`. Games before 10 December have only
+  their typed talk. In the 12 games of 23 December, recovered from the database's change log, `actions` were worked out
+  from what changed (`via = 'worked out'`).
 
 ## Loading
 
 `sync` adds every game in the gym's ledger that is missing, about 700 games a minute. `sync --rebuild` starts again,
-which is needed after a change to `SCHEMA` or to how rows are read; then also reload the two extra sources:
+which is needed after a change to `SCHEMA` or to how rows are read. People's games are then loaded again from their copies;
+the extra source needs:
 
 ```sh
 # 109 AI games from before the gym (9 December)
 mkdir -p /tmp/confirm2 && tar xzf /mnt/project-files/roster-confirm2/runs.tgz -C /tmp/confirm2
 npx tsx sim/gamedb/cli.ts sync --dir /tmp/confirm2/sim/runs/ai/confirm2 --campaign confirm2 --raw roster-confirm2/runs.tgz
-# Rounds people played in the app: run again whenever there were new ones. Reads only.
-CONVEX_DEPLOY_KEY="$CONVEX_DEV_DEPLOY_KEY" npx convex data roundResults --limit 5000 --format jsonl > /tmp/people.jsonl
-npx tsx sim/gamedb/cli.ts sync --people /tmp/people.jsonl
 ```
+
+People's games: `npx tsx sim/gamedb/cli.ts sync --app` copies the app's records (reading only, with the dev deploy key in the
+environment) to `/mnt/project-files/app-games/`, then loads them. A game still going is read again the next time.
