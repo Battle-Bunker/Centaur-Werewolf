@@ -1,0 +1,22 @@
+{
+ "id": "ZD8",
+ "name": "Two-Foal Eight with the Spooker and Drover",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "spooker",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "drover"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Hollow Sage -> Spooker and Pickpocket -> Drover. (23 Dec 2026, from DF8)"
+}

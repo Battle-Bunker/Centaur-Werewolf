@@ -1,0 +1,26 @@
+{
+ "id": "SD7",
+ "name": "Stoked Two-Foal Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "Sentry -> second Foal in SM7, where the Centaurs win too little. (23 Dec 2026, from SM7)"
+}
