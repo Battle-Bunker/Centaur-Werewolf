@@ -1,0 +1,22 @@
+{
+ "id": "CD8",
+ "name": "Two-Foal Eight with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "cutpurse",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Rustler -> Cutpurse. (23 Dec 2026, from DF8)"
+}
