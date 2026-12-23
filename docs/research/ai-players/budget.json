@@ -648,13 +648,6 @@
    "calls": 36,
    "players": 6,
    "note": "noise-aware heuristic at 15% noise; control is r-noise15-6p"
-  },
-  {
-   "label": "logtest",
-   "at": "2026-12-23T23:55:44.435Z",
-   "usd": 0,
-   "calls": 20,
-   "players": 5
   }
  ],
  "other": [
