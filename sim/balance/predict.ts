@@ -1,11 +1,14 @@
 /**
  * Rival predictors of a roster's statistical profile (procedure: docs/gym/PREDICT.md).
  *
- *   npx tsx sim/balance/predict.ts brief --batch ID --rosters A,B [--models opus,sonnet] [--backtest] [--epoch E]
+ *   npx tsx sim/balance/predict.ts brief --batch ID --rosters A,B [--models opus,sonnet] [--principles a,b] [--backtest] [--epoch E]
  *        writes one self-contained brief per principle x model, prints one subagent launch line each (model<TAB>prompt)
  *   npx tsx sim/balance/predict.ts register --batch ID
  *        validates the answers, appends them to the ledger with the statistical predictors and the ensembles, and
  *        prints the ranking of the rosters by predicted balance
+ *   npx tsx sim/balance/predict.ts refresh [--rosters A,B]
+ *        recombines the registered predictions with what later results taught about each predictor (run it between
+ *        rounds) and rewrites $GYM_HOME/predictions-rank.json, the scheduler's prior: {roster: chance of balanced}
  *   npx tsx sim/balance/predict.ts score [--out FILE] [--json FILE]
  *        scores every registered prediction on games recorded after it and rewrites $GYM_HOME/predictions.md
  *   npx tsx sim/balance/predict.ts import-candidates
@@ -22,8 +25,8 @@ import { ROLE } from "../../shared/roles.ts";
 import { describeRules, rulesOf } from "../../shared/settings.ts";
 import { describeOrder } from "../../shared/nightOrder.ts";
 import { playerPrompt } from "../../shared/aiPrompt.ts";
-import { canon, drawKey, readLedger, type Row } from "../gym/joint.ts";
-import { intervalScore, observe, density, logScore, similarity, gp, METRICS, type Metric, type Obs, type Guess } from "./predict-math.ts";
+import { canon, readLedger, type Row } from "../gym/joint.ts";
+import { intervalScore, observe, density, logScore, similarity, gp, calibrate, METRICS, type Metric, type Obs, type Guess } from "./predict-math.ts";
 
 const REPO = resolve(new URL("../..", import.meta.url).pathname);
 const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
@@ -40,7 +43,7 @@ const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.le
 interface Roster { id: string; name?: string; deck: string[]; center: number; rules: Record<string, unknown>; mustDeal?: Record<string, string[]>; sameAs?: string }
 interface Principle { id: string; rev: number; name: string; evidence?: string; control?: boolean; retired?: boolean; text: string }
 /** One prediction of one roster by one predictor. `by` is the author: principle@rev/model, or a statistical predictor. */
-interface Prediction { v: 1; id: string; at: string; session: string; batch: string; by: string; principle: string; model: string; roster: string; epoch: string | null; backtest?: boolean; metrics: Partial<Record<Metric, Guess>>; reason?: string }
+interface Prediction { v: 1; id: string; at: string; session: string; batch: string; by: string; principle: string; model: string; roster: string; epoch: string | null; /** Role versions the predictor was told about: games of other versions do not count. */ roleKey?: string; backtest?: boolean; metrics: Partial<Record<Metric, Guess>>; reason?: string }
 interface Manifest { batch: string; rosters: string[]; epoch: string; backtest: boolean; seats: { principle: string; rev: number; model: string; answer: string }[] }
 
 // ───────────── definitions ─────────────
@@ -142,9 +145,19 @@ function historyText(exclude: Set<string>, epochs: Set<string>): string {
     const o = observe(games.filter(g => canon(g.roster) === id));
     return [`- ${id} (${r.deck.length - r.center} players; ${r.deck.map(x => ROLE[x]?.name ?? x).join(", ")}${Object.keys(r.rules).length ? `; settings ${JSON.stringify(r.rules)}` : ""}): ${o.games} games; ${metricsFor(r.deck).filter(m => o.at[m]).map(m => `${m} ${pct(o.at[m]!.x)} (+-${Math.round(100 * o.at[m]!.se)})`).join(", ")}`];
   });
-  return rows.length ? ["# History: what other rosters did", "Same measures as you are asked for; +- is one standard error.", ...rows].join("\n") : "";
+  const stale = epochNow() !== "gym-1" && games.some(g => g.epoch === "gym-1");
+  return rows.length ? ["# History: what other rosters did", `Same measures as you are asked for; +- is one standard error.${stale ? " Some of these games were played before two rule changes: wolf allies now learn who the Werewolves are, and with nobody on the Werewolf team the Centaurs now win by eliminating a Kindler." : ""}`, ...rows].join("\n") : "";
 }
-function epochNow(): string { return flag("epoch") ?? readFileSync(`${REPO}/sim/gym/cli.ts`, "utf8").match(/HARNESS_EPOCH = "([^"]+)"/)![1]; }
+/** The gym's current epoch, wherever the constant lives (sim/gym/epoch.ts, before 23 Dec sim/gym/cli.ts). */
+function epochNow(): string {
+  const at = ["epoch.ts", "cli.ts"].map(f => `${REPO}/sim/gym/${f}`).find(f => existsSync(f) && /HARNESS_EPOCH = "/.test(readFileSync(f, "utf8")))!;
+  return flag("epoch") ?? readFileSync(at, "utf8").match(/HARNESS_EPOCH = "([^"]+)"/)![1];
+}
+/** Which version of its roles a deck has ("" = all at version 1), as the gym stamps its games (gym/role-versions.json). */
+function roleKey(id: string): string {
+  const f = `${REPO}/gym/role-versions.json`, v = existsSync(f) ? readJson<Record<string, number>>(f) : {};
+  return [...new Set(roster(id).deck)].filter(r => (v[r] ?? 1) > 1).sort().map(r => `${r}@${v[r]}`).join(",");
+}
 
 function brief() {
   const batch = flag("batch"), ids = (flag("rosters") ?? "").split(",").filter(Boolean).map(canon);
@@ -155,11 +168,11 @@ function brief() {
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/background.md`, background(ids));
   // Old epochs too: precedent is the principle that may use them. A roster under prediction is never in the history.
-  const hist = backtest ? "" : historyText(new Set(ids), new Set(readLedger(HOME).map(g => g.epoch)));
+  const only = flag("principles")?.split(","), hist = historyText(new Set(ids), new Set(readLedger(HOME).map(g => g.epoch)));
   const m: Manifest = { batch, rosters: ids, epoch, backtest, seats: [] };
   const tables = ids.map(describeRoster).join("\n\n");
   for (const model of (flag("models") ?? "opus,sonnet").split(",")) for (const p of principles()) {
-    if (p.evidence === "history" && !hist) continue;
+    if ((p.evidence === "history" && !hist) || (only && !only.includes(p.id))) continue;
     const answer = `${dir}/${p.id}-${model}.json`, file = `${dir}/${p.id}-${model}.md`;
     writeFileSync(file, [
       "You predict how a hidden-role game plays out with decks you have not seen played. Several predictors work on the same decks, each with a different principle; the point is to learn which principle predicts well, so follow yours faithfully and do not hedge toward what others would say.",
@@ -183,7 +196,7 @@ function known(exclude: Set<string>, epoch: string): { deck: string[]; pyre: boo
   const games = readLedger(HOME).filter(g => g.valid && !exclude.has(canon(g.roster)));
   return [...new Set(games.map(g => canon(g.roster)))].flatMap(id => {
     try {
-      const mine = games.filter(g => canon(g.roster) === id), now = mine.filter(g => g.epoch === epoch), deck = roster(id).deck;
+      const mine = games.filter(g => canon(g.roster) === id), now = mine.filter(g => g.epoch === epoch && ((g as Row & { roleKey?: string }).roleKey ?? "") === roleKey(id)), deck = roster(id).deck;
       return [{ deck, pyre: hasPyre(deck), o: observe(now.length >= 8 ? now : mine) }];
     } catch { return []; }
   });
@@ -231,7 +244,7 @@ function register() {
         if (g && [g.p, g.low, g.high].every(x => typeof x === "number" && x >= 0 && x <= 1) && g.low <= g.p && g.p <= g.high) metrics[k] = { p: g.p, low: g.low, high: g.high };
         else console.error(`skipped: ${s.principle}/${s.model} ${id} ${k}`);
       }
-      if (Object.keys(metrics).length) rows.push({ ...base, id: `${batch}/${s.principle}@${s.rev}/${s.model}/${id}`, by: `${s.principle}@${s.rev}/${s.model}`, principle: `${s.principle}@${s.rev}`, model: s.model, roster: id, metrics, reason: String(a?.reason ?? "").slice(0, 400) });
+      if (Object.keys(metrics).length) rows.push({ ...base, id: `${batch}/${s.principle}@${s.rev}/${s.model}/${id}`, by: `${s.principle}@${s.rev}/${s.model}`, principle: `${s.principle}@${s.rev}`, model: s.model, roster: id, roleKey: roleKey(id), metrics, reason: String(a?.reason ?? "").slice(0, 400) });
     }
   }
   const weights = learnedWeights(m.backtest ? new Set(m.rosters) : new Set());
@@ -239,28 +252,38 @@ function register() {
     const judges = rows.filter(r => r.roster === id && isJudge(r)), stats = statistical(id, m.epoch);
     const all: { by: string; metrics: Prediction["metrics"] }[] = [...judges.map(j => ({ by: authorOf(j), metrics: j.metrics })), { by: "similar-decks/stat", metrics: stats["similar-decks"] }];
     const pool = (w: (by: string) => number) => Object.fromEntries(metricsFor(roster(id).deck).flatMap(k => { const gs = all.filter(a => a.metrics[k]).map(a => ({ g: a.metrics[k]!, w: w(a.by) })); return gs.length ? [[k, combine(gs)]] : []; }));
-    const add = (name: string, metrics: Prediction["metrics"]) => rows.push({ ...base, id: `${batch}/${name}/${id}`, by: name, principle: name, model: "stat", roster: id, metrics });
+    const add = (name: string, metrics: Prediction["metrics"]) => rows.push({ ...base, id: `${batch}/${name}/${id}`, by: name, principle: name, model: "stat", roster: id, roleKey: roleKey(id), metrics });
     add("base-rate", stats["base-rate"]); add("similar-decks", stats["similar-decks"]);
     if (judges.length) { add("ensemble-equal", pool(() => 1)); add("ensemble-learned", pool(by => weights.get(by) ?? weights.get("") ?? 1)); }
   }
   const fresh = rows.filter(r => !had.has(r.id));
-  append(fresh);
+  append(fresh); 
   // Keep the briefs and answers: they show exactly what each predictor knew.
   const keep = `${HOME}/predictions/${batch}`; mkdirSync(keep, { recursive: true });
   for (const f of readdirSync(`${WORK}/${batch}`)) writeFileSync(`${keep}/${f}`, readFileSync(`${WORK}/${batch}/${f}`));
   console.log(`${fresh.length} prediction(s) registered for ${m.rosters.length} roster(s), epoch ${m.epoch}${m.backtest ? " (backtest)" : ""}.\n`);
-  console.log(ranking(rows, m.rosters));
+  if (m.backtest) console.log(ranking(rows, m.rosters)); else { argv.push("--rosters", m.rosters.join(","), "--epoch", m.epoch); refresh(); }
 }
 /** Distance of the win shares from even, 0 = every team wins equally often. */
 const skew = (x: Partial<Record<Metric, { p: number }>>) => { const s = (["centaur", "werewolf", "pyre"] as Metric[]).flatMap(k => (x[k] ? [x[k]!.p] : [])); return Math.max(...s) - Math.min(...s); };
-/** Balance order for the queue: high flip rate, small skew. */
-const promise = (x: Prediction["metrics"]) => (x.flip?.p ?? 0) - skew(x as never);
+/** Chance that a roster is balanced: every team's win share within the guards of docs/design/gym.md 2.1 (half to 1.6 times
+ * an even share) and a flip rate of at least 0.4, each belief taken on its own. */
+function balancedChance(x: Prediction["metrics"]): number {
+  const teams = (["centaur", "werewolf", "pyre"] as Metric[]).filter(k => x[k]), mass = (g: Guess, lo: number, hi: number) => density(g).reduce((a, w, i, d) => { const t = (i + 0.5) / d.length; return a + (t >= lo && t <= hi ? w : 0); }, 0);
+  return teams.reduce((a, k) => a * mass(x[k]!, 0.5 / teams.length, 1.6 / teams.length), x.flip ? mass(x.flip, 0.4, 1) : 1);
+}
+/** $GYM_HOME/predictions-rank.json: {roster: chance of balanced}, the newest learned ensemble of every roster (the scheduler's prior). */
+function writeRank() {
+  const newest = new Map<string, Prediction>();
+  for (const p of predictions()) if ((p.by === "ensemble-learned" || p.by === "ensemble-corrected") && !p.backtest) newest.set(p.roster, p);
+  writeFileSync(`${HOME}/predictions-rank.json`, JSON.stringify(Object.fromEntries([...newest].map(([id, p]) => [id, Number(balancedChance(p.metrics).toFixed(3))]).sort((a, b) => (b[1] as number) - (a[1] as number))), null, 1) + "\n");
+}
 function ranking(rows: Prediction[], ids: string[]): string {
-  const best = ids.flatMap(id => rows.filter(r => r.roster === id && r.by === "ensemble-learned")).sort((a, b) => promise(b.metrics) - promise(a.metrics));
-  return ["| rank | roster | Centaur | Werewolf | Pyre | skew | flip | vote accuracy | predictors disagree by |", "|---|---|---|---|---|---|---|---|---|", ...best.map((r, i) => {
+  const best = ids.flatMap(id => rows.filter(r => r.roster === id && r.by.startsWith("ensemble-") && r.by !== "ensemble-equal").slice(-1)).sort((a, b) => balancedChance(b.metrics) - balancedChance(a.metrics));
+  return ["| rank | roster | chance balanced | Centaur | Werewolf | Pyre | skew | flip | vote accuracy | predictors disagree by |", "|---|---|---|---|---|---|---|---|---|---|", ...best.map((r, i) => {
     const js = rows.filter(x => x.roster === r.roster && isJudge(x)), g = (k: Metric) => (r.metrics[k] ? `${pct(r.metrics[k]!.p)} (${pct(r.metrics[k]!.low)}-${pct(r.metrics[k]!.high)})` : "-");
     const sd = mean((["centaur", "werewolf", "pyre"] as Metric[]).filter(k => r.metrics[k]).map(k => { const xs = js.flatMap(j => (j.metrics[k] ? [j.metrics[k]!.p] : [])), mu = mean(xs); return Math.sqrt(mean(xs.map(x => (x - mu) ** 2))); }));
-    return `| ${i + 1} | ${r.roster} | ${g("centaur")} | ${g("werewolf")} | ${g("pyre")} | ${pct(skew(r.metrics as never))} | ${pct(r.metrics.flip?.p ?? 0)} | ${pct(r.metrics.accuracy?.p ?? 0)} | ${pct(sd)} |`;
+    return `| ${i + 1} | ${r.roster} | ${pct(balancedChance(r.metrics))} | ${g("centaur")} | ${g("werewolf")} | ${g("pyre")} | ${pct(skew(r.metrics as never))} | ${pct(r.metrics.flip?.p ?? 0)} | ${pct(r.metrics.accuracy?.p ?? 0)} | ${pct(sd)} |`;
   })].join("\n");
 }
 
@@ -269,29 +292,78 @@ interface Scored { p: Prediction; o: Obs; epoch: string; skill: number; perMetri
 /** Fewest games before a roster's result says anything about a prediction. */
 const MIN_GAMES = 8;
 function scoreAll(rows = predictions()): Scored[] {
-  const ledger = readLedger(HOME).filter(g => g.valid) as (Row & { at: string })[], out: Scored[] = [];
+  const ledger = readLedger(HOME).filter(g => g.valid) as (Row & { at: string; roleKey?: string })[], out: Scored[] = [];
   const cache = new Map<string, Obs>();
   for (const p of rows) for (const epoch of p.epoch ? [p.epoch] : [...new Set(ledger.map(g => g.epoch))]) {
-    const key = `${p.roster}|${epoch}|${p.backtest ? "" : p.at}`;
-    if (!cache.has(key)) cache.set(key, observe(ledger.filter(g => canon(g.roster) === canon(p.roster) && g.epoch === epoch && (p.backtest || g.at > p.at))));
+    const key = `${p.roster}|${epoch}|${p.roleKey ?? ""}|${p.backtest ? "" : p.at}`;
+    if (!cache.has(key)) cache.set(key, observe(ledger.filter(g => canon(g.roster) === canon(p.roster) && g.epoch === epoch && (g.roleKey ?? "") === (p.roleKey ?? "") && (p.backtest || g.at > p.at))));
     const o = cache.get(key)!; if (o.games < MIN_GAMES) continue;
-    const ref = statistical(p.roster, epoch)["base-rate"], perMetric: Scored["perMetric"] = {};
-    for (const [k, g] of Object.entries(p.metrics) as [Metric, Guess][]) {
-      const x = o.at[k]; if (!x || !ref[k]) continue;
-      perMetric[k] = { skill: logScore(density(g), x) - logScore(density(ref[k]!), x), err: g.p - x.x, se: x.se, inside: intervalScore(g, x) };
-    }
-    const ks = Object.values(perMetric); if (ks.length) out.push({ p, o, epoch, skill: mean(ks.map(k => k.skill)), perMetric });
+    out.push(...scoreRow(p, o, epoch));
   }
   return out;
 }
+const refs = new Map<string, Partial<Record<Metric, Guess>>>();
+function scoreRow(p: Prediction, o: Obs, epoch: string): Scored[] {
+  const key = `${p.roster}|${epoch}`; if (!refs.has(key)) refs.set(key, statistical(p.roster, epoch)["base-rate"]);
+  const ref = refs.get(key)!, perMetric: Scored["perMetric"] = {};
+  for (const [k, g] of Object.entries(p.metrics) as [Metric, Guess][]) {
+    const x = o.at[k]; if (!x || !ref[k]) continue;
+    perMetric[k] = { skill: logScore(density(g), x) - logScore(density(ref[k]!), x), err: g.p - x.x, se: x.se, inside: intervalScore(g, x) };
+  }
+  const ks = Object.values(perMetric); return ks.length ? [{ p, o, epoch, skill: mean(ks.map(k => k.skill)), perMetric }] : [];
+}
 /** Weights for the ensemble: exp(half the summed skill), so an author gains influence only with evidence. */
-function learnedWeights(exclude: Set<string>): Map<string, number> {
+const learnedWeights = (exclude: Set<string>) => weightsFrom(scoreAll().filter(s => isJudge(s.p) || s.p.by === "similar-decks"), exclude);
+function weightsFrom(rows: Scored[], exclude: Set<string>): Map<string, number> {
   const by = new Map<string, number>();
-  for (const s of scoreAll()) if ((isJudge(s.p) || s.p.by === "similar-decks") && !exclude.has(s.p.roster)) by.set(authorOf(s.p), (by.get(authorOf(s.p)) ?? 0) + 0.5 * s.skill);
+  for (const s of rows) if (!exclude.has(s.p.roster)) by.set(authorOf(s.p), (by.get(authorOf(s.p)) ?? 0) + 0.5 * s.skill);
   const top = Math.max(0, ...by.values()), w = new Map([...by].map(([k, v]) => [k, Math.max(0.02, Math.exp(v - top))]));
   // An author never scored gets the average weight.
   w.set("", w.size ? mean([...w.values()]) : 1);
   return w;
+}
+/** What an author's own record says its number really means: a line fitted to its past predictions (never the target's),
+ * starting from "take it at face value". Games of another epoch count, with extra doubt. */
+function corrector(past: Scored[], epoch: string, excludeRoster: string): (author: string, k: Metric, g: Guess) => Guess {
+  const memo = new Map<string, ReturnType<typeof calibrate>>();
+  return (author, k, g) => {
+    const key = `${author}|${k}`;
+    if (!memo.has(key)) memo.set(key, calibrate(past.filter(s => authorOf(s.p) === author && s.p.roster !== excludeRoster && s.perMetric[k]).map(s => ({ said: s.p.metrics[k]!.p, was: s.o.at[k]!.x, se: Math.hypot(s.o.at[k]!.se, s.epoch === epoch ? 0 : 0.08) }))));
+    const c = memo.get(key)!, p = clamp(c.at(g.p)), sd = Math.max((g.high - g.low) / 2.56, c.sd);
+    return { p, low: clamp(p - 1.28 * sd), high: clamp(p + 1.28 * sd) };
+  };
+}
+const usable = (s: Scored) => isJudge(s.p) || s.p.by === "similar-decks" || s.p.by === "base-rate";
+/** Every scored author prediction as it would have read after correction from the OTHER rosters only. */
+function correctedScores(all: Scored[]): Scored[] {
+  const mine = all.filter(usable), fix = new Map<string, ReturnType<typeof corrector>>(), out: Scored[] = [];
+  for (const s of mine) {
+    const key = `${s.epoch}|${s.p.roster}`; if (!fix.has(key)) fix.set(key, corrector(mine, s.epoch, s.p.roster));
+    const metrics = Object.fromEntries((Object.keys(s.perMetric) as Metric[]).map(k => [k, s.p.by === "base-rate" ? s.p.metrics[k]! : fix.get(key)!(authorOf(s.p), k, s.p.metrics[k]!)])) as Prediction["metrics"];
+    out.push(...scoreRow({ ...s.p, metrics }, s.o, s.epoch));
+  }
+  return out;
+}
+/** The corrected ensemble for one roster: authors corrected, then weighted by how well their corrected record predicts. */
+function correctedEnsemble(id: string, epoch: string, authors: { by: string; metrics: Prediction["metrics"] }[], all: Scored[], done: Scored[]): Prediction["metrics"] {
+  const fix = corrector(all.filter(usable), epoch, id), w = weightsFrom(done, new Set([id]));
+  return Object.fromEntries(metricsFor(roster(id).deck).flatMap(k => {
+    const gs = authors.filter(a => a.metrics[k]).map(a => ({ g: a.by === "base-rate/stat" ? a.metrics[k]! : fix(a.by, k, a.metrics[k]!), w: w.get(a.by) ?? w.get("") ?? 1 }));
+    return gs.length ? [[k, combine(gs)]] : [];
+  }));
+}
+/** Recombines registered predictions with everything learned since, as new dated rows, and rewrites the ranking. */
+function refresh() {
+  const rows = predictions(), all = scoreAll(rows), done = correctedScores(all), at = new Date().toISOString(), epoch = epochNow(), out: Prediction[] = [];
+  const live = rows.filter(p => p.epoch === epoch && !p.backtest), only = flag("rosters")?.split(",");
+  for (const id of [...new Set(live.map(p => p.roster))].filter(x => !only || only.includes(x))) {
+    // The newest answer of each author. Statistical members are recomputed; both leave this roster's own games out.
+    const newest = new Map<string, Prediction>(); for (const p of live) if (p.roster === id && isJudge(p) && (p.roleKey ?? "") === roleKey(id)) newest.set(authorOf(p), p);
+    const stats = statistical(id, epoch), authors = [...[...newest].map(([by, p]) => ({ by, metrics: p.metrics })), { by: "similar-decks/stat", metrics: stats["similar-decks"] }, { by: "base-rate/stat", metrics: stats["base-rate"] }];
+    out.push({ v: 1, id: `refresh-${at}/ensemble-corrected/${id}`, at, session: SESSION, batch: `refresh-${at}`, by: "ensemble-corrected", principle: "ensemble-corrected", model: "stat", roster: id, epoch, roleKey: roleKey(id), metrics: correctedEnsemble(id, epoch, authors, all, done) });
+  }
+  append(out); writeRank();
+  console.log(`${out.length} roster(s) recombined.\n`); console.log(ranking([...live.filter(isJudge), ...out], out.map(p => p.roster)));
 }
 function spearman(a: number[], b: number[]): number | null {
   if (a.length < 4) return null;
@@ -329,13 +401,15 @@ function score() {
       out.push(`## ${title}, epoch ${epoch}`, "", "By principle (models averaged):", "", table(board(mine, p => p.principle)), "");
       if (mine.some(r => isJudge(r.p))) out.push("By model:", "", table(board(mine.filter(r => isJudge(r.p)), p => p.model)), "");
       const ids = [...new Set(mine.map(r => r.p.roster))];
-      out.push("Observed against the learned ensemble:", "", "| roster | games | " + METRICS.join(" | ") + " |", `|---|---|${METRICS.map(() => "---|").join("")}`, ...ids.map(id => {
-        const o = mine.find(r => r.p.roster === id)!.o, e = mine.find(r => r.p.roster === id && r.p.by === "ensemble-learned")?.p;
+      out.push("Observed against the ensemble:", "", "| roster | games | " + METRICS.join(" | ") + " |", `|---|---|${METRICS.map(() => "---|").join("")}`, ...ids.map(id => {
+        const o = mine.find(r => r.p.roster === id)!.o, e = mine.find(r => r.p.roster === id && r.p.by === "ensemble-corrected")?.p ?? mine.find(r => r.p.roster === id && r.p.by === "ensemble-learned")?.p;
         return `| ${id} | ${o.games} | ${METRICS.map(k => (o.at[k] && (k !== "pyre" || hasPyre(roster(id).deck)) ? `${pct(o.at[k]!.x)}${e?.metrics[k] ? ` (said ${pct(e.metrics[k]!.p)})` : ""}` : "-")).join(" | ")} |`;
       }), "");
     }
   }
-  const w = learnedWeights(new Set()); if (w.size > 1) out.push("## Weights the learned ensemble will use next", "", [...w].filter(([k]) => k).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", "), "");
+  const done = correctedScores(all);
+  for (const epoch of [...new Set(done.map(r => r.epoch))].sort()) out.push(`## After correction, epoch ${epoch}`, "", "Each predictor again, its numbers first corrected by its own errors on the OTHER rosters (leave one out). This shows whether a principle tells decks apart once its general lean is removed.", "", table(board(done.filter(r => r.epoch === epoch), p => p.principle)), "");
+  const w = weightsFrom(done, new Set()); if (w.size > 1) out.push("## Weights the corrected ensemble will use next", "", [...w].filter(([k]) => k).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", "), "");
   const text = out.join("\n");
   writeFileSync(flag("out") ?? `${HOME}/predictions.md`, text);
   if (flag("json")) writeFileSync(flag("json")!, JSON.stringify(all.map(s => ({ by: s.p.by, principle: s.p.principle, model: s.p.model, roster: s.p.roster, epoch: s.epoch, backtest: !!s.p.backtest, games: s.o.games, skill: s.skill, perMetric: s.perMetric })), null, 1));
@@ -354,4 +428,4 @@ function importCandidates() {
   const fresh = rows.filter(r => !had.has(r.id)); append(fresh); console.log(`${fresh.length} roster(s) imported.`);
 }
 
-({ brief, register, score, "import-candidates": importCandidates } as Record<string, () => void>)[argv[0]]?.() ?? (argv[0] ? undefined : console.log("commands: brief, register, score, import-candidates (docs/gym/PREDICT.md)"));
+({ brief, register, refresh, score, "import-candidates": importCandidates } as Record<string, () => void>)[argv[0]]?.() ?? (argv[0] ? undefined : console.log("commands: brief, register, refresh, score, import-candidates (docs/gym/PREDICT.md)"));

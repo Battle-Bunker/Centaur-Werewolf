@@ -51,6 +51,12 @@ export function observe(games: Game[]): Obs {
 const GRID = 400;
 /** A belief as weights over GRID cells of [0, 1]: the Beta with mean p whose mass between low and high is `confidence`. */
 export function density(g: Guess): number[] {
+  const key = `${g.p.toFixed(4)}|${g.low.toFixed(4)}|${g.high.toFixed(4)}|${g.confidence ?? 0.8}`;
+  let d = densities.get(key); if (!d) densities.set(key, (d = betaFor(g)));
+  return d;
+}
+const densities = new Map<string, number[]>();
+function betaFor(g: Guess): number[] {
   const p = Math.min(0.99, Math.max(0.01, g.p)), want = g.confidence ?? 0.8;
   const lo = Math.min(g.low, p - 0.005), hi = Math.max(g.high, p + 0.005);
   const beta = (s: number) => { const l = Array.from({ length: GRID }, (_, i) => { const t = (i + 0.5) / GRID; return (p * s - 1) * Math.log(t) + ((1 - p) * s - 1) * Math.log(1 - t); }), top = Math.max(...l), w = l.map(x => Math.exp(x - top)), sum = w.reduce((a, b) => a + b, 0); return w.map(x => x / sum); };
@@ -87,4 +93,16 @@ export function gp(obs: { k: number; y: number; se: number }[], K: number[][], s
   // After elimination: column n holds K^-1 k, column n + 1 holds K^-1 y.
   const kInv = A.map((r, i) => r[n] / r[i]), yInv = A.map((r, i) => r[n + 1] / r[i]);
   return { mean: obs.reduce((a, o, i) => a + v * o.k * yInv[i], 0), sd: Math.sqrt(Math.max(0.03 ** 2, v - obs.reduce((a, o, i) => a + v * o.k * kInv[i], 0))) };
+}
+
+/** Bayesian line from what an author said to what was observed. Prior: face value (intercept 0 +- 0.15, slope 1 +- 0.5),
+ * said-values centred at 0.4. `sd` is the spread left around the line. */
+export function calibrate(past: { said: number; was: number; se: number }[]): { at: (said: number) => number; sd: number } {
+  const between = 0.08 ** 2, a0 = 1 / 0.15 ** 2, b0 = 1 / 0.5 ** 2;
+  let A = a0, B = 0, C = b0, u = 0, v = 0;
+  for (const r of past) { const w = 1 / (r.se ** 2 + between), x = r.said - 0.4, y = r.was - r.said; A += w; B += w * x; C += w * x * x; u += w * y; v += w * x * y; }
+  const det = A * C - B * B, shift = (C * u - B * v) / det, tilt = (A * v - B * u) / det, at = (said: number) => said + shift + tilt * (said - 0.4);
+  // Left-over error with the sampling noise removed; four pseudo-observations of 0.12.
+  const sd = Math.sqrt((4 * 0.12 ** 2 + past.reduce((s, r) => s + Math.max(0, (r.was - at(r.said)) ** 2 - r.se ** 2), 0)) / (4 + past.length));
+  return { at, sd };
 }
