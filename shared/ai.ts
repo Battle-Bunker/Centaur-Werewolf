@@ -204,6 +204,7 @@ function planAsk(view: SeatView): string {
       !pick && !s.legalRoles ? `  Decisions: ${s.choices.map((c: SeatView) => `{"kind":"${c.kind}"} (${c.means})`).join(" or ")}` : null,
       s.youSaw ? `  You already saw: ${s.youSaw.join(", ")}` : null,
       s.canBranchOn ? `  May branch on ${s.canBranchOn}; possible cards: ${s.possibleCards.join(", ")}` : null,
+      s.canUse ? `  You will have learned (usable as variables): ${(s.canUse as { var: string; what: string; as: string[] }[]).map(x => `{"var":"${x.var}"} = ${x.what} (${x.as.join(", ")})`).join("; ")}` : null,
     ]);
   });
   return lines([
@@ -215,6 +216,7 @@ function planAsk(view: SeatView): string {
     "A decision is {\"kind\":\"pick\",\"targets\":[<slot>, ...]} with exactly the number of targets asked (add \"role\":\"<id>\" where a role is named),",
     "or {\"kind\":\"pick\",\"targets\":[],\"random\":{\"avoid\":[\"known\"]}} (a target rule), {\"kind\":\"name\",\"role\":\"<id>\"}, {\"kind\":\"do\"} or {\"kind\":\"skip\"} (optional steps only).",
     "\"branches\" may be empty; the first branch naming the card you saw at the earlier step applies, \"otherwise\" covers the rest. Write a rule for EVERY step listed.",
+    ...(steps.some(s => s.canUse) ? ["A variable stands for what an earlier step will have told you: {\"var\":\"<id>\"} in place of a target slot or of a role id, or in a branch's conditions: {\"when\": [{\"var\":\"<id>\",\"some\":true|false} or {\"var\":\"<id>\",\"has\":<slot>} or {\"var\":\"<id>\",\"roles\":[\"<role id>\"]} or {\"var\":\"<id>\",\"teams\":[\"centaur\"]}], \"decision\": <decision>} (all must hold; \"roles\" may be left out). A decision whose variable holds nothing is passed over for the next that applies."] : []),
   ]);
 }
 

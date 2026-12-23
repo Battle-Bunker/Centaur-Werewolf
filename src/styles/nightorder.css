@@ -59,6 +59,13 @@
 .timeline-n { font-family: var(--mono); font-size: 13px; color: var(--muted); }
 .timeline .journal { margin: 2px 0 2px 36px; }
 .chip-rule { font-style: italic; }
+/* What an earlier step will have told: a target, a role or a condition. */
+.chip-var { border-style: dashed; }
+.chip-var.is-on { border-style: solid; }
+.cond { display: flex; flex-direction: column; gap: 6px; }
+.cond-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 15px; }
+.cond-head .icon-btn { margin-left: auto; }
+.var-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .plan-ready { align-self: flex-start; margin-top: 10px; }
 .plan-status .plan-ready { margin-top: 8px; }
 .plan-status.is-sleep { flex-direction: column; }

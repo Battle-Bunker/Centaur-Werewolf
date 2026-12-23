@@ -165,13 +165,25 @@ const roleId = z.enum(ROLES.map(r => r.id) as [string, ...string[]]).describe("A
 const slot = z.object({ k: z.enum(["p", "c"]).describe("p: a player's seat. c: a centre card."), i: z.number().int().min(0).max(63).describe("The seat number (from 0), or the centre card's index (from 0).") }).strict();
 const seatNo = (what: string) => z.number().int().min(0).max(63).describe(`${what}: a seat number from the room view's players list (seats count from 0).`);
 const centreNo = (what: string) => z.number().int().min(0).max(CENTER_MAX - 1).describe(`${what}: its index, counted from 0 ("Centre 1" is 0).`);
+const variable = z.string().min(3).max(60).describe("The id of a variable the step lists in canUse, e.g. \"gather.phoenix\".");
+const varRef = z.object({ var: variable, except: variable.optional().describe("Targets only: leave out the cards this other variable holds.") }).strict();
+const target = z.union([slot, varRef]).describe("A slot from legalTargets, or { \"var\": <id> }: a card you will have learned of by then.");
+const roleChoice = z.union([roleId, varRef]).describe("A role from legalRoles, or { \"var\": <id> }: a role you will have learned by then.");
 const decision = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("pick"), targets: z.array(slot).max(4).describe("Exactly targetsNeeded slots, copied from legalTargets. Empty with \"random\"."), random: z.object({ avoid: z.array(z.enum(["known", "seen"])).max(2).describe("What to leave out where possible. known: the seats you are told of tonight (your pack, your fellow Kindlers). seen: cards you have already looked at tonight.") }).strict().optional().describe("A target rule: draw the targets at random among the legal ones when your action resolves."), role: roleId.optional().describe("Only at a step that also names a role (legalRoles): the role to name.") }).strict(),
-  z.object({ kind: z.literal("name"), role: roleId.describe("A role from legalRoles.") }).strict(),
+  z.object({ kind: z.literal("pick"), targets: z.array(target).max(4).describe("Exactly targetsNeeded targets. Empty with \"random\"."), random: z.object({ avoid: z.array(z.string().max(60)).max(6).describe("What to leave out where possible. known: the seats you are told of tonight (your pack, your fellow Kindlers). seen: cards you have already looked at tonight. Or the id of a variable that holds cards.") }).strict().optional().describe("A target rule: draw the targets at random among the legal ones when your action resolves."), role: roleChoice.optional().describe("Only at a step that also names a role (legalRoles): the role to name.") }).strict(),
+  z.object({ kind: z.literal("name"), role: roleChoice }).strict(),
   z.object({ kind: z.literal("do") }).strict(),
   z.object({ kind: z.literal("skip") }).strict(),
 ]);
-const DECISION_SHAPES = '{ "kind": "pick", "targets": [], "random": { "avoid": ["known"] } } (a target RULE: any legal target at random, leaving out the seats you learn of tonight, e.g. your pack; "avoid" may also hold "seen", or be empty), { "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
+const cond = z.union([
+  z.object({ var: variable, some: z.boolean().describe("true: it holds at least one; false: none.") }).strict(),
+  z.object({ var: variable, has: target.describe("This card, or any card of another variable, is among its cards.") }).strict(),
+  z.object({ var: variable, roles: z.array(roleId).min(1).describe("It holds any of these roles.") }).strict(),
+  z.object({ var: variable, teams: z.array(z.enum(["centaur", "werewolf", "pyre", "loner"])).min(1).describe("It is any of these teams.") }).strict(),
+  z.object({ var: variable, is: z.boolean() }).strict(),
+  z.object({ var: variable, min: z.number().int().optional(), max: z.number().int().optional() }).strict(),
+]);
+const DECISION_SHAPES = '{ "kind": "pick", "targets": [], "random": { "avoid": ["known"] } } (a target RULE: any legal target at random, leaving out the seats you learn of tonight, e.g. your pack; "avoid" may also hold "seen", or be empty), { "kind": "pick", "targets": [{ "k": "p", "i": 2 }] } (a seat), { "kind": "pick", "targets": [{ "k": "c", "i": 0 }] } (a centre card, counted from 0), { "kind": "pick", "targets": [{ "var": "gather.phoenix" }] } (a card you will have learned of at an earlier step: any variable in the step\'s canUse), { "kind": "pick", "targets": [...], "role": "sage" } (a step that also names a role; the role may be { "var": ... } too), { "kind": "name", "role": "sage" } (a step that only names a role), { "kind": "do" } or { "kind": "skip" }';
 const actionId = z.string().min(1).max(40).describe(`A night action id from the table's night order (room_view table.nightOrder), e.g. ${TURN_ACTIONS.slice(0, 3).map(a => JSON.stringify(a.id)).join(", ")}.`);
 const orderEntry = z.string().min(1).max(48).describe("An entry of the night order: a night action id (\"read\"), or \"<action>#<k>\" for copy k of a stack that is unpacked (\"read#2\").");
 const ruleValue = z.union([z.boolean(), z.number().int(), z.string()]);
@@ -179,8 +191,12 @@ const presetRef = z.string().trim().min(1).max(80).describe("A preset's id from 
 const presetName = z.string().trim().min(1).max(PRESET_LIMITS.name).describe(`A name for the preset, up to ${PRESET_LIMITS.name} characters.`);
 const presetText = z.string().min(1).max(PRESET_LIMITS.text).describe("A preset as text: its code (\"cwp.…\") or its JSON ({ \"v\", \"name\", \"config\" }).");
 const stepPlan = z.object({
-  branches: z.array(z.object({ roles: z.array(roleId).min(1), decision }).strict()).max(12)
-    .describe("Conditional decisions, tried in order: the first whose roles include the card seen at the earlier step applies."),
+  branches: z.array(z.object({
+    roles: z.array(roleId).min(1).optional().describe("The card seen at the earlier step is one of these."),
+    when: z.array(cond).min(1).max(6).optional().describe("Conditions on the step's canUse variables; all must hold."),
+    decision,
+  }).strict().refine(b => b.roles || b.when, "A branch needs \"roles\" or \"when\".")).max(12)
+    .describe("Conditional decisions, tried in order: the first that applies is made. One whose target or role variable turns out empty is passed over."),
   otherwise: decision.optional().describe("The decision for every outcome no branch names. Alone, it is an unconditional decision."),
 }).strict();
 
@@ -566,7 +582,7 @@ export const COMMANDS = [
   }),
   define({
     id: "night.planStep", perceivable: false, title: "Write a night rule", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night"],
-    description: `Sets the caller's rule for one step of a night action, during the night's planning. Nothing is decided live: when planning ends, the whole night resolves at once from everyone's rules. Arguments: { "step": <step id from yourNightSteps>, "plan": { "branches": [], "otherwise": <decision> } } for an unconditional decision, or with branches [{ "roles": [<role ids>], "decision": <decision> }] tried in order against the card you will see at the earlier step (only where the step says canBranchOn). A decision is one of ${DECISION_SHAPES}. You can change a rule until planning ends. A step left with no rule gets a uniformly random legal decision. COPIERS (Gleaner, Echo): the copy is the one thing that happens during planning: setting the rule for your copy step makes the copy at once (it cannot be changed), you are told the card you copied, and you then write the rules for that card's action with "as": <its role id>.`,
+    description: `Sets the caller's rule for one step of a night action, during the night's planning. Nothing is decided live: when planning ends, the whole night resolves at once from everyone's rules. Arguments: { "step": <step id from yourNightSteps>, "plan": { "branches": [], "otherwise": <decision> } } for an unconditional decision, or with branches [{ "roles": [<role ids>], "decision": <decision> }] tried in order against the card you will see at the earlier step (only where the step says canBranchOn), or [{ "when": [{ "var": <id>, "some": true }], "decision": <decision> }] tested on anything in the step's canUse. A decision is one of ${DECISION_SHAPES}. You can change a rule until planning ends. A step left with no rule gets a uniformly random legal decision. COPIERS (Gleaner, Echo): the copy is the one thing that happens during planning: setting the rule for your copy step makes the copy at once (it cannot be changed), you are told the card you copied, and you then write the rules for that card's action with "as": <its role id>.`,
     tooltip: "Decide a step of your night action; the whole night plays by itself when planning ends.", keywords: ["plan", "decide", "rule", "move", "action", "target", "swap", "look", "copy"],
     params: z.object({
       step: z.string().describe("The step id, from yourNightSteps (with \"as\", from the steps of the role you copied)."),
