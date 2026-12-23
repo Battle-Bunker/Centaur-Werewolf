@@ -1,0 +1,20 @@
+{
+ "id": "SP6D",
+ "name": "Stampede Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "spooker",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "drover",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Moonsage -> Spooker with its twin the Drover: the wolf ally's cover is a shared turn, not a fake read. (23 Dec 2026, from PY6)"
+}

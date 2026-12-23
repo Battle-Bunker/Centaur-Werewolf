@@ -1,0 +1,17 @@
+{
+ "id": "DP5",
+ "name": "Drover Pyre",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "drover",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Foal -> Drover: movement makes honest night stories stale, so fewer deals are solved by one read. Tests the Drover without its Spooker. (23 Dec 2026, from LP5)"
+}

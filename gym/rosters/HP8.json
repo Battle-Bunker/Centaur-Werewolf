@@ -1,0 +1,22 @@
+{
+ "id": "HP8",
+ "name": "Herders' Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "strayherder",
+  "phoenix",
+  "lure",
+  "sage",
+  "herder",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The Herder pair at eight, no copier. (23 Dec 2026, from PY8)"
+}

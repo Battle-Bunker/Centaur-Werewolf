@@ -1,0 +1,23 @@
+{
+ "id": "EM9",
+ "name": "Ember Nine",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "phoenix",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "drover",
+  "pickpocket",
+  "echo"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The balanced Ember Eight plus a Drover. (23 Dec 2026, from EM8)"
+}

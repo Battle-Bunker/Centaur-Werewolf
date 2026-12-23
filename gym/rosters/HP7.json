@@ -1,0 +1,21 @@
+{
+ "id": "HP7",
+ "name": "Herders' Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "strayherder",
+  "phoenix",
+  "lure",
+  "herder",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The Herder pair with a Pyre at seven; the count tells the table whether to hunt one wolf or two. (23 Dec 2026, from PY6)"
+}
