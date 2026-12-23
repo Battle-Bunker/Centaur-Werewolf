@@ -37,8 +37,6 @@ export interface Rules {
   thiefMinPlayers: number;
   /** A seat is eliminated only with at least this many votes (and the most votes). */
   eliminationVotes: number;
-  /** Optional night steps (trade or keep, give or not, bite or not, scent or not) may not be declined. */
-  mandatorySteps: boolean;
   /** Chat stays open during the vote phase. */
   chatDuringVote: boolean;
   /** How long a Hush's cut lasts, in seconds. */
@@ -79,7 +77,6 @@ export const DEFAULT_RULES: Rules = {
   daySwap: false,
   thiefMinPlayers: 7,
   eliminationVotes: 2,
-  mandatorySteps: false,
   chatDuringVote: false,
   cutSeconds: 60,
   cutDuringVote: false,
@@ -178,11 +175,6 @@ export const RULE_DEFS: RuleDef[] = [
   {
     id: "eliminationVotes", kind: "number", title: "Votes to eliminate", tooltip: "How many votes a player needs to be eliminated.", min: 2, max: 4,
     means: n => `The player or players with the most votes are eliminated, if that is at least ${n} votes; otherwise nobody is.`,
-  },
-  {
-    id: "mandatorySteps", kind: "boolean", title: "Mandatory night steps", tooltip: "Whether optional night steps (trade, give, bite, scent) may be declined.",
-    on: "Every night step must be done: nobody may decline a trade, a gift, a bite or a scent. Cards are sure to move wherever a role can move them.",
-    off: "Optional night steps (trade or keep, give or not, bite or not, scent or not) may be declined.",
   },
   {
     id: "chatDuringVote", kind: "boolean", title: "Chat during the vote", tooltip: "Whether chat stays open during the vote phase.",
