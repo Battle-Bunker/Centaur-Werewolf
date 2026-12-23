@@ -17,7 +17,7 @@ import { AI_MAX_SEATS } from "./ai";
 import { DEFAULT_RULES, RULE_DEFS, ruleValueProblem, type Rules } from "./settings";
 import { TURN_ACTIONS, type ActionId } from "./nightActions";
 import { canUnpack, entryAction, moveInOrder, nightOrderProblem, nightSchedule, unpackInOrder } from "./nightOrder";
-import { TOKENS_PER_SEAT, tokenProblem } from "./suspicions";
+import { TOKENS_PER_SEAT, tokenPlace, tokenProblem } from "./suspicions";
 
 export type Phase = "home" | "lobby" | "night" | "day" | "vote" | "ended";
 export type Caller = "anyone" | "member" | "seated" | "host";
@@ -161,6 +161,7 @@ const none = z.object({}).strict();
 const roleId = z.enum(ROLES.map(r => r.id) as [string, ...string[]]).describe("A role id, e.g. \"werewolf\".");
 const slot = z.object({ k: z.enum(["p", "c"]).describe("p: a player's seat. c: a centre card."), i: z.number().int().min(0).max(63).describe("The seat number (from 0), or the centre card's index (from 0).") }).strict();
 const seatNo = (what: string) => z.number().int().min(0).max(63).describe(`${what}: a seat number from the room view's players list (seats count from 0).`);
+const centreNo = (what: string) => z.number().int().min(0).max(CENTER_MAX - 1).describe(`${what}: its index, counted from 0 ("Centre 1" is 0).`);
 const decision = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pick"), targets: z.array(slot).max(4).describe("Exactly targetsNeeded slots, copied from legalTargets. Empty with \"random\"."), random: z.object({ avoid: z.array(z.enum(["known", "seen"])).max(2).describe("What to leave out where possible. known: the seats you are told of tonight (your pack, your fellow Kindlers). seen: cards you have already looked at tonight.") }).strict().optional().describe("A target rule: draw the targets at random among the legal ones when your action resolves."), role: roleId.optional().describe("Only at a step that also names a role (legalRoles): the role to name.") }).strict(),
   z.object({ kind: z.literal("name"), role: roleId.describe("A role from legalRoles.") }).strict(),
@@ -623,16 +624,25 @@ export const COMMANDS = [
   }),
   define({
     id: "notes.token", perceivable: false, title: "Place a suspicion token", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night", "day", "vote"],
-    description: `Places (or, with "on": false, removes) one of your own PRIVATE suspicion tokens on a seat: a note of what you think that player holds, e.g. a Werewolf token on the player you suspect. Nobody else ever sees your tokens, not even after the game, and the game never reads them: they are only your notes, shown back to you in room_view (yourTokens). Arguments: { "seat": <seat>, "token": <a role id from the deck, e.g. "werewolf", or a team: "team:werewolf" | "team:centaur" | "team:pyre" | "team:loner">, "on": true | false }. At most ${TOKENS_PER_SEAT} tokens on one seat (a fourth replaces the oldest). Your own seat may hold tokens too (what you think your card has become).`,
-    tooltip: "Put a private guess on a player: only you ever see it.", keywords: ["token", "suspect", "guess", "mark", "note", "label", "werewolf", "accuse", "tag"],
-    params: z.object({ seat: seatNo("The player to put the token on"), token: z.string().min(1).max(40).describe("A role id from the deck (\"werewolf\") or a team (\"team:werewolf\", \"team:centaur\", \"team:pyre\", \"team:loner\")."), on: z.boolean().optional().describe("true (the default): place it; false: take it off.") }).strict(), seatArgs: ["seat"],
-    available: (ctx, args) => (args?.token === undefined ? OK : (p => (p ? no(p) : OK))(tokenProblem(String(args.token), ctx.deck))),
+    description: `Places (or, with "on": false, removes) one of your own PRIVATE suspicion tokens on a player's seat or on a centre card: a note of what you think that card is, e.g. a Werewolf token on the player you suspect, or a Sage token on a centre card. Nobody else ever sees your tokens, not even after the game, and the game never reads them: they are only your notes, shown back to you in room_view (yourTokens). Arguments: { "seat": <seat> or "center": <centre card index, from 0>, "token": <a role id from the deck, e.g. "werewolf", or a team: "team:werewolf" | "team:centaur" | "team:pyre" | "team:loner">, "on": true | false }. At most ${TOKENS_PER_SEAT} tokens on one seat or centre card (a fourth replaces the oldest). Your own seat may hold tokens too (what you think your card has become).`,
+    tooltip: "Put a private guess on a player or a centre card: only you ever see it.", keywords: ["token", "suspect", "guess", "mark", "note", "label", "werewolf", "accuse", "tag", "hypothesis", "centre", "center"],
+    params: z.object({ seat: seatNo("The player to put the token on (leave out for a centre card)").optional(), center: centreNo("The centre card to put the token on (leave out for a player)").optional(), token: z.string().min(1).max(40).describe("A role id from the deck (\"werewolf\") or a team (\"team:werewolf\", \"team:centaur\", \"team:pyre\", \"team:loner\")."), on: z.boolean().optional().describe("true (the default): place it; false: take it off.") }).strict(), seatArgs: ["seat"],
+    available: (ctx, args) => {
+      if (args?.token === undefined) return OK;
+      const at = tokenPlace(args, ctx), problem = typeof at === "string" ? at : tokenProblem(String(args.token), ctx.deck);
+      return problem ? no(problem) : OK;
+    },
   }),
   define({
     id: "notes.clearTokens", perceivable: false, title: "Clear your suspicion tokens", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night", "day", "vote"],
-    description: "Takes your private suspicion tokens off one seat ({ \"seat\": <seat> }), or off every seat ({}).",
-    tooltip: "Take your private guesses off one player, or off everyone.", keywords: ["token", "suspect", "guess", "clear", "reset", "note"],
-    params: z.object({ seat: seatNo("The player to clear (leave out: everyone)").optional() }).strict(), seatArgs: ["seat"],
+    description: "Takes your private suspicion tokens off one seat ({ \"seat\": <seat> }), off one centre card ({ \"center\": <index> }), or off everything ({}).",
+    tooltip: "Take your private guesses off one player or centre card, or off all of them.", keywords: ["token", "suspect", "guess", "clear", "reset", "note"],
+    params: z.object({ seat: seatNo("The player to clear").optional(), center: centreNo("The centre card to clear").optional() }).strict(), seatArgs: ["seat"],
+    available: (ctx, args) => {
+      if (args?.seat === undefined && args?.center === undefined) return OK;
+      const at = tokenPlace(args, ctx);
+      return typeof at === "string" ? no(at) : OK;
+    },
   }),
   define({
     id: "day.endDiscussion", perceivable: true, title: "End the discussion now", group: "play", runs: "server", effect: "write", confirm: "inline", caller: "host", contexts: ["day"],

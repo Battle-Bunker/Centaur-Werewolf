@@ -137,7 +137,7 @@ export const view = query({
           adoptPlans: game.adoptPlans?.[seat] ?? {},
           adoptProgress: game.adoptProgress?.[seat] ?? null,
           daySwap: game.daySwap?.by === seat ? { a: game.daySwap.a, b: game.daySwap.b } : null,
-          /** The viewer's own private suspicion tokens (shared/suspicions.ts): seat → tokens. Nobody else is ever sent them. */
+          /** The viewer's own private suspicion tokens (shared/suspicions.ts): seat or centre card → tokens. Nobody else is ever sent them. */
           suspicions: suspicions?.tokens ?? {},
         } : null,
         /** Play-test tables: the deal, for the host only. */

@@ -6,7 +6,7 @@
  * cached), and given both as absolute end times and as seconds left.
  */
 import { rosterOf } from "../shared/roster";
-import { tokenName } from "../shared/suspicions";
+import { tokenName, tokenSlot } from "../shared/suspicions";
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -241,7 +241,7 @@ export const view = internalQuery({
       // Your own private suspicion tokens (notes_token), only once you have placed some.
       const notes = await ctx.db.query("suspicions").withIndex("player", q => q.eq("room", room._id).eq("round", room.round).eq("player", me._id)).unique();
       const placed = Object.entries(notes?.tokens ?? {}).filter(([, t]) => t.length);
-      if (placed.length) out.yourTokens = placed.map(([k, t]) => ({ seat: +k, player: who(+k), tokens: t.map(tokenName), ids: t }));
+      if (placed.length) out.yourTokens = placed.map(([k, t]) => ({ ...(at => (at.k === "p" ? { seat: at.i, player: who(at.i) } : { center: at.i, card: slotName(at) }))(tokenSlot(k)), tokens: t.map(tokenName), ids: t }));
       const role = ROLE[mine!], progress = game.progress[seat], shape = { ...shapeOf(game.state), deck: deckIds };
       out.learned = game.log.filter(e => e.seat === seat).map(e => describe(ended ? e : redact(e), names, seat) + (ended ? revealHidden(e, names) : ""));
       if (room.phase === "night") {
@@ -449,7 +449,7 @@ Day
 - day_ready { "ready": true } says you are done talking. The vote opens when everyone is ready, or on the timer.
 - day_vote { "seat": <number> } during the VOTE phase only.
 - The player dealt the Moon-Thief may queue a swap during discussion or the vote: day_queueSwap { "a": <seat>, "b": <seat> }. The player dealt Hush may cut a player off once: day_cutLine { "seat": <seat> }. Signet, Notary and Counterfeiter post sealed messages (chat_sendSigned, chat_sendReport, chat_forgeSeal).
-- Private notes: notes_token { "seat": <seat>, "token": "werewolf" | "team:werewolf" | …, "on": true | false } puts your own suspicion token on a seat (only you ever see it; room_view yourTokens shows them back). Optional: use it if it helps you keep track.
+- Private notes: notes_token { "seat": <seat> or "center": <centre card index>, "token": "werewolf" | "team:werewolf" | …, "on": true | false } puts your own suspicion token on a seat or a centre card (only you ever see it; room_view yourTokens shows them back). Optional: use it if it helps you keep track.
 
 Setting the table up (lobby; host permission)
 - A preset is a whole setup: the deck in its order, the centre cards, the timers, every rule and the night order. preset_list shows the built-in ones (the research decks with their recommended rules) and your person's own; preset_load { "preset": <id> } replaces the table's setup with one, and preset_load { "text": <code or JSON> } with one given as text. It reports what it left out (cards or settings that no longer exist) and what the deck still needs. setup_useRecommended loads the built-in for this table's size. Saving, renaming and deleting presets are for the person at the app.

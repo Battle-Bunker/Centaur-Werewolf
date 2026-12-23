@@ -13,7 +13,7 @@ import { decisionLabel, slotLabel } from "../../shared/text";
 import type { FreshKey, PresetList, View } from "../app/store";
 import { PRESET_LIMITS, type PresetSummary } from "../../shared/presets";
 import { fullLibrary, hiddenCount, offered } from "../app/library";
-import { tokenChoices, tokenName, tokenRole } from "../../shared/suspicions";
+import { tokenChoices, tokenKey, tokenName, tokenRole, tokenSlot } from "../../shared/suspicions";
 
 export interface PickOption {
   id: string; label: string; detail?: string; unavailable?: string;
@@ -314,13 +314,16 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     const v = env.view!, mine = (v.game?.mine?.suspicions ?? {}) as Record<string, string[]>;
     return {
       kind: "pick", title: "Put a private token on…",
-      options: v.players.map(p => ({ id: String(p.seat), label: p.me ? `${p.name} (you)` : p.name, detail: mine[String(p.seat)]?.length ? `Your tokens: ${mine[String(p.seat)].map(tokenName).join(", ")}` : undefined })),
-      onPick: seat => {
-        const on = mine[seat] ?? [];
+      options: [
+        ...v.players.map(p => ({ id: tokenKey({ k: "p", i: p.seat }), label: p.me ? `${p.name} (you)` : p.name })),
+        ...Array.from({ length: v.settings.centerCount }, (_, i) => ({ id: tokenKey({ k: "c", i }), label: `Centre ${i + 1}` })),
+      ].map(o => ({ ...o, detail: mine[o.id]?.length ? `Your tokens: ${mine[o.id].map(tokenName).join(", ")}` : undefined })),
+      onPick: key => {
+        const on = mine[key] ?? [], at = tokenSlot(key);
         return {
-          kind: "pick", title: `Token on ${v.players.find(p => String(p.seat) === seat)?.name ?? `seat ${seat}`} (only you see it)`,
+          kind: "pick", title: `Token on ${at.k === "c" ? `Centre ${at.i + 1}` : v.players.find(p => p.seat === at.i)?.name ?? `seat ${at.i}`} (only you see it)`,
           options: tokenChoices(v.settings.deck as RoleId[]).map(t => ({ id: t, label: tokenName(t), role: tokenRole(t) ?? undefined, detail: on.includes(t) ? "On: choose to take it off" : undefined })),
-          onPick: async token => { await env.exec("notes.token", { seat: Number(seat), token, on: !on.includes(token) }); },
+          onPick: async token => { await env.exec("notes.token", { ...(at.k === "c" ? { center: at.i } : { seat: at.i }), token, on: !on.includes(token) }); },
         };
       },
     };
