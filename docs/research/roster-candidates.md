@@ -797,7 +797,7 @@ always sees a card and the Cutpurse sees one only by trading its own.
   their parents. The forecast was 28 to 35%. The Werewolves gained as well, and win about half.
 - **The Brander holds up at five.** BR5 is 48/28/28 over 25 games. The Centaurs rose, where a fall was predicted.
 
-SD8 and SD7 join the Stoker to two Foals, and BD8 and BD5 join the Brander to them. GD8, GS8, ZD8, KD8, MD8 and UD8 put
+SD8 and SD7 join the Stoker to two Foals, and BD8 and BD5 join the Brander to them. GS8, ZD8, KD8, MD8 and UD8 put
 the Herder, Stray Herder, Spooker, Drover, Kindler, Mirage and Hush into DF8, the most even deck, because the primary
 set is judged by how many balanced decks each card fits. Predictions: SD8 26 to 32% for every team; the Brander decks
-within 8 points of their parents for every team; GD8, GS8 and ZD8 balanced, and MD8 and UD8 leaning to the Werewolves.
+within 8 points of their parents for every team; GS8 and ZD8 balanced, and MD8 and UD8 leaning to the Werewolves.

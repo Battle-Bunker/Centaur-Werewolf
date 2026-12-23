@@ -6831,6 +6831,23 @@
     "pyre": [
      "stoker"
     ]
+   },
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
    }
   },
   {
@@ -6863,6 +6880,23 @@
     "pyre": [
      "stoker"
     ]
+   },
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.317,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
    }
   },
   {
@@ -6891,7 +6925,24 @@
    "basedOn": "DF8",
    "priority": 1,
    "thesis": "Lure -> Brander.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
   },
   {
    "id": "BD5",
@@ -6914,35 +6965,24 @@
    "basedOn": "DF5",
    "priority": 1,
    "thesis": "Lure -> Brander.",
-   "predictions": []
-  },
-  {
-   "id": "GD8",
-   "name": "Two-Foal Eight with a Herder",
-   "players": 8,
-   "center": 3,
-   "deck": [
-    "werewolf",
-    "werewolf",
-    "phoenix",
-    "lure",
-    "sage",
-    "hollowsage",
-    "echo",
-    "centaur",
-    "centaur",
-    "rustler",
-    "herder"
-   ],
-   "rules": {
-    "bloodPriceCondemned": true
-   },
-   "status": "ready",
-   "control": false,
-   "basedOn": "DF8",
-   "priority": 2,
-   "thesis": "Pickpocket -> Herder: gives a primary card with no games a home in the best deck.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.107,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.429,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
   },
   {
    "id": "GS8",
@@ -6970,7 +7010,24 @@
    "basedOn": "DF8",
    "priority": 2,
    "thesis": "Pickpocket -> Herder and Hollow Sage -> Stray Herder: the pair of twins the primary set was built around.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.055,
+    "wolves1": 0.436,
+    "wolves2plus": 0.509,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.055,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.176,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.109
+   }
   },
   {
    "id": "ZD8",
@@ -6984,7 +7041,7 @@
     "lure",
     "sage",
     "spooker",
-    "echo",
+    "sentry",
     "centaur",
     "centaur",
     "rustler",
@@ -6997,8 +7054,25 @@
    "control": false,
    "basedOn": "DF8",
    "priority": 2,
-   "thesis": "Hollow Sage -> Spooker and Pickpocket -> Drover.",
-   "predictions": []
+   "thesis": "Hollow Sage -> Spooker, Pickpocket -> Drover and Echo -> Sentry: two blind movers need a card that notices moves.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.055,
+    "wolves1": 0.436,
+    "wolves2plus": 0.509,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.055,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.055,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.206,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.109
+   }
   },
   {
    "id": "KD8",
@@ -7026,7 +7100,24 @@
    "basedOn": "DF8",
    "priority": 3,
    "thesis": "Lure -> Kindler.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
   },
   {
    "id": "MD8",
@@ -7054,7 +7145,24 @@
    "basedOn": "DF8",
    "priority": 3,
    "thesis": "One Werewolf -> Mirage.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
   },
   {
    "id": "UD8",
@@ -7082,7 +7190,24 @@
    "basedOn": "DF8",
    "priority": 3,
    "thesis": "Hollow Sage -> Hush.",
-   "predictions": []
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.055,
+    "wolves1": 0.436,
+    "wolves2plus": 0.509,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.055,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.176,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.109
+   }
   }
  ]
 }
