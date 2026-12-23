@@ -39,6 +39,12 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   search: Cutpurse, Ostler, Wrangler (and its twin the Horse Thief), all version 2. In gym nights they decline one time in
   three. One-card decks for each (CU, CD8; TO, TS, TD8, TM; TW, TD6, TP) and all three together (CA5, CA8). The blind swap
   Chris also wants kept is the Pickpocket, unchanged.
+- 11:20, 515 games, none invalid, all 21 workers recording (about 480 games an hour). Overall flip rate 48%. The Stoker
+  test splits: Pyre 32% in SM8 (19 games) and 29% in SM7 (17), but 13% in SM6 (16), which failed and is stopped. Of the
+  two-copy decks the two-Foal ones lead (DF8 flips 8.3 of 10 replays, DF5 5 of 7) and go to 40 games for a verdict; two
+  Sages at five seats (DS5) flipped 0 of 5 and stops, with DF7, KF5 and NS5.
+- 11:17: over 34 one-card pairs no forecaster foresees which way a swap moves the shares (best 54-55% right). Only games
+  settle a one-card swap, so the swap decks get 12 or more games each.
 - Quota: Chris's meter read 38% at 11:03 UTC after about 2,700 seats, so 1% is at least 71 seats. No limit reset tonight.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
