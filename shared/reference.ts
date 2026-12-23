@@ -275,7 +275,7 @@ different thing in time: a **group action** it takes part in, plus its own.
 - **Group action**: one entry performed together by every card that references it, whatever its role: "The pack
   wakes" (every pack card), "The allies learn the Werewolves" (every wolf ally outside the pack, except the Poacher,
   who trades its card away) and "The brood gathers" (every Kindler kind). It is one thing, not a stack.
-- **Stack**: when several cards of the deck perform the same ordinary action (two Sages; a Sage and its twin), their
+- **Stack**: when the deck holds several copies of a role (two Sages), their
   copies are one entry by default, moving as a unit. The host may **unpack** it into one entry per copy
   (\`"<action>#1"\`, \`"<action>#2"\`, …) and re-stack it. Which card is which copy is fixed at the deal by a random
   draw of its own and is never shown as a number.
@@ -294,7 +294,8 @@ The constraints (an order that breaks one marked *warning* still plays, with tha
 cannot be run and is not accepted):
 
 ${ORDER_RULES.map(r => `- ${r.says} (${r.level === "block" ? "refused" : "warning"})`).join("\n")}
-${NIGHT_ACTIONS.flatMap(a => [...(a.after ?? []).map(l => `- "${a.name}" comes after "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`), ...(a.before ?? []).map(l => `- "${a.name}" comes before "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`)]).join("\n")}
+${NIGHT_ACTIONS.filter(a => !a.mirrors).flatMap(a => [...(a.after ?? []).filter(l => !NIGHT_ACTION[l.action].mirrors).map(l => `- "${a.name}" comes after "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`), ...(a.before ?? []).filter(l => !NIGHT_ACTION[l.action].mirrors).map(l => `- "${a.name}" comes before "${NIGHT_ACTION[l.action].name}". ${l.why} (${l.level === "block" ? "refused" : "warning"})`)]).join("\n")}
+- A constraint on an action holds for its mirrors too.
 
 **The copy phase.** Every copy action (any action with the copy effect) belongs to the copy phase, which opens the
 night and holds nothing else; within it the copy entries can be reordered. It coincides with planning: a copier's
@@ -343,9 +344,8 @@ player learns before a decision, the decision can depend on (shared/nightVars.ts
 
 How the special cases map onto actions:
 - **Copiers** (Gleaner, Echo): above.
-- **Shadow twins** do what their original does, so they can describe it truthfully. A twin that only looks or proclaims
-  shares its original's entry (one stack), since order cannot matter there. A twin that moves cards (Horse Thief, Dusk
-  Rustler, Drover) has an entry of its own, by default right after its original's.
+- **Shadow twins** do what their original does, so they can describe it truthfully. Like every role, each has an entry of
+  its own, by default right after its original's; the host may move either.
 - **A bitten player** changes team at dawn, not during the night: they perform the actions of the card they were dealt,
   whatever the order. The bite itself is the last step of the action "Bite".
 - **Conditional actions** (the lone wolf's scent, the Phoenix's "Know your kin") keep their entry whenever a card that

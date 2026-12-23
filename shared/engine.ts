@@ -919,6 +919,9 @@ export function actorsOf(state: GameState, entry: Entry): Actor[] {
 /** Whether an actor's place within an entry is something to record: a mutating stack (never a group, never the copy phase) of more than one. */
 const hasInstances = (action: ActionId, of: number) => of > 1 && isMutating(NIGHT_ACTION[action]) && !NIGHT_ACTION[action].group && !isCopy(NIGHT_ACTION[action]);
 
+/** The random stream of an entry: a mirror draws from its original's (by seat, so never the same numbers), as when they shared a turn. */
+const streamOf = (entry: Entry) => NIGHT_ACTION[entryAction(entry)]?.mirrors ?? entry;
+
 /**
  * Runs everyone who acts in an entry as far as their plans go (with `force`, to the end with random moves). A copier's
  * adopted script runs with the plan it wrote for that role (`adoptPlans[role]`). `streams`, when given, hands each actor
@@ -929,7 +932,7 @@ export function runTurn(state: GameState, entry: Entry, seats: NightSeat[], turn
   const action = entryAction(entry), at = orderOf(state).indexOf(entry);
   for (const a of actorsOf(state, entry)) {
     const s = seats[a.seat];
-    const own = opts.streams ? opts.streams(`${entry}:${a.seat}${a.as ? `:${a.as}` : ""}`) : rng;
+    const own = opts.streams ? opts.streams(`${streamOf(entry)}:${a.seat}${a.as ? `:${a.as}` : ""}`) : rng;
     const common = { force: opts.force, action, at, history: [...history, ...log], ...(hasInstances(action, a.of) ? { extra: { instance: { n: a.n, of: a.of } } } : {}) };
     if (a.as) log.push(...advance(state, a.seat, s.adoptPlans?.[a.as] ?? {}, (s.adoptProgress ??= freshProgress()), turn, own, { ...common, role: a.as }));
     else log.push(...advance(state, a.seat, s.plan, s.progress, turn, own, common));
@@ -945,7 +948,7 @@ export function runTurn(state: GameState, entry: Entry, seats: NightSeat[], turn
  */
 export function resolveNight(state: GameState, seats: NightSeat[], streams: (label: string) => Rng, history: LogEntry[] = []): LogEntry[] {
   const log: LogEntry[] = [];
-  orderOf(state).forEach((entry, i) => log.push(...runTurn(state, entry, seats, i + 1, streams(entry), [...history, ...log], { force: true, streams })));
+  orderOf(state).forEach((entry, i) => log.push(...runTurn(state, entry, seats, i + 1, streams(streamOf(entry)), [...history, ...log], { force: true, streams })));
   return log;
 }
 

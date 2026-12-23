@@ -124,8 +124,8 @@ const slotText = (s: { k: string; i: number }) => JSON.stringify({ k: s.k, i: s.
 export function tableDigest(view: SeatView, rulesText: string): string {
   const t = view.table;
   if (!t) return "";
-  const roles = (t.deck as { id: string; role: string; team: string; copies: number; actsInTurnOf?: string }[]).map(d =>
-    `- ${d.role} (id "${d.id}") x${d.copies}, ${d.team}${d.actsInTurnOf ? `, acts in the ${d.actsInTurnOf}'s turn` : ""}: ${ROLE[d.id]?.rules ?? ""}`);
+  const roles = (t.deck as { id: string; role: string; team: string; copies: number; doesTheSameAtNightAs?: string }[]).map(d =>
+    `- ${d.role} (id "${d.id}") x${d.copies}, ${d.team}${d.doesTheSameAtNightAs ? `, does the same at night as the ${d.doesTheSameAtNightAs}` : ""}: ${ROLE[d.id]?.rules ?? ""}`);
   const order = (t.nightOrder?.entries ?? []) as { position: number; name: string; does: string; performedBy: string[]; cards: number; kind: string }[];
   return lines([
     "# The game's rules",
