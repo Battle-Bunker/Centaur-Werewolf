@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { COMMAND } from "./commands";
 import { dealFixed, freshProgress, isAuto, nightTurns, resolveNight, seededRng, targetVars, validPlan, type Branch, type Decision, type LogEntry, type Plan, type StepPlan } from "./engine";
-import { varsFor } from "./nightVars";
+import { holds, varsFor } from "./nightVars";
 import { ROLE, ROLES, type RoleId, type Slot } from "./roles";
 import { DEFAULT_RULES } from "./settings";
 import { describe as say } from "./text";
@@ -41,7 +41,7 @@ describe("the Lure and the Phoenix", () => {
   it("follows its other rule when no player was dealt one, and says so", () => {
     const { of } = night(["lure", "sage", "werewolf", "herder", "phoenix", "centaur", "rustler"], 4, { 0: { lure } });
     expect(dressed(of(0, "lure"))).toEqual({ slot: P(0), role: "sage" });
-    expect(say(of(0, "lure")[0], { players: "abcd".split("").map(name => ({ name })) }, 0)).toContain("the branch for the Phoenix (as dealt): none");
+    expect(say(of(0, "lure")[0], { players: "abcd".split("").map(name => ({ name })) }, 0)).toContain("the branch for the Phoenix: none");
   });
   it("without such a rule, keeps the role and draws the target at random", () => {
     const hit = new Set<string>();
@@ -137,5 +137,49 @@ describe("what a step may use", () => {
   });
   it("a centre card seen can be used too", () => {
     expect(targetVars(ROLE.forger.steps!.find(s => s.id === "forge")!, 0, shape, varsFor(ROLE.forger, "forge")).map(v => v.id)).toEqual(["witness.cards"]);
+  });
+});
+
+describe("none, one or several", () => {
+  const two: RoleId[] = ["lure", "sage", "phoenix", "phoenix", "herder", "centaur", "rustler", "werewolf"];
+  it("of two Phoenixes it aims at one at random, or at the nearest clockwise", () => {
+    const hit = (nearest: boolean) => new Set(Array.from({ length: 30 }, (_, seed) => dressed(night(two, 5, { 0: { lure: rule({ kind: "pick", targets: [{ var: "gather.phoenix", ...(nearest ? { nearest: true as const } : {}) }], role: "werewolf" }) } }, { seed }).of(0, "lure"))!.slot!.i));
+    expect(hit(false)).toEqual(new Set([2, 3]));
+    expect(hit(true)).toEqual(new Set([2]));
+  });
+  it("nearest is counted from the player's own seat", () => {
+    const cards: RoleId[] = ["phoenix", "sage", "lure", "herder", "phoenix", "centaur", "rustler", "werewolf"];
+    expect(dressed(night(cards, 5, { 2: { lure: rule({ kind: "pick", targets: [{ var: "gather.phoenix", nearest: true }], role: "werewolf" }) } }).of(2, "lure"))!.slot).toEqual(P(4));
+  });
+  it("a rule can be for several only", () => {
+    const plan = rule(dress({ var: "gather.phoenix" }, "werewolf"), { when: [{ var: "gather.phoenix", min: 2 }], decision: dress(P(0), "sage") });
+    expect(dressed(night(two, 5, { 0: { lure: plan } }).of(0, "lure"))!.slot).toEqual(P(0));
+    expect(dressed(night(["lure", "phoenix", "sage", "herder", "centaur", "rustler", "werewolf"], 4, { 0: { lure: plan } }).of(0, "lure"))!.slot).toEqual(P(1));
+  });
+  it("the same list twice gives two different cards, and fills what is missing", () => {
+    const carry = { carry: rule(at({ var: "gather.phoenix" }, { var: "gather.phoenix" })) };
+    const swap = (cards: RoleId[]) => { const ev = night(cards, 5, { 0: carry }).of(0, "carry")[0].ev; return ev.kind === "swap" ? [ev.a, ev.b].map(x => x.i).sort() : []; };
+    expect(swap(["embercarrier", "sage", "phoenix", "phoenix", "herder", "centaur", "rustler", "werewolf"])).toEqual([2, 3]);
+    const one = swap(["embercarrier", "sage", "phoenix", "herder", "sentry", "centaur", "rustler", "werewolf"]);
+    expect(one).toContain(2);
+    expect(new Set(one).size).toBe(2);
+  });
+  it("a Kindler that is a copy of the Lure is told, and aims, like any Lure", () => {
+    const s = dealFixed(["echo", "lure", "phoenix", "sage", "werewolf", "herder", "centaur"], 4);
+    const seats = s.dealt.map(() => ({ plan: {} as Plan, progress: freshProgress(), adoptPlans: {} as Record<RoleId, Plan> }));
+    seats[0].plan = { echo: rule(at(P(1))) };
+    seats[0].adoptPlans = { lure: { lure: rule(dress({ var: "gather.phoenix" }, "werewolf"), { when: [{ var: "gather.kindler", has: P(1) }], decision: dress({ var: "gather.phoenix" }, "sage") }) } };
+    const log = resolveNight(s, seats, () => seededRng(3));
+    expect(dressed(log.filter(e => e.seat === 0 && e.step === "lure"))).toEqual({ slot: P(2), role: "sage" });
+  });
+  it("knows from the deck which cases can arise", () => {
+    const of = (tag: string, own: RoleId, deck: RoleId[], players: number, required: RoleId[][] = []) => holds(varsFor(ROLE[own], ROLE[own].steps!.at(-1)!.id).find(v => v.tag === tag)!, own, deck, players, required);
+    const deck: RoleId[] = ["lure", "phoenix", "sage", "herder", "centaur", "rustler", "werewolf"];
+    expect(of("phoenix", "lure", deck, 4)).toEqual({ min: 0, max: 1 });
+    expect(of("kindler", "lure", deck, 4)).toEqual({ min: 0, max: 0 });
+    expect(of("phoenix", "lure", [...deck, "phoenix"], 5)).toEqual({ min: 0, max: 2 });
+    expect(of("phoenix", "lure", deck, 4, [["phoenix"]])).toEqual({ min: 1, max: 1 });
+    expect(of("phoenix", "lure", deck, 4, [["phoenix", "lure"]])).toEqual({ min: 0, max: 1 });
+    expect(of("phoenix", "lure", ["lure", "phoenix", "phoenix", "phoenix", "phoenix"], 2)).toEqual({ min: 1, max: 1 });
   });
 });

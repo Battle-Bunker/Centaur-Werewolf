@@ -166,7 +166,7 @@ const slot = z.object({ k: z.enum(["p", "c"]).describe("p: a player's seat. c: a
 const seatNo = (what: string) => z.number().int().min(0).max(63).describe(`${what}: a seat number from the room view's players list (seats count from 0).`);
 const centreNo = (what: string) => z.number().int().min(0).max(CENTER_MAX - 1).describe(`${what}: its index, counted from 0 ("Centre 1" is 0).`);
 const variable = z.string().min(3).max(60).describe("The id of a variable the step lists in canUse, e.g. \"gather.phoenix\".");
-const varRef = z.object({ var: variable, except: variable.optional().describe("Targets only: leave out the cards this other variable holds.") }).strict();
+const varRef = z.object({ var: variable, except: variable.optional().describe("Targets only: leave out the cards this other variable holds."), nearest: z.literal(true).optional().describe("Targets only: if it holds several, take the first clockwise from you, not one at random.") }).strict();
 const target = z.union([slot, varRef]).describe("A slot from legalTargets, or { \"var\": <id> }: a card you will have learned of by then.");
 const roleChoice = z.union([roleId, varRef]).describe("A role from legalRoles, or { \"var\": <id> }: a role you will have learned by then.");
 const decision = z.discriminatedUnion("kind", [
