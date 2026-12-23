@@ -1,6 +1,6 @@
 # The card library: primary and extended
 
-The game has 62 roles, which is too many to scan when building a deck. Each role has a `library` field in
+The game has 84 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
 - **primary**: a lean set of 19 roles: 18 chosen from the balance research, plus the Hush, which the owner asked for. The deck builder, the roles gallery and the
@@ -21,6 +21,17 @@ set. Code: `src/app/library.ts`. Tests: `shared/library.test.ts`. The tests chec
 - no twin is offered without its original;
 - no Herder is offered without a Stray Herder;
 - the research's leading decks for 5 to 8 players use only primary cards.
+
+## One Night Ultimate Werewolf names
+
+Every role of One Night Ultimate Werewolf (as listed on netgames.io) has one character here that does the same thing.
+`shared/onu.ts` holds the pairs, with a note where ours departs from the original. The names are tags for search only.
+A player can type one in the gallery, the deck builder or the palette's add-role page, and a match is shown even while
+the extended library is hidden. Our names, wording and art are our own. "Giant Wolf" is left out: that site does not
+offer it.
+
+The Torchbearer shows everyone a card, which a player cannot forge. That departs from the rule that public evidence
+must be forgeable; it was accepted to match the Revealer, and what is shown is only what the Torchbearer saw.
 
 ## How the primary set was chosen
 
@@ -105,13 +116,27 @@ Primary roles: 19. Extended roles: 31.
 | Ostler | C | extended | added 9 Dec 2026 at the owner's request (sees a centre card, must swap it with any player's card); never tested |
 | Nomad | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a chosen centre card; the Drifter without the look); never tested |
 | Stablemate | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a neighbour); never tested |
-| Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated); never tested |
+| Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated; since 23 Dec 2026 the next most voted falls instead, with at least 2 votes); never tested |
 | Apprentice Sage | C | extended | added 9 Dec 2026 from docs/research/roster-candidates.md (reads a card in the Sage's turn only if no Sage was dealt to a player); never tested |
 | Bellwether | C | extended | added 9 Dec 2026 from the roster candidates (its holder's vote breaks a tie for the most votes); never tested |
 | Outrider | C | extended | added 9 Dec 2026 from the roster candidates (last in the night, counts neighbours on the Werewolf team); never tested |
 | Turncoat | C | extended | added 9 Dec 2026 at the owner's request (looks at up to two cards, passively joins the first non-Centaur one); never tested |
 | Whelp | W | extended | added 9 Dec 2026 from the roster candidates (a wolf ally that becomes a Werewolf at dawn if no player holds one); never tested |
 | Stray Outrider | W | extended | added 9 Dec 2026 from the roster candidates (the Outrider's twin: same count, passes as one); never tested |
+| Yokemate | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Mason (learns which other players were dealt one); never tested |
+| Stargazer | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Seer (a player's card or two centre cards); never tested |
+| Dewreader | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Aura Seer (learns who looked at or moved a card); never tested |
+| Brumby | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Gremlin (may swap any two players' cards, blind); never tested |
+| Night Mare | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Insomniac (sees its own card at the night's end); never tested |
+| Groom | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Beholder (sees the seers' cards at the night's end); never tested |
+| Torchbearer | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Revealer (looks at a card; a Centaur's is shown to everyone at dawn); never tested |
+| Yearling | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Villager (no power); never tested |
+| Mule | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Hunter (takes its vote target down with it); never tested |
+| Warder | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Bodyguard (its holder's vote target cannot be eliminated); never tested |
+| Moonstruck | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Cursed (a Werewolf's vote turns it into a Werewolf); never tested |
+| Sire | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Alpha Wolf (swaps a player's card with a centre Werewolf); never tested |
+| Keen-Eye | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Mystic Wolf (a Werewolf who may see a player's card); never tested |
+| Sleeper | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Dream Wolf (a Werewolf the pack knows, who learns nothing); never tested |
 | Signet | C | extended | M3 coarse only (2 games); needs a seal forger |
 | Gleaner | C | extended | results contaminated by the Gleaner leak (before 13:00 UTC); Q4 copiers talk-dead (path 1.0); see question 2 |
 | Phoenix | P | **primary** | (a)(c) the Pyre's core; in two of the three top rosters |

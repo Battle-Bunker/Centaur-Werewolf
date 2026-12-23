@@ -42,14 +42,14 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "allies", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "listen"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire", "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "wake", "tend", "unmask", "dew", "listen"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
     expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
     expect(nightTurns(["moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
   });
   it("retires Sagittarius, the Augur, the Hybrid and the Wildwood creatures; the Pyre is a team, Cuckoo, Oxpecker, Old Nag and Gadfly are loners", () => {
     for (const id of ["sagittarius", "augur", "hybrid", "sporeling", "moth", "elderbark"]) expect(ROLE[id]).toBeUndefined();
-    expect(ROLES.filter(r => r.team === "pyre").map(r => r.id)).toEqual(["phoenix", "kindler", "lure", "falsewitness", "embercarrier", "heavyhand", "heir"]);
+    expect(ROLES.filter(r => r.team === "pyre").map(r => r.id)).toEqual(["phoenix", "kindler", "lure", "falsewitness", "embercarrier", "heavyhand", "heir", "firefly"]);
     expect(ROLES.filter(r => r.team === "loner").map(r => r.id)).toEqual(["cuckoo", "oxpecker", "oldnag", "gadfly"]);
     expect(ROLES.every(r => r.max >= 12)).toBe(true); // any number of copies of any card
     // Every Kindler kind (and the Phoenix) acts in one shared turn, so the timetable never tells them apart.

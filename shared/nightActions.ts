@@ -218,6 +218,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     ],
   },
   {
+    id: "compare", name: "Weigh two players", phase: "look",
+    description: "Chooses two other players and learns whether their cards look to be on the same team.",
+    steps: [{ id: "compare", title: "Compare two players' teams", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "compare" }] }],
+  },
+  {
     id: "attest", name: "Read two cards", phase: "look",
     description: "Looks at two other players' cards. A sealed report by day comes from this look.",
     steps: [{ id: "read", title: "Read two players' cards", pick: { pools: ["others"], count: 2 }, effects: [look("picks")] }],

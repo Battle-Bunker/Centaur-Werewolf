@@ -95,7 +95,7 @@ export function Palette() {
 
   const rows = useMemo<Row[]>(() => {
     if (page?.kind === "pick") {
-      return page.options.map(o => ({ o, s: matchScore(query, o.label, [o.detail ?? ""]) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s)
+      return page.options.filter(o => !o.onlyFor || o.onlyFor(query)).map(o => ({ o, s: matchScore(query, o.label, [o.detail ?? ""]) || (o.onlyFor ? 40 : 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s)
         .map(({ o }) => ({ id: o.id, label: o.label, detail: o.detail, can: o.unavailable ? { ok: false, reason: o.unavailable } : { ok: true }, option: o }));
     }
     if (page) return [];

@@ -73,6 +73,8 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   apprentice: { a: "#c698ff", b: "#5841cb", dir: "radial" },
   bellwether: { a: "#3887bd", b: "#8c69fa", dir: "right" },
   outrider: { a: "#02519b", b: "#5fbbff", dir: "right" },
+  assayer: { a: "#8093d7", b: "#b8c2f3", dir: "right" },
+  scapegoat: { a: "#4b66de", b: "#264c80", dir: "down" },
   turncoat: { a: "#4053c7", b: "#038de5", dir: "diag" },
   // Werewolf team: wolves
   werewolf: { a: "#f6342b", b: "#920102", dir: "down" },
@@ -103,6 +105,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   greyherder: { a: "#ff698e", b: "#82013f", dir: "down" },
   horsethief: { a: "#bb4f42", b: "#982a2a", dir: "anti" },
   strayoutrider: { a: "#8f0702", b: "#f9756e", dir: "right" },
+  palefoal: { a: "#e16aa7", b: "#ff87b4", dir: "radial" },
   whelp: { a: "#ff958b", b: "#df0150", dir: "down" },
   // The Pyre: orange, gold and yellow
   phoenix: { a: "#e16502", b: "#eb980b", dir: "anti" },
@@ -112,26 +115,27 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   falsewitness: { a: "#eaca01", b: "#c37b06", dir: "diag" },
   heavyhand: { a: "#c17925", b: "#bca504", dir: "diag" },
   heir: { a: "#ffe67e", b: "#ffb06b", dir: "radial" },
+  firefly: { a: "#ec9234", b: "#fbb538", dir: "down" },
   // Loners
   cuckoo: { a: "#78bbbd", b: "#598994", dir: "diag" },
   oxpecker: { a: "#63908c", b: "#41595c", dir: "down" },
   oldnag: { a: "#536a71", b: "#879ca2", dir: "down" },
   gadfly: { a: "#547f8a", b: "#9cb6b6", dir: "right" },
   // The One Night Ultimate Werewolf matches (shared/onu.ts), each in its own team's region
-  sire: { a: "#e75ca5", b: "#ff8bc2", dir: "radial" },
-  keeneye: { a: "#ab0052", b: "#fe546e", dir: "radial" },
-  sleeper: { a: "#ce759f", b: "#fd9186", dir: "right" },
-  yokemate: { a: "#7a75a6", b: "#d4cffe", dir: "down" },
   stargazer: { a: "#034c7c", b: "#3025a8", dir: "anti" },
   dewreader: { a: "#adcbf3", b: "#6c6484", dir: "right" },
   brumby: { a: "#9154d9", b: "#60109e", dir: "anti" },
   nightmare: { a: "#2c3193", b: "#5e0fa1", dir: "radial" },
   groom: { a: "#c2b1f6", b: "#5c5373", dir: "radial" },
-  torchbearer: { a: "#224781", b: "#5596c8", dir: "anti" },
   yearling: { a: "#51436d", b: "#b3a6c8", dir: "radial" },
-  mule: { a: "#1d78b5", b: "#bad9fe", dir: "anti" },
   warder: { a: "#bda4ff", b: "#8c66f5", dir: "radial" },
   moonstruck: { a: "#2190f9", b: "#76c4fe", dir: "down" },
+  yokemate: { a: "#b384f8", b: "#d4c8fe", dir: "down" },
+  torchbearer: { a: "#597993", b: "#b8dbfe", dir: "down" },
+  mule: { a: "#5b2c8b", b: "#ad85ff", dir: "radial" },
+  sire: { a: "#e45358", b: "#f59283", dir: "right" },
+  keeneye: { a: "#f7505b", b: "#8a0132", dir: "radial" },
+  sleeper: { a: "#7b004a", b: "#c74d84", dir: "radial" },
 };
 
 /** A radial gradient reaches its second colour this far from its centre (a share of the card's width): 78% of the way to the farthest corner. */

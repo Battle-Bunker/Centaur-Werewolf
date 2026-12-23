@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { turnKey } from "../../shared/engine";
 import { describeOrder } from "../../shared/nightOrder";
 import { ROLE, ROLES, type RoleDef, type RoleId, type Team } from "../../shared/roles";
-import { foundBy, foundByOnu } from "../../shared/onu";
+import { foundBy, foundByOnu, onuOf } from "../../shared/onu";
 import { countWith, describeProfile, FACETS, facetValue, matches, selectedCount, toggle, type Selection } from "../../shared/traits";
 import { teamShort, TEAMS } from "../app/teams";
 
@@ -100,6 +100,7 @@ export function CharacterGallery() {
           {x.library === "extended" && <span className="rolebook-ext" aria-label="extended library">Extended</span>}
           {!edit && n > 0 && <span className="rolebook-in">×{n}<span className="sr-only"> in this room's deck</span></span>}
         </button>
+        {onuOf(id) && <span className="gallery-onu"><span className="sr-only">One Night Ultimate Werewolf name: </span><span aria-hidden>ONU</span> {onuOf(id)!.name}</span>}
         {edit && <Stepper r={x} n={n} />}
       </li>
     );
