@@ -285,7 +285,7 @@ Loop:
 2. Decide, then write exactly the ONE JSON object the turn asks for, nothing else, with the Write tool to that file. Be quick: a late answer is lost.
 3. Go to 1.
 
-Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Use no tools except those Bash commands and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
+Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Never redirect or copy output to a file of your own: other seats share /tmp and you could read theirs. If the printed turn was cut short, read the whole of it from the file named like your answer file but ending in .md. Use no tools except those Bash commands, reading that file, and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
 
 ${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}
 Your final reply is just "done".`;
