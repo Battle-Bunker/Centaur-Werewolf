@@ -1,0 +1,25 @@
+{
+ "id": "SM6",
+ "name": "Stoked Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "The same two changes at six players. (23 Dec 2026, from PY6)"
+}

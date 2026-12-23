@@ -15,7 +15,7 @@ export const HARNESS_EPOCH = "gym-2";
 export const REPO = resolve(new URL("../..", import.meta.url).pathname);
 export const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
 
-export interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string; /** Same deck and rules as another roster: its games count for that one. */ sameAs?: string }
+export interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; /** Per team, roles of which one is dealt to a player (shared/mustDeal.ts). */ mustDeal?: Record<string, string[]>; note?: string; /** Same deck and rules as another roster: its games count for that one. */ sameAs?: string }
 
 /** A definition from git, or (rosters and campaigns added while a run is going) from the shared folder. */
 export function definition<T>(kind: "rosters" | "campaigns", id: string): T {

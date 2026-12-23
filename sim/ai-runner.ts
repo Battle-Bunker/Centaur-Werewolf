@@ -370,7 +370,7 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, ...(g.mustDeal ? { mustDeal: g.mustDeal } : {}), scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, player: g.players?.length ? g.players[(s.seat as number) % g.players.length] : undefined, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,

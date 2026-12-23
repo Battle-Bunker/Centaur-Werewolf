@@ -34,7 +34,7 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   falsewitness: [5, "gather"], embercarrier: [5, "gather", "carry"], heavyhand: [5, "gather"], heir: [5, "gather"], cuckoo: [25, "peek", "egg"], oxpecker: [85, "bond"], gleaner: [2, "glean"], echo: [3, "echo"],
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
   greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"], horsethief: [52, "wrangle"], matchmaker: [53, "eye", "match"], gadfly: [35, "glance"], stablemate: [47, "jostle"], nomad: [49, "wander"], ostler: [51, "peek", "stable"], denkeeper: [82, "den"],
-  palefoal: [10, "pack", "scent"], assayer: [31, "compare"], firefly: [35, "glance"], brander: [5, "gather", "brand"], picket: [93, "picket"],
+  palefoal: [10, "pack", "scent"], assayer: [31, "compare"], firefly: [35, "glance"], brander: [5, "gather", "brand"], picket: [93, "picket"], stoker: [5, "gather", "stoke"],
   yokemate: [9, "yoke"], sire: [19, "pack", "scent", "sire"], keeneye: [30, "pack", "scent", "pry"], stargazer: [30, "player", "centre"], brumby: [52, "bolt"],
   nightmare: [97, "wake"], groom: [97, "tend"], torchbearer: [97, "unmask"], dewreader: [97, "dew"],
   apprentice: [31, "sense", "read"], turncoat: [31, "look1", "look2"], outrider: [97, "flank"], strayoutrider: [97, "flank"],
@@ -69,7 +69,7 @@ describe("night actions are entities of their own", () => {
     expect(ROLE.moonthief.night).toEqual(["pack"]);
     expect(ROLE.rustler.night).toEqual(["rustle"]); // peek, then decide: one indivisible action
     expect(NIGHT_ACTION.rustle.steps.map(s => s.id)).toEqual(["peek", "trade"]);
-    expect(ROLES.filter(r => !knowsWolves(r) && (r.night?.length ?? 0) > 1).map(r => r.id).sort()).toEqual(["biter", "brander", "eavesdropper", "embercarrier", "glamour", "greyherder", "keeneye", "lure", "mirage", "palefoal", "sire", "stalkinghorse", "tracker", "werewolf"]);
+    expect(ROLES.filter(r => !knowsWolves(r) && (r.night?.length ?? 0) > 1).map(r => r.id).sort()).toEqual(["biter", "brander", "eavesdropper", "embercarrier", "glamour", "greyherder", "keeneye", "lure", "mirage", "palefoal", "sire", "stalkinghorse", "stoker", "tracker", "werewolf"]);
   });
   it("a group action is one action for a collection of characters: the pack, the allies, the brood", () => {
     expect(performersOf("allies")).toEqual(ROLES.filter(knowsWolves).map(r => r.id));
@@ -91,7 +91,7 @@ describe("night actions are entities of their own", () => {
   });
   it("read-only or mutating is derived from the effects, and copies are the actions with the copy effect", () => {
     const mutating = NIGHT_ACTIONS.filter(isMutating).map(a => a.id);
-    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "bond", "lateswap", "bite", "unmask"]);
+    expect(mutating).toEqual(["glean", "echo", "lure", "brand", "stoke", "carry", "glamour", "wisp", "veil", "fog", "mirage", "sire", "egg", "turn", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "bond", "lateswap", "bite", "unmask"]);
     for (const a of NIGHT_ACTIONS) {
       const kinds = a.steps.flatMap(s => s.effects.map(e => e.kind));
       expect(isMutating(a), a.id).toBe(kinds.some(k => ["swap", "swapIn", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge", "reveal"].includes(k)));
@@ -113,7 +113,7 @@ describe("the default night order is derived", () => {
   it("pins the default order of the full roster", () => {
     expect(defaultOrder(ALL)).toEqual([
       "glean", "echo",
-      "brood", "kin", "lure", "brand", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire",
+      "brood", "kin", "lure", "brand", "stoke", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire",
       "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge",
       "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede",
       "count", "den", "bond",

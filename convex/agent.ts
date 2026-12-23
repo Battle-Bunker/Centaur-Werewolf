@@ -166,6 +166,7 @@ export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): stri
   if (any("scapegoat")) out.push("A Scapegoat is in this deck: if whoever HOLDS it is eliminated, that does not count against the Centaurs under the Blood Price, so a tie between it and a Werewolf is a Centaur win. Alone, its fall wins nothing for them.");
   if (any("brander")) out.push("A Brander is in this deck: a Kindler who made one card (the Phoenix's?) look like a Werewolf tonight, so a look that showed a Werewolf is not proof.");
   if (any("picket")) out.push("A Picket is in this deck: it learned how many cards moved among its own and its two neighbours', never which. A count of 0 clears swaps from those three seats; any other count leaves them open.");
+  if (any("stoker")) out.push("A Stoker is in this deck: a Kindler who, if a Phoenix lay in the centre, swapped it with another player's card. That player holds the Phoenix without knowing it, and their own card lies in the centre.");
   if (any("firefly")) out.push("A Firefly is in this deck: a Pyre card that saw one centre card in the Foal's turn. It wants the Phoenix eliminated but does not know who holds it, and the Kindlers do not know the Firefly.");
   if (any("cuckoo")) out.push("A Cuckoo is in this deck: whoever holds it wins if the egged seat is eliminated and they are not. Pressure on the egged seat may come from them.");
   if (any("oxpecker")) out.push("An Oxpecker is in this deck: whoever holds it wins exactly when the seat it bonded to wins, whatever side that is.");

@@ -1,0 +1,27 @@
+{
+ "id": "SM8",
+ "name": "Stoked Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "Lure -> Stoker, and the Stoker is always dealt to a player, so every game has a Kindler and a held Phoenix. LE8 is missing one of them in about half its games. (23 Dec 2026, from LE8)"
+}

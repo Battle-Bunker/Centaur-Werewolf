@@ -5719,6 +5719,198 @@
     "meanPyreHands": 1.455,
     "absentShare": 0.061
    }
+  },
+  {
+   "id": "SM8",
+   "name": "Stoked Eight",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "LE8",
+   "priority": 1,
+   "thesis": "Lure -> Stoker, and the Stoker is always dealt to a player, so every game has a Kindler and a held Phoenix. LE8 is missing one of them in about half its games.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "SM7",
+   "name": "Stoked Seven",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "rustler",
+    "assayer",
+    "centaur",
+    "sentry"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "AS7",
+   "priority": 1,
+   "thesis": "The same two changes in AS7, where the Pyre has not won once.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.317,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "SM6",
+   "name": "Stoked Six",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "rustler",
+    "centaur",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "PY6",
+   "priority": 1,
+   "thesis": "The same two changes at six players.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "SK8",
+   "name": "Pyre Eight without ember, with a Stoker",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "LE8",
+   "priority": 2,
+   "thesis": "Lure -> Stoker alone: separates the card from the required deal in SM8.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
   }
  ]
 }
