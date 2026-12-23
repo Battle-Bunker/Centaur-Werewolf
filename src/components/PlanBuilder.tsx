@@ -49,6 +49,8 @@ const toPlan = (d: Draft): StepPlan => ({ branches: d.branches.flatMap(b => (row
 const toDraft = (p: StepPlan | undefined): Draft => ({ branches: p?.branches.map(b => ({ look: !!b.roles?.length, roles: b.roles ?? [], when: b.when ?? [], decision: b.decision })) ?? [], otherwise: p?.otherwise });
 /** The variables a decision uses. */
 const varsIn = (d: Decision | undefined): string[] => (d?.kind === "pick" ? [...d.targets, d.role] : d?.kind === "name" ? [d.role] : []).flatMap(x => (isVar(x) ? [x.var] : []));
+/** A plan as text with its keys in order: the server returns them sorted, and an echo of what was sent must read as the same plan (else unfinished rows are lost). */
+const canon = (x: unknown): string => JSON.stringify(x, (_k, y: unknown) => (y && typeof y === "object" && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
 const isEmpty = (p: StepPlan) => !p.branches.length && !p.otherwise;
 const FRESH: Progress = { step: 0, picks: {}, seen: {}, done: false };
 
@@ -218,7 +220,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
   const count = pickCount(step, shape);
   const names = useMemo(() => legalRoles(step, shape.deck ?? [], role.id), [step, shape.deck, role.id]);
   const server = plan[step.id] as StepPlan | undefined;
-  const serverJson = JSON.stringify(server ?? null);
+  const serverJson = canon(server ?? null);
   const sent = useRef(serverJson);
   const [draft, setDraft] = useState<Draft>(() => toDraft(server));
   const [partial, setPartial] = useState<Record<string, Target[]>>({});
@@ -234,7 +236,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
   const commit = (next: Draft) => {
     setDraft(next);
     const p = toPlan(next);
-    const json = isEmpty(p) ? "null" : JSON.stringify(p);
+    const json = isEmpty(p) ? "null" : canon(p);
     if (json === sent.current) return;
     sent.current = json;
     if (!isEmpty(p)) setFlash(f => f + 1);

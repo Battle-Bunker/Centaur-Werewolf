@@ -12,6 +12,7 @@ const OUT = process.env.E2E_OUT || path.join(__dirname, 'out', 'night-variables'
 fs.mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}${ok || !detail ? '' : `  →  ${detail}`}`); if (!ok) failed++; };
+const canon = x => JSON.stringify(x, (_k, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
 
 (async () => {
   const names = ['Ann', 'Bo', 'Cy', 'Di', 'Ed'], toks = names.map(n => tok(n.toLowerCase()));
@@ -31,30 +32,39 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? '  ok  ' : ' FAIL
     const ctx = await browser.newContext({ deviceScaleFactor: 2, ...opts });
     await ctx.addInitScript(x => { try { localStorage.setItem('cw.token', x); } catch {} }, t);
     const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
     page.on('pageerror', e => { console.log('[pageerror]', String(e).slice(0, 300)); failed++; });
     await page.goto(APP + '/#/' + code);
     await page.waitForSelector('.plan .editor');
     return page;
   };
   const plan = async (t, step) => (await view(t, code)).game.mine.plan[step];
-  const shot = async (page, name) => { await page.locator('.plan').scrollIntoViewIfNeeded(); await page.locator('.plan').screenshot({ path: path.join(OUT, name + '.png') }); };
+  const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, name + '.png') }); };
 
   console.log('\nthe Lure');
-  const lure = await open(ann, { viewport: { width: 1280, height: 1100 } });
+  const lure = await open(ann, { viewport: { width: 1280, height: 1700 } });
   const ed = lure.locator('.editor');
   await ed.locator('.rule-else').getByRole('button', { name: 'The Phoenix (as dealt)', exact: true }).click();
-  await ed.locator('.rule-else .name-pick').getByRole('button', { name: 'Werewolf', exact: true }).click();
+  await ed.locator('.rule-else .name-pick').locator('.role-chip', { hasText: 'Werewolf' }).click();
   await until(async () => !!(await plan(ann, 'lure')), 5000);
-  check('one click aims at the Phoenix', JSON.stringify(await plan(ann, 'lure')) === JSON.stringify({ branches: [], otherwise: { kind: 'pick', targets: [{ var: 'gather.phoenix' }], role: 'werewolf' } }), JSON.stringify(await plan(ann, 'lure')));
+  check('one click aims at the Phoenix', canon(await plan(ann, 'lure')) === canon({ branches: [], otherwise: { kind: 'pick', targets: [{ var: 'gather.phoenix' }], role: 'werewolf' } }), JSON.stringify(await plan(ann, 'lure')));
   await shot(lure, '01-lure-phoenix');
   await ed.getByRole('button', { name: 'Say what to do then' }).click();
   const row = ed.locator('.rule').first();
   await row.locator('.targets').getByRole('button', { name: /You/ }).click();
-  await row.locator('.name-pick').getByRole('button', { name: 'Sage', exact: true }).click();
+  await row.locator('.name-pick').locator('.role-chip', { hasText: 'Sage' }).click();
   await until(async () => (await plan(ann, 'lure')).branches.length === 1, 5000);
-  check('and says what to do if there is none', JSON.stringify((await plan(ann, 'lure')).branches) === JSON.stringify([{ when: [{ var: 'gather.phoenix', some: false }], decision: { kind: 'pick', targets: [{ k: 'p', i: 0 }], role: 'sage' } }]), JSON.stringify(await plan(ann, 'lure')));
+  check('and says what to do if there is none', canon((await plan(ann, 'lure')).branches) === canon([{ when: [{ var: 'gather.phoenix', some: false }], decision: { kind: 'pick', targets: [{ k: 'p', i: 0 }], role: 'sage' } }]), JSON.stringify(await plan(ann, 'lure')));
   check('the note goes once that case has a rule', await ed.locator('.var-note').count() === 0);
+  await lure.locator('.rule-if', { hasText: 'If' }).first().scrollIntoViewIfNeeded();
   await shot(lure, '02-lure-otherwise');
+  await ed.locator('.add-cond').last().getByRole('button', { name: 'Fellow Kindlers…' }).click();
+  await ed.locator('.rule-else .name-pick').locator('.role-chip', { hasText: 'Biter' }).click();
+  await until(async () => (await plan(ann, 'lure')).otherwise.role === 'biter', 5000);
+  await lure.waitForTimeout(500);
+  check('a condition with no decision yet stays while another rule changes', await ed.locator('.rule').count() === 3);
+  await ed.locator('.rule-else .name-pick').locator('.role-chip', { hasText: 'Werewolf' }).click();
+  await until(async () => (await plan(ann, 'lure')).otherwise.role === 'werewolf', 5000);
   await lure.reload(); await lure.waitForSelector('.plan .editor');
   check('the rules read back after a reload', await lure.locator('.editor .rule').count() === 2 && await lure.locator('.rule-else .chip-var.is-on').count() === 1);
 
@@ -69,7 +79,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? '  ok  ' : ' FAIL
   await bite.locator('.rule-else').getByRole('button', { name: 'Let them be' }).tap();
   await until(async () => !!(await plan(bo, 'bite'))?.otherwise, 5000);
   const p = await plan(bo, 'bite');
-  check('a condition on the card seen joins one on the pack', p?.branches.length === 1 && p.branches[0].roles.includes('sage') && JSON.stringify(p.branches[0].when) === JSON.stringify([{ var: 'pack.pack', some: false }]) && p.otherwise.kind === 'skip', JSON.stringify(p));
+  check('a condition on the card seen joins one on the pack', p?.branches.length === 1 && p.branches[0].roles.includes('sage') && canon(p.branches[0].when) === canon([{ var: 'pack.pack', some: false }]) && p.otherwise.kind === 'skip', JSON.stringify(p));
   check('the panel fits a phone\'s width', await biter.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await bite.screenshot({ path: path.join(OUT, '03-biter-phone.png') });
 
