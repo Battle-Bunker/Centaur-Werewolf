@@ -777,3 +777,6 @@ Chris asked for the Rustler, Ostler and Wrangler to follow One Night's Robber, W
 the change to be part of the search. The Rustler is in nearly every deck, but no deck held an Ostler or a Wrangler. TW5,
 TO5, TW6, TW8 and TO8 each put one of them in a deck that already has games, one card changed. TA8 holds all three.
 They should be played only on a commit that has the new logic.
+
+Seven more follow from the other leading decks: TS6 (AS6), TP8 (P8), TD8 (DF8), TD6 (DF6) and TM7 (SM7) change one
+card each. TA5 (PF5) and TA6 (SM6) hold all three swappers.

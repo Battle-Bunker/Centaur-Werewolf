@@ -1,0 +1,25 @@
+{
+ "id": "TA6",
+ "name": "Stoked Six with all three One Night swappers",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "moonsage",
+  "rustler",
+  "ostler",
+  "wrangler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "Pickpocket and Foal -> Wrangler and Ostler in SM6. (23 Dec 2026, from SM6)"
+}

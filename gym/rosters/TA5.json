@@ -1,0 +1,17 @@
+{
+ "id": "TA5",
+ "name": "Pale Pyre with all three One Night swappers",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "ostler",
+  "rustler",
+  "wrangler",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sage and Sentry -> Ostler and Wrangler: the smallest deck with the Robber, Witch and Troublemaker together. No card reads a player except the Robber. (23 Dec 2026, from PF5)"
+}

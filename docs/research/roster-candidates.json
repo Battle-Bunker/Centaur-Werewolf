@@ -6174,6 +6174,319 @@
     "meanPyreHands": 1.455,
     "absentShare": 0.061
    }
+  },
+  {
+   "id": "TS6",
+   "name": "Pyre Six with an Ostler",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "ostler",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "AS6",
+   "priority": 1,
+   "thesis": "Assayer -> Ostler (also PY6 with Pickpocket -> Ostler): the Moonsage keeps the Sage it hides behind.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "TP8",
+   "name": "Pyre Eight with a Wrangler",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "embercarrier",
+    "sage",
+    "hollowsage",
+    "echo",
+    "wrangler",
+    "centaur",
+    "rustler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "P8",
+   "priority": 2,
+   "thesis": "Sentry -> Wrangler in the recommended eight: Ember-Carrier and Troublemaker both move other players' cards, so a moved card has two suspects.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.242,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.006,
+    "pyreWithoutPhoenix": 0.267,
+    "structuralFlag": 0.248,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 3.636,
+    "meanPyreHands": 2.182,
+    "absentShare": 0.012
+   }
+  },
+  {
+   "id": "TD8",
+   "name": "Two-Foal Eight with an Ostler",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "ostler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 2,
+   "thesis": "Pickpocket -> Ostler: two honest Foals and a Witch all make claims about the centre.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "TD6",
+   "name": "Two-Foal Six with a Wrangler",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "palefoal",
+    "phoenix",
+    "lure",
+    "sage",
+    "rustler",
+    "wrangler",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF6",
+   "priority": 2,
+   "thesis": "Sentry -> Wrangler.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.119,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.25,
+    "meanWolfTeamHands": 1.333,
+    "meanCentaurHands": 3.333,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "TM7",
+   "name": "Stoked Seven with an Ostler",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "rustler",
+    "assayer",
+    "centaur",
+    "ostler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "SM7",
+   "priority": 1,
+   "thesis": "Sentry -> Ostler: the Stoker and the Witch can both put a centre card in front of a player who is not told.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.317,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "TA5",
+   "name": "Pale Pyre with all three One Night swappers",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "palefoal",
+    "phoenix",
+    "lure",
+    "ostler",
+    "rustler",
+    "wrangler",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "PF5",
+   "priority": 1,
+   "thesis": "Sage and Sentry -> Ostler and Wrangler: the smallest deck with the Robber, Witch and Troublemaker together. No card reads a player except the Robber.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.375,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.589,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "TA6",
+   "name": "Stoked Six with all three One Night swappers",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "rustler",
+    "ostler",
+    "wrangler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "SM6",
+   "priority": 1,
+   "thesis": "Pickpocket and Foal -> Wrangler and Ostler in SM6.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.083,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
   }
  ]
 }

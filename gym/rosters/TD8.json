@@ -1,0 +1,22 @@
+{
+ "id": "TD8",
+ "name": "Two-Foal Eight with an Ostler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "ostler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pickpocket -> Ostler: two honest Foals and a Witch all make claims about the centre. (23 Dec 2026, from DF8)"
+}
