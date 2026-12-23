@@ -1,0 +1,17 @@
+{
+ "id": "CA5",
+ "name": "Pale Pyre with the One Night swappers",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "ostler",
+  "cutpurse",
+  "wrangler",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Rustler, Sage and Sentry -> Cutpurse, Ostler and Wrangler: the smallest deck with the Robber, Witch and Troublemaker together. (23 Dec 2026, from PF5)"
+}

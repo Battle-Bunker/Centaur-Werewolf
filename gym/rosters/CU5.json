@@ -1,0 +1,17 @@
+{
+ "id": "CU5",
+ "name": "Pale Pyre with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "cutpurse",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Rustler -> Cutpurse (the Robber): it may take a card, and sees it only after taking it. (23 Dec 2026, from PF5)"
+}

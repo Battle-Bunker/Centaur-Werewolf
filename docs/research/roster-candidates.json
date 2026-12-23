@@ -5932,7 +5932,7 @@
    "control": false,
    "basedOn": "PF5",
    "priority": 1,
-   "thesis": "Sentry -> Wrangler (the Troublemaker), with the Rustler as the Robber: two cards from One Night in the best five-player deck.",
+   "thesis": "Sentry -> Wrangler (the Troublemaker) in the best five-player deck.",
    "predictions": [],
    "dealClasses": {
     "wolves0": 0.107,
@@ -6127,7 +6127,7 @@
   },
   {
    "id": "TA8",
-   "name": "Stoked Eight with all three One Night swappers",
+   "name": "Stoked Eight with an Ostler and a Wrangler",
    "players": 8,
    "center": 3,
    "deck": [
@@ -6150,7 +6150,7 @@
    "control": false,
    "basedOn": "SM8",
    "priority": 1,
-   "thesis": "SM8 with the Sentry -> Ostler and the Pickpocket -> Wrangler: Robber, Witch and Troublemaker together, with the Pyre always in play.",
+   "thesis": "SM8 with the Sentry -> Ostler and the Pickpocket -> Wrangler: the Witch and Troublemaker beside the Rustler, with the Pyre always in play.",
    "predictions": [],
    "mustDeal": {
     "pyre": [
@@ -6402,7 +6402,7 @@
   },
   {
    "id": "TA5",
-   "name": "Pale Pyre with all three One Night swappers",
+   "name": "Pale Pyre with an Ostler and a Wrangler",
    "players": 5,
    "center": 3,
    "deck": [
@@ -6420,7 +6420,7 @@
    "control": false,
    "basedOn": "PF5",
    "priority": 1,
-   "thesis": "Sage and Sentry -> Ostler and Wrangler: the smallest deck with the Robber, Witch and Troublemaker together. No card reads a player except the Robber.",
+   "thesis": "Sage and Sentry -> Ostler and Wrangler: the Witch and Troublemaker beside the Rustler.",
    "predictions": [],
    "dealClasses": {
     "wolves0": 0.107,
@@ -6442,7 +6442,7 @@
   },
   {
    "id": "TA6",
-   "name": "Stoked Six with all three One Night swappers",
+   "name": "Stoked Six with an Ostler and a Wrangler",
    "players": 6,
    "center": 3,
    "deck": [
@@ -6486,6 +6486,318 @@
     "meanCentaurHands": 2.667,
     "meanPyreHands": 1.333,
     "absentShare": 0.167
+   }
+  },
+  {
+   "id": "CU5",
+   "name": "Pale Pyre with a Cutpurse",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "palefoal",
+    "phoenix",
+    "lure",
+    "sage",
+    "cutpurse",
+    "sentry",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "PF5",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse (the Robber): it may take a card, and sees it only after taking it.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.107,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.429,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "CU6",
+   "name": "Assayer Six with a Cutpurse",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "cutpurse",
+    "assayer",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "AS6",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.012,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "CU7",
+   "name": "Stoked Seven with a Cutpurse",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "cutpurse",
+    "assayer",
+    "centaur",
+    "sentry"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "SM7",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse. The Robber may take the Phoenix that the Stoker just gave out.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.008,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.317,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "CU8",
+   "name": "Pyre Eight without ember, with a Cutpurse",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "echo",
+    "sentry",
+    "centaur",
+    "cutpurse",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "LE8",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "CD8",
+   "name": "Two-Foal Eight with a Cutpurse",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "cutpurse",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 1,
+   "thesis": "Rustler -> Cutpurse.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
+   }
+  },
+  {
+   "id": "CA5",
+   "name": "Pale Pyre with the One Night swappers",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "palefoal",
+    "phoenix",
+    "lure",
+    "ostler",
+    "cutpurse",
+    "wrangler",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "PF5",
+   "priority": 1,
+   "thesis": "Rustler, Sage and Sentry -> Cutpurse, Ostler and Wrangler: the smallest deck with the the Witch and Troublemaker beside the Rustler.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.107,
+    "wolves1": 0.536,
+    "wolves2plus": 0.357,
+    "lonePack": 0.536,
+    "noWolfHeld": 0.107,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.286,
+    "noInfoHeld": 0.375,
+    "pyreAbsent": 0.107,
+    "pyreWithoutPhoenix": 0.268,
+    "structuralFlag": 0.589,
+    "meanWolfTeamHands": 1.25,
+    "meanCentaurHands": 2.5,
+    "meanPyreHands": 1.25,
+    "absentShare": 0.214
+   }
+  },
+  {
+   "id": "CA8",
+   "name": "Stoked Eight with the One Night swappers",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "hollowsage",
+    "echo",
+    "ostler",
+    "centaur",
+    "cutpurse",
+    "wrangler"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "SM8",
+   "priority": 1,
+   "thesis": "Rustler, Sentry and Pickpocket -> Cutpurse, Ostler and Wrangler: the the Witch and Troublemaker beside the Rustler, with the Pyre always in play.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   },
+   "dealClasses": {
+    "wolves0": 0.006,
+    "wolves1": 0.145,
+    "wolves2plus": 0.848,
+    "lonePack": 0.436,
+    "noWolfHeld": 0.006,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.121,
+    "noInfoHeld": 0.006,
+    "pyreAbsent": 0.055,
+    "pyreWithoutPhoenix": 0.218,
+    "structuralFlag": 0.127,
+    "meanWolfTeamHands": 2.182,
+    "meanCentaurHands": 4.364,
+    "meanPyreHands": 1.455,
+    "absentShare": 0.061
    }
   }
  ]
