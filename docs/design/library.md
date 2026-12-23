@@ -3,7 +3,8 @@
 The game has 84 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
-- **primary**: a lean set of 19 roles: 18 chosen from the balance research, plus the Hush, which the owner asked for. The deck builder, the roles gallery and the
+- **primary**: a lean set of 23 roles: 18 chosen from the balance research, plus five the owner asked for or approved (the Hush, and
+  since 23 December the Pale Foal, Cutpurse, Ostler and Wrangler). The deck builder, the roles gallery and the
   palette's add-role page offer these first.
 - **extended**: every other role. They are not deleted and they are fully playable. One click ("Show full library
   (N more)") reveals them in place, grouped and marked "extended". A deck that already holds an extended role always
@@ -16,7 +17,7 @@ The viewer's choice (primary or full) is remembered per browser in `localStorage
 setting in the deck builder, the gallery and the palette, and an unavailable storage simply starts with the primary
 set. Code: `src/app/library.ts`. Tests: `shared/library.test.ts`. The tests check:
 
-- the primary set holds 14 to 19 roles;
+- the primary set holds 14 to 23 roles;
 - every team has a basic kit;
 - no twin is offered without its original;
 - no Herder is offered without a Stray Herder;
@@ -68,7 +69,7 @@ The 8-player row is the exception: Mirror Hall uses the Dun Centaur, which stays
 
 ## Every role
 
-Primary roles: 19. Extended roles: 31.
+The table dates from the first split; later cards are not all listed. The primary set now has 23 roles.
 
 | Role | Team | Library | Evidence (one line) |
 |---|---|---|---|
@@ -77,6 +78,7 @@ Primary roles: 19. Extended roles: 31.
 | Hollow Sage | W | **primary** | (b) recommended as the default Sage twin at 7+ seats: the 8-player duel went from 5-0 to 4-1 (H1) |
 | Stray Herder | W | **primary** | (a) K7; (pairing) the only thing that makes a Herder contestable (change 3) |
 | Spooker | W | **primary** | (a) Q1D, S7 (path 3.8), M1HS; uncheckable direction is a model credibility card |
+| Pale Foal | W | **primary** | (a) in all four of the best five-player decks of 23 December (DF5, PF5, CA5, TW5) |
 | Mirage | W | **primary** | (a)(b) the 7-player session's own card for M7 "Veils" (frames in 3 of 4 natural games); replaces the Glamour, which always self-dressed |
 | Stalking Horse | W | extended | never tested in a counted game (calibration only: "S at 5p") |
 | Glamour | W | extended | GL6 rejected (path 1.25) and natural Glamours dress themselves; the Mirage does its job better (F-G7-glamour talk-live, but in a roster now replaced by M7) |
@@ -108,12 +110,12 @@ Primary roles: 19. Extended roles: 31.
 | Herald | C | extended | in no leading roster; pairs with a Forger; calibration "S at 5p without a Forger" |
 | Notary | C | extended | PF6 swept 5-0 (the Notary knew both cards, path 1.0); change 7 proposes a redesign |
 | Farrier | C | extended | only in the default recommended deck; no research roster |
-| Cutpurse | C | extended | Q2 Three Hands (5p #2) had talk-dead classes (F4, F7 degenerate, 15 of 20 unanimous); X7 Thieves |
+| Cutpurse | C | **primary** | (a) in CD8, CA8 and CA5, balanced decks of 23 December, as One Night's Robber; before that: Q2 Three Hands (5p #2) had talk-dead classes (F4, F7 degenerate, 15 of 20 unanimous); X7 Thieves |
 | Drifter | C | extended | coarse only (TW6c, SO6, GL6, all rejected rosters) |
 | Latecomer | C | extended | Q2 (talk-dead classes), PY6L swept 5-0 |
 | Chiron | C | extended | never tested (in the default recommended deck only) |
-| Wrangler | C | extended | added 9 Dec 2026 at the owner's request (optional blind swap of two other players' cards, a Centaur-team Ember-Carrier swap); never tested |
-| Ostler | C | extended | added 9 Dec 2026 at the owner's request (may see a centre card, then must swap it with any player's card); never tested |
+| Wrangler | C | **primary** | (a) in TW5, CA8 and CA5, as One Night's Troublemaker; before that: added 9 Dec 2026 at the owner's request (optional blind swap of two other players' cards, a Centaur-team Ember-Carrier swap); never tested |
+| Ostler | C | **primary** | (a) in TS6, CA8 and CA5, as One Night's Witch; before that: added 9 Dec 2026 at the owner's request (may see a centre card, then must swap it with any player's card); never tested |
 | Nomad | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a chosen centre card; the Drifter without the look); never tested |
 | Stablemate | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a neighbour); never tested |
 | Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated; since 23 Dec 2026 the next most voted falls instead, with at least 2 votes); never tested |
@@ -152,6 +154,8 @@ Primary roles: 19. Extended roles: 31.
 ## Decisions taken (owner, via the coordinator)
 
 1. **Hush** is promoted to primary at the owner's request, despite its untested record; see its row above.
+   On 23 December the owner also approved the **Pale Foal, Cutpurse, Ostler and Wrangler**, on the results in
+   `docs/research/roster-candidates.md`, section 16. No recommended preset changed.
 2. **Copiers.** Echo stays primary and Gleaner extended.
 3. **Mirage** stays primary and **Moon-Thief** extended.
 4. **Dun Centaur** stays extended.

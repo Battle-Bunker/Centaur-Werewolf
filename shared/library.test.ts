@@ -8,10 +8,10 @@ describe("card library", () => {
   it("every role is in exactly one library", () => {
     for (const r of ROLES) expect(["primary", "extended"], r.id).toContain(r.library);
   });
-  it("the primary set is lean: 14 to 19 roles (18 from the research, plus the Hush the owner asked for)", () => {
+  it("the primary set is lean: 14 to 23 roles (18 from the research, plus the Hush, Pale Foal, Cutpurse, Ostler and Wrangler the owner approved)", () => {
     expect(PRIMARY_ROLES.length).toBeGreaterThanOrEqual(14);
-    expect(PRIMARY_ROLES.length).toBeLessThanOrEqual(19);
-    expect(ROLE.hush.library).toBe("primary");
+    expect(PRIMARY_ROLES.length).toBeLessThanOrEqual(23);
+    for (const id of ["hush", "palefoal", "cutpurse", "ostler", "wrangler"]) expect(primary.has(id), id).toBe(true);
   });
   it("gives each team a basic kit", () => {
     for (const id of ["werewolf", "centaur", "sage", "phoenix", "kindler"]) expect(primary.has(id), id).toBe(true);
@@ -19,6 +19,9 @@ describe("card library", () => {
   });
   it("never offers a twin without its original", () => {
     for (const r of PRIMARY_ROLES) if (r.twinOf) expect(primary.has(r.twinOf), `${r.id} needs ${r.twinOf}`).toBe(true);
+  });
+  it("never offers a card that passes for another without that other", () => {
+    for (const r of PRIMARY_ROLES) if (r.looksAs) expect(primary.has(r.looksAs), `${r.id} needs ${r.looksAs}`).toBe(true);
   });
   it("offers a Herder only with a Stray Herder (research change 3)", () => {
     if (primary.has("herder")) expect(primary.has("strayherder")).toBe(true);

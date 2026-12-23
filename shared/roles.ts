@@ -430,7 +430,7 @@ export const ROLES: RoleDef[] = [
   {
     id: "cutpurse", name: "Cutpurse", team: "centaur", tags: [], max: 12, night: ["steal"],
     card: "May swap with a player, then looks",
-    library: "extended",
+    library: "primary",
     blurb: "May swap cards with a player, then looks at the card they took.",
     rules: "You may swap cards with another player. If you do, look at your new card: you are now on its team. They are not told.",
   },
@@ -458,7 +458,7 @@ export const ROLES: RoleDef[] = [
   {
     id: "ostler", name: "Ostler", team: "centaur", tags: [], max: 12, night: ["stable"],
     card: "May see and give out a centre card",
-    library: "extended",
+    library: "primary",
     blurb: "May look at a centre card, but must then swap it with any player's card (their own included).",
     rules: "You may look at one centre card. If you do, you must swap it with a player's card: your own or anyone's. Another player is not told.",
   },
@@ -507,7 +507,7 @@ export const ROLES: RoleDef[] = [
   {
     id: "wrangler", name: "Wrangler", team: "centaur", tags: [], max: 12, night: ["wrangle"],
     card: "May swap two other players' cards, blind",
-    library: "extended",
+    library: "primary",
     blurb: "May swap the cards of two other players, seeing neither. Their holders are not told.",
     rules: "You may swap the cards of two other players, without looking. They are not told.",
   },
@@ -805,7 +805,7 @@ ROLES.push(
   {
     id: "palefoal", name: "Pale Foal", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "scent-palefoal"], looksAs: "centaur",
     card: "A Werewolf that looks like a Foal",
-    library: "extended",
+    library: "primary",
     blurb: "A Werewolf of the pack who looks like a Foal to every look.",
     rules: `You are a Werewolf. ${PACK_RULE} If you are the only pack card dealt to a player, you may also learn which team one player's card is on. Every look at your card shows a Foal, except the Werewolf team's.`,
   },
