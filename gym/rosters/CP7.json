@@ -1,0 +1,21 @@
+{
+ "id": "CP7",
+ "name": "Pyre Seven, two Pyre cards, with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "cutpurse",
+  "centaur",
+  "pickpocket",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Rustler -> Cutpurse in PY7: a dealt Cutpurse went with more flips. (23 Dec 2026, from PY7)"
+}
