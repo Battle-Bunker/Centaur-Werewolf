@@ -360,11 +360,12 @@ export const view = internalQuery({
     if (ended && game.outcome) {
       const o = game.outcome, s = game.state;
       out.result = {
-        headline: o.headline, notes: o.notes, winningTeam: o.winningTeam, pyreWon: o.burned,
+        headline: o.headline, notes: o.notes, winningTeam: o.winningTeam, pyreWon: o.pyreWon ?? o.burned,
         youWon: seat >= 0 ? o.winners.includes(seat) : null,
         why: seat >= 0 ? o.why[seat] : null,
         eliminated: o.deaths.map(who),
         bloodPrice: { werewolvesEliminated: o.wolvesDown, centaursEliminated: o.centaursDown, ruleOn: s.rules.bloodPrice },
+        ...(o.hunt ? { kindlerHunt: { kindlersHeld: o.hunt.held, kindlersEliminated: o.hunt.down } } : {}),
         seats: game.seats.map((_, i) => ({
           seat: i, name: names.players[i].name, dealt: ROLE[s.dealt[i]].name, endedHolding: ROLE[s.cards[i]].name, endedOnTeam: TEAM_NAME[o.teams[i]],
           won: o.winners.includes(i), why: o.why[i],
@@ -425,12 +426,13 @@ How the game is decided (in this order)
 3. Teams: a bitten seat is on the Werewolf team; everyone else is on the team of the card they hold (a copier's card: the team of what it copied).
 4. Main result (Centaurs v. Werewolves):
    a. If an eliminated player holds a Stalking Horse, the Werewolf team wins.
-   b. If nobody at all is on the Werewolf team (no Werewolf-team card held, nobody bitten): the Centaurs win if nobody is eliminated; if someone is, no main team wins.
+   b. If nobody at all is on the Werewolf team (no Werewolf-team card held, nobody bitten): the KINDLER HUNT, if any Pyre card is held (rule "The Kindler hunt", on by default): the Centaurs hunt Werewolves first and, with none to face, Kindlers. They win if a Kindler falls (with Blood Price, more Kindlers than Centaurs) and no Phoenix burns; if a Phoenix burns only the Pyre wins. Facing a Phoenix with no Kindlers, they win if it does not burn. Facing Kindlers with no Phoenix, the Pyre wins if no Kindler falls. Otherwise no team wins. Nobody is told that there is no Werewolf team, and with one at the table a Kindler's elimination never wins for the Centaurs.
+      With no Pyre card held, or the rule off: the Centaurs win if nobody is eliminated; if someone is, no main team wins.
    NO WEREWOLF HELD: if no player holds a Werewolf card but someone is on the Werewolf team, every Werewolf-team player (a wolf ally's holder, a bitten player) counts as a Werewolf in 4c, so eliminating one can win for the Centaurs, and nobody eliminated is a Werewolf-team win.
    c. Otherwise, with the Blood Price rule: the Centaurs win only if more Werewolf cards than Centaur-team players are eliminated (a Werewolf and a Centaur tied and eliminated is a Werewolf-team win). Without it: the Centaurs win if any Werewolf card is eliminated. If the Centaurs do not win, the Werewolf team does.
    Every member of the winning team wins, alive or dead. While a Werewolf card is held, eliminating a Werewolf-team card that is not a Werewolf never wins for the Centaurs. Pyre and loner cards count as neither Werewolves nor Centaurs.
    ${werewolfCensus()}
-5. The burning: if a player holding a Phoenix card is eliminated (or, if no player holds one, under the table rule, if a Kindler is), the Pyre wins: every player holding a Pyre card, alive or dead. With the "A burning denies the wolves" rule (on by default): the Werewolf team cannot win (even by the Stalking Horse), and the Centaurs keep their win only if it came from 4c (a Werewolf eliminated, Blood Price as usual); otherwise no main team wins.
+5. The burning: if a player holding a Phoenix card is eliminated (or, if no player holds one, under the table rule and outside a Kindler hunt, if a Kindler is), the Pyre wins: every player holding a Pyre card, alive or dead. With the "A burning denies the wolves" rule (on by default): the Werewolf team cannot win (even by the Stalking Horse), and the Centaurs keep their win only if it came from 4c (a Werewolf eliminated, Blood Price as usual); otherwise no main team wins.
 6. Loners win alongside: the Cuckoo holder wins if the seat its card's egg is on is eliminated and they are not; then the Oxpecker holder wins if the seat its card bonded to is a winner.
 After the game, room_view's "result" says for every seat the card dealt, the card held at the end, the team ended on, whether they won and why, how they voted (and whether the vote was random), and any cut.
 

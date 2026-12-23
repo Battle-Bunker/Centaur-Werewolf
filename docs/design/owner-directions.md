@@ -151,7 +151,12 @@ everywhere a rule needs the card's identity (`effRole`, `heldRoles`, `actingRole
   A moved Phoenix: the Kindlers knew only the dealt seat. A moved Kindler card: its new holder is Pyre, untold. Pyre cards
   show as themselves to a look and count as neither Werewolves nor Centaurs under Blood Price. A Hush may cut anyone,
   Pyre included.
-- **Order:** swaps (Moon-Thief, then embers) → tally (Heavy Hand) → teams → main result (decoy, no Werewolf held,
+- **The Kindler hunt** (rule `kindlerHunt`, default on; owner, 23 Dec, after a Pyre Seven game with both Werewolves in
+  the centre that the Centaurs could not win). The Centaurs' first priority is Werewolves; their second, when nobody is
+  on the Werewolf team, is Kindlers: they win if a Kindler falls and no Phoenix burns. A lone Phoenix: they win unless it
+  burns. No Phoenix held: the Pyre wins if no Kindler falls. The table is not told. The owner's frame: Kindlers are a
+  second quarry; they do NOT become or count as Werewolves, so no text should say that.
+- **Order:** swaps (Moon-Thief, then embers) → tally (Heavy Hand) → teams → main result (decoy, Kindler hunt, no Werewolf held,
   Blood Price) → the burning (Pyre wins; with the rule, denial) → loners (Cuckoo, then Oxpecker).
 - **What happened to the Wildwood.** Kept as **loners** (team `loner`, individual win rules, clearly labelled): the
   **Cuckoo** (egg parasite) and the **Oxpecker** (symbiont): both give a seat a private agenda that does not depend on

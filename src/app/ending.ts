@@ -113,7 +113,7 @@ export const endingSentence = (name: string, e: SeatEnding) =>
 
 /** How an elimination counted, in a word or two for a result tile (the full sentence is `counted.text`). */
 export const countedShort = (c: Counted) =>
-  c.as === "werewolf" ? "counts as Werewolf" : c.as === "centaur" ? "counts as Centaur" : c.as === "ally" || c.as === "other" ? "counts for neither" : "not counted";
+  c.as === "werewolf" ? "counts as Werewolf" : c.as === "centaur" ? "counts as Centaur" : c.as === "kindler" ? "counts as Kindler" : c.as === "ally" || c.as === "other" ? "counts for neither" : "not counted";
 
 /**
  * The seats that had something of their night decided at random because they left no rule (`via: "forced"` in the

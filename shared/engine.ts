@@ -910,6 +910,10 @@ export interface Outcome {
   /** Werewolf cards and Centaur-team players among the eliminated. */
   wolvesDown: number;
   centaursDown: number;
+  /** The Pyre won: by a burning, or in a Kindler hunt with no Phoenix held because no Kindler fell. Absent on older outcomes (then `burned` says it). */
+  pyreWon?: boolean;
+  /** Set when the Centaurs were on the Kindler hunt (rule kindlerHunt, nobody on the Werewolf team): Kindlers held, and Kindlers eliminated. */
+  hunt?: { held: number; down: number };
   /**
    * Per seat: how its elimination counted in the main result, or null for a seat that was not eliminated. Absent on
    * outcomes stored before it existed.
@@ -922,10 +926,10 @@ export interface Outcome {
  * Werewolf card was held); "centaur" (counted as a Centaur-team card against the Centaurs, under the Blood Price);
  * "uncondemned" (a Centaur-team card that did not count: only Werewolf-team players voted for it, rule
  * bloodPriceCondemned); "centaurFree" (a Centaur-team card with the Blood Price off: costs the Centaurs nothing);
- * "ally" (on the Werewolf team but not a Werewolf: counts for neither side); "other" (Pyre or loner: neither side).
+ * "kindler" (a Kindler, the Centaurs' quarry in a Kindler hunt); "ally" (on the Werewolf team but not a Werewolf: counts for neither side); "other" (Pyre or loner: neither side).
  */
 export interface Counted {
-  as: "werewolf" | "centaur" | "uncondemned" | "centaurFree" | "ally" | "other";
+  as: "werewolf" | "centaur" | "uncondemned" | "centaurFree" | "kindler" | "ally" | "other";
   /** The team the seat ended on (after a bite). */
   team: Team;
   /** Counted as a Werewolf only because no player held a Werewolf card. */
@@ -939,10 +943,11 @@ export interface Counted {
 }
 
 /** The count of the main result in a few words: "1 Werewolf to 1 Centaur-team card", or "Nobody was eliminated". */
-export function countLine(o: Pick<Outcome, "deaths" | "wolvesDown" | "centaursDown">, rules: Partial<Rules> = {}): string {
+export function countLine(o: Pick<Outcome, "deaths" | "wolvesDown" | "centaursDown" | "hunt">, rules: Partial<Rules> = {}): string {
   if (!o.deaths.length) return "Nobody was eliminated";
   const r = { ...DEFAULT_RULES, ...rules };
-  const w = `${o.wolvesDown} Werewolf${o.wolvesDown === 1 ? "" : "s"}`;
+  if (o.hunt && !o.hunt.held) return `${o.deaths.length} player${o.deaths.length === 1 ? "" : "s"} eliminated`;
+  const w = o.hunt ? `${o.hunt.down} Kindler${o.hunt.down === 1 ? "" : "s"}` : `${o.wolvesDown} Werewolf${o.wolvesDown === 1 ? "" : "s"}`;
   return r.bloodPrice ? `${w} to ${o.centaursDown} Centaur-team card${o.centaursDown === 1 ? "" : "s"}` : `${w} eliminated`;
 }
 
@@ -963,7 +968,7 @@ export interface ResolveInput {
 /**
  * Counts the vote and decides the winners, by the cards players HOLD at the count (copies applied: pass
  * `heldRoles(state)` as `cards`). Order (docs/rules-reference.md section 5): day swaps must already be applied; tally;
- * teams; main result (decoy, no Werewolf held, Blood Price); the burning (Pyre, and with the rule, its denial of the main
+ * teams; main result (decoy, the Kindler hunt, no Werewolf held, Blood Price); the burning (Pyre, and with the rule, its denial of the main
  * teams); loners (Cuckoo, then Oxpecker); a sentence per seat saying why.
  */
 export function resolveVote(cards: RoleId[], votes: (number | null)[], input: ResolveInput = {}): Outcome {
@@ -1031,6 +1036,14 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     ? ` (${listCards(allies).replace(/^t/, "T")} ${allies.length === 1 ? "is" : "are"} on the Werewolf team but not ${allies.length === 1 ? "a Werewolf" : "Werewolves"}, so ${allies.length === 1 ? "it counts" : "they count"} for neither side.)`
     : "";
 
+  // The Kindler hunt (rule kindlerHunt): with nobody on the Werewolf team, the Centaurs turn on the Pyre.
+  const phoenixHeld = phoenix.some(Boolean), phoenixFell = deaths.some(i => phoenix[i]);
+  const isKindler = (i: number) => teams[i] === "pyre" && !phoenix[i];
+  const hunting = rules.kindlerHunt && !teams.includes("werewolf") && !wolvesHeld && teams.includes("pyre");
+  const kindlersHeld = cards.filter((_, i) => isKindler(i)).length, fallenKindlers = deaths.filter(isKindler), K = fallenKindlers.length;
+  // With no Phoenix to burn, the hunted Kindlers win by surviving (unless the table says a Pyre without a Phoenix cannot win).
+  const kindlersSurvived = hunting && !phoenixHeld && K === 0 && rules.pyreFallback === "kindler";
+
   // ── main result ──
   let winningTeam: Outcome["winningTeam"], headline: string, reason: string, byBloodCount = false;
   const decoy = deaths.find(i => ROLE[cards[i]].decoy && teams[i] === ROLE[cards[i]].team);
@@ -1038,6 +1051,23 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     winningTeam = ROLE[cards[decoy]].team;
     reason = `the ${ROLE[cards[decoy]].name} was eliminated`;
     headline = `The ${ROLE[cards[decoy]].name} was eliminated, so the Werewolf team wins${W ? ", even though a Werewolf fell too" : ""}.`;
+  } else if (hunting) {
+    const quarry = kindlersHeld ? "Nobody was on the Werewolf team, so the Centaurs hunted Kindlers." : "Nobody was on the Werewolf team, and there were no Kindlers to hunt.";
+    winningTeam = "nobody";
+    if (phoenixFell) { reason = "a Phoenix burned"; headline = `${quarry} A Phoenix burned, so the Pyre wins.`; }
+    else if (!kindlersHeld) { winningTeam = "centaur"; reason = "nobody was on the Werewolf team and the Phoenix did not burn"; headline = `${quarry} The Phoenix did not burn. The Centaurs win.`; }
+    else if (!K) {
+      reason = "the Centaurs were hunting Kindlers and none fell";
+      headline = `${quarry} No Kindler fell${kindlersSurvived ? ", and there was no Phoenix to burn: the Pyre wins by surviving." : phoenixHeld ? " and no Phoenix burned. No team wins." : ". No team wins."}`;
+    } else if (rules.bloodPrice && K <= C) {
+      reason = `as many Centaurs as Kindlers fell (${C} to ${K}), and the Blood Price makes that a Centaur loss`;
+      if (C > K) reason = reason.replace("as many Centaurs as", "more Centaurs than");
+      headline = `${quarry} A Kindler fell (${listCards(fallenKindlers)}), but at the Blood Price of ${listCards(centaurSeats)}. No team wins.`;
+    } else {
+      winningTeam = "centaur";
+      reason = `nobody was on the Werewolf team, and ${K === 1 ? "a Kindler" : `${K} Kindlers`} fell${phoenixHeld ? " without a burning" : ""}`;
+      headline = `${quarry} ${K === 1 ? "A Kindler" : `${K} Kindlers`} fell (${listCards(fallenKindlers)})${phoenixHeld ? " and no Phoenix burned" : ""}. The Centaurs win.`;
+    }
   } else if (!wolvesHeld && !standIns) {
     if (!deaths.length) {
       winningTeam = "centaur"; reason = "nobody was on the Werewolf team and nobody was eliminated";
@@ -1062,9 +1092,10 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   }
 
   // ── the burning ──
-  const phoenixHeld = phoenix.some(Boolean);
-  const burned = phoenixHeld ? deaths.some(i => phoenix[i]) : rules.pyreFallback === "kindler" && deaths.some(i => teams[i] === "pyre");
-  if (burned && rules.burningDeniesWolves && !(winningTeam === "centaur" && byBloodCount)) {
+  const burned = phoenixHeld ? phoenixFell : !hunting && rules.pyreFallback === "kindler" && deaths.some(i => teams[i] === "pyre");
+  const pyreWon = burned || kindlersSurvived;
+  if (hunting) { /* the hunt's result above already accounts for a burning */ }
+  else if (burned && rules.burningDeniesWolves && !(winningTeam === "centaur" && byBloodCount)) {
     reason = `${reason}, but a burning denied it`;
     headline = `${dropWinClause(headline)} A Phoenix burned, so the Pyre wins and ${winningTeam === "werewolf" ? "the Werewolf team is denied" : "no main team wins"}.`;
     winningTeam = "nobody";
@@ -1079,10 +1110,12 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   if (winningTeam === "centaur" || winningTeam === "werewolf") {
     seatsOf(winningTeam).forEach(i => winners.add(i));
   }
-  if (burned) seatsOf("pyre").forEach(i => winners.add(i));
+  if (pyreWon) seatsOf("pyre").forEach(i => winners.add(i));
   const pyreReason = burned
     ? phoenixHeld ? "a player holding a Phoenix was eliminated (a burning)" : "no player held a Phoenix and a Kindler was eliminated (the fallback burning)"
-    : phoenixHeld ? "no player holding a Phoenix was eliminated" : rules.pyreFallback === "kindler" ? "no player held a Phoenix and no Kindler was eliminated" : "no player held a Phoenix";
+    : phoenixHeld ? "no player holding a Phoenix was eliminated"
+    : kindlersSurvived ? "nobody was on the Werewolf team, no player held a Phoenix, and no Kindler was eliminated"
+    : hunting && K ? "a Kindler was eliminated with no Phoenix held, in a Kindler hunt" : rules.pyreFallback === "kindler" ? "no player held a Phoenix and no Kindler was eliminated" : "no player held a Phoenix";
 
   // ── loners ──
   for (let i = 0; i < n; i++) {
@@ -1119,7 +1152,7 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   for (let i = 0; i < n; i++) {
     if (!why[i]) {
       const t = teams[i], on = bittenSeats.has(i) ? `was bitten, so played for ${teamWord[t]}` : `held the ${ROLE[cards[i]].name}, on ${teamWord[t]}`;
-      if (t === "pyre") why[i] = `${on}, which ${burned ? "won" : "lost"} because ${pyreReason}`;
+      if (t === "pyre") why[i] = `${on}, which ${pyreWon ? "won" : "lost"} because ${pyreReason}`;
       else if (winningTeam === "nobody") why[i] = `${on}, and no main team won because ${reason}`;
       else if (t === winningTeam) why[i] = `${on}, which won because ${reason}`;
       else why[i] = `${on}, which lost because ${reason}`;
@@ -1138,14 +1171,16 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     } else if (team === "werewolf") { c.as = "ally"; c.text = "counted for neither side (Werewolf team, not a Werewolf)"; }
     else if (team === "centaur") {
       if (uncondemned.includes(i)) { c.as = "uncondemned"; c.text = "not counted: only Werewolf-team players voted for them (Blood Price counts the condemned)"; }
+      else if (hunting && !kindlersHeld) { c.as = rules.bloodPrice ? "centaur" : "centaurFree"; c.text = "a Centaur-team card: with no Kindlers to hunt, all that mattered was the Phoenix not burning"; }
       else if (rules.bloodPrice) { c.as = "centaur"; c.text = "counted as a Centaur-team card (the Blood Price)"; }
       else { c.as = "centaurFree"; c.text = "a Centaur-team card: with the Blood Price off, it does not count against the Centaurs"; }
-    } else c.text = `counted for neither side (${team === "pyre" ? "the Pyre" : "no team"})`;
+    } else if (hunting && isKindler(i)) { c.as = "kindler"; c.text = "counted as a Kindler, the Centaurs' quarry with no Werewolf team at the table"; }
+    else c.text = `counted for neither side (${team === "pyre" ? "the Pyre" : "no team"})`;
     if (decoy === i) { c.decoy = true; c.text = `${c.text}; the ${ROLE[r].name} is a decoy, and its elimination decided the result`; }
     if (burned && (phoenixHeld ? phoenix[i] : team === "pyre")) { c.burned = true; c.text = `${c.text}; ${phoenixHeld ? "a Phoenix" : "a Kindler (no Phoenix held)"} burned, so the Pyre wins`; }
     return c;
   });
-  return { tally, deaths, winners: [...winners].sort((a, b) => a - b), winningTeam, headline, notes, teams, why, burned, wolvesDown: W, centaursDown: C, counted };
+  return { tally, deaths, winners: [...winners].sort((a, b) => a - b), winningTeam, headline, notes, teams, why, burned, wolvesDown: W, centaursDown: C, pyreWon, ...(hunting ? { hunt: { held: kindlersHeld, down: K } } : {}), counted };
 }
 
 /** Deck checks for the lobby: the count, each role's copy limit, and the deck rules of the roster and table rules. */

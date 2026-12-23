@@ -112,4 +112,5 @@
 /* How an elimination counted (outcome.counted), beside the Eliminated chip: words, not a shout. */
 .rs-counted { flex: 0 1 auto; white-space: normal; text-transform: none; letter-spacing: 0; line-height: 1.1; background: var(--card); color: var(--ink-2); border-color: color-mix(in srgb, var(--ink) 25%, transparent); }
 .rs-counted-werewolf { color: var(--team-werewolf); border-color: currentColor; }
+.rs-counted-kindler { color: var(--team-pyre); border-color: currentColor; }
 .rs-counted-centaur { color: var(--team-centaur); border-color: currentColor; }

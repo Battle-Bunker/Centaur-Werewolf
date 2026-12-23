@@ -31,7 +31,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `dawnProclamations` | Proclamations at dawn | true | on / off | Every proclamation (the Herald's, and a Forger's) is published together at dawn, in random order, each marked "Herald's turn" and true at that moment of the night. |
 | `biteNamesBiter` | The bitten know the Biter | true | on / off | A bitten player is told which seat bit them. |
 | `eavesdropGhost` | Eavesdropper's own result | true | on / off | If nobody was dealt the role the Eavesdropper names, it secretly gets a real result of its own as if it held that role (looks only, never moves), and is not told which case happened. |
-| `kindlerDeathVoids` | A Kindler's fall voids the day | false | on / off | Eliminating a Kindler while a Phoenix is held is, like any elimination without a Werewolf, a Werewolf-team win. |
+| `kindlerDeathVoids` | A Kindler's fall voids the day | false | on / off | With a Werewolf team at the table, eliminating a Kindler while a Phoenix is held is, like any elimination without a Werewolf, a Werewolf-team win. |
 | `lureSparesPhoenix` | The Lure spares the Phoenix | false | on / off | The Lure may dress any card, the Phoenix included. |
 | `lureAfterEmber` | The Lure follows the ember | false | on / off | The Lure dresses in the night order's usual place and is told nothing of the ember's swap. |
 | `openingStatements` | Opening statements | false | on / off | The discussion opens straight into free chat. |
@@ -47,7 +47,8 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `cutDuringVote` | Hush during the vote | false | on / off | A Hush may cut only during discussion, and a cut ends when the vote phase begins. |
 | `phoenixKnowsKindlers` | Phoenix knows its kin | false | on / off | The Phoenix does not know who the Kindlers are; the Kindlers know where the Phoenix was dealt. |
 | `burningDeniesWolves` | A burning denies the wolves | true | on / off | When a Phoenix holder is eliminated (a burning), the Werewolf team cannot win, and the Centaurs win only if a Werewolf was eliminated too (with Blood Price deciding ties as usual). |
-| `pyreFallback` | When no Phoenix is held | "kindler" | kindler / none | If no player holds a Phoenix card at the count, the Pyre wins if any player holding a Kindler card is eliminated (that counts as a burning). |
+| `pyreFallback` | When no Phoenix is held | "kindler" | kindler / none | If no player holds a Phoenix card at the count, the Pyre wins if any player holding a Kindler card is eliminated (that counts as a burning). In a Kindler hunt it is the reverse: the Pyre wins if no Kindler falls. |
+| `kindlerHunt` | The Kindler hunt | true | on / off | The Centaurs hunt Werewolves first. If nobody is on the Werewolf team, they hunt Kindlers: they win if a Kindler falls and no Phoenix burns (the Blood Price still applies). Facing a Phoenix with no Kindlers, they win if it does not burn; facing Kindlers with no Phoenix, the Pyre wins if none of them falls. Nobody is told which hunt is on. |
 | `nightNoise` | Night noise | 0 | 0 to 100 | No noise: a night look reports the card as that viewer sees it (distortion cards aside). |
 | `revealInstance` | Reveal the order within a stack | false | on / off | When several cards share an action that changes the game, their players are shown only that they acted with that entry of the night, not in which place: nobody can say which copy they were. |
 
@@ -103,8 +104,14 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
    card: the team of what it copied).
 4. **Main result** (Centaurs v. Werewolves).
    - (a) If an eliminated player holds a decoy (Stalking Horse), the Werewolf team wins.
-   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten): Centaurs win if
-     nobody is eliminated; otherwise no main team wins.
+   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten):
+     - **The Kindler hunt** (rule on by default), if any Pyre card is held. The Centaurs hunt Werewolves first; with none
+       to face, they hunt Kindlers (K = Kindlers eliminated: Pyre cards that are not a Phoenix). They win if K ≥ 1
+       (with Blood Price, K > C) and no Phoenix burns; if a Phoenix burns, only the Pyre wins. No Kindler held: they win
+       if the Phoenix does not burn. No Phoenix held: a Kindler's elimination is no burning, and the Pyre wins if K = 0
+       (unless "When no Phoenix is held" says the Pyre cannot win). Otherwise no team wins. Nobody is told that there
+       is no Werewolf team.
+     - With no Pyre card held, or the rule off: Centaurs win if nobody is eliminated; otherwise no main team wins.
    - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolves eliminated, C = Centaur-team players
      eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins (nobody eliminated included).
    - **No Werewolf held.** If no player holds a Werewolf card at the count (after a Whelp's turn at dawn) but someone is
@@ -119,7 +126,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
    - The result screen's "Eliminated" section lists each eliminated seat with how it counted (`outcome.counted`).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
-   count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With
+   count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"; never in a Kindler hunt). With
    "A burning denies the wolves" (default on), a burning removes any Werewolf-team win (the Stalking Horse's too), and
    the Centaurs keep their win only if it came from (c).
 6. **Loners.** The Cuckoo holder wins if its card's egged seat is eliminated and they are not; then the Oxpecker holder
@@ -1064,7 +1071,7 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *Know your kin* (automatic): learns which other seats were DEALT a card tagged "kindler" (journal label "Your Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
 - **Card text:** You are the Pyre's sacrifice. The whole Pyre team (you and every Kindler) wins if the player HOLDING a Phoenix card is eliminated. You do not know who the Kindlers are (unless the table's "Phoenix knows its kin" rule is on: then you wake with the brood and learn their seats). If the card moves, its new holder is the Phoenix, untold.
 
 ### Kindler (`kindler`)
@@ -1075,8 +1082,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one).
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns.
 
 ### Lure (`lure`)
 
@@ -1088,8 +1095,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *Dress a card for the pyre* (MANDATORY): chooses your own card or another player's card or a centre card; names any role in the deck; distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows the role they name; it travels with the card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Then choose any one card and any role in the deck: until dawn every look at that card (except the Werewolf team's) shows that role, wherever it moves. Dress the Phoenix as a Werewolf and let honest seers condemn it. Under the table rule "The Lure follows the ember" you dress after the Ember-Carrier has carried, and you are first shown which two seats it swapped, so you can dress the Phoenix where it lies now.
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns. Then choose any one card and any role in the deck: until dawn every look at that card (except the Werewolf team's) shows that role, wherever it moves. Dress the Phoenix as a Werewolf and let honest seers condemn it. Under the table rule "The Lure follows the ember" you dress after the Ember-Carrier has carried, and you are first shown which two seats it swapped, so you can dress the Phoenix where it lies now.
 
 ### False Witness (`falsewitness`)
 
@@ -1099,8 +1106,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** once, the player DEALT it posts a forged Signet or Notary seal, identical to a real one until the end (chat_forgeSeal).
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Once during the day you may post one forged sealed message (a Signet message, or a Notary's report "at night, at least one of <A>'s and <B>'s cards was a <role>" of your choosing), identical to a real one until the game ends. The sealing role must be in the deck.
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns. Once during the day you may post one forged sealed message (a Signet message, or a Notary's report "at night, at least one of <A>'s and <B>'s cards was a <role>" of your choosing), identical to a real one until the game ends. The sealing role must be in the deck.
 
 ### Ember-Carrier (`embercarrier`)
 
@@ -1111,8 +1118,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *Carry the ember* (MANDATORY): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Then, still in the brood's turn, you must swap the cards of two other players, seeing neither. Knowing where the Phoenix was dealt, you can carry it to a player who does not know they now want to burn (and the brood's knowledge goes stale). Nobody is told.
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns. Then, still in the brood's turn, you must swap the cards of two other players, seeing neither. Knowing where the Phoenix was dealt, you can carry it to a player who does not know they now want to burn (and the brood's knowledge goes stale). Nobody is told.
 
 ### Heavy Hand (`heavyhand`)
 
@@ -1122,8 +1129,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** the holder's vote counts 2 times.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Whoever holds this card when the votes are counted has a vote that counts twice, whoever it goes to (so a misplaced vote costs the Pyre too).
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns. Whoever holds this card when the votes are counted has a vote that counts twice, whoever it goes to (so a misplaced vote costs the Pyre too).
 
 ### Heir (`heir`)
 
@@ -1133,8 +1140,8 @@ library: fully playable, one click away in the deck builder and the roles galler
   - *The brood gathers* (automatic): learns which other seats were DEALT a card tagged "phoenix" (journal label "The Phoenix (as dealt)"); then learns which other seats were DEALT a card tagged "kindler" (journal label "Fellow Kindlers").
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
-- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5); if the deck's Phoenix is not held by any player at dawn, this card becomes a Phoenix (its holder is told).
-- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). If at dawn no player holds a Phoenix card (it lies in the centre or was moved there), the card of the Heir becomes a Phoenix for the rest of the game and whoever holds it is told: the Pyre always has something to burn.
+- **Win:** with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team); if the deck's Phoenix is not held by any player at dawn, this card becomes a Phoenix (its holder is told).
+- **Card text:** You are a Kindler of the Pyre. In the early turn "The brood gathers" (shared by every Kindler kind, and by the Phoenix only under the "Phoenix knows its kin" rule) you learn which seats were DEALT a Phoenix and which were dealt Kindler cards. You and every Kindler win exactly when a player holding a Phoenix card is eliminated, whether or not you survive (see the Pyre rules for when no player holds one). Beware the Kindler hunt: with no Werewolf team at the table, the Centaurs win if a Kindler falls and no Phoenix burns. If at dawn no player holds a Phoenix card (it lies in the centre or was moved there), the card of the Heir becomes a Phoenix for the rest of the game and whoever holds it is told: the Pyre always has something to burn.
 
 ## Loner (wins alone)
 

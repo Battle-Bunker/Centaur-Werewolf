@@ -16,7 +16,7 @@ export const teamPhrase = (t: Team) => (t === "loner" ? "a loner" : `the ${TEAM_
 /** One line under each team's heading in the deck builder and the role book. */
 export const TEAM_NOTE: Partial<Record<Team, string>> = {
   werewolf: "Werewolves and their allies. They win if no Werewolf is eliminated (or, with Blood Price, no more Werewolves than Centaurs).",
-  centaur: "The herd. They win by eliminating a Werewolf.",
+  centaur: "The herd. They win by eliminating a Werewolf or, with no Werewolf team to face, a Kindler (without burning the Phoenix).",
   pyre: "A Phoenix that wants to burn, and the Kindlers who win when it does.",
   loner: "Each wins by its own rule, alongside whoever else wins.",
 };

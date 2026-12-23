@@ -199,7 +199,7 @@ export function claimLedger(input: { chat: LedgerMsg[]; deck: LedgerRole[]; play
     const pyre = byTeam("pyre"), wolves = byTeam("werewolf"), loners = byTeam("loner");
     out.push("Who has a reason to lie at this table (a caught lie names a liar, not a team):");
     if (wolves) out.push(`- Werewolf team (${wolves}): lies to avoid the vote and to steer it onto a Centaur, a decoy or a Kindler.`);
-    if (pyre) out.push(`- Pyre (${pyre}): the Phoenix lies to GET voted out (a clumsy over-claim it gives up easily is its signature), and Kindlers lie to push the vote onto the Phoenix's holder. Eliminating the Phoenix is a loss for the Centaurs, and so is eliminating a Kindler while a Phoenix is held.`);
+    if (pyre) out.push(`- Pyre (${pyre}): the Phoenix lies to GET voted out (a clumsy over-claim it gives up easily is its signature), and Kindlers lie to push the vote onto the Phoenix's holder. Eliminating the Phoenix is a loss for the Centaurs, and so is eliminating a Kindler, unless nobody is on the Werewolf team (then, under the Kindler hunt rule, Kindlers are the Centaurs' quarry).`);
     if (loners) out.push(`- Loners (${loners}): lie for their own condition.`);
     if (pyre) out.push("- So before voting a caught liar, weigh which kind of liar it is: whose lie would help the Werewolves (hiding a wolf, framing a Centaur) and whose would help the Pyre (inviting the vote). Prefer the liar whose story protects someone or accuses someone over the liar who only draws fire to themselves.");
   }

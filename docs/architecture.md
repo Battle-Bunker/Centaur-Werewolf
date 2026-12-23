@@ -96,6 +96,7 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `phoenixKnowsKindlers` | false | bool | The Phoenix learns the Kindlers' seats |
 | `burningDeniesWolves` | true | bool | A burning denies the Werewolf team; Centaurs keep only a Blood-Price win |
 | `pyreFallback` | `"kindler"` | kindler / none | With no Phoenix held, a Kindler's elimination is the burning, or the Pyre cannot win |
+| `kindlerHunt` | true | bool | With nobody on the Werewolf team, the Centaurs win by eliminating a Kindler without a burning |
 | night order | derived | a list of entries: `"<action>"` or `"<action>#<k>"` | Not a rule value but a setting of its own (`settings.nightOrder`): the order the night's entries resolve in, with stacks kept or unpacked. See "Night actions and the night order" |
 | `nightNoise` | 0 | 0–100 (%) | Roughly the chance that a night look at a card shows a random card of the deck instead: card views only, except a copied card (see "Night information") |
 
@@ -170,7 +171,7 @@ night-action order is an ordinary room setting and is carried like the rest). `s
 
 The exact, current order and every card's entry are in [docs/rules-reference.md](rules-reference.md) (generated from
 the engine). In short: the Moon-Thief's swap (day-swap rule only) → tally (held-card weights) → teams (bitten
-→ Werewolf) → main result (decoy; no Werewolf held; Blood Price) → the burning (a Phoenix holder eliminated: the Pyre
+→ Werewolf) → main result (decoy; the Kindler hunt when nobody is on the Werewolf team; no Werewolf held; Blood Price) → the burning (a Phoenix holder eliminated: the Pyre
 wins; by default it denies the Werewolf team, and the Centaurs keep only a Blood-Price win) → loners (Cuckoo, then
 Oxpecker) → one "why" sentence per seat. Copies are applied first: `resolveVote(heldRoles(state), …)`.
 
