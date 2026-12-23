@@ -91,7 +91,7 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
     case "learnMoved": return at("see", ["own", "players"]);
     case "lookBelievers": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);
-    case "countNeighbours": return at("see", ["players"]);
+    case "countNeighbours": case "compare": return at("see", ["players"]);
     case "learnDealt": return at("learn", ["players"]);
     case "convert": return at("copy", picks(step));
     case "overhear": return at("see", ["players"]);

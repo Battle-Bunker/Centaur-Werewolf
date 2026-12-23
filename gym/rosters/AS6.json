@@ -1,0 +1,20 @@
+{
+ "id": "AS6",
+ "name": "Assayer Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pickpocket -> Assayer: a second source of information that cannot convict alone. (23 Dec 2026, from PY6)"
+}

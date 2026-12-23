@@ -31,6 +31,7 @@ function effectWords(e: Effect, s: StepDef): string {
     case "count": return `learns how many cards tagged "${e.tag}" lie in the centre right now (the truth: never distorted)`;
     case "countNeighbours": return `learns how many of their two neighbours are on the ${TEAM_NAME[e.team]} right now (0, 1 or 2, never which): the team each actually plays for (the card held now, a copy, a bite); never distorted (journal label "${e.label}")`;
     case "learnDealt": return `learns whether another player was DEALT a ${ROLE[e.role]?.name ?? e.role} or a card that passes for one (yes or no, never where)`;
+    case "compare": return "learns whether the two cards are on the same team, by the role each shows to them (disguises fool it): yes or no, never which team";
     case "census": return "learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule";
     case "distort": return e.target === "card"
       ? `distorts the chosen card: until dawn every look at it (except Werewolf-team looks) shows ${e.value === "chosen" ? "the role they name" : "one random other role from the deck, drawn once"}; it travels with the card`
@@ -77,6 +78,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   lines.push(`- **A look at this card shows:** ${r.looksAs ? `a ${ROLE[r.looksAs].name} (it passes for its original), except to Werewolf-team looks` : "this card"}${r.looksAs ? "" : ", unless distorted"}.`);
   const powers: string[] = [];
   if (r.vote?.weight) powers.push(`the holder's vote counts ${r.vote.weight} times`);
+  if (r.vote?.spared) powers.push("its holder's elimination never counts against the Centaurs under the Blood Price");
   if (r.vote?.protectsTarget) powers.push("the holder's vote target cannot be eliminated");
   if (r.vote?.immune) powers.push("whoever holds it cannot be eliminated, however many votes they get");
   if (r.vote?.takesTargetDown) powers.push("if the holder is eliminated, their vote target is too");

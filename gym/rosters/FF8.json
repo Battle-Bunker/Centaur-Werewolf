@@ -1,0 +1,22 @@
+{
+ "id": "FF8",
+ "name": "Firefly Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "firefly",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pyre Eight with the Ember-Carrier -> Firefly: the same test at eight. (23 Dec 2026, from P8)"
+}

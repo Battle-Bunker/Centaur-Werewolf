@@ -25,7 +25,7 @@ const doc = JSON.parse(readFileSync(FILE, "utf8")) as { proposedRoles: Proposed[
 const proposed = new Map(doc.proposedRoles.map(r => [r.id, r]));
 const info = (id: string): { team: Team; tags: string[] } | undefined => (ROLE[id] ? { team: ROLE[id].team as Team, tags: ROLE[id].tags } : proposed.get(id));
 /** Centaur-team cards whose night gives a look at a player's card or a count: the table's sources of hard information. */
-const INFO = new Set(["sage", "rustler", "notary", "herder", "echo", "cutpurse", "outrider", "augur", "apprentice"]);
+const INFO = new Set(["sage", "rustler", "notary", "herder", "echo", "cutpurse", "outrider", "assayer", "augur", "apprentice"]);
 
 /** Cards that move cards without looking at what they move: two or more in a deck need a Sentry (R5-2). */
 const BLIND_MOVERS = new Set(["spooker", "drover", "pickpocket", "latecomer", "prowler", "nightpickpocket"]);

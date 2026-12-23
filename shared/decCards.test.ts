@@ -1,0 +1,66 @@
+/** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly. */
+import { describe, expect, it } from "vitest";
+import { dealFixed, deckProblem, freshProgress, orderOf, resolveVote, runTurn, type GameState, type LogEntry, type NightSeat, type Plan } from "./engine";
+import { ROLE, type RoleId, type Slot } from "./roles";
+
+const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const P = (i: number): Slot => ({ k: "p", i });
+const state = (dealt: RoleId[], center: RoleId[]): GameState => dealFixed([...dealt, ...center], dealt.length, {});
+const pick = (targets: Slot[], role?: RoleId) => ({ branches: [], otherwise: { kind: "pick" as const, targets, ...(role ? { role } : {}) } });
+function night(s: GameState, plans: Record<number, Plan> = {}): LogEntry[] {
+  const log: LogEntry[] = [], r = rng(7);
+  const seats: NightSeat[] = s.dealt.map((_, i) => ({ plan: plans[i] ?? {}, progress: freshProgress(), adoptPlans: {} }));
+  orderOf(s).forEach((entry, turn) => log.push(...runTurn(s, entry, seats, turn + 1, r, log, { force: true })));
+  return log;
+}
+const of = (log: LogEntry[], seat: number, step: string) => log.find(e => e.seat === seat && e.step === step)?.ev;
+
+describe("Pale Foal", () => {
+  it("wakes with the pack, looks like a Foal to a Sage and counts as a Werewolf", () => {
+    const log = night(state(["palefoal", "werewolf", "sage", "centaur", "rustler"], ["centaur", "sentry", "pickpocket"]), { 2: { read: pick([P(0)]) } });
+    expect(of(log, 2, "read")).toMatchObject({ kind: "look", roles: ["centaur"] });
+    expect(of(log, 1, "pack")).toMatchObject({ kind: "seats", seats: [0] });
+    expect(resolveVote(["palefoal", "werewolf", "sage", "centaur", "rustler"], [2, 0, 0, 0, 0]).winningTeam).toBe("centaur");
+  });
+  it("needs a Foal in the deck", () => {
+    expect(deckProblem(["palefoal", "sage", "rustler", "sentry", "pickpocket", "drifter"], 3, 3)).toMatch(/needs a Foal/);
+    expect(deckProblem(["palefoal", "sage", "rustler", "sentry", "pickpocket", "centaur"], 3, 3)).toBeNull();
+  });
+});
+
+describe("Assayer", () => {
+  const cards: RoleId[] = ["assayer", "werewolf", "moonsage", "phoenix", "rustler", "lure"], center: RoleId[] = ["centaur", "sentry", "sage"];
+  const ask = (a: number, b: number, dress?: [number, RoleId]) => of(night(state(cards, center), { 0: { compare: pick([P(a), P(b)]) }, 5: { lure: dress ? pick([P(dress[0])], dress[1]) : pick([{ k: "c", i: 0 }], "sage") } }), 0, "compare");
+  it("learns only whether two players' cards look to be on one team", () => {
+    expect(ask(1, 3)).toEqual({ kind: "compare", slots: [P(1), P(3)], same: false });
+    expect(ask(3, 5)).toMatchObject({ same: true });
+    expect(ask(1, 2)).toMatchObject({ same: false }); // the Moonsage passes for a Sage
+    expect(ask(1, 3, [3, "werewolf"])).toMatchObject({ same: true }); // a dressed Phoenix
+  });
+});
+
+describe("Scapegoat", () => {
+  const cards: RoleId[] = ["werewolf", "scapegoat", "sage", "centaur"];
+  it("falls beside a Werewolf without costing the Centaurs, but wins nothing alone", () => {
+    const tie = resolveVote(cards, [1, 0, 0, 1]);
+    expect(tie.deaths).toEqual([0, 1]);
+    expect(tie).toMatchObject({ winningTeam: "centaur", wolvesDown: 1, centaursDown: 0 });
+    expect(tie.counted?.[1]?.text).toMatch(/without a Blood Price/);
+    expect(resolveVote(cards, [2, 0, 0, 2]).winningTeam).toBe("werewolf"); // an ordinary Centaur
+    expect(resolveVote(cards, [1, 0, 1, 1]).winningTeam).toBe("werewolf");
+  });
+});
+
+describe("Firefly", () => {
+  it("is unknown to the Kindlers, knows no Phoenix and wins with the Pyre", () => {
+    const cards: RoleId[] = ["firefly", "phoenix", "kindler", "werewolf", "sage"];
+    const log = night(state(cards, ["centaur", "sentry", "rustler"]));
+    expect(log.filter(e => e.seat === 0).map(e => e.ev.kind)).toEqual(["look"]);
+    expect(log.filter(e => e.seat === 2 && e.ev.kind === "seats").map(e => (e.ev as { seats: number[] }).seats)).toEqual([[1], []]);
+    expect(resolveVote(cards, [1, 0, 1, 1, 1]).winners).toEqual([0, 1, 2]);
+  });
+  it("is hunted as a Kindler when nobody is on the Werewolf team", () => {
+    expect(resolveVote(["firefly", "phoenix", "sage", "centaur"], [2, 0, 0, 0]).winningTeam).toBe("centaur");
+    expect(ROLE.firefly.twinOf).toBe("centaur");
+  });
+});

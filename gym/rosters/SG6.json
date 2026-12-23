@@ -1,0 +1,20 @@
+{
+ "id": "SG6",
+ "name": "Scapegoat Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "scapegoat",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Foal -> Scapegoat: the wolves lose the tie bought with one Centaur, at the size where Centaurs are most often outvoted. (23 Dec 2026, from PY6)"
+}
