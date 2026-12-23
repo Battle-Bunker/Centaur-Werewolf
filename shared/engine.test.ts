@@ -530,7 +530,7 @@ describe("shadow twins", () => {
     expect(resolveVote(["moonsage", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur"); // no wolf held: the ally stands in for one
     expect(resolveVote(["moonsage", "werewolf", "sage"], [1, 0, 0]).winningTeam).toBe("werewolf"); // a wolf held: an ally is no Werewolf
     expect(resolveVote(["duncentaur", "centaur", "sage"], [1, 0, 0]).winningTeam).toBe("centaur");
-    expect(ROLE.moonsage.rules).toMatch(/Sage's turn.*not a Werewolf.*shows a Sage/);
+    expect(ROLE.moonsage.rules).toMatch(/not a Werewolf.*Sage's turn.*shows a Sage/);
   });
 });
 
