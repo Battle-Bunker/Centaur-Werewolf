@@ -54,3 +54,21 @@ characters with no night action and gives no count per card.
 Every role icon in the deck lists is a `RoleIcon` ([avatars.md](avatars.md), section 9), so the full card beside an
 icon is the app's one role preview: hover or focus on a wide screen, a tap on a phone. Where a click on the icon has a
 job (the lobby opens the role reference) the icon sits in a button and still previews on hover, focus and long press.
+
+## Amendment, 23 Dec 2026: the rail is a set of tokens
+
+The owner asked for suspicion tokens to be moved by hand, "the feel of moving physical tokens across a board". The rail
+is now where they live, and the points above that say otherwise are superseded.
+
+- **Piles**: per team, the team's own token (its letter), then one per character. A pile's thickness is what is left on it.
+- **"x/n"** on a pile's top right corner: x places (players and centre cards) carry the viewer's token, n copies are in the
+  deck (for a team: its cards). Nothing stops x passing n, since a guess may name two suspects for one card; the count then turns amber.
+  A viewer who cannot place tokens (a spectator, or after the game) sees n alone.
+- **By hand** (`src/components/tokenDrag.ts`): drag from a pile to a player or a centre card, between places, or back to
+  the rail to remove. Let go elsewhere (or Escape) and it returns. Same size everywhere: 38 px, 30 px on a phone.
+- **By menu**: as before. Menu, drag, palette and assistants all use `notes.token`; `src/app/tokenBoard.ts` shows a change
+  before the server answers. In the vote a click on a token is still a vote for its seat; a drag is not.
+- **Team tokens** say how the team wins at this table, from its deck and rules (`src/app/teamWins.ts`).
+- **Phone**: the piles are on the rail too, scrolled sideways (a finger moving up takes a token). The chevron folds to
+  the one line of counts, which opens the full list.
+- Still leaks nothing: it adds only the viewer's own private tokens.

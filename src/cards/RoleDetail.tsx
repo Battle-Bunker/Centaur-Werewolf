@@ -26,7 +26,8 @@ const DAY_WORDS: Record<string, string> = {
 };
 const phaseName = (id: string) => NIGHT_PHASES.find(p => p.id === id)?.name ?? id;
 
-const WIN_TEXT: Record<NonNullable<RoleDef["win"]>, string> = {
+/** When a loner wins, by its win rule. */
+export const WIN_TEXT: Record<NonNullable<RoleDef["win"]>, string> = {
   markEliminated: "If the seat it marked is eliminated and its holder is not.",
   markWins: "Exactly when the seat it bonded to wins.",
   eliminated: "If its holder is eliminated.",

@@ -110,6 +110,8 @@ function Preview({ o }: { o: Open }) {
 }
 
 function show(anchor: HTMLElement, mode: Mode, described?: HTMLElement | null) {
+  // Nothing opens under a token that is being carried over the board (src/components/tokenDrag.ts).
+  if (document.documentElement.hasAttribute("data-carrying")) return;
   const role = anchor.getAttribute(ICON_ATTR) ?? "";
   if (!ROLE[role] || !anchor.isConnected) return;
   if (open && open.anchor === anchor && open.mode === mode) return;
@@ -183,6 +185,8 @@ function onPointerDown(e: PointerEvent) {
 }
 function onPointerMove(e: PointerEvent) {
   if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP) stopPress();
+  // Held long enough for its card, then carried off as a token: the card makes way.
+  if (open && document.documentElement.hasAttribute("data-carrying")) close();
 }
 function onPointerUp() {
   stopPress();

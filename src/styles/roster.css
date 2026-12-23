@@ -2,30 +2,37 @@
    The list itself is the lobby's deck list (.deck-group, .deck-role: panel.css, game.css). */
 
 /* ── the rail ── */
-.inplay { flex: none; position: relative; z-index: 4; display: flex; align-items: center; gap: 16px; min-height: 54px; padding: 0 6px 0 14px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper-2) 82%, transparent); }
+.inplay { flex: none; position: relative; z-index: 4; display: flex; align-items: center; gap: 16px; min-height: calc(var(--tok, 38px) + 28px); padding: 0 6px 0 14px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper-2) 82%, transparent); }
 .inplay-summary { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
 .inplay-title { font: 600 16px/1.2 var(--display); white-space: nowrap; }
 .inplay-total { font-size: 13px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .inplay-summary:hover .inplay-title { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
-.inplay-track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 20px; padding: 7px 2px 7px 0; overflow-x: auto; scrollbar-width: none; }
+.inplay-track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 20px; padding: 11px 14px 6px 6px; overflow-x: auto; scrollbar-width: none; }
 .inplay-track::-webkit-scrollbar { display: none; }
-.inplay-team { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 2px 4px; border-bottom: 2px solid var(--team); }
+.inplay-team { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 2px 9px; border-bottom: 2px solid var(--team); }
 .inplay-team-head { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .inplay-team-head b { font: 600 15.5px var(--display); color: var(--team-text); }
 .inplay-team-n { font: 600 14px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.inplay-roles { display: flex; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 0; }
-.inplay-roles li { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 15px; font-weight: 500; }
-.inplay-x { font: 700 13.5px var(--mono); color: var(--team-text); margin-left: -2px; }
-.inplay-track.is-tight .inplay-name, .inplay-track.is-tight .inplay-x { display: none; }
-.inplay-track.is-tight .inplay-roles { gap: 9px; }
+.inplay-roles { display: flex; align-items: center; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.inplay-pile { display: flex; align-items: center; gap: 9px; white-space: nowrap; font-size: 15px; font-weight: 500; }
+.inplay-pile:first-child .inplay-name { font: 600 15.5px var(--display); color: var(--team-text); }
+.inplay-track.is-tight .inplay-name { display: none; }
+.inplay-track.is-tight .inplay-roles { gap: 14px; }
+/* A finger moving along the bar scrolls it; moving up, it takes the token. */
+.inplay-token .token-disc.is-loose { touch-action: pan-x; }
+.inplay-token { position: relative; display: inline-block; line-height: 0; flex: none; }
+.inplay-token .token-disc:not(.is-loose) { cursor: help; }
+.inplay-token .token-disc { transition: translate var(--t) var(--ease-out); }
+.inplay-token .token-disc.is-loose:hover { translate: 0 -3px; }
+.pile-count { position: absolute; z-index: 1; right: -10px; top: -8px; min-width: 17px; padding: 0 4px; height: 17px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center; pointer-events: none; font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1.5px var(--team), 0 1px 3px rgb(0 0 0 / .3); }
+.pile-count.is-all { background: var(--team); color: var(--card); }
+.pile-count.is-over { background: var(--amber); color: #221703; box-shadow: 0 0 0 1.5px var(--card); }
+/* A token brought back. */
+.inplay[data-token-over] { background: color-mix(in srgb, var(--focus) 18%, var(--paper-2)); box-shadow: inset 0 0 0 2px var(--focus); }
 .inplay-toggle { flex: none; }
 
 /* A role icon (RoleIcon) with a count on its corner: a button where a click has a job, a plain box where it has none. */
 .role-token { position: relative; display: inline-block; padding: 0; border: 0; background: none; border-radius: var(--r2); }
-.inplay-token { width: 30px; height: 30px; cursor: help; flex: none; }
-.inplay-token img { display: block; width: 30px; height: 30px; border-radius: var(--r2); box-shadow: 0 0 0 1.5px var(--team), var(--shadow-1); transition: transform var(--t) var(--ease-out); }
-.inplay-token:hover img, .inplay-token img[aria-describedby] { transform: scale(1.12) rotate(-2deg); }
-.inplay-token .deck-role-count { min-width: 16px; height: 16px; right: -6px; top: -6px; font-size: 11.5px; box-shadow: 0 0 0 1.5px var(--paper-2); }
 
 /* Toasts rise clear of the rail. */
 .app:has(.inplay) .toasts { bottom: 112px; }
@@ -38,13 +45,21 @@
 .inplay.is-folded .inplay-track { gap: 14px; padding: 0; }
 .inplay.is-folded .inplay-team { border-bottom: 0; padding: 0; }
 .inplay.is-folded .inplay-toggle { position: relative; z-index: 1; }
-.inplay.is-narrow { padding: 0 10px 0 12px; gap: 8px; min-height: 38px; }
-.inplay.is-narrow .inplay-summary { flex: 1; min-width: 0; gap: 6px; }
-.inplay.is-narrow .inplay-total { font: 600 14px var(--mono); }
-.inplay.is-narrow .inplay-track { flex: none; gap: 10px; overflow: visible; }
+.inplay.is-narrow { padding: 0 4px 0 12px; gap: 8px; }
+.inplay.is-narrow .inplay-title { font-size: 15px; }
+.inplay.is-narrow.is-open .inplay-track { gap: 14px; }
+.inplay.is-narrow.is-folded .inplay-summary { flex: 1; min-width: 0; gap: 6px; }
+.inplay.is-narrow.is-folded .inplay-total { font: 600 14px var(--mono); }
+.inplay.is-narrow.is-folded .inplay-track { flex: none; gap: 10px; overflow: visible; }
 .inplay.is-narrow .inplay-team-head { gap: 4px; }
 .inplay.is-narrow .inplay-team-head b { font-size: 15px; }
-.inplay.is-narrow::after { content: "›"; flex: none; color: var(--muted); font-size: 18px; line-height: 1; padding-bottom: 2px; }
+
+/* How a team wins, beside its token (TeamPreview.tsx). */
+.team-preview { position: fixed; z-index: 3000; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); padding: 12px 16px 14px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-top: 4px solid var(--team); border-radius: var(--r3); box-shadow: var(--shadow-2), var(--shadow-3); pointer-events: none; animation: role-preview-in .16s var(--ease-out) both; }
+.team-preview.is-pinned { pointer-events: auto; }
+.team-preview h3 { margin: 0 0 6px; font-size: 19px; color: var(--team-text); }
+.team-preview ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 15px; line-height: 1.4; }
+.team-preview li:first-child { font-weight: 700; }
 
 /* The full card beside an icon is RoleIcon's preview (src/cards/rolePreview.tsx, cards.css). */
 

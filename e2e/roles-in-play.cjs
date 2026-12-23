@@ -26,8 +26,8 @@ async function open(browser, token, code, viewport, extra = {}) {
   await page.waitForSelector('.lobby .setup, .table .seat');
   return page;
 }
-/** The rail as a reader would say it: "Werewolf 3: Werewolf ×2, Glamour | …". */
-const rail = page => page.$$eval('.inplay .inplay-team', els => els.map(e => `${e.querySelector('.inplay-team-head').textContent.replace(/(\D)(\d)/, '$1 $2')}: ${[...e.querySelectorAll('.inplay-roles li')].map(li => li.querySelector('.inplay-name').textContent + (li.querySelector('.inplay-x')?.textContent ? ' ' + li.querySelector('.inplay-x').textContent : '')).join(', ')}`).join(' | '));
+/** The rail as a reader would say it: "Werewolf team 3: Werewolf ×2, Glamour | …" (each pile's count is "x/n", or "n" once tokens cannot be placed). */
+const rail = page => page.$$eval('.inplay .inplay-team', els => els.map(e => { const [team, ...roles] = [...e.querySelectorAll('.inplay-pile')].map(li => ({ name: li.querySelector('.inplay-name').textContent, n: li.querySelector('.pile-count').textContent.split('/').pop() })); return `${team.name} ${team.n}: ${roles.map(r => r.name + (r.n > 1 ? ' ×' + r.n : '')).join(', ')}`; }).join(' | '));
 const fitsWidth = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 /** Nothing of the rail lies over the table's seats or its centre. */
 const clearOfTable = page => page.evaluate(() => {
@@ -69,22 +69,22 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   await wide.waitForSelector('.inplay');
   await phone.waitForSelector('.inplay');
   await waitCurtain(wide);
-  const WANT = 'Werewolf 3: Werewolf ×2, Glamour | Centaur 4: Sage, Rustler ×2, Chiron | Pyre 2: Phoenix, Kindler | Loner 1: Oxpecker';
+  const WANT = 'Werewolf team 3: Werewolf ×2, Glamour | Centaur team 4: Sage, Rustler ×2, Chiron | Pyre 2: Phoenix, Kindler | Loner 1: Oxpecker';
   const said = await rail(wide);
   check('the rail lists every character by team with counts, in the deck builder\'s order, not the deal\'s', said === WANT, said);
   check('it states the size of the deck', /10 cards: 6 players \+ 4 centre/.test(await wide.locator('.inplay-total').innerText()));
   check('it lies under the table, over no seat and not over the centre', await clearOfTable(wide));
-  check('a duplicate is one icon with its count on the corner', await wide.locator('.inplay-team.team-centaur .inplay-token .deck-role-count').innerText() === '2' && await wide.locator('.inplay-token').count() === 8);
+  check('a duplicate is one pile with its count on the corner, and each team has a pile', await wide.locator('.inplay-team.team-centaur .pile-count').nth(2).innerText() === '0/2' && await wide.locator('.inplay-token').count() === 12);
   await shot(wide, '01-night-1440-panel');
   await wide.keyboard.press('n');
   await wide.waitForTimeout(400);
-  check('with the side panel closed the names still fit beside the icons', await wide.locator('.inplay-track.is-tight').count() === 0 && await wide.locator('.inplay-name').first().isVisible());
+  check('with the side panel closed every pile fits on the rail', await wide.evaluate(() => { const t = document.querySelector('.inplay-track'); return t.scrollWidth <= t.clientWidth + 1; }));
   await shot(wide, '02-night-1440-no-panel');
   await wide.keyboard.press('n');
   await wide.waitForTimeout(300);
 
   // A card, by pointer and by keyboard.
-  await wide.locator('.inplay-team.team-centaur .inplay-token').nth(1).hover();
+  await wide.locator('.inplay-team.team-centaur .inplay-token').nth(2).hover();
   await wide.waitForSelector('.role-preview');
   check('hovering an icon shows the full card and the whole rule', (await wide.locator('.role-preview .rcard').count()) === 1 && /Rustler/.test(await wide.locator('.role-preview h3').innerText()) && (await wide.locator('.role-preview .role-detail-rule').innerText()).length > 60);
   check('the card stays on the screen', await wide.evaluate(() => { const b = document.querySelector('.role-preview').getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
@@ -92,6 +92,8 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   await wide.mouse.move(700, 300);
   await wide.waitForSelector('.role-preview', { state: 'detached' });
   await wide.locator('.inplay-summary').focus();
+  await wide.keyboard.press('Tab');
+  check('Tab reaches a team\'s token first, and focus says how it wins', await wide.locator('.team-preview').count() === 1);
   await wide.keyboard.press('Tab');
   check('Tab reaches the icons, and focus shows the card', await wide.evaluate(() => !!document.activeElement?.closest('.inplay-token')) && await wide.locator('.role-preview').count() === 1);
   await wide.keyboard.press('Escape');
@@ -116,11 +118,14 @@ const waitCurtain = page => page.waitForTimeout(6500); // the phase curtain, the
   await wide.waitForSelector('.inplay');
   check('folded is remembered after a reload', await wide.locator('.inplay.is-folded').count() === 1);
   await wide.locator('.inplay-toggle').click();
-  check('and it opens again', await wide.locator('.inplay.is-open .inplay-token').count() === 8);
+  check('and it opens again', await wide.locator('.inplay.is-open .inplay-token').count() === 12);
 
   // The phone.
   await waitCurtain(phone);
-  check('phone: one line with the teams\' counts', await phone.locator('.inplay.is-narrow').count() === 1 && (await phone.locator('.inplay-track').innerText()).replace(/\s/g, '') === 'W3C4P2L1', (await phone.locator('.inplay-track').innerText()).replace(/\s/g, ''));
+  check('phone: the piles are on the rail too', await phone.locator('.inplay.is-narrow.is-open .inplay-token').count() === 12 && await fitsWidth(phone) && await clearOfTable(phone));
+  await shot(phone, '06-night-390-open');
+  await phone.locator('.inplay-toggle').tap();
+  check('phone, folded: one line with the teams\' counts', await phone.locator('.inplay.is-narrow').count() === 1 && (await phone.locator('.inplay-track').innerText()).replace(/\s/g, '') === 'W3C4P2L1', (await phone.locator('.inplay-track').innerText()).replace(/\s/g, ''));
   check('phone: nothing overflows sideways, and the line is under the table', await fitsWidth(phone) && await clearOfTable(phone));
   await shot(phone, '06-night-390');
   { const b = await phone.locator('.inplay-team').last().boundingBox(); await phone.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }

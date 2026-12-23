@@ -229,24 +229,54 @@ button.centre-card { cursor: pointer; }
 /* A compact table's hint stays one line: two lines ran over the centre cards. The panel repeats it in full. */
 .stage-hint.is-compact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ── suspicion tokens: your private guesses, in a seat's name row or on a centre card's top corner (dashed: never something the game told you) ── */
-.seat-tokens { display: inline-flex; align-items: center; gap: 2px; flex: none; margin-left: auto; padding: 1px 3px; border-radius: 10px; border: 1px dashed transparent; background: none; color: var(--muted); font: inherit; line-height: 0; }
-.seat-tokens.is-button { cursor: pointer; border-color: color-mix(in srgb, var(--line-strong) 70%, transparent); }
-.seat-tokens.is-button:hover, .seat-tokens.is-button:focus-visible { color: var(--ink); border-color: var(--ink-2); background: var(--card); outline: none; }
-.seat-tokens.is-empty { opacity: .55; }
-.seat:hover .seat-tokens.is-empty, .seat-tokens.is-empty:focus-visible { opacity: 1; }
-.token-chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none; background: var(--card); box-shadow: 0 0 0 1.5px var(--team, var(--line-strong)); outline: 1px dashed var(--team, var(--line-strong)); outline-offset: 2px; }
-.token-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-.token-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--team, var(--muted)); }
-.seat.is-small .token-chip, .seat.is-small .token-chip img { width: 16px; height: 16px; }
-/* On a centre card the whole card opens the menu; the tag says so, and the tokens lie on the card's top edge. */
+/* ── suspicion tokens: round pieces, one size (--tok) on the bar, under a player and on a centre card ── */
+.token-disc { position: relative; display: inline-grid; place-items: center; box-sizing: border-box; width: var(--tok, 38px); height: var(--tok, 38px); padding: 0; border: 0; border-radius: 50%; flex: none; line-height: 0; background: var(--card); color: inherit;
+  --rim: color-mix(in srgb, var(--team) 72%, #000);
+  box-shadow: 0 2px 0 var(--rim), 0 3px 5px rgb(0 0 0 / .4); }
+/* Laid out under 28 px, where the picture leaves out its corner letter (RoleArt.tsx: a circle would cut it), then scaled up. */
+.token-disc img { width: 27px; height: 27px; margin: calc((var(--tok, 38px) - 27px) / 2); transform: scale(calc(var(--tok-n, 38) / 27)); border-radius: 50%; object-fit: cover; }
+.token-letter { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--team); color: var(--card); font: 700 calc(var(--tok, 38px) * .5) / 1 var(--display); }
+.token-letter::before { content: attr(data-letter); }
+.token-disc.is-team .token-letter { box-shadow: inset 0 0 0 calc(var(--tok, 38px) * .13) var(--team), inset 0 0 0 calc(var(--tok, 38px) * .165) color-mix(in srgb, var(--card) 75%, transparent); }
+/* The rim, over the picture. */
+.token-disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 2px var(--team), inset 0 2px 1px 1px rgb(255 255 255 / .3); }
+.token-disc[data-depth="1"] { box-shadow: 0 2px 0 var(--rim), 0 3px 0 var(--card), 0 5px 0 var(--rim), 0 6px 6px rgb(0 0 0 / .4); }
+.token-disc[data-depth="2"] { box-shadow: 0 2px 0 var(--rim), 0 3px 0 var(--card), 0 5px 0 var(--rim), 0 6px 0 var(--card), 0 8px 0 var(--rim), 0 9px 6px rgb(0 0 0 / .4); }
+.token-disc.is-loose { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.token-disc.is-loose img { -webkit-user-drag: none; }
+.token-disc:focus-visible, .token-letter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.token-disc[data-lifted], .token-disc[data-landing] { opacity: 0; transition: none; }
+/* In the hand. */
+.token-disc.is-carried { position: fixed; z-index: 900; pointer-events: none; cursor: grabbing; scale: 1.14; transition: scale .12s var(--ease-out), box-shadow .12s; box-shadow: 0 2px 0 var(--rim), 0 14px 18px rgb(0 0 0 / .45); }
+.token-disc.is-carried.is-landing { box-shadow: 0 2px 0 var(--rim), 0 3px 5px rgb(0 0 0 / .4); }
+:root[data-carrying], :root[data-carrying] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+/* The tokens on a place. Under a player they end the name's row, a hair over the picture's edge; on a centre card they lie on its back. */
+.token-tray { display: flex; justify-content: center; align-items: flex-start; }
+.token-tray .token-disc + .token-disc { margin-left: var(--lap, 0); }
+.token-tray .token-disc { transition: translate var(--t) var(--ease-out); }
+.token-tray .token-disc:hover, .token-tray .token-disc:focus-visible { z-index: 2; translate: 0 -2px; }
+.seat .token-tray { flex: none; margin: -3px 0 0 auto; }
+.seat-bar .token-tray + .presence { margin-left: 5px; }
+.centre-card .token-tray { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 3; pointer-events: none; }
+.centre-card .token-tray .token-disc { pointer-events: auto; }
+.centre-card:has(.shown-ghost) .token-tray { top: 28%; }
+/* Where a carried token would land. */
+:root[data-carrying] .seat[data-token-drop] .seat-bar { border-radius: calc(var(--name-h) / 2); background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
+.seat[data-token-over] { transform: translate(-50%, -50%) scale(1.04); z-index: 5; }
+.seat[data-token-over] .seat-media, .centre-card[data-token-over] .centre-card-face { box-shadow: 0 0 0 3px var(--focus), 0 0 0 9px color-mix(in srgb, var(--focus) 28%, transparent) !important; }
+:root[data-carrying] .seat[data-token-over] .seat-bar { background: color-mix(in srgb, var(--focus) 26%, transparent); box-shadow: inset 0 0 0 2px var(--focus); }
+
+/* The tag that opens the menu: in a seat's name row, or on a centre card's corner. */
+.token-tag { display: inline-grid; place-items: center; flex: none; margin-left: auto; padding: 2px; border-radius: 9px; border: 1px dashed color-mix(in srgb, var(--line-strong) 70%, transparent); background: none; color: var(--muted); line-height: 0; cursor: pointer; opacity: .6; }
+.seat:hover .token-tag, .token-tag:focus-visible, .token-tag:hover { opacity: 1; }
+.token-tag:hover, .token-tag:focus-visible { color: var(--ink); border-color: var(--ink-2); background: var(--card); outline: none; }
+.seat-bar .token-tag + .presence { margin-left: 4px; }
 .centre-card.is-markable { cursor: pointer; }
-.centre-card .seat-tokens { position: absolute; right: -7px; top: -7px; z-index: 3; gap: 5px; padding: 4px; border-radius: 15px; background: var(--card); box-shadow: var(--shadow-1); }
-.centre-card .seat-tokens.is-empty { right: 3px; top: 3px; padding: 3px; opacity: .8; }
-.centre-card.is-markable:hover .seat-tokens.is-empty { opacity: 1; color: var(--ink); }
-.centre-card.is-small .seat-tokens { gap: 3px; padding: 3px; }
-.centre-card.is-small .token-chip, .centre-card.is-small .token-chip img { width: 15px; height: 15px; }
-.centre-card.is-small .token-chip { outline: none; }
+.centre-card .token-tag { position: absolute; right: 3px; top: 3px; z-index: 3; background: var(--card); box-shadow: var(--shadow-1); opacity: .8; }
+.centre-card.is-markable:hover .token-tag { opacity: 1; color: var(--ink); }
+.token-chip { --tok: 24px; --tok-n: 24; }
+
 .token-menu { position: absolute; z-index: 20; transform: translateX(-50%); width: min(290px, 92vw); max-height: min(360px, 70vh); overflow: auto; padding: 10px; border-radius: var(--r3); background: var(--card); color: var(--ink); box-shadow: var(--shadow-2), 0 0 0 1px var(--line-strong); animation: pop .2s var(--ease-out); }
 .token-menu.is-up { transform: translate(-50%, -100%); }
 .token-menu-head { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
@@ -261,7 +291,6 @@ button.centre-card { cursor: pointer; }
 .token-option:hover, .token-option:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); outline: none; }
 .token-option.is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); font-weight: 700; }
 .token-clear { margin-top: 8px; width: 100%; justify-content: center; font-size: 13px; }
-.seat-bar .seat-tokens + .presence { margin-left: 4px; }
 /* The clock itself, inside the ring (the discussion and the vote). */
 .ring-time { font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
 .ring.is-low .ring-time { color: var(--danger); }

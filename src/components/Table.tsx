@@ -25,7 +25,8 @@ import { Pin } from "./Pin";
 import { RoleIcon } from "../cards/RoleIcon";
 import { SeatVideo, useMicMuted } from "./SeatVideo";
 import { useMedia } from "../app/media";
-import { canToken, myTokens, SeatTokens, TokenMenu } from "./Tokens";
+import { canToken, useTokenBoard } from "../app/tokenBoard";
+import { TokenMenu, tokenSize, tokenSizeVar, TokenTag, TokenTray } from "./Tokens";
 import { tokenKey, tokenName } from "../../shared/suspicions";
 
 export function Table() {
@@ -45,9 +46,11 @@ export function Table() {
   const viewer = mine?.seat ?? Math.max(0, v.players.findIndex(p => p.me));
   const ended = !!final;
   // The end: a result tile is one box (no name beneath, no card on its corner), and the verdict needs a roomier middle.
+  // The viewer's suspicion tokens lie beneath a player, at the end of the name's row, which is taller while they can be placed.
+  const tokening = canToken(v), tok = tokenSize(size.w), nameH = tokening ? tok - 2 : size.w < 560 ? 22 : 28;
   const L = useMemo(() => (!size.w ? null : ended
     ? layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH: 0, aspect: RESULT_ASPECT, over: 0.05, maxTw: 300, minCentre: [Math.min(370, size.w * 0.36), Math.min(280, size.h * 0.36)] })
-    : layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH: size.w < 560 ? 22 : 28 })), [size.w, size.h, n, viewer, ended]);
+    : layoutTable(size.w, size.h, Math.max(1, n), viewer, { nameH })), [size.w, size.h, n, viewer, ended, nameH]);
   // Below this width a result tile cannot hold a card beside the words: the seats are laid out as a grid instead.
   const board = ended && !!L && L.tw < RING_MIN_TILE;
 
@@ -67,7 +70,7 @@ export function Table() {
 
   const bubbles = useBubbles(v);
   // Suspicion tokens: the viewer's own, and the seat or centre card whose token menu is open.
-  const tokens = myTokens(v), tokening = canToken(v);
+  const { tokens } = useTokenBoard();
   const [tokenAt, setTokenAt] = useState<Slot | null>(null);
   const toggleTokens = (s: Slot) => setTokenAt(t => (t && sameSlot(t, s) ? null : s));
   useEffect(() => { if (!tokening) setTokenAt(null); }, [tokening]);
@@ -96,13 +99,13 @@ export function Table() {
   }, [L, final, v.phase, mine]);
 
   return (
-    <div className={`table${awake ? " is-awake" : ""}${pick ? (pick.done ? " is-settled" : " is-picking") : ""}${ended ? " is-ended" : ""}${board ? " is-board" : ""}`} ref={box} aria-label="The table" style={{ ["--lead" as string]: `${lead}ms` }}>
+    <div className={`table${awake ? " is-awake" : ""}${pick ? (pick.done ? " is-settled" : " is-picking") : ""}${ended ? " is-ended" : ""}${board ? " is-board" : ""}`} ref={box} aria-label="The table" style={{ ["--lead" as string]: `${lead}ms`, ...tokenSizeVar(size.w) }}>
       {L && board && final && <ResultBoard v={v} final={final} verdict={<Verdict />} bubbles={bubbles} lead={lead} />}
       {L && !board && (
         <>
           <div className="felt" style={{ left: L.cx, top: L.cy, width: Math.max(160, (size.w - L.tw * 0.9)), height: Math.max(120, (size.h - L.th * 0.9)) }} aria-hidden />
           <div className="centre" style={{ left: L.cx - L.cw / 2, top: L.cy - L.ch / 2, width: L.cw, height: L.ch }}>
-            <CentreStage w={L.cw} h={L.ch} pick={pick} legal={legal} order={order} markers={markers} fresh={fresh} lead={lead} tokens={tokens} onTokens={tokening ? toggleTokens : undefined} />
+            <CentreStage w={L.cw} h={L.ch} pick={pick} legal={legal} order={order} markers={markers} fresh={fresh} lead={lead} tokens={tokens} tokening={tokening} tok={tok} onTokens={tokening ? toggleTokens : undefined} />
           </div>
           {arrows.length > 0 && <VoteArrows L={L} arrows={arrows} reveal={!!final} />}
           {v.players.map((p, idx) => {
@@ -113,7 +116,7 @@ export function Table() {
             return (
               <Seat key={p.id} v={v} p={p} pos={pos} L={L} legal={legal(s)} order={order(s)} onPick={() => pick?.onPick(s)} marks={markers[slotKey(s)] ?? []}
                 bubble={bubbles[p.seat]} awake={awake && p.me} fresh={fresh} lead={lead} dealIndex={dealIndex} ordered={!!pick?.ordered}
-                tokens={tokens[String(p.seat)] ?? []} onTokens={tokening && !legal(s) ? () => toggleTokens(s) : undefined} />
+                tokens={tokens[tokenKey(s)] ?? []} tokening={tokening} tok={tok} onTokens={tokening && !legal(s) ? () => toggleTokens(s) : undefined} />
             );
           })}
           {tokenAt && tokening && (() => {
@@ -156,11 +159,11 @@ type Player = View["players"][number];
 /** The narrowest result tile the ring shows; narrower, the result is a grid of tiles. */
 const RING_MIN_TILE = 184;
 
-function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh, lead, dealIndex, ordered, tokens, onTokens }: {
+function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh, lead, dealIndex, ordered, tokens, tokening, tok, onTokens }: {
   v: View; p: Player; pos: { x: number; y: number }; L: TableLayout; legal: boolean; order: number; onPick(): void; marks: Marker[];
   bubble?: { id: string; text: string }; awake: boolean; fresh: boolean; lead: number; dealIndex: number; ordered: boolean;
-  /** The viewer's private suspicion tokens on this seat, and how to open the menu (absent: tokens cannot be changed here now). */
-  tokens: string[]; onTokens?: () => void;
+  /** The viewer's private suspicion tokens on this seat, whether they can be moved now, their size, and how to open the menu (absent: a click here does something else). */
+  tokens: string[]; tokening: boolean; tok: number; onTokens?: () => void;
 }) {
   const game = v.game, mine = game?.mine ?? null;
   const role: RoleId | null = game && mine?.seat === p.seat ? mine.dealt : null;
@@ -211,14 +214,17 @@ function Seat({ v, p, pos, L, legal, order, onPick, marks, bubble, awake, fresh,
         <span className="seat-name" title={p.name}>{p.name}</span>
         {p.me && <span className="seat-you">you</span>}
         {p.ai && <span className="seat-ai" title="AI player"><IconSpark size={12} /> AI</span>}
-        <SeatTokens tokens={tokens} name={p.name} onOpen={onTokens} />
+        {tokening && tokens.length > 0
+          ? <TokenTray at={{ k: "p", i: p.seat }} tokens={tokens} name={p.name} width={Math.min(L.tw * 0.62, L.tw - 26)} size={tok} onOpen={onTokens} />
+          : onTokens && <TokenTag name={p.name} onOpen={onTokens} />}
         {p.bot ? <IconBot size={13} className="seat-bot" aria-label="bot" /> : !p.me && <Presence p={p} compact />}
       </span>
     </>
   );
+  const drop = tokening ? tokenKey({ k: "p", i: p.seat }) : undefined;
   return legal
-    ? <button type="button" className={cls} style={style} onClick={onPick} aria-pressed={chosen} aria-label={`${chosen ? "Chosen: " : "Choose "}${label}`}>{body}</button>
-    : <div className={cls} style={style} role="group" aria-label={label}>{body}</div>;
+    ? <button type="button" className={cls} style={style} data-token-drop={drop} onClick={onPick} aria-pressed={chosen} aria-label={`${chosen ? "Chosen: " : "Choose "}${label}`}>{body}</button>
+    : <div className={cls} style={style} data-token-drop={drop} role="group" aria-label={label}>{body}</div>;
 }
 
 /** Short speech bubbles by a seat when that player posts in the chat. */
