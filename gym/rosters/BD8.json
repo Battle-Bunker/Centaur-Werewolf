@@ -1,0 +1,22 @@
+{
+ "id": "BD8",
+ "name": "Two-Foal Eight with a Brander",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "brander",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Brander. (23 Dec 2026, from DF8)"
+}

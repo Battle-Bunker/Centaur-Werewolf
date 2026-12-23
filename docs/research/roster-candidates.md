@@ -787,3 +787,17 @@ of them (G7 and HU6 were the only matches among the rosters on file), so each ge
 Predictions: a declined swap is one more thing a player can truthfully or falsely claim, so these decks should flip a
 little more often than their parents. The Cutpurse decks should cost the Centaurs 2 to 6 points, because the Rustler
 always sees a card and the Cutpurse sees one only by trading its own.
+
+## 14. After 625 games: two Foals, and homes for the unplayed primaries (23 Dec 2026)
+
+- **Two Foals look right, two Sages do not.** DF5, DF8 and DP8 flipped 17.3 of 27 replay pairs (64%), against 21.8 of
+  51 (43%) for PF5, LE8 and P8. The gap is about 21 points with a standard error near 12, so it is likely but not
+  settled. NS5 and NS8, which drop the Sentry without a second Foal, flipped 6.3 of 13. DS5 and DS8 flipped 4.3 of 10.
+- **The Stoker helps less than predicted.** The Pyre won 13 of 56 in SM6, SM7 and SM8 (23%), against 4 of 38 (11%) in
+  their parents. The forecast was 28 to 35%. The Werewolves gained as well, and win about half.
+- **The Brander holds up at five.** BR5 is 48/28/28 over 25 games. The Centaurs rose, where a fall was predicted.
+
+SD8 and SD7 join the Stoker to two Foals, and BD8 and BD5 join the Brander to them. GS8, ZD8, KD8, MD8 and UD8 put
+the Herder, Stray Herder, Spooker, Drover, Kindler, Mirage and Hush into DF8, the most even deck, because the primary
+set is judged by how many balanced decks each card fits. Predictions: SD8 26 to 32% for every team; the Brander decks
+within 8 points of their parents for every team; GS8 and ZD8 balanced, and MD8 and UD8 leaning to the Werewolves.
