@@ -60,12 +60,19 @@
 .timeline .journal { margin: 2px 0 2px 36px; }
 .chip-rule { font-style: italic; }
 /* What an earlier step will have told: a target, a role or a condition. */
+.target.is-learned { border-style: dashed; border-color: var(--secondary); }
+.target.is-learned .target-face svg { transform: none; }
+.rule-fold { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.rule-fold .rule-if { text-transform: none; letter-spacing: 0; font-size: 14.5px; white-space: normal; }
+.rule-fold:hover { border-color: var(--secondary); }
+.case-note { font-size: 14.5px; color: var(--muted); }
+.link-btn { border: 0; background: none; padding: 4px 2px; min-height: 28px; font: inherit; font-size: 14.5px; color: var(--secondary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; }
+.link-btn.ask { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; font-weight: 600; }
 .chip-var { border-style: dashed; }
 .chip-var.is-on { border-style: solid; }
 .cond { display: flex; flex-direction: column; gap: 6px; }
 .cond-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 15px; }
 .cond-head .icon-btn { margin-left: auto; }
-.var-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .plan-ready { align-self: flex-start; margin-top: 10px; }
 .plan-status .plan-ready { margin-top: 8px; }
 .plan-status.is-sleep { flex-direction: column; }

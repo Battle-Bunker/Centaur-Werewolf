@@ -346,7 +346,7 @@ export const isAuto = (step: StepDef) => !step.pick && !step.optional && !step.n
 function roleProblem(step: StepDef, shape: Shape, role: RoleId | VarRef | undefined, actor?: RoleId, vars: NightVar[] = []): string | null {
   if (!step.names) return role ? "This step takes no role." : null;
   if (!role) return "Name a role as well.";
-  if (isVar(role)) return role.except ? "\"except\" is for targets only." : varProblem(role.var, "roles", vars);
+  if (isVar(role)) return role.except || role.nearest ? "\"except\" and \"nearest\" are for targets only." : varProblem(role.var, "roles", vars);
   const legal = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor);
   // Listed in alphabetical order: the engine's own deck order during a game is the deal, which must not show.
   return legal.includes(role) ? null : `You cannot name ${roleName(role)} here: choose one of ${legal.map(roleName).sort().join(", ") || "(none)"}.`;
@@ -429,7 +429,9 @@ function settle(d: Decision, step: StepDef, seat: number, shape: Shape, value: (
   for (const pass of [false, true]) for (const [n, t] of d.targets.entries()) {
     if (!isVar(t) || out[n]) continue;
     if (pass && !fill) return null;
-    out[n] = one(pass ? legal.filter(l => !taken().some(x => sameSlot(x, l))) : usable(t, legal, taken(), value)) ?? null;
+    const pool = pass ? legal.filter(l => !taken().some(x => sameSlot(x, l))) : usable(t, legal, taken(), value);
+    const away = (x: Slot) => (x.k === "p" ? (x.i - seat + shape.players) % shape.players : shape.players + x.i);
+    out[n] = (!pass && t.nearest ? [...pool].sort((a, b) => away(a) - away(b))[0] : one(pool)) ?? null;
   }
   return { kind: "pick", targets: taken(), ...(role ? { role } : {}), ...(d.random ? { random: d.random } : {}) };
 }

@@ -17,8 +17,11 @@ import type { LogEntry, LogEvent } from "./engine";
 import { ROLE, type Effect, type Pool, type RoleDef, type RoleId, type Slot, type StepDef, type Team } from "./roles";
 import type { Rules } from "./settings";
 
-/** A use of a variable. `except`: leave out the cards that this other variable holds (targets only). */
-export interface VarRef { var: string; except?: string }
+/**
+ * A use of a variable. Targets only: `except` leaves out the cards that this other variable holds; `nearest` takes, of
+ * several, the first clockwise from the player (then centre cards in order) instead of one at random.
+ */
+export interface VarRef { var: string; except?: string; nearest?: true }
 export type Target = Slot | VarRef;
 export const isVar = (x: unknown): x is VarRef => typeof x === "object" && x !== null && "var" in x;
 
@@ -28,7 +31,7 @@ export interface VarValue { cards?: Slot[]; roles?: RoleId[]; teams?: Team[]; fl
 /**
  * One condition on a variable.
  * some: whether it holds any card (or role) at all. has: whether it holds this card, or any card of another variable.
- * roles, teams: whether it holds any of these. is: a yes/no answer. min, max: bounds on a number, both included.
+ * roles, teams: whether it holds any of these. is: a yes/no answer. min, max: bounds, both included, on a number or on how many cards it holds.
  */
 export type Cond =
   | { var: string; some: boolean }
@@ -42,14 +45,18 @@ export interface NightVar {
   /** "<step>.<name>", e.g. "gather.phoenix". Unique within a role's script. */
   id: string;
   type: VarType;
-  /** In the player's words: "The Phoenix (as dealt)". */
+  /** In the player's words: "Fellow Kindlers". */
   label: string;
+  /** One of what it holds, as a choice: "A fellow Kindler". The label where absent. */
+  one?: string;
   /** cards: where such a card can lie, seen from the player. */
   pools?: Pool[];
   /** cards: the player picked them themselves, at that step. */
   picked?: true;
   /** cards: all of them have this tag (a seat list). */
   tag?: string;
+  /** cards: at most this many seats are told. */
+  limit?: number;
   /** cards: seats whose cards were swapped. */
   swapped?: true;
   /** It always holds something, once its step has happened. */
@@ -62,6 +69,10 @@ export interface NightVar {
 const seat = (i: number): Slot => ({ k: "p", i });
 type Ev<K extends LogEvent["kind"]> = Extract<LogEvent, { kind: K }>;
 const of = <K extends LogEvent["kind"]>(evs: LogEvent[], kind: K) => evs.filter((e): e is Ev<K> => e.kind === kind);
+/** One of a list of seats, by the tag its cards share. */
+const ONE: Record<string, string> = { phoenix: "The Phoenix", kindler: "A fellow Kindler", pack: "A packmate", wolf: "A Werewolf", scout: "The scout", yoke: "A fellow Yokemate" };
+/** A list's name without the reminder that it is about cards as dealt (the journal keeps it). */
+const short = (label: string) => label.replace(/ \(as dealt\)$/, "");
 const TEAM_ONLY = "The team you sensed";
 
 /** The variables one effect of a step produces. */
@@ -71,7 +82,7 @@ function varsOfEffect(e: Effect, step: StepDef): NightVar[] {
     case "learnSeats": {
       const mine = (evs: LogEvent[]) => of(evs, "seats").filter(x => x.label === e.label);
       return [
-        v(e.tag, "cards", e.label, evs => ({ cards: mine(evs).flatMap(x => x.seats.map(seat)) }), { pools: ["others"], tag: e.tag }),
+        v(e.tag, "cards", short(e.label), evs => ({ cards: mine(evs).flatMap(x => x.seats.map(seat)) }), { pools: ["others"], tag: e.tag, one: ONE[e.tag], limit: e.limit }),
         ...(e.named ? [v(`${e.tag}Role`, "roles", `${e.label}'s card`, evs => ({ roles: mine(evs).flatMap(x => x.roles ?? []) }))] : []),
       ];
     }
@@ -89,11 +100,11 @@ function varsOfEffect(e: Effect, step: StepDef): NightVar[] {
       v("role", "roles", "The cards you saw", evs => ({ roles: of(evs, "look").flatMap(x => x.roles ?? []) })),
     ];
     case "census": return [
-      v("centre", "roles", "Roles in the centre", evs => ({ roles: of(evs, "census").flatMap(x => x.roles) }), { sure: true, when: r => r.census !== "off" }),
+      v("centre", "roles", "Roles in the centre", evs => ({ roles: of(evs, "census").flatMap(x => x.roles) }), { sure: true, one: "A role from the centre", when: r => r.census !== "off" }),
       v("cover", "roles", "Your cover role", (evs, _p, me) => ({ roles: of(evs, "census").flatMap(x => x.covers?.flatMap(c => (c.seat === me && c.role ? [c.role] : [])) ?? []) }), { when: r => r.census !== "off" && !!r.packCovers }),
     ];
     case "witness": return [
-      v("cards", "cards", "The proclaimed cards", evs => ({ cards: of(evs, "witness").flatMap(x => x.slots) }), { pools: ["center"] }),
+      v("cards", "cards", "The proclaimed cards", evs => ({ cards: of(evs, "witness").flatMap(x => x.slots) }), { pools: ["center"], one: "A proclaimed card" }),
       v("role", "roles", "The proclaimed role", evs => ({ roles: of(evs, "witness").flatMap(x => x.roles) })),
     ];
     case "announce": return [v("role", "roles", "The role you proclaimed", evs => ({ roles: of(evs, "announce").flatMap(x => x.roles) }))];
@@ -126,6 +137,8 @@ export function varsFor(role: RoleDef, stepId: string, rules?: Rules): NightVar[
   return steps.slice(0, at)
     // A step done instead of this one, or under a rule that is off, never tells anything.
     .filter(s => step.insteadOf !== s.id && (!rules || !s.ifRule || !!rules[s.ifRule as keyof Rules]))
+    // "Was another dealt X?" says nothing in a step that only happens if not.
+    .filter(s => !step.ifNotDealt || !s.effects.some(e => e.kind === "learnDealt" && e.role === step.ifNotDealt))
     .flatMap(varsOfStep)
     // The lone wolf's step happens only when the pack it was told of is empty.
     .filter(v => (!step.onlyIfAlone || v.tag !== step.onlyIfAlone) && (!rules || !v.when || v.when(rules)));
@@ -148,6 +161,22 @@ export function varValues(role: RoleDef, seat: number, journal: LogEntry[], pick
   };
 }
 
+/**
+ * How many cards a list of seats can hold at a table, judged by the public deck alone: `own` is the player's dealt role
+ * (their card is never in their own list), `required` the sets of roles of which one is certain to be dealt to a player.
+ * What can never be told need not be offered, and a case that cannot arise needs no rule. Other lists: anything.
+ */
+export function holds(v: NightVar, own: RoleId, deck: RoleId[], players: number, required: RoleId[][] = []): { min: number; max: number } {
+  if (v.type !== "cards") return { min: v.sure ? 1 : 0, max: Infinity };
+  if (v.picked) return { min: 1, max: 1 };
+  if (!v.tag) return { min: 0, max: Infinity };
+  const has = (r: RoleId) => !!ROLE[r]?.tags.includes(v.tag!);
+  const cards = deck.filter(has).length - (has(own) && deck.includes(own) ? 1 : 0), centre = deck.length - players;
+  const cap = (n: number) => Math.min(n, players - 1, v.limit ?? Infinity);
+  const certain = required.some(set => set.length > 0 && !set.includes(own) && set.every(has)) ? 1 : 0;
+  return { min: cap(Math.max(certain, cards - centre, 0)), max: cap(cards) };
+}
+
 const same = (a: Slot, b: Slot) => a.k === b.k && a.i === b.i;
 /** Whether a condition holds. What was never learned (the step did not happen) holds nothing and satisfies only `some: false`. */
 export function condHolds(c: Cond, value: (id: string) => VarValue): boolean {
@@ -157,11 +186,12 @@ export function condHolds(c: Cond, value: (id: string) => VarValue): boolean {
   if ("roles" in c) return c.roles.some(r => v.roles?.includes(r));
   if ("teams" in c) return c.teams.some(t => v.teams?.includes(t));
   if ("is" in c) return v.flag === c.is;
-  return v.number !== undefined && v.number >= (c.min ?? -Infinity) && v.number <= (c.max ?? Infinity);
+  const n = v.cards ? v.cards.length : v.number;
+  return n !== undefined && n >= (c.min ?? -Infinity) && n <= (c.max ?? Infinity);
 }
 
 /** The condition types each variable type takes. */
-const FITS: Record<VarType, string[]> = { cards: ["some", "has"], roles: ["some", "roles"], teams: ["teams"], flag: ["is"], number: ["min", "max"] };
+const FITS: Record<VarType, string[]> = { cards: ["some", "has", "min", "max"], roles: ["some", "roles"], teams: ["teams"], flag: ["is"], number: ["min", "max"] };
 const list = (vars: NightVar[]) => vars.map(v => v.id).join(", ") || "(none)";
 
 /** Why a variable cannot be used here, or null. */

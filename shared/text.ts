@@ -27,8 +27,13 @@ export const varLabel = (ref: VarRef | string, role: RoleId): string => {
   return `${name(ref.var)}${ref.except ? `, not ${lower(name(ref.except))}` : ""}`;
 };
 const lower = (x: string) => x[0].toLowerCase() + x.slice(1);
-export const targetLabel = (t: Target, v: Names, viewer: number, role: RoleId) => (isVar(t) ? varLabel(t, role) : slotLabel(t, v, viewer));
-const roleWord = (r: RoleId | VarRef, role: RoleId) => (isVar(r) ? lower(varLabel(r, role)) : roleName(r));
+/** One of what a variable holds, as a target or a role to name: "A fellow Kindler". */
+export const oneLabel = (ref: VarRef, role: RoleId): string => {
+  const def = scriptVars(ROLE[role]).find(v => v.id === ref.var);
+  return `${def?.one ?? varLabel(ref.var, role)}${ref.except ? `, not ${lower(oneLabel({ var: ref.except }, role))}` : ""}${ref.nearest ? " (nearest clockwise)" : ""}`;
+};
+export const targetLabel = (t: Target, v: Names, viewer: number, role: RoleId) => (isVar(t) ? oneLabel(t, role) : slotLabel(t, v, viewer));
+const roleWord = (r: RoleId | VarRef, role: RoleId) => (isVar(r) ? lower(oneLabel(r, role)) : roleName(r));
 
 /** A condition in words: "the Phoenix (as dealt) is Alice (seat 2)". */
 export function condLabel(c: Cond, v: Names, viewer: number, role: RoleId): string {
