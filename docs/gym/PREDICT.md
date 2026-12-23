@@ -52,8 +52,9 @@ a winner that repeats. Its leads are worth a one-card roster contrast, not a con
 - **Skill** is measured against `base-rate`, which says every deck is the average deck. Above 0 is real knowledge of the deck.
 - **After correction** is the table that tells principles apart: each predictor's steady lean is removed using the other
   rosters, and what is left is whether it can tell decks apart.
-- **Foreseeing a card change** appears once decks have been forecast and played (8 games) both before and after a card
-  changed. Old forecasts keep their old games; brief and register the same decks again after the change lands.
+- **Foreseeing one card** compares pairs: one deck before and after a card changed, or two decks one card apart. Each side
+  needs a forecast and 8 later games. Forecasts from before a change keep their own games, so brief and register a deck
+  again once the change lands.
 - With fewer than about 15 scored rosters the ranges overlap. Do not crown or drop a principle on less.
 
 ## Improving the principles
