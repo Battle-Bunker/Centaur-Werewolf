@@ -730,8 +730,9 @@ Considered and not built:
 
 Replays of one night ended differently in only 38% of pairs, against 55% on 9 Dec. The gym lead's reading of the games:
 the Centaurs solve the table by counting, because every role has one copy and any false claim is contradicted at once.
-Twelve rosters (DF5, DS5, KF5, DF6, DF7, SF7, HF7, QF7, DF8, DS8, DP8, PD8) test the answer. All but KF5 hold two copies
-of the Foal or the Sage. KF5 instead swaps the Lure for a plain Kindler. The clean tests are DF5 and DS5 against PF5,
+Twelve rosters (DF5, DS5, KF5, DF6, DF7, SF7, HF7, QF7, DF8, DS8, DP8, PD8) test the answer. All but KF5 and SF7
+hold two copies of the Foal or the Sage. KF5 swaps the Lure for a plain Kindler, and SF7 pairs the Spooker and Drover
+with a Pale Foal. The clean tests are DF5 and DS5 against PF5,
 DF8 and DS8 against LE8, and DP8 against P8, one card each. Prediction: duplicates raise the flip rate by 10 to 20
 points and cost the Centaurs 3 to 8 points of win share. If the flip rate does not move, counting was not what decided
 the day.

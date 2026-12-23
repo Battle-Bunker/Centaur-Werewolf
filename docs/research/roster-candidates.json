@@ -5068,20 +5068,20 @@
   },
   {
    "id": "SF7",
-   "name": "Two-Foal Stampede",
+   "name": "Pale Stampede",
    "players": 7,
    "center": 3,
    "deck": [
     "werewolf",
+    "palefoal",
     "spooker",
     "phoenix",
     "lure",
     "sage",
     "drover",
     "rustler",
-    "sentry",
     "centaur",
-    "centaur"
+    "sentry"
    ],
    "rules": {
     "bloodPriceCondemned": true
@@ -5090,24 +5090,24 @@
    "control": false,
    "basedOn": "SP7D",
    "priority": 2,
-   "thesis": "A home for the Spooker and Drover: two shufflers with one story, and two Foals to hide among.",
+   "thesis": "A home for the Spooker and Drover: two shufflers with one story, and a Foal reading that clears nobody.",
    "predictions": [],
    "dealClasses": {
-    "wolves0": 0.3,
-    "wolves1": 0.7,
-    "wolves2plus": 0,
-    "lonePack": 0.7,
-    "noWolfHeld": 0.3,
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
     "wolfParity": 0,
-    "centaursOutvoted": 0,
+    "centaursOutvoted": 0.25,
     "noInfoHeld": 0.067,
     "pyreAbsent": 0.067,
     "pyreWithoutPhoenix": 0.233,
-    "structuralFlag": 0.358,
-    "meanWolfTeamHands": 1.4,
-    "meanCentaurHands": 4.2,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
     "meanPyreHands": 1.4,
-    "absentShare": 0.358
+    "absentShare": 0.133
    }
   },
   {
