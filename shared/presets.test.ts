@@ -228,7 +228,7 @@ describe("imported text is untrusted", () => {
 
 describe("built-in presets", () => {
   it("are the research decks with their recommended rules, and no timers", () => {
-    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Little Pyre"], [6, "Pyre Six"], [7, "Pyre Seven"], [8, "Pyre Eight"]]);
+    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Two-Foal Pale Pyre"], [6, "Pyre Six"], [7, "Pyre Seven"], [8, "Pyre Eight"]]);
     for (const b of BUILT_IN) {
       expect(b.config.deck).toEqual(RESEARCH_DECKS[b.players]);
       expect(Object.keys(b.config).sort()).toEqual(["centerCount", "deck", "rules"]);
@@ -236,7 +236,7 @@ describe("built-in presets", () => {
       expect(checkPreset({ v: PRESET_VERSION, name: b.name, config: b.config }).ok).toBe(true);
     }
     expect((builtIn("builtin:pyre-six", 6, 3)!.config.rules as Record<string, unknown>).bloodPriceCondemned).toBe(true);
-    expect(builtIn("builtin:little-pyre", 5, 3)!.config.rules).toEqual(DEFAULT_RULES);
+    expect(builtIn("builtin:two-foal-pale-pyre", 5, 3)!.config.rules).toEqual(DEFAULT_RULES);
     expect(builtIn("builtin:nope", 5, 3)).toBeUndefined();
   });
   it("loading one resets the rules and leaves the table's timers alone", () => {
