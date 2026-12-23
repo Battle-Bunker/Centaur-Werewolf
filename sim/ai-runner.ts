@@ -124,7 +124,11 @@ function queueBrain(label: string) {
 /** Night rules that pick every target at random (the server draws them from the table's night seed), for each step a
  * plan request offers. With a fixed deal and night seed this makes the whole night a fixed, reproducible draw. */
 function randomNightRules(user: string) {
-  return [...user.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: [] } } } }));
+  // A copier's copied step that also names a role (a copied Lure, say): a rule without the role is refused and asked for
+  // again until dusk ends, 150 idle seconds. Name one, the same in every replay: picked by the seat and the roles on offer.
+  const roles = user.match(/Role to name, one of: ([^\n]+)/)?.[1].split(", ").sort() ?? [], seat = Number(user.match(/, seat (\d+)\./)?.[1] ?? 0);
+  const named = (copied: boolean) => (copied && roles.length ? { role: roles[(seat * 7 + roles.length) % roles.length] } : {});
+  return [...user.matchAll(/Step "([^"]+)"(?: \(as your copied [^:]+: put "as": "([^"]+)"\))?[^\n]*\n\s+Pick/g)].map(m => ({ step: m[1], ...(m[2] ? { as: m[2] } : {}), plan: { branches: [], otherwise: { kind: "pick", targets: [], random: { avoid: [] }, ...named(!!m[2]) } } }));
 }
 
 /** A scripted brain for tests: valid decisions, no model. Plans random target rules; speaks once; votes the first seat listed. */

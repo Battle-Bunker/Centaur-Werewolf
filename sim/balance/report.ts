@@ -16,7 +16,7 @@ import { HARNESS_EPOCH, HOME, isCurrent, roster } from "../gym/epoch.ts";
 import { canon, drawKey, readLedger, type Row } from "../gym/joint.ts";
 
 type Team = "centaur" | "werewolf" | "pyre";
-export interface Game extends Row { at: string; session: string; roleKey?: string; deck?: string[]; seats: (Row["seats"][number] & { dealt: string; held: string; servedModel?: string })[] }
+export interface Game extends Row { at: string; session: string; fingerprint?: string | null; roleKey?: string; deck?: string[]; seats: (Row["seats"][number] & { dealt: string; held: string; servedModel?: string })[] }
 const TEAMS: Team[] = ["centaur", "werewolf", "pyre"];
 const idByName = new Map(ROLES.map(r => [r.name, r.id]));
 export const winners = (g: Pick<Row, "winningTeam" | "pyreWon">): Team[] => [...(g.winningTeam && g.winningTeam !== "nobody" ? [g.winningTeam as Team] : []), ...(g.pyreWon ? ["pyre" as Team] : [])];
@@ -37,7 +37,7 @@ export function pBalanced(wins: number[], n: number, samples = 3000): number {
 
 /** Replay pairs of the same draw, and how many of them ended with different winners. */
 export function flips(games: Game[]): { pairs: number; flipped: number } {
-  const by = new Map<string, Game[]>(); for (const g of games) (by.get(drawKey(g)) ?? by.set(drawKey(g), []).get(drawKey(g))!).push(g);
+  const by = new Map<string, Game[]>(); for (const g of games) { const k = `${drawKey(g)}/${g.fingerprint ?? ""}`; (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
   let pairs = 0, flipped = 0;
   for (const gs of by.values()) for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { pairs++; if (winners(gs[i]).join() !== winners(gs[j]).join()) flipped++; }
   return { pairs, flipped };
