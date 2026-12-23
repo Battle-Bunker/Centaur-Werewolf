@@ -19,8 +19,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-const REPO = resolve(new URL("../..", import.meta.url).pathname);
+import { definition, isCurrent } from "./epoch.ts";
 
 export interface Seat { seat: number; player: string; model: string; team: string; won: boolean }
 export interface Row { label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: string; epoch: string; valid: boolean; winningTeam: string | null; pyreWon: boolean | null; seats: Seat[] }
@@ -43,9 +42,8 @@ export function readLedger(home: string): Row[] {
 const canonCache = new Map<string, string>();
 export function canon(id: string): string {
   if (canonCache.has(id)) return canonCache.get(id)!;
-  const f = `${REPO}/gym/rosters/${id}.json`;
   let out = id;
-  if (existsSync(f)) { try { const r = JSON.parse(readFileSync(f, "utf8")); if (r.sameAs) out = canon(r.sameAs); } catch { /* keep id */ } }
+  try { const r = definition<{ sameAs?: string }>("rosters", id); if (r.sameAs) out = canon(r.sameAs); } catch { /* keep id */ }
   canonCache.set(id, out); return out;
 }
 /** Draws are keyed by seed namespace (old rows: their campaign) and draw id, so a later campaign can continue them. */
@@ -265,7 +263,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const argv = process.argv.slice(2);
   const flag = (n: string, d?: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
   const home = resolve(flag("home", process.env.GYM_HOME ?? "/mnt/project-files/gym")!);
-  const rows = readLedger(home).filter(g => g.epoch === (flag("epoch", "gym-1")));
+  const rows = readLedger(home).filter(g => flag("epoch") ? g.epoch === flag("epoch") : isCurrent(g));
   const games = rows.filter(g => g.valid && g.seats?.length);
   let lam = { ...DEFAULT_LAMBDAS };
   const OFF = 1e6;
