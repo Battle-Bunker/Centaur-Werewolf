@@ -21,6 +21,8 @@
  *    their role (the pack's awakening; the allies learning the Werewolves; the brood's gathering). It is one thing, not a stack, and cannot be unpacked;
  *  - a STACK: the copies of an ordinary action held by several cards of the deck (two Sages; a Sage and its twin).
  *    By default they are one entry that moves as a unit; the host may unpack it into one entry per copy.
+ *    Two DIFFERENT characters never share an entry whose order changes the result: the twin of a mover (the Horse
+ *    Thief, the Dusk Rustler, the Drover) has an action of its own, right after its original's.
  *
  * Whether an action is READ-ONLY (it only reveals information) or MUTATING (it changes what later actions or the
  * result depend on) is derived from its effects (`isMutating`). The copies of a read-only stack have no order; the
@@ -72,6 +74,14 @@ export interface NightAction {
 const look = (targets: Ref[] | "picks", reveal: "role" | "team" = "role"): Effect => ({ kind: "look", targets, reveal });
 /** The lone wolf's step. */
 const scent: StepDef = { id: "scent", title: "Alone: scent a player", onlyIfAlone: "pack", optional: true, skipLabel: "Don't scent", pick: { pools: ["others"], count: 1 }, effects: [look("picks", "team")] };
+
+/** Scripts that two different characters perform, each at a place of its own in the night. */
+const peekAndTrade: StepDef[] = [
+  { id: "peek", title: "Peek at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
+  { id: "trade", title: "Trade cards with them?", optional: true, doLabel: "Trade", skipLabel: "Keep mine", effects: [{ kind: "swap", a: "self", b: { from: "peek", pick: 0 } }] },
+];
+const swapTwoOthers: StepDef[] = [{ id: "wrangle", title: "Swap two players' cards, blind?", optional: true, doLabel: "Swap", skipLabel: "Leave them be", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }];
+const stampedeThree: StepDef[] = [{ id: "stampede", title: "Stampede three cards", pick: { pools: ["others", "center"], count: 3 }, effects: [{ kind: "rotate" }] }];
 
 /**
  * Every night action, declared in its default order within each phase: the declaration order is the documented
@@ -266,10 +276,12 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "rustle", name: "Peek and trade", phase: "move",
     description: "Looks at one other player's card, then may trade cards with them.",
-    steps: [
-      { id: "peek", title: "Peek at a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
-      { id: "trade", title: "Trade cards with them?", optional: true, doLabel: "Trade", skipLabel: "Keep mine", effects: [{ kind: "swap", a: "self", b: { from: "peek", pick: 0 } }] },
-    ],
+    steps: peekAndTrade,
+  },
+  {
+    id: "duskrustle", name: "Peek and trade at dusk", phase: "move",
+    description: "Looks at one other player's card, then may trade cards with them.",
+    steps: peekAndTrade,
   },
   {
     id: "steal", name: "Cut a purse", phase: "move",
@@ -315,7 +327,12 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "wrangle", name: "Wrangle two cards", phase: "move",
     description: "May swap two other players' cards, seeing neither.",
-    steps: [{ id: "wrangle", title: "Swap two players' cards, blind?", optional: true, doLabel: "Swap", skipLabel: "Leave them be", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+    steps: swapTwoOthers,
+  },
+  {
+    id: "thieve", name: "Thieve two cards", phase: "move",
+    description: "May swap two other players' cards, seeing neither.",
+    steps: swapTwoOthers,
   },
   {
     id: "bolt", name: "Bolt through the herd", phase: "move",
@@ -333,7 +350,12 @@ export const NIGHT_ACTIONS: NightAction[] = [
   {
     id: "stampede", name: "Stampede", phase: "move",
     description: "Moves three cards one place along, seeing none of them.",
-    steps: [{ id: "stampede", title: "Stampede three cards", pick: { pools: ["others", "center"], count: 3 }, effects: [{ kind: "rotate" }] }],
+    steps: stampedeThree,
+  },
+  {
+    id: "drive", name: "Drive three cards", phase: "move",
+    description: "Moves three cards one place along, seeing none of them.",
+    steps: stampedeThree,
   },
 
   // ── aftermath: reads that want the cards as the movers left them ──

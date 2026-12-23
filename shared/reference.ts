@@ -343,8 +343,9 @@ case that matters (a pack card avoiding its packmates).
 
 How the special cases map onto actions:
 - **Copiers** (Gleaner, Echo): above.
-- **Shadow twins** reference the same actions as their original, so they share its entry (one stack) and can
-  describe it truthfully.
+- **Shadow twins** do what their original does, so they can describe it truthfully. A twin that only looks or proclaims
+  shares its original's entry (one stack), since order cannot matter there. A twin that moves cards (Horse Thief, Dusk
+  Rustler, Drover) has an entry of its own, by default right after its original's.
 - **A bitten player** changes team at dawn, not during the night: they perform the actions of the card they were dealt,
   whatever the order. The bite itself is the last step of the action "Bite".
 - **Conditional actions** (the lone wolf's scent, the Phoenix's "Know your kin") keep their entry whenever a card that

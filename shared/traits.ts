@@ -60,7 +60,7 @@ export const FACETS: Facet[] = [
       { id: "wolf", label: "A Werewolf", means: "Counts as a Werewolf when eliminated (what the Centaurs hunt)." },
       { id: "ally", label: "Not a Werewolf (wolf ally)", means: "On the Werewolf team but not a Werewolf: under the Blood Price its elimination counts for neither side." },
       { id: "pack", label: "In the pack", means: "Wakes with the pack: knows the other pack cards, and they know it." },
-      { id: "twin", label: "A shadow twin", means: "Acts in another role's turn, doing exactly what it does, for another team." },
+      { id: "twin", label: "A shadow twin", means: "Does exactly what another role does at night, for another team." },
       { id: "fate", label: "Special when eliminated", means: "Its elimination decides something on its own: the Phoenix burns, a decoy wins for its team, an heir takes over." },
       { id: "immune", label: "Cannot be eliminated", means: "Whoever holds it survives the vote, however many votes they get." },
     ],

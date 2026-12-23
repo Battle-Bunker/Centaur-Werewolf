@@ -40,6 +40,9 @@ export const turnKey = (role: RoleId): ActionId | undefined => turnsOf(role)[0];
 /** A character's own (non-group) actions. */
 export const ownActions = (role: RoleId): ActionId[] => turnsOf(role).filter(a => !NIGHT_ACTION[a].group);
 
+/** The original whose turn a twin acts in; undefined for a twin with a turn of its own (one that moves cards) and for any other role. */
+export const inTurnOf = (role: RoleId): RoleId | undefined => { const o = ROLE[role]?.twinOf; return o && ownActions(role).some(a => ownActions(o).includes(a)) ? o : undefined; };
+
 /** The characters that perform an action, in roster order; with `deck`, only those in it. */
 export function performersOf(action: ActionId, deck?: RoleId[]): RoleId[] {
   return ROLES.filter(r => r.night?.includes(action) && (!deck || deck.includes(r.id))).map(r => r.id);
