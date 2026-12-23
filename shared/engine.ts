@@ -2,7 +2,7 @@
  * The pure game engine: no Convex, no React, no clock. The server (convex/) calls it inside mutations and the client
  * uses the same functions to show legal targets and plan coverage, so the two can never disagree.
  */
-import { actsOnCard, aRole, canDecline, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
+import { actsOnCard, aRole, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, slotKey, type Effect, type Ref, type RoleDef, type RoleId, type Shape, type Slot, type StepDef, type Team } from "./roles";
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
 import { centreNeeds, meetsRequired, requiredCards, requirementsFit, type MustDeal } from "./mustDeal";
@@ -160,7 +160,7 @@ export interface Progress {
   seen: Record<string, RoleId[]>;
   done: boolean;
 }
-export const shapeOf = (state: GameState): Shape => ({ players: state.dealt.length, center: state.center.length, deck: [...state.dealt, ...state.dealtCenter], mandatory: state.rules.mandatorySteps });
+export const shapeOf = (state: GameState): Shape => ({ players: state.dealt.length, center: state.center.length, deck: [...state.dealt, ...state.dealtCenter] });
 /** The night order in force in a game (the default for the deal when the game records none). */
 export const orderOf = (state: GameState): Entry[] => state.order ?? applyRuleOrder(nightSchedule([...state.dealt, ...state.dealtCenter]), state.rules);
 /** The card instances that perform an action, in the order fixed at the deal (deal order where the game records none). */
@@ -340,7 +340,7 @@ function roleProblem(step: StepDef, shape: Shape, role: RoleId | undefined, acto
 }
 
 export function validDecision(step: StepDef, seat: number, shape: Shape, d: Decision, actor?: RoleId): string | null {
-  if (d.kind === "skip") return !step.optional ? "This step cannot be skipped." : !canDecline(step, shape) ? "At this table every night step is mandatory (the \"Mandatory night steps\" rule): this one cannot be skipped." : null;
+  if (d.kind === "skip") return !step.optional ? "This step cannot be skipped." : null;
   if (d.kind === "do") return step.pick ? "Choose a target." : step.names ? "Name a role." : null;
   if (d.kind === "name") return step.pick ? "Choose a target (and a role)." : roleProblem(step, shape, d.role, actor);
   if (!step.pick) return step.names ? "This step takes a role only: use { \"kind\": \"name\", \"role\": <id> }." : "This step takes no target.";
@@ -373,14 +373,14 @@ export function decisionCount(step: StepDef, seat: number, shape: Shape, actor?:
   const roles = step.names ? legalRoles(step, shape.deck ?? Object.keys(ROLE), actor).length : 1;
   let picks = 1;
   if (step.pick) { const n = legalTargets(step, seat, shape).length, k = pickCount(step, shape); for (let i = 0; i < k; i++) picks *= n - i; }
-  return picks * roles + (canDecline(step, shape) ? 1 : 0);
+  return picks * roles + (step.optional ? 1 : 0);
 }
 
 /** A uniformly random legal decision: every ordered choice of targets, every named role, and declining weigh the same. */
 export function randomDecision(step: StepDef, seat: number, shape: Shape, rng: Rng, actor?: RoleId): Decision {
   const roles = legalRoles(step, shape.deck ?? Object.keys(ROLE), actor);
   const total = decisionCount(step, seat, shape, actor);
-  if (canDecline(step, shape) && Math.floor(rng() * total) === 0) return { kind: "skip" };
+  if (step.optional && Math.floor(rng() * total) === 0) return { kind: "skip" };
   const role = () => roles[Math.floor(rng() * roles.length)];
   if (step.pick) {
     const targets = shuffle(legalTargets(step, seat, shape), rng).slice(0, pickCount(step, shape));

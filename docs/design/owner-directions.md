@@ -30,9 +30,8 @@ the original's turn with the same action, so a defector can truthfully describe 
 **Realised** (built from `swap` + `look`; all mandatory but the Cutpurse, which has been optional since 23 Dec 2026, when
 the owner asked for the Robber's, Witch's and Troublemaker's exact logic): Cutpurse (swap, then look at what you took), Pickpocket
 (blind swap), Drifter (swap with a centre card, then look), Poacher (Werewolf-team; swap then look, so its team goes to
-the victim), Latecomer (late, wake 88, blind). The Rustler remains "look, then choose". The room rule
-`mandatorySteps` (default off) makes every optional step mandatory, for A/B tests of the round-1 finding that AI
-players decline optional moves.
+the victim), Latecomer (late, wake 88, blind). The Rustler remains "look, then choose". A room rule that
+made every optional step mandatory (`mandatorySteps`) was removed on 23 Dec 2026 at the owner's request (section 17).
 
 ## 3. Deliberate noise at night
 
@@ -166,7 +165,7 @@ everywhere a rule needs the card's identity (`effRole`, `heldRoles`, `actingRole
 
 ## 10. Round-2 findings applied
 
-- Mandatory movers (section 2) plus the `mandatorySteps` rule give Centaur movers no option to sit still; the Cutpurse
+- Mandatory movers (section 2) give Centaur movers no option to sit still; the Cutpurse
   and Drifter also learn something only by moving (what they took), so where to move is a real decision.
 - Parameters invisible to detectors: the Spooker's rotation direction (the order of its three picks) and the
   Ember-Carrier's target are invisible to the Sentry, which sees only *that* a card moved.
@@ -292,3 +291,11 @@ Standing process directions from the owner, gathered 9 Dec from the original ses
 - Spend quota deliberately; cheap AI players come from compact state and modest reasoning, not from capping their
   talk (30 Nov, 9 Dec).
 - Run all work in the cloud, never on the owner's computer.
+
+## 17. Room options (23 Dec 2026)
+
+- "Room configuration options should not reach in to effect an intuitively unpredictable set of individual role
+  behaviours." An option that changes how a scattered set of cards behaves is complexity of low value: put the
+  behaviour in a card's own text, or make another card. This is why "Mandatory night steps" was removed.
+- Keep distinct mechanics as distinct cards: the Cutpurse (the Robber: may swap, then looks) and the Pickpocket (must
+  swap, blind).

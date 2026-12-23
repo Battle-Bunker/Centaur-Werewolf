@@ -15,7 +15,7 @@ import { actionName } from "../shared/nightActions";
 import { describeRequired } from "../shared/mustDeal";
 import { describeOrder, entryAction } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
-import { aRole, canDecline, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
+import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
 import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
@@ -271,7 +271,7 @@ export const view = internalQuery({
           const plan = plans[step.id] as StepPlan | undefined;
           const raw = legalTargets(step, seat, shape), roles = legalRoles(step, shape.deck!, role.id);
           const targets = [...raw.filter(t => t.k === "p"), ...shuffle(raw.filter(t => t.k === "c"), order)];
-          const optional = canDecline(step, shape);
+          const optional = !!step.optional;
           const decisionFor = (n: number) => (step.pick ? { kind: "pick", targets: targets.slice(n, n + pickCount(step, shape)), ...(step.names ? { role: roles[0] } : {}) } : step.names ? { kind: "name", role: roles[0] } : { kind: "do" });
           const possible = [...new Set(shape.deck!)];
           return {
@@ -424,7 +424,7 @@ One night, one day of discussion, one vote.
 
 Cards, looks and what you know
 - A look shows a card AS IT IS AT THAT MOMENT of the night. Later actions may move it.
-- Night actions can move cards. Your own card may be swapped away without you knowing. A moved card takes its team with it: the card you HOLD when the votes are counted decides your team (unless you were bitten or became an Imago). Several roles MUST swap (Pickpocket, Drifter, Poacher, Latecomer); with the "Mandatory night steps" rule, every optional step must be done too.
+- Night actions can move cards. Your own card may be swapped away without you knowing. A moved card takes its team with it: the card you HOLD when the votes are counted decides your team (unless you were bitten or became an Imago). Several roles MUST swap (Pickpocket, Drifter, Poacher, Latecomer).
 - Distortion: Glamour (a chosen role on a card) and Will-o'-Wisp (a random wrong role on a card) make every look at that card show a wrong role until dawn, wherever the card moves; Mistweaver (a chosen role) and Fogbank (random) make every centre card ONE player looks at tonight show a wrong role. The victim is never told. A distorted look also distorts what a proclamation publishes and what a conditional plan branches on (it branches on what you SAW). The Werewolf team's own looks and the Herder's count always see the truth. The latest distortion of a card wins; a veil on the viewer is applied last. The results show both what was seen and what was true.
 - Night noise (table rule "Night noise", a percentage; 0 = off; the level in force is in room_view table.nightNoise and rules_read thisTable.nightNoise): about that percentage of night looks at a card show a random card from the deck instead of the card looked at (any card of the deck, each equally likely; it may happen to match, so slightly fewer looks are actually wrong). A team-only look then reports that random card's team. Every look is a separate draw; it strikes every team alike (the Werewolf team's looks too); nobody is told when it happens, so your own "learned" lines may be wrong, and so may another player's honest claim. CARD LOOKS ONLY, with one exception: a copier (Gleaner, Echo) always sees the card it copies, because it then plays that card's action. A look at a card you have just taken (Poacher, Cutpurse, Drifter) is noisy like any other: you can be wrong about the card you hold. Nothing else is ever noisy: counts, the census, pack and seat knowledge, movement notices, proclamations and dawn notices. Only what is TOLD changes: the card is untouched, and your actions operate on the real card whatever you believe it is (a bite, a swap, the Herder's count, who wins), so an outcome can contradict what you were told. A conditional plan branches on what you were told. A sealed report (Notary) reports what its author was told it saw, not the underlying truth, so noise can make an honest report false. The results mark every look that noise changed ("NIGHT NOISE: told X, was Y").
 - Wolf allies (Werewolf team, not Werewolves: Moonsage, Stray Herder, Spooker, Hush, Whisperer and the like) wake together in the group action "The allies learn the Werewolves": each learns which seats were DEALT Werewolf cards, those outside the pack (Hollow Sage, Dun Foal, Dusk Rustler) included. It is one-way: the Werewolves do not learn who their allies are. The Poacher, which trades its card away, is not told. The Stalking Horse and Grey Herder wake with the pack instead.

@@ -61,7 +61,7 @@ function stepWords(s: StepDef): string {
   if (s.pick) parts.push(`chooses ${targets(s)}`);
   if (s.names) parts.push(s.names === "deck" ? "names any role in the deck" : "names a role in the deck that acts at night and is not of the pack (not itself)");
   parts.push(s.effects.map(e => effectWords(e, s)).join("; then "));
-  const kind = s.alternative ? "OPTIONAL (declining it means doing the next step instead, under any table rule)" : s.optional ? "OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)" : s.pick || s.names ? "MANDATORY" : "automatic";
+  const kind = s.optional ? "OPTIONAL (may be declined)" : s.pick || s.names ? "MANDATORY" : "automatic";
   return `*${s.title}* (${kind}): ${parts.join("; ")}.`;
 }
 

@@ -69,12 +69,10 @@ describe("the Centaurs who look", () => {
     expect(of(log, 2, "yoke")).toMatchObject([{ seats: [0] }]);
     expect(canUnpack("yoke", ["yokemate", "yokemate"])).toBe(false);
   });
-  it("the Stargazer looks at a player's card or at two centre cards, never both, even where steps are mandatory", () => {
-    for (const rules of [{}, { mandatorySteps: true }]) {
-      const looks = (p: Plan) => night(state(["stargazer", "werewolf", "rustler"], ["centaur", "sentry", "nomad"], rules), { 0: p }).filter(e => e.seat === 0 && e.ev.kind === "look").map(e => (e.ev as { roles?: RoleId[] }).roles);
-      expect(looks({ player: pick(P(1)), centre: pick(C(0), C(1)) })).toEqual([["werewolf"]]);
-      expect(looks({ player: skip, centre: pick(C(0), C(1)) })).toEqual([["centaur", "sentry"]]);
-    }
+  it("the Stargazer looks at a player's card or at two centre cards, never both", () => {
+    const looks = (p: Plan) => night(state(["stargazer", "werewolf", "rustler"], ["centaur", "sentry", "nomad"]), { 0: p }).filter(e => e.seat === 0 && e.ev.kind === "look").map(e => (e.ev as { roles?: RoleId[] }).roles);
+    expect(looks({ player: pick(P(1)), centre: pick(C(0), C(1)) })).toEqual([["werewolf"]]);
+    expect(looks({ player: skip, centre: pick(C(0), C(1)) })).toEqual([["centaur", "sentry"]]);
   });
   it("the Dewreader learns who looked at or moved a card, not what they did", () => {
     const log = night(state(["dewreader", "sage", "wrangler", "yearling", "nightmare"], ["centaur", "sentry", "werewolf"]), { 1: { read: pick(P(3)) }, 2: { wrangle: pick(P(3), P(4)) } });
