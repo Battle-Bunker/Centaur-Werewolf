@@ -35,6 +35,8 @@ teams are even, and the talk decides.
 - A room setting must not reach into individual roles and change them in ways a player can't predict. If a role should
   behave differently, change the role or make another one. Every option has a complexity cost to earn back. (23 December)
 - Keep distinct mechanics as distinct roles: a new mechanic gets its own card, it doesn't overwrite a good old one. (23 December)
+- Talk must run as at a real table: one live flow, no messages held and released together, nothing that proves a message was
+  settled before hearing the others (24 December). Never mix results from before this (epoch gym-2 and older) with newer ones.
 - Kindlers are the Centaurs' second priority when they face no Werewolf. Never write that they become or count as Werewolves.
 
 Add a decision here, dated, when Chris makes one that outlives the run.

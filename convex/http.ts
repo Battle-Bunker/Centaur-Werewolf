@@ -92,7 +92,7 @@ http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, 
   for (const c of claimed) {
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) continue;
-    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, heuristics: body.heuristics, aids: body.aids, ...(body.format === "conversation" ? { conversation: c.prior } : {}) });
+    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, quiet: c.quiet, draft: c.draft, heuristics: body.heuristics, aids: body.aids, ...(body.format === "conversation" ? { conversation: c.prior } : {}) });
     out.push({ turn: c.turn, kind: c.kind, code: c.code, seat: c.seat, deadline: c.deadline, tier: c.tier, request });
   }
   return json({ turns: out });

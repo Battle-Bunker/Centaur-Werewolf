@@ -9,7 +9,7 @@ their own seat's view. They are marked AI in the lobby, at the table, in the cha
 | --- | --- |
 | The turn contract (request, answer, validation, commands) | `shared/ai.ts` |
 | The prompt pack, versioned, with optional heuristics for A/B tests | `shared/aiPrompt.ts` |
-| When turns happen, round release, heartbeats, claiming and answering | `convex/ai.ts` |
+| When turns happen, the day's conversation, heartbeats, claiming and answering | `convex/ai.ts` |
 | Server driver (Anthropic API, only with `ANTHROPIC_API_KEY`) | `convex/aiServer.ts`, `convex/aiModel.ts` |
 | External driver (one `claude -p` call per turn) and all-AI games | `sim/ai-runner.ts`, budget meter `sim/budget.ts` |
 | Lobby controls | `src/components/AiControls.tsx` |
@@ -31,18 +31,22 @@ No model polls. The server decides when a seat has a turn, and the turn asks for
   for a person) and is then given a second PLAN turn for the copied card's steps. After its plan is applied the seat
   says `night.ready` (not perceivable). A step the answer leaves out, or one the dispatcher refuses, stays random, as
   for a person.
-- **Day**: speaking ROUNDS. The first round opens the discussion (under `openingStatements` it is the opening round,
-  held and revealed with everyone's by the existing mechanism). After any message, once the table has been quiet for
-  `AI_LIMITS.debounceMs` (3.5 s), the AI seats that have unseen messages from others get a turn, together. A seat that
-  said it is ready is skipped unless it was named in a new message. Caps: 5 speaking turns and 4 messages per seat,
-  6 rounds per discussion; a seat out of turns, or with nothing new to answer, is made ready.
+- **Day**: one live conversation, as at a real table (owner, 24 Dec 2026). One AI seat at a time has the floor. It hears
+  everything said so far and says one thing, or passes, which nobody sees. Its words are public at once, and the floor
+  goes to another seat with something unanswered: drawn at random, likelier the more it has not answered and if it was
+  named. If anyone speaks while a seat is composing, its words, power and ready mark are not posted: it hears the new
+  talk and decides again. So no message can count as settled before the ones above it. Seats are never asked side by
+  side. A seat that composes for over `floorMs` (30 s) no longer keeps the others waiting.
+  There is no cap on messages: the discussion's clock is the limit, or everyone being ready. In a silence each unready
+  seat may break it once; if none does, they are made ready. A ready seat is asked again if it is named or three
+  messages have come since. Among people who never pause, an AI interrupted twice in a row speaks up anyway.
+  (The `openingStatements` rule, off by default, still holds and reveals everyone's first message together.)
 - **Vote**: one VOTE turn per AI seat. Each SPEAK answer carries a `lean`; if the vote turn is not answered in time,
   the seat votes its last lean at the count instead of at random.
 
-**No timing tells.** A round's perceivable effects (messages, ready marks, votes) are released only when every answer
-of the round is in or its deadline passes, then posted in a random order at a fixed spacing
-(`AI_LIMITS.postSpacingMs`). How long any one model took never reaches the table. There is no per-seat "thinking"
-indicator; the table shows "AI players are thinking…" during a day round or the vote, never at night.
+**No timing tells.** Who speaks next is the server's draw, never whose model was fastest. With people at the table a
+message also waits out a random pause (`AI_LIMITS.paceMs`) from when its seat got the floor. Votes are released
+together. The table shows whether any AI player is still in the talk (not ready), never that one is composing.
 
 **Presence and the Hush.** While a game with AI seats runs, a pulse every 5 s sends each AI seat's heartbeat through the
 gate, so a cut AI seat goes offline with exactly a person's lag. A cut seat is asked nothing (its turn is dropped,

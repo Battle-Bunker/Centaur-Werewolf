@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 /**
- * AI players (convex/ai.ts, shared/ai.ts): the turn contract, the scheduler's caps and round release, validation
+ * AI players (convex/ai.ts, shared/ai.ts): the turn contract, the day as one live conversation, validation
  * through the dispatcher, and that a request holds nothing beyond the seat's own view. Through the real server
  * functions (convex-test), with decisions supplied by the test in place of a model.
  */
@@ -44,9 +44,26 @@ async function claimAll(t: T, room: Id<"rooms">, conversation = false) {
   const claimed = await t.mutation(internal.ai.claim, { rooms: [room], by: "test" });
   return Promise.all(claimed.map(async c => {
     const view = await t.query(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
-    return { ...c, request: buildRequest({ kind: c.kind, view: { ...view!, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, turnsLeft: c.turnsLeft, messagesLeft: c.messagesLeft, ...(conversation ? { conversation: c.prior } : {}) }) };
+    return { ...c, request: buildRequest({ kind: c.kind, view: { ...view!, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, quiet: c.quiet, draft: c.draft, ...(conversation ? { conversation: c.prior } : {}) }) };
   }));
 }
+
+/** Night over: every AI seat plans nothing. */
+async function toDay(t: T, code: string, room: Id<"rooms">) {
+  await cmd(t, code, "game.start");
+  for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
+}
+/** Runs the floor offer that is scheduled, whenever it is due. */
+async function offer(t: T, room: Id<"rooms">) {
+  const st = (await t.run(ctx => ctx.db.query("aiState").collect())).find(x => x.room === room);
+  if (st?.tickAt) await t.mutation(internal.ai.tick, { room, round: 1, at: st.tickAt });
+}
+/** The seat that has the floor next, with its request. */
+async function next(t: T, room: Id<"rooms">, conversation = false) { await offer(t, room); return claimAll(t, room, conversation); }
+type Claimed = Awaited<ReturnType<typeof claimAll>>[number];
+const reply = (t: T, c: Claimed, say: string, ready = false, lean: number | null = null) => t.mutation(internal.ai.answer, { turn: c.turn, answer: JSON.stringify({ notes: `said ${say}`, say, ready, lean }), chatSeen: c.request.chatCount, sent: c.request.user, reply: JSON.stringify({ say }), seatBlock: c.request.seatBlock });
+/** Every floor held so far is now too old to keep. */
+const age = (t: T, room: Id<"rooms">) => t.run(async ctx => { for (const x of await ctx.db.query("aiTurns").collect()) if (x.room === room) await ctx.db.patch(x._id, { createdAt: x.createdAt - AI_LIMITS.floorMs - 1 }); });
 
 describe("the contract", () => {
   test("answers are found in prose or fences and validated per kind", () => {
@@ -131,59 +148,104 @@ describe("a game of AI players", () => {
     expect((await roomOf(t, room))!.phase).toBe("day");
   });
 
-  test("day: a round's words are held until every answer is in, then released; caps end the talk", async () => {
+  test("day: one seat has the floor, is heard at once, and the next speaker has heard it", async () => {
     const t = convexTest(schema, modules);
     const { code, room } = await aiTable(t);
-    await cmd(t, code, "game.start");
-    for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
-    let round = await claimAll(t, room);
-    expect(round.map(c => c.kind)).toEqual(Array(5).fill("speak"));
-    for (const c of round.slice(0, 4)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: `{"notes":"said hi","say":"Hello from ${c.seat}","ready":false,"lean":${(c.seat + 1) % 5}}`, chatSeen: c.request.chatCount });
-    expect(await messages(t)).toHaveLength(0); // nothing reaches the table while one answer is missing
-    await t.mutation(internal.ai.answer, { turn: round[4].turn, answer: '{"notes":"","say":"","ready":false,"lean":0}', chatSeen: 0 });
-    // Released: each answer is posted by its own scheduled post; run them.
-    for (const x of (await turns(t, room)).filter(x => x.status === "answered")) await t.mutation(internal.ai.post, { turn: x._id });
-    expect((await messages(t)).map(m => m.via)).toEqual(Array(4).fill("ai"));
-    // The next round's request carries the talk and the seat's own notes.
-    const st = await t.run(ctx => ctx.db.query("aiState").collect());
-    await t.mutation(internal.ai.tick, { room, round: 1, at: st[0].tickAt! });
-    round = await claimAll(t, room);
-    expect(round).toHaveLength(5);
-    expect(round[0].request.user).toContain("Hello from");
-    expect(round.find(c => c.request.user.includes("said hi"))).toBeTruthy();
-    // Everyone passes and is ready: the vote opens with one VOTE turn each.
-    for (const c of round) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","say":"","ready":true,"lean":1}', chatSeen: c.request.chatCount });
-    for (const x of (await turns(t, room)).filter(x => x.status === "answered")) await t.mutation(internal.ai.post, { turn: x._id });
-    expect((await roomOf(t, room))!.phase).toBe("vote");
-    const votes = await claimAll(t, room);
-    expect(votes.map(c => c.kind)).toEqual(Array(5).fill("vote"));
-    // Two vote now; the rest never answer: at the count they vote their last lean, not at random.
-    for (const c of votes.slice(0, 2)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: `{"notes":"","vote":${c.seat === 0 ? 2 : 0}}`, chatSeen: 0 });
-    const r = await roomOf(t, room);
-    await t.mutation(internal.ai.release, { room, round: r!.round, batch: votes.length ? (await turns(t, room)).find(x => x.kind === "vote")!.batch : 0 });
-    await t.mutation(internal.timers.voteEnds, { room, round: r!.round });
-    const end = (await roomOf(t, room))!.game as { forcedVotes: number[]; votes: number[] };
-    expect((await roomOf(t, room))!.phase).toBe("ended");
-    expect(end.forcedVotes).toEqual([]);
+    await toDay(t, code, room);
+    const spoke: number[] = [];
+    for (let k = 0; k < 12; k++) {
+      const asked = await next(t, room);
+      expect(asked.map(c => c.kind)).toEqual(["speak"]); // never two side by side
+      for (let i = 0; i < k; i++) expect(asked[0].request.user).toContain(`message ${i}.`); // everything said so far
+      expect(asked[0].seat).not.toBe(spoke[k - 1]);
+      expect(asked[0].request.user).not.toMatch(/You may post|more speaking turn/);
+      await reply(t, asked[0], `message ${k}.`);
+      expect(await messages(t)).toHaveLength(k + 1); // heard the moment it is said
+      spoke.push(asked[0].seat);
+    }
+    expect(new Set(spoke).size).toBeGreaterThan(2);
   });
 
-  test("per-seat caps: a seat out of messages gets no more turns and is made ready", async () => {
+  test("day: words composed before somebody else spoke are never heard; the seat decides again", async () => {
     const t = convexTest(schema, modules);
     const { code, room } = await aiTable(t);
+    await toDay(t, code, room);
+    const [slow] = await next(t, room);
+    expect(await next(t, room)).toEqual([]); // it has the floor
+    await age(t, room);
+    await t.run(async ctx => { const st = (await ctx.db.query("aiState").collect())[0]; await ctx.db.patch(st._id, { tickAt: 1 }); });
+    const [quick] = await next(t, room); // it kept the table waiting: somebody else may speak
+    expect(quick.seat).not.toBe(slow.seat);
+    await reply(t, quick, "Centre card two is the Sage.");
+    await reply(t, slow, "I saw the Sage in the centre.", true, 1);
+    expect((await messages(t)).map(m => m.text)).toEqual(["Centre card two is the Sage."]);
+    const game = (await roomOf(t, room))!.game as { ready: boolean[] };
+    expect(game.ready[slow.seat]).toBe(false); // its ready mark did not show either
+    const [again] = await claimAll(t, room);
+    expect(again.seat).toBe(slow.seat);
+    expect(again.request.user).toContain('You were about to say: "I saw the Sage in the centre."');
+    expect(again.request.user).toContain("Centre card two is the Sage.");
+    await reply(t, again, "I saw it too.");
+    expect((await messages(t)).map(m => m.text)).toEqual(["Centre card two is the Sage.", "I saw it too."]);
+  });
+
+  test("day: with a person seated, a message of theirs sends a composing AI back to listen, but cannot silence it for ever", async () => {
+    const t = convexTest(schema, modules);
+    const { code, room } = await aiTable(t, 4);
+    await cmd(t, code, "room.sitOut", { out: false });
     await cmd(t, code, "game.start");
     for (const c of await claimAll(t, room)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"notes":"","rules":[]}', chatSeen: 0 });
-    for (let k = 0; k < AI_LIMITS.dayBatches + 2; k++) {
-      const round = await claimAll(t, room);
-      if (!round.length) break;
-      for (const c of round) await t.mutation(internal.ai.answer, { turn: c.turn, answer: `{"notes":"","say":"msg ${k} from ${c.seat}","ready":false,"lean":null}`, chatSeen: c.request.chatCount });
-      for (const x of (await turns(t, room)).filter(x => x.status === "answered")) await t.mutation(internal.ai.post, { turn: x._id });
-      const st = (await t.run(ctx => ctx.db.query("aiState").collect()))[0];
-      if (st.tickAt) await t.mutation(internal.ai.tick, { room, round: 1, at: st.tickAt });
+    await t.mutation(internal.timers.nightEnds, { room, round: 1 });
+    let [c] = await next(t, room);
+    for (let k = 0; k <= AI_LIMITS.redrafts; k++) {
+      await cmd(t, code, "chat.send", { text: `Ada ${k}` });
+      await reply(t, c, `draft ${k}`);
+      expect((await turns(t, room)).find(x => x._id === c.turn)!.status).toBe("answered"); // it waits out a human pause first
+      await t.mutation(internal.ai.post, { turn: c.turn });
+      if (k < AI_LIMITS.redrafts) { const again = await claimAll(t, room); expect(again[0].seat).toBe(c.seat); expect(again[0].request.user).toContain(`Ada ${k}`); c = again[0]; }
     }
-    const speaks = (await turns(t, room)).filter(x => x.kind === "speak");
-    for (let s = 0; s < 5; s++) expect(speaks.filter(x => x.seat === s).length).toBeLessThanOrEqual(AI_LIMITS.seatTurns);
-    for (let s = 0; s < 5; s++) expect((await messages(t)).filter(m => m.text.endsWith(`from ${s}`)).length).toBeLessThanOrEqual(AI_LIMITS.seatMessages);
-    expect((await roomOf(t, room))!.phase).toBe("vote"); // every AI seat ran out of turns and was made ready
+    expect((await messages(t)).map(m => m.text)).toEqual(["Ada 0", "Ada 1", "Ada 2", `draft ${AI_LIMITS.redrafts}`]);
+  });
+
+  test("silence: each seat may break it once, then the vote opens; a missing vote is the seat's last lean", async () => {
+    const t = convexTest(schema, modules);
+    const { code, room } = await aiTable(t);
+    await toDay(t, code, room);
+    let quiet = 0, votes: Claimed[] = [];
+    for (let k = 0; k < 40 && !votes.length; k++) {
+      const asked = await next(t, room), [c] = asked;
+      if (!c) continue;
+      if (c.kind === "vote") { votes = asked; break; }
+      if (c.request.user.includes("the table has gone quiet")) quiet++;
+      await reply(t, c, k === 0 ? "I am the Sage." : "", false, c.seat === 1 ? 0 : 1);
+    }
+    expect(quiet).toBe(5);
+    expect(await messages(t)).toHaveLength(1); // a pass shows nothing
+    expect((await roomOf(t, room))!.phase).toBe("vote");
+    expect(votes.map(c => c.kind)).toEqual(Array(5).fill("vote"));
+    for (const c of votes.slice(0, 2)) await t.mutation(internal.ai.answer, { turn: c.turn, answer: `{"notes":"","vote":${c.seat === 0 ? 2 : 0}}`, chatSeen: 0 });
+    await t.mutation(internal.ai.release, { room, round: 1, batch: (await turns(t, room)).find(x => x.kind === "vote")!.batch });
+    await t.mutation(internal.timers.voteEnds, { room, round: 1 });
+    expect((await roomOf(t, room))!.phase).toBe("ended");
+    expect(((await roomOf(t, room))!.game as { forcedVotes: number[] }).forcedVotes).toEqual([]);
+  });
+
+  test("a seat that is ready is left alone unless it is named or a good deal is said; a turn nobody answers does not stop the talk", async () => {
+    const t = convexTest(schema, modules);
+    const { code, room } = await aiTable(t);
+    await toDay(t, code, room);
+    const [first] = await next(t, room);
+    await reply(t, first, "", true);
+    const [second] = await next(t, room);
+    await reply(t, second, "Hello.");
+    for (let k = 0; k < 3; k++) { const [c] = await next(t, room); expect(c.seat).not.toBe(first.seat); await reply(t, c, ""); }
+    const [c] = await next(t, room); // only silence is left
+    await reply(t, c, `What about you, seat ${first.seat}?`);
+    let named = 0;
+    for (let k = 0; k < 5; k++) { const [x] = await next(t, room); if (x.seat === first.seat) { named++; await t.mutation(internal.ai.expire, { turn: x.turn }); break; } await reply(t, x, ""); }
+    expect(named).toBe(1);
+    expect((await turns(t, room)).filter(x => x.seat === first.seat).at(-1)!.status).toBe("dropped");
+    expect(await next(t, room)).toHaveLength(1);
   });
 
   test("conversation format: later turns send only what is new, after the seat's own earlier exchanges", async () => {
@@ -195,25 +257,25 @@ describe("a game of AI players", () => {
     expect(plans[0].request.system).toContain("one conversation");
     expect(plans[0].request.user).not.toContain('"notes"');
     for (const c of plans) await t.mutation(internal.ai.answer, { turn: c.turn, answer: '{"rules":[]}', chatSeen: 0, sent: c.request.user, reply: [{ type: "text", text: '{"rules":[]}' }], seatBlock: c.request.seatBlock });
-    const day1 = await claimAll(t, room, true);
-    expect(day1.length).toBe(5);
-    const d0 = day1.find(c => c.seat === 0)!;
-    expect(d0.request.messages).toHaveLength(3); // plan sent, plan reply, this turn
-    expect(d0.request.messages![1]).toEqual({ role: "assistant", content: [{ type: "text", text: '{"rules":[]}' }] });
-    // The seat block is sent again only when it changed (night results arrive after the plan; the deal is random).
-    expect(d0.request.user.includes("# You (updated)")).toBe(d0.request.seatBlock !== plans.find(c => c.seat === 0)!.request.seatBlock);
-    for (const c of day1) await t.mutation(internal.ai.answer, { turn: c.turn, answer: `{"say":"hello from ${c.seat}","ready":false,"lean":null}`, chatSeen: c.request.chatCount, sent: c.request.user, reply: `{"say":"hello from ${c.seat}"}`, seatBlock: c.request.seatBlock });
-    for (const x of (await turns(t, room)).filter(x => x.status === "answered")) await t.mutation(internal.ai.post, { turn: x._id });
-    const st = (await t.run(ctx => ctx.db.query("aiState").collect()))[0];
-    if (st.tickAt) await t.mutation(internal.ai.tick, { room, round: 1, at: st.tickAt });
-    const day2 = await claimAll(t, room, true);
-    const e0 = day2.find(c => c.seat === 0)!;
-    expect(e0.request.messages).toHaveLength(5);
-    expect(e0.request.user).not.toContain("# You"); // unchanged seat block is not sent again
-    expect(e0.request.user).toContain("hello from 1");
-    expect(e0.request.user).not.toContain("hello from 0"); // its own message is in its own reply already
-    expect(e0.request.system).toBe(d0.request.system); // one cached prefix for the whole game
-    expect(e0.request.messages!.slice(0, 3)).toEqual(d0.request.messages!.slice(0, 2).concat([{ role: "user", content: d0.request.user }])); // append-only
+    const heard = new Map<number, Claimed>();
+    let e: Claimed | undefined;
+    for (let k = 0; k < 40 && !e; k++) {
+      const [c] = await next(t, room, true);
+      if (heard.has(c.seat)) { e = c; break; }
+      expect(c.request.messages).toHaveLength(3); // plan sent, plan reply, this turn
+      expect(c.request.messages![1]).toEqual({ role: "assistant", content: [{ type: "text", text: '{"rules":[]}' }] });
+      // The seat block is sent again only when it changed (night results arrive after the plan; the deal is random).
+      expect(c.request.user.includes("# You (updated)")).toBe(c.request.seatBlock !== plans.find(p => p.seat === c.seat)!.request.seatBlock);
+      heard.set(c.seat, c);
+      await reply(t, c, `hello from ${c.seat}`);
+    }
+    const d = heard.get(e!.seat)!, order = [...heard.keys()];
+    expect(e!.request.messages).toHaveLength(5);
+    expect(e!.request.user).not.toContain("# You"); // unchanged seat block is not sent again
+    expect(e!.request.user).toContain(`hello from ${order.at(-1)}`);
+    expect(e!.request.user).not.toContain(`hello from ${e!.seat}`); // its own message is in its own reply already
+    expect(e!.request.system).toBe(d.request.system); // one cached prefix for the whole game
+    expect(e!.request.messages!.slice(0, 3)).toEqual(d.request.messages!.slice(0, 2).concat([{ role: "user", content: d.request.user }])); // append-only
   });
 
   test("no leak: a seat's request is the same whatever the other seats and the centre hold", async () => {
@@ -246,9 +308,10 @@ describe("a game of AI players", () => {
     const game = r.game as { seatEffects: unknown[] };
     game.seatEffects.push({ seat: 2, kind: "blackout", from: Date.now() - 1000, until: Date.now() + 60_000, by: 0, source: "hush" });
     await t.run(ctx => ctx.db.patch(room, { game }));
-    const claimed = await claimAll(t, room);
-    expect(claimed.map(c => c.seat).sort()).toEqual([0, 1, 3, 4]);
-    expect((await turns(t, room)).find(x => x.seat === 2 && x.kind === "speak")!.status).toBe("dropped");
+    const asked = new Set<number>();
+    for (let k = 0; k < 12; k++) { const [c] = await next(t, room); asked.add(c.seat); await reply(t, c, `word ${k}`); }
+    expect(asked.has(2)).toBe(false);
+    expect((await turns(t, room)).some(x => x.seat === 2 && x.kind === "speak")).toBe(false);
   });
 
   test("the table digest is the same for every seat and names the deck's cards", async () => {

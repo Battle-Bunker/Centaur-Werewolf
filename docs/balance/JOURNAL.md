@@ -2,6 +2,16 @@
 
 Newest first. Each entry: the questions, the decisions with their reasons, the answers, what comes next.
 
+## Between runs: 24 December 2026, the talk changed (epoch gym-3)
+
+Until now every AI seat wrote at once and a round's messages appeared together, with at most 4 messages each. Two matching
+messages of one round therefore proved that neither had copied the other, which no real table offers, and in run 2 nearly
+every seat used up its 4 messages. Now the day is one live conversation without a cap. **All results up to run 2 were
+measured under the old talk**, the choice of DF5 as the five-seat preset included. The next run should first replay the
+leaders and the recommended decks. Two replays of old draws (DF5/d5, P8/d1): 14 and 26 messages where the old talk had
+17-18 and 31-32, about 92k and 95k tokens a seat (before: 88-90k), 3 and 8 minutes a game (before: about 4 and 5).
+Players now discount a claim because it came after the one it matches. The day timer is 900 s so that 8 seats fit.
+
 ## Run 2: 23 December 2026, campaign gbo1 (epoch gym-2)
 
 Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.

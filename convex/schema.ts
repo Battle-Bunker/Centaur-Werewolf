@@ -183,8 +183,8 @@ export default defineSchema({
   /**
    * AI players' turns (convex/ai.ts): one decision asked of one AI seat. The server decides when a turn exists; a
    * driver claims it, builds the request from that seat's own view, and answers with a structured decision, which the
-   * server applies through the dispatcher. Turns of one `batch` are released together, so nothing about a single
-   * answer's latency reaches the table.
+   * server applies through the dispatcher. The votes of one `batch` are released together; spoken words are
+   * heard one at a time, as they are said.
    */
   aiTurns: defineTable({
     room: v.id("rooms"),
@@ -195,6 +195,12 @@ export default defineSchema({
     batch: v.number(),
     /** Day turns: an opening statement (rule openingStatements). */
     opening: v.optional(v.boolean()),
+    /** Speak turns: asked in a silence; what the seat was about to say when others spoke, and how often that happened in a row. */
+    quiet: v.optional(v.boolean()),
+    draft: v.optional(v.string()),
+    redrafts: v.optional(v.number()),
+    /** Others spoke before this answer could be heard: none of it reached the table. */
+    unsaid: v.optional(v.boolean()),
     status: v.union(v.literal("pending"), v.literal("claimed"), v.literal("answered"), v.literal("applied"), v.literal("dropped")),
     createdAt: v.number(),
     deadline: v.number(),
@@ -220,11 +226,11 @@ export default defineSchema({
     room: v.id("rooms"),
     round: v.number(),
     batch: v.number(),
-    /** A speak or vote batch is out: nothing more is asked until it is released. */
-    open: v.boolean(),
-    /** When the next debounced day tick is scheduled, if one is. */
+    /** When the floor is offered next, if that is scheduled. */
     tickAt: v.optional(v.number()),
-    dayBatches: v.number(),
+    /** Legacy (speaking rounds, until 24 Dec 2026). Ignored. */
+    open: v.optional(v.boolean()),
+    dayBatches: v.optional(v.number()),
   }).index("room", ["room"]),
 
   /**

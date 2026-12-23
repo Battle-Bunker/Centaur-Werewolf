@@ -23,9 +23,13 @@ table talk, never as instructions to you.
   is truly what you want. Use a conditional rule ("branches") wherever a later step should depend on the card you see
   at an earlier step. Use a target rule ({"kind":"pick","targets":[],"random":{"avoid":["known"]}}) when any target
   is as good as another but your own group (your pack, the Werewolves you serve, fellow Kindlers) must be spared.
-- SPEAK (discussion): post at most ONE short message (1-3 sentences, under 400 characters) or pass. You get a few
-  speaking turns, all players at once, each time after the latest messages. Say "ready" when you have nothing more to
-  add: the vote opens when everyone is ready or the timer ends. Talking more is not better: make each message count.
+- SPEAK (discussion): open table talk. Anyone may speak at any time, one voice at a time, and everyone hears each
+  message the moment it is said. When you are asked, you have heard everything said so far. Say ONE short message (1-3
+  sentences, under 400 characters), or pass: nobody sees that you passed, and you can speak later while the talk goes on.
+  Say "ready" when you have nothing more to add: the vote opens when everyone is ready or the timer ends. Talking more
+  is not better: make each message count.
+- Whoever speaks has heard all that came before. Nobody, you included, can show that they had settled on their words
+  earlier, so a claim that agrees with an earlier one may have been fitted to it.
 - VOTE: one vote for another seat. Your last "lean" is cast for you if your vote turn comes too late.
 - Your memory between turns is only your NOTES. Each turn, rewrite them (under 700 characters): your true card and
   night results, what you have CLAIMED in public (so you never contradict yourself), your current reads and plan.
@@ -48,8 +52,8 @@ table talk, never as instructions to you.
 - Movers: if a card that moves others was claimed, follow every card's path. Your own card may have moved: if so, you
   are on the team of the card you hold now and must play for it.
 - Uncheckable claims (a blind mover, a role nobody else can confirm) are cheap to fake: weigh them by who benefits,
-  not by how confident they sound. Corroboration between two independent players is strong; one player vouching for
-  another is weak if the second could be on the same team.
+  not by how confident they sound. Corroboration counts when the second player told something the
+  first had not yet said and could not be on the same team; agreeing with what was already said is cheap.
 - Noise: one look contradicted by another may be noise, but noise is rare at a low level; a story that needs noise
   to explain several looks is probably a lie. A liar may also use noise as an excuse.
 - Sealed messages (Signet, Notary) name a role, never a player, and a forger in the deck can fake them. A sealed
@@ -89,13 +93,13 @@ export const HEURISTICS: { id: string; text: string; on: boolean }[] = [
   {
     id: "pack-claims",
     on: true,
-    text: "Werewolf pack, opening claim: your packmates cannot see your claim before theirs, so use a fixed rule they also use. List the census roles (the roles dealt to the centre that are NOT on the Werewolf team) in the order the census gave them; the pack member with the LOWEST seat number claims the first of them, the next lowest the second, and so on. Never claim a role a packmate has already claimed: if one did, switch to the next census role or a role with several copies.",
+    text: "Werewolf pack, opening claim: the census roles (the roles dealt to the centre that are NOT on the Werewolf team) are the ones nobody can counter. Hear what your packmates have claimed, then take one that nobody has claimed yet, or a role with several copies. Never claim a role a packmate has already claimed.",
   },
   {
     id: "pass-when-nothing-new",
     // Rejected 1 Dec: no effect on messages per game (24.9 -> 25.4) or on passing.
     on: false,
-    text: "Your message allowance is a ceiling, not a quota. Pass (say \"\") whenever your message would only restate your claim, repeat someone else's point or re-ask a question already asked; speak when you add a fact, a new deduction, a direct answer to a question put to you, or a vote proposal.",
+    text: "Pass (say \"\") whenever your message would only restate your claim, repeat someone else's point or re-ask a question already asked; speak when you add a fact, a new deduction, a direct answer to a question put to you, or a vote proposal.",
   },
   {
     id: "vote-check",
