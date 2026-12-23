@@ -201,6 +201,7 @@ export type LogEvent =
   | { kind: "mark"; seat: number; label: string; public: boolean; unheld?: boolean }
   /** Whether another player was dealt a card passing for `role` (the Apprentice Sage's first step). */
   | { kind: "dealt"; role: RoleId; dealt: boolean }
+  | { kind: "compare"; slots: Slot[]; same: boolean }
   /** Dawn notices, each to the seat it concerns. */
   | { kind: "bitten"; by: number | null }
   /** The card this seat holds turned at dawn: into a Phoenix (an Heir's; `role` absent in older games) or a Werewolf (a Whelp's, with the census when the table's rule gives one). */
@@ -423,7 +424,7 @@ export function seenAt(state: GameState, s: Slot, actor: number, rng: Rng): { ro
 // ───────────────────────────── night information ─────────────────────────────
 
 /** The journal events that tell a player something (as opposed to recording what they did). */
-export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | "census" | "witness" | "overhear" | "announce" | "adopt" | "bitten" | "heir" | "dealt" }>;
+export type InfoEvent = Extract<LogEvent, { kind: "seats" | "moved" | "count" | "census" | "witness" | "overhear" | "announce" | "adopt" | "bitten" | "heir" | "dealt" | "compare" }>;
 /**
  * One piece of information on its way to a player at night. `card`: a single view of a single card, where `shown` is
  * what the viewer is about to be told (after twins and distortions) and `truth` is the card. `event`: any other kind,
@@ -462,6 +463,7 @@ export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T)
     case "moved":    // the Sentry's movement notice
     case "count":    // the Herder's count, the Outrider's count
     case "dealt":    // the Apprentice Sage's "was a Sage dealt?"
+    case "compare":  // the Assayer's same team or not
     case "census":   // the roles dealt to the centre
     case "witness":  // a proclamation seen in the making
     case "overhear": // a copy of another player's night (its card views were already drawn when they were made)
@@ -573,6 +575,10 @@ function applyEffect(e: Effect, c: Ctx): Applied {
       return { ev: told({ kind: "adopt", role: shown, passive: true }) };
     }
     case "learnDealt": return { ev: told({ kind: "dealt", role: e.role, dealt: dealtPassingFor(state, e.role, seat) }) };
+    case "compare": {
+      const seen = picks.map(s => seenAt(state, s, seat, c.rng));
+      return { ev: told({ kind: "compare", slots: picks, same: new Set(seen.map(x => ROLE[x.role].team)).size === 1 }) };
+    }
     case "followSwaps": {
       // Seats only: which players' cards the swaps made so far tonight at that step exchanged (never the cards).
       const seats = [...new Set(c.history.filter(h => h.step === e.step && h.turn <= c.turn && h.ev.kind === "swap").flatMap(h => {
@@ -1032,7 +1038,10 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
   // Werewolf team voted for them, so a wolf bloc cannot buy a Blood Price tie with its own votes alone.
   const condemned = (i: number) => votes.some((v, j) => v === i && teams[j] !== "werewolf");
   const uncondemned = rules.bloodPriceCondemned ? deaths.filter(i => teams[i] === "centaur" && !condemned(i)) : [];
-  const W = deaths.filter(isWolf).length, C = deaths.filter(i => teams[i] === "centaur" && !uncondemned.includes(i)).length;
+  // The Scapegoat: its holder's elimination never counts in C.
+  const spared = deaths.filter(i => teams[i] === "centaur" && !!ROLE[cards[i]].vote?.spared);
+  const uncounted = (i: number) => uncondemned.includes(i) || spared.includes(i);
+  const W = deaths.filter(isWolf).length, C = deaths.filter(i => teams[i] === "centaur" && !uncounted(i)).length;
   if (uncondemned.length) notes.push(`Only Werewolf-team players voted for ${uncondemned.length === 1 ? "one eliminated Centaur" : `${uncondemned.length} eliminated Centaurs`}, so under "Blood Price counts the condemned" ${uncondemned.length === 1 ? "that death does" : "those deaths do"} not count against the Centaurs.`);
   const winners = new Set<number>();
   const why: string[] = Array(n).fill("");
@@ -1043,7 +1052,8 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
     const names = [...count].map(([name, k]) => (k === 1 ? `the ${name}` : `${k} ${name} cards`));
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
-  const wolfSeats = deaths.filter(isWolf), centaurSeats = deaths.filter(i => teams[i] === "centaur" && !uncondemned.includes(i));
+  if (rules.bloodPrice && spared.length) notes.push(`${listCards(spared).replace(/^t/, "T")} fell, which never counts against the Centaurs.`);
+  const wolfSeats = deaths.filter(isWolf), centaurSeats = deaths.filter(i => teams[i] === "centaur" && !uncounted(i));
   // Werewolf-team cards that are not Werewolves (a Moonsage, a Stray Herder) count on neither side: say so when one fell.
   const allies = deaths.filter(i => teams[i] === "werewolf" && !isWolf(i));
   const standInNote = standIns ? "No player held a Werewolf card, so the Werewolf team's players counted as Werewolves. " : "";
@@ -1185,7 +1195,8 @@ export function resolveVote(cards: RoleId[], votes: (number | null)[], input: Re
       else c.text = "counted as a Werewolf";
     } else if (team === "werewolf") { c.as = "ally"; c.text = "counted for neither side (Werewolf team, not a Werewolf)"; }
     else if (team === "centaur") {
-      if (uncondemned.includes(i)) { c.as = "uncondemned"; c.text = "not counted: only Werewolf-team players voted for them (Blood Price counts the condemned)"; }
+      if (spared.includes(i) && rules.bloodPrice) { c.as = "uncondemned"; c.text = "not counted: the Scapegoat falls without a Blood Price"; }
+      else if (uncondemned.includes(i)) { c.as = "uncondemned"; c.text = "not counted: only Werewolf-team players voted for them (Blood Price counts the condemned)"; }
       else if (hunting && !kindlersHeld) { c.as = rules.bloodPrice ? "centaur" : "centaurFree"; c.text = "a Centaur-team card: with no Kindlers to hunt, all that mattered was the Phoenix not burning"; }
       else if (rules.bloodPrice) { c.as = "centaur"; c.text = "counted as a Centaur-team card (the Blood Price)"; }
       else { c.as = "centaurFree"; c.text = "a Centaur-team card: with the Blood Price off, it does not count against the Centaurs"; }
@@ -1209,6 +1220,8 @@ export function deckProblem(deck: RoleId[], players: number, center: number, rul
     if (!ROLE[id]) return `Unknown role ${id}.`;
     if (deck.filter(x => x === id).length > ROLE[id].max) return `Too many copies of ${ROLE[id].name}.`;
   }
+  // A card that passes for another is found out by the first look unless the other could be there.
+  if (deck.includes("palefoal") && !deck.includes("centaur")) return "A Pale Foal needs a Foal in the deck: it looks like one.";
   // The evidence amendment: every public artefact the game vouches for must be one a defector could have made, so each
   // card that publishes one comes with a card that forges it, and nothing in the timing tells the two apart.
   const proclaims = deck.some(id => ROLE[id].steps?.some(st => st.effects.some(e => e.kind === "announce")));

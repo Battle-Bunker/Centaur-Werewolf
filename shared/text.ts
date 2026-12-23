@@ -84,6 +84,7 @@ function sentence(ev: LogEvent, role: RoleId, step: string, who: string, self: n
     case "dealt": return mine
       ? ev.dealt ? `Another player was dealt ${aRole(ev.role)} (or a card that passes for one): you do not read a card tonight.` : `No other player was dealt ${aRole(ev.role)}: you read a card in its place.`
       : `${who} learned that ${ev.dealt ? "another player was" : "no other player was"} dealt ${aRole(ev.role)}.`;
+    case "compare": return `${who} compared ${ev.slots.map(x => cardOf(x, v, viewer)).join(" and ")}: they looked to be on ${ev.same ? "the same team" : "different teams"}.`;
     case "adopt":
       if (ev.passive) return `${who} saw a card not on the Centaur team and became a passive copy of the ${roleName(ev.role)}${mine ? ": from now on you are on its team, count as a Werewolf if it does and win by its rule, but you perform none of its actions (you wake only with a group of it still to come tonight)" : ""}.`;
       return `${who} became a copy of the ${roleName(ev.role)}${mine ? ": from now on you are that role (team, win, powers) and act in its turn" : ""}.`;

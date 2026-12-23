@@ -1,0 +1,17 @@
+{
+ "id": "PF5",
+ "name": "Pale Little Pyre",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "One Werewolf -> Pale Foal: a lone wolf that survives a read. A Foal reading is no longer a clearance. (23 Dec 2026, from LP5)"
+}

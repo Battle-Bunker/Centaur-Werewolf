@@ -1,0 +1,22 @@
+{
+ "id": "NE8",
+ "name": "New Eight",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "assayer",
+  "scapegoat",
+  "sentry",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Three new cards in the PY8 frame. (23 Dec 2026, from PY8)"
+}
