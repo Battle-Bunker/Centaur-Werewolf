@@ -58,9 +58,9 @@ const noSideScroll = page => page.evaluate(() => document.scrollingElement.scrol
   check('starts as built by hand', /built by hand/.test(await status(page)), await status(page));
   check('the old "Use the recommended deck" button is gone from the deck section', (await page.locator('.setup [data-command="setup.useRecommended"]').count()) === 0);
   const opts = await options(page);
-  check('the list offers the recommended setup first, then the four research decks', /^Recommended for 5 players: Little Pyre$/.test(opts[1]) && ['Little Pyre (5 players)', 'Pyre Six (6 players)', 'Shadow Court (7 players)', 'Pyre Eight (8 players)'].every(n => opts.includes(n)), opts);
+  check('the list offers the recommended setup first, then the four research decks', /^Recommended for 5 players: Two-Foal Pale Pyre$/.test(opts[1]) && ['Two-Foal Pale Pyre (5 players)', 'Pyre Six (6 players)', 'Shadow Court (7 players)', 'Pyre Eight (8 players)'].every(n => opts.includes(n)), opts);
   await page.selectOption('.preset-select', 'builtin:recommended');
-  check('loading the recommended setup says where it came from', await until(page, 'recommended', /Preset: Little Pyre.*built-in/i) && !/modified/.test(await status(page)));
+  check('loading the recommended setup says where it came from', await until(page, 'recommended', /Preset: Two-Foal Pale Pyre.*built-in/i) && !/modified/.test(await status(page)));
   await shot(page, '1-loaded-builtin');
 
   // Change things by hand, through the app's own controls.

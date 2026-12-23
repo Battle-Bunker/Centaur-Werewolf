@@ -59,7 +59,7 @@ The leading decks are all primary-only:
 
 | Players | Deck | Source |
 |---|---|---|
-| 5 | Little Pyre: werewolf ×2, phoenix, lure, sage, rustler, sentry, centaur | the best 5-player roster |
+| 5 | Two-Foal Pale Pyre: werewolf, palefoal, phoenix, lure, sage, rustler, centaur ×2 | the best 5-player roster (23 December, [gbo1](../research/results/gbo1.md)) |
 | 6 | PY6: werewolf ×2, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | the 6-player roster |
 | 7 | Shadow Court K7: werewolf ×2, moonsage, strayherder, sage, herder, rustler, sentry, centaur ×2 | two teams |
 | 7 | P7: Pyre plus ember | the best single scenario of the study |
@@ -165,7 +165,7 @@ The table dates from the first split; later cards are not all listed. The primar
 
    | Players | Deck (3 centre cards) | Source |
    |---|---|---|
-   | 5 | Little Pyre: werewolf ×2, phoenix, lure, sage, rustler, sentry, centaur | the best 5-player roster |
+   | 5 | Two-Foal Pale Pyre: werewolf, palefoal, phoenix, lure, sage, rustler, centaur ×2 | the best 5-player roster (23 December, [gbo1](../research/results/gbo1.md)) |
    | 6 | PY6: werewolf ×2, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | the 6-player roster |
    | 7 | Shadow Court K7: werewolf ×2, moonsage, strayherder, sage, herder, rustler, sentry, centaur ×2 | the two-team roster |
    | 8 | Pyre Eight with the Hollow Sage: werewolf ×2, phoenix, lure, embercarrier, sage, hollowsage, echo, sentry, centaur, rustler | see below |

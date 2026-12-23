@@ -916,7 +916,7 @@ export function legalRoles(step: StepDef, deck: RoleId[], actor?: RoleId): RoleI
  * session's Pyre Eight with the Hollow Sage in place of the Moonsage, as its own amendment recommends), untested as is.
  */
 export const RESEARCH_DECKS: Record<number, RoleId[]> = {
-  5: ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"], // Little Pyre
+  5: ["werewolf", "palefoal", "phoenix", "lure", "sage", "rustler", "centaur", "centaur"], // Two-Foal Pale Pyre (DF5; replaced Little Pyre, docs/research/results/gbo1.md)
   6: ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6
   7: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // Pyre Seven (P7 ember; replaced Shadow Court K7, docs/research/results/confirm2.md)
   8: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage)

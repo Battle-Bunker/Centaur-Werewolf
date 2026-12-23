@@ -154,7 +154,7 @@ night-action order is an ordinary room setting and is carried like the rest). `s
   already uses gets a number), and then forgets the token. Until a browser has done that, its old presets are simply
   not listed; nothing is lost.
 - **Built-in presets** (`BUILT_IN`, read-only): the research decks of `RESEARCH_DECKS` with their recommended rules
-  (the usual rules; "Blood Price counts the condemned" at 6 and 8 players): Little Pyre (5), Pyre Six (6), Shadow
+  (the usual rules; "Blood Price counts the condemned" at 6 and 8 players): Two-Foal Pale Pyre (5), Pyre Six (6), Shadow
   Court (7), Pyre Eight (8), and `builtin:recommended`, which follows the table (the deck for its size, trimmed or
   topped up by `recommendedDeck` for other sizes and centre counts). A built-in names the deck, the centre and the
   rules and leaves the timers alone. `setup.useRecommended` IS `preset.load { preset: "builtin:recommended" }`: there

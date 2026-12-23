@@ -1,7 +1,17 @@
 {
  "id": "rec5",
- "name": "Built-in recommended, 5 seats",
- "recommended": 5,
+ "name": "Built-in recommended until 23 Dec 2026, 5 seats",
  "sameAs": "LP5",
- "sameAsNote": "Verified 9 Dec 2026: the built-in preset dealt the same deck and rules as LP5 (deck + full rules match in game.json). Re-check if the preset changes."
+ "sameAsNote": "Frozen as the deck the built-in preset dealt on 9 Dec 2026 (same deck and rules as LP5). The built-in is now DF5.",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3
 }

@@ -80,6 +80,8 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
 4. Primary cards still without a balanced home: Kindler, Mirage, Hush, Spooker, Drover, Herder and Stray Herder.
 5. No forecasting principle beats an unprimed forecaster. Use forecasts only to rule out lopsided decks.
 
+**Decided by Chris, 24 December:** DF5, Two-Foal Pale Pyre, replaces Little Pyre as the recommended five-player preset.
+
 **Next run, first:** seven-player decks CA7, CD7, CP7, TS7; then DF5, CA8 and AS6 on new draws with self-planned nights; and
 the Echo nights that do not replay identically.
 

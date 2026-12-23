@@ -201,7 +201,7 @@ export interface BuiltIn {
  */
 const RESEARCH_RULES: Record<number, Partial<Rules>> = { 5: {}, 6: { bloodPriceCondemned: true }, 7: {}, 8: { bloodPriceCondemned: true } };
 const RESEARCH_NAMES: Record<number, [slug: string, name: string, about: string]> = {
-  5: ["little-pyre", "Little Pyre", "Three teams at five: two Werewolves, a Phoenix and its Lure. The research's best five-player deck."],
+  5: ["two-foal-pale-pyre", "Two-Foal Pale Pyre", "Three teams at five: a Werewolf, a Pale Foal that passes for one of the two Foals, a Phoenix and its Lure. The most even five-player deck in testing."],
   6: ["pyre-six", "Pyre Six", "Three teams at six, with a Moonsage to contest the Sage and a Pickpocket to move cards."],
   7: ["pyre-seven", "Pyre Seven", "Three teams at seven, with an Ember-Carrier and a Pickpocket. Replaced Shadow Court, which the Centaurs won every time in testing."],
   8: ["pyre-eight", "Pyre Eight", "Three teams at eight, with an Ember-Carrier, a Hollow Sage and an Echo. The best candidate; not yet tested as it stands."],

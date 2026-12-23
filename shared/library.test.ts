@@ -28,7 +28,7 @@ describe("card library", () => {
   });
   it("can deal 5 to 8 players with 3 centre cards from the primary set alone, as the research's leading decks do", () => {
     const decks = [
-      ["werewolf", "werewolf", "phoenix", "lure", "sage", "rustler", "sentry", "centaur"], // Little Pyre, 5
+      ["werewolf", "palefoal", "phoenix", "lure", "sage", "rustler", "centaur", "centaur"], // Two-Foal Pale Pyre, 5
       ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6, 6
       ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // P7 ember, 7
       ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage), 8
