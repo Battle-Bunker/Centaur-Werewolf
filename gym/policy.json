@@ -1,5 +1,5 @@
 {
- "campaign": "c3",
+ "campaign": "gbo1",
  "timers": {
   "dusk": 150,
   "day": 600,
@@ -22,5 +22,6 @@
    "sonnet": 80000
   }
  },
- "stopNewGamesAt": "2026-12-09T14:00:00Z"
+ "stopNewGamesAt": "2026-12-23T14:00:00Z",
+ "maxSlots": 20
 }

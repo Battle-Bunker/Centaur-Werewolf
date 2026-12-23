@@ -23,11 +23,11 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { spawn, execSync } from "node:child_process";
 import { resolve } from "node:path";
+import { homedir } from "node:os";
+import { ROLE } from "../../shared/roles.ts";
 import { canon, drawKey, joint, toMarkdown, type Row as JointRow } from "./joint.ts";
+import { definition, HARNESS_EPOCH, HOME, isCurrent, REPO, roleKey, roster, type Roster } from "./epoch.ts";
 
-export const HARNESS_EPOCH = "gym-1";
-const REPO = resolve(new URL("../..", import.meta.url).pathname);
-const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
 const SESSION = process.env.GYM_SESSION ?? (process.env.CLAUDE_CODE_SESSION_ID ?? `s${process.pid}`).slice(-12);
 const RUNS = resolve(REPO, "sim/runs/gym");
 const QUEUE = process.env.GYM_QUEUE ?? "/tmp/gym-q";
@@ -39,8 +39,7 @@ const readJsonl = <T>(dir: string): T[] => existsSync(dir) ? readdirSync(dir).fi
 const append = (kind: string, row: object) => { mkdirSync(`${HOME}/ledger/${kind}`, { recursive: true }); appendFileSync(`${HOME}/ledger/${kind}/${SESSION}.jsonl`, JSON.stringify({ at: new Date().toISOString(), session: SESSION, ...row }) + "\n"); };
 
 // ───────────── definitions ─────────────
-interface Policy { campaign: string; timers: { dusk: number; day: number; vote: number }; claimTtlMin: number; stop: { minReplays: number; maxReplays: number; maxReplays3: number; live: number; live3: number; lopsided: number; confidence: number }; budget: { tokenCap: number; tokensPerSeatGame: Record<string, number> }; stopNewGamesAt?: string }
-interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string; /** Same deck and rules as another roster: its games count for that one. */ sameAs?: string }
+interface Policy { campaign: string; timers: { dusk: number; day: number; vote: number }; claimTtlMin: number; stop: { minReplays: number; maxReplays: number; maxReplays3: number; live: number; live3: number; lopsided: number; confidence: number }; budget: { tokenCap: number; tokensPerSeatGame: Record<string, number> }; stopNewGamesAt?: string; /** Most subagent seats one worker fills per batch (lowered near the end of the quota). */ maxSlots?: number }
 interface Player { member?: string; id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
 interface Campaign { id: string; rosters: string[]; /** Played only once every draw of `rosters` is settled or claimed. */ later?: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: ("opus" | "sonnet")[]; mix?: "random" | "single"; weight?: Record<string, number>;
   /** "random" (default): random-target night, so a draw is deal + night and only the day is replayed.
@@ -49,7 +48,11 @@ interface Campaign { id: string; rosters: string[]; /** Played only once every d
   /** Seed namespace of the draws (default: the campaign id). Set it to an earlier campaign's id to keep replaying its draws. */
   seeds?: string;
   /** "depth" (default): finish draws that are already started before opening new ones; "breadth": fewest replays first. */
-  order?: "depth" | "breadth";
+  order?: "depth" | "breadth" | "explore";
+  /** "explore" (roster discovery): every roster first gets `probe` games in list order (or by the predictors' ranking,
+   * $GYM_HOME/predictions-rank.json), in pairs of replays of one draw; then half the games keep probing and half go to
+   * the rosters a Thompson sample of their team shares calls most balanced, up to `maxGames` each. */
+  probe?: number; maxGames?: number;
   /** Replays of one draw allowed in one batch (default 4 with depth, 2 with breadth). */
   perBatch?: number;
   /** "distinct" (default): members drawn without replacement within a game, each seat's model drawn on its own.
@@ -57,15 +60,17 @@ interface Campaign { id: string; rosters: string[]; /** Played only once every d
   seating?: "distinct" | "random";
   /** Imported games only (no new games are queued for it). */
   imported?: boolean }
-const policy = () => readJson<Policy>(`${REPO}/gym/policy.json`);
-const campaign = (id = policy().campaign) => readJson<Campaign>(`${REPO}/gym/campaigns/${id}.json`);
-const roster = (id: string) => readJson<Roster>(`${REPO}/gym/rosters/${id}.json`);
+/** gym/policy.json, with the live overrides of a running campaign ($GYM_HOME/live.json) on top. */
+const policy = (): Policy => ({ ...readJson<Policy>(`${REPO}/gym/policy.json`), ...(existsSync(`${HOME}/live.json`) ? readJson<Partial<Policy>>(`${HOME}/live.json`) : {}) });
+/** During a campaign the shared copy wins, so rosters can be added to the queue between batches. */
+const campaign = (id = policy().campaign): Campaign => (existsSync(`${HOME}/campaigns/${id}.json`) ? readJson<Campaign>(`${HOME}/campaigns/${id}.json`) : definition<Campaign>("campaigns", id));
+const gitSha = () => execSync("git rev-parse HEAD", { cwd: REPO }).toString().trim();
 const player = (id: string) => readJson<Player>(`${REPO}/gym/family/${id}.json`);
 const seatsOf = (r: Roster) => r.recommended ?? (r.deck!.length - (r.center ?? 3));
 
 // ───────────── ledger rows ─────────────
 interface Claim { at: string; session: string; unit: string; label: string; seats: number; players: string[]; release?: boolean }
-interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; dealt: string; held: string; team: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
+interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; sha?: string; roleKey?: string; deck?: string[]; tokens?: number; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; /** Exact model id the seat ran on. */ servedModel?: string; tokens?: number; dealt: string; held: string; team: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
 
 // ───────────── fold: everything derived ─────────────
 /** Outcome of a game as one label: the main winning team, plus "+pyre" when the Pyre also won. */
@@ -93,10 +98,11 @@ const winnersOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) =
 const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.seats.map(s => teamKey(s.team ?? "")).filter(t => t === "pyre"))])];
 function fold() {
   const p = policy();
-  const games = readJsonl<GameRow>(`${HOME}/ledger/games`).filter(g => g.epoch === HARNESS_EPOCH);
+  const all = readJsonl<GameRow>(`${HOME}/ledger/games`);
+  const games = all.filter(isCurrent);
   const claims = readJsonl<Claim>(`${HOME}/ledger/claims`);
   const now = Date.now();
-  const done = new Set(games.map(g => g.unit));
+  const done = new Set(all.map(g => g.unit));
   const released = new Set(claims.filter(c => c.release).map(c => `${c.unit}@${c.session}@${c.label}`));
   const open = claims.filter(c => !c.release && !done.has(c.unit) && !released.has(`${c.unit}@${c.session}@${c.label}`) && now - Date.parse(c.at) < p.claimTtlMin * 60_000);
   const byDraw = new Map<string, GameRow[]>();
@@ -115,7 +121,7 @@ function fold() {
     const verdict = n >= max ? "max" : n < p.stop.minReplays ? "open" : post.pLive >= p.stop.confidence ? "live" : post.pLopsided >= p.stop.confidence ? "lopsided" : "open";
     return { n, counts, teams, ...post, verdict, fingerprints: [...new Set(rows.map(g => g.fingerprint))] };
   };
-  return { p, games, claims, open, byDraw, byRoster, drawState };
+  return { p, all, games, claims, open, byDraw, byRoster, drawState };
 }
 
 // ───────────── commands ─────────────
@@ -156,7 +162,9 @@ function next() {
   if (p.stopNewGamesAt && Date.now() >= Date.parse(p.stopNewGamesAt)) { console.log(`STOP: no new games after ${p.stopNewGamesAt} (gym/policy.json stopNewGamesAt).`); return; }
   const spent = readJsonl<{ tokens: number }>(`${HOME}/ledger/spend`).reduce((a, s) => a + s.tokens, 0);
   if (spent >= p.budget.tokenCap) { console.log(`BUDGET: ${(spent / 1e6).toFixed(1)}M tokens metered, cap ${(p.budget.tokenCap / 1e6).toFixed(0)}M. No new games.`); return; }
-  let slots = Number(flag("slots", "20"));
+  const pin = existsSync(`${HOME}/PIN`) ? readFileSync(`${HOME}/PIN`, "utf8").trim() : "";
+  if (pin && pin !== gitSha()) { console.log("PIN MOVED: run `sh sim/gym/worker.sh`, then this command again."); return; }
+  let slots = Math.min(Number(flag("slots", "20")), p.maxSlots ?? 20);
   const f = fold(); const c = campaign();
   const family: Player[] = c.members ? c.members.flatMap(m => (c.models ?? ["opus"]).map(model => ({ id: `${m}@${model}`, model, style: "", strategy: "", member: m } as Player))) : c.players!.map(player).filter(x => !x.retired);
   const busy = new Map<string, number>();
@@ -185,7 +193,7 @@ function next() {
   cands.sort((a, b) => later(a) - later(b) || (depth ? (b.n % 1000 > 0 ? 1 : 0) - (a.n % 1000 > 0 ? 1 : 0) || b.n - a.n : a.n - b.n) || (c.weight?.[b.rid] ?? 1) - (c.weight?.[a.rid] ?? 1) || dnum(a.draw) - dnum(b.draw));
   const picked: { unit: string; label: string; rid: string; draw: string; seats: { seat: number; player: Player }[] }[] = [];
   const takenDraw = new Map<string, number>();
-  const usedUnits = new Set([...f.games.map(g => g.unit), ...f.open.map(c => c.unit)]);
+  const usedUnits = new Set([...f.all.map(g => g.unit), ...f.open.map(c => c.unit)]);
   const pick = <T>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
   const add = (cd: typeof cands[number]) => {
     const k = takenDraw.get(cd.draw) ?? 0;
@@ -204,7 +212,29 @@ function next() {
     takenDraw.set(cd.draw, k + 1); slots -= cd.seats;
     return true;
   };
-  if (depth) { for (const cd of cands) { while (slots >= 3 && add(cd)); if (slots < 3) break; } }
+  if (c.order === "explore") {
+    const rank: Record<string, number> = existsSync(`${HOME}/predictions-rank.json`) ? readJson(`${HOME}/predictions-rank.json`) : {};
+    const probe = c.probe ?? 8, maxGames = c.maxGames ?? 40;
+    const st = [...c.rosters, ...(c.later ?? [])].map((rid, i) => {
+      const r = roster(rid), rows = f.byRoster.get(canon(rid)) ?? [], teams = teamsOf(r);
+      const flying = f.open.filter(cl => cl.unit.split("/")[1] === rid).length;
+      return { rid, i, seats: seatsOf(r), n: rows.length + flying, played: rows.length, teams, wins: teams.map(t => rows.filter(g => winnersOf(g).includes(t)).length), later: !c.rosters.includes(rid), weight: c.weight?.[rid] ?? 1 };
+    }).filter(x => x.weight > 0);
+    /** How balanced one posterior sample of the roster's team shares is: the weakest team's share against an even one. */
+    const thompson = (x: typeof st[number]) => { const k = x.teams.length; const sh = x.wins.map(w => { const a = gammaSample(1 + w), b = gammaSample(k - 1 + x.played - w); return a / (a + b); }); return x.weight * Math.min(1, Math.min(...sh) * k) - Math.max(0, Math.max(...sh) - 1.5 / k); };
+    const drawFor = (x: typeof st[number]) => { for (let i = 1; i <= c.draws; i++) { const draw = `${x.rid}/d${i}`, have = (f.byDraw.get(`${ns}/${draw}`) ?? []).length + (busy.get(`${ns}/${draw}`) ?? 0) + (takenDraw.get(draw) ?? 0); if (have < perBatch) return { draw, n: have - (takenDraw.get(draw) ?? 0) }; } return null; };
+    for (let guard = 0; guard < 40 && slots >= 3; guard++) {
+      const fits = st.filter(x => x.seats <= slots && x.n < maxGames);
+      const fresh = fits.filter(x => x.n < probe).sort((a, b) => Number(a.later) - Number(b.later) || (b.n % perBatch) - (a.n % perBatch) || (rank[b.rid] ?? 0.5) * b.weight - (rank[a.rid] ?? 0.5) * a.weight || a.i - b.i);
+      const known = fits.filter(x => x.n >= probe && x.played >= probe / 2);
+      const x = fresh.length && (!known.length || Math.random() < 0.5) ? fresh[0] : known.map(y => ({ y, v: thompson(y) })).sort((a, b) => b.v - a.v)[0]?.y ?? fresh[0];
+      if (!x) break;
+      const d = drawFor(x); if (!d) { x.n = Infinity; continue; }
+      if (!add({ rid: x.rid, draw: d.draw, n: d.n, room: perBatch, seats: x.seats })) break;
+      x.n++;
+    }
+  }
+  else if (depth) { for (const cd of cands) { while (slots >= 3 && add(cd)); if (slots < 3) break; } }
   else for (let pass = 0; pass < perBatch && slots >= 3; pass++) for (const cd of cands) { if ((takenDraw.get(cd.draw) ?? 0) === pass) add(cd); if (slots < 3) break; }
   if (!picked.length) { console.log("NOTHING: every draw of the campaign is settled or claimed."); return; }
   mkdirSync(`${HOME}/specs`, { recursive: true }); mkdirSync(RUNS, { recursive: true }); mkdirSync(QUEUE, { recursive: true });
@@ -230,6 +260,8 @@ function next() {
   console.log(`${picked.length} game(s), ${prompts.length} seats. Launch ONE subagent per line below, all in one message (model, then prompt):`);
   for (const x of prompts) console.log(`${x.model}\t${x.prompt}`);
 }
+/** The teams a roster can seat: Centaurs, Werewolves, and the Pyre when its deck holds a Pyre card. */
+const teamsOf = (r: Roster) => ["centaur", "werewolf", "pyre"].filter(t => t === "centaur" || (r.deck ?? []).some(id => ROLE[id as keyof typeof ROLE]?.team === t));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) % 1_000_000; };
 
 /** What one seat subagent is told: the loop, fair-play rules, and its player's strategy (the family member). */
@@ -250,10 +282,29 @@ ${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.st
 Your final reply is just "done".`;
 }
 
+/** The exact model and token use of every seat subagent of this container, read from their own transcripts (the Agent
+ * tool's model names are aliases). `tokens` is what the Agent tool reports as subagent_tokens: the size of the seat's
+ * last request plus its answer. `billed` weighs cache reads at a tenth and output at five, in input-token units. */
+function seatUsage() {
+  const out = new Map<string, { model: string; tokens: number; billed: number }>();
+  const root = `${homedir()}/.claude/projects`; if (!existsSync(root)) return out;
+  const files = execSync(`find '${root}' -path '*subagents*' -name '*.jsonl' -mmin -240 2>/dev/null || true`, { maxBuffer: 1e8 }).toString().split("\n").filter(Boolean);
+  for (const f of files) {
+    const text = readFileSync(f, "utf8"); const seat = /briefs\/([\w.-]+-\d+)\.md/.exec(text)?.[1]; if (!seat) continue;
+    const last = new Map<string, any>(); let model = "?";
+    for (const l of text.split("\n")) { if (!l.includes('"usage"')) continue; try { const m = JSON.parse(l).message; if (m?.usage && m.id && m.model !== "<synthetic>") { last.set(m.id, m.usage); model = m.model; } } catch { /* a line being written */ } }
+    let billed = 0, tokens = 0;
+    for (const u of last.values()) { const cr = u.cache_read_input_tokens ?? 0, cw = u.cache_creation_input_tokens ?? 0, i = u.input_tokens ?? 0, o = u.output_tokens ?? 0; billed += i + 1.25 * cw + 0.1 * cr + 5 * o; tokens = i + cw + cr + o; }
+    out.set(seat, { model, tokens, billed: Math.round(billed) });
+  }
+  return out;
+}
+
 /** Reads finished runs, appends one ledger row per game, releases claims of runs that died. */
 function record() {
   if (!existsSync(RUNS)) return console.log("no runs");
-  const f = fold(); const seen = new Set(f.games.map(g => g.label));
+  const f = fold(); const seen = new Set(f.all.map(g => g.label));
+  const served = seatUsage(); const sha = gitSha();
   let n = 0;
   for (const m of readdirSync(RUNS).filter(x => x.endsWith(".meta.json"))) {
     const label = m.slice(0, -10); if (seen.has(label)) continue;
@@ -266,7 +317,7 @@ function record() {
       continue;
     }
     const g = readJson<any>(gf);
-    const prior = (meta.night ?? "random") === "random" ? f.byDraw.get(`${meta.seeds ?? meta.campaign}/${meta.draw}`)?.[0]?.fingerprint : undefined;
+    const prior = (meta.night ?? "random") === "random" ? f.byDraw.get(`${meta.seeds ?? meta.campaign}/${meta.draw}`)?.find(x => x.sha === sha)?.fingerprint : undefined;
     const answered = (g.turns ?? 0) - g.errors.length;
     const missing = g.errors.filter((e: string) => /no answer|deadline/.test(e)).length;
     let why = "";
@@ -274,10 +325,11 @@ function record() {
     else if (prior && g.fingerprint && prior !== g.fingerprint) why = `fingerprint ${g.fingerprint} differs from the draw's ${prior}`;
     else if (missing > Math.max(2, answered * 0.15)) why = `${missing} turns unanswered`;
     const teams = [...new Set(g.seatsResult.map((s: any) => s.team).filter(Boolean))] as string[];
+    const usage = meta.players.map(p => served.get(`${label}-${p.seat}`));
     const row: Omit<GameRow, "at" | "session"> = {
-      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
+      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, sha, roleKey: roleKey(g.deck), deck: g.deck, tokens: usage.reduce((a, u) => a + (u?.tokens ?? 0), 0), fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
       winner: g.winner, winningTeam: g.winningTeam, pyreWon: g.pyreWon, teams: g.pyreWon || teams.includes("pyre") ? [...new Set([...teams.filter(t => t !== "nobody"), "pyre"])] : teams.filter(t => t !== "nobody"), outcome: outcomeOf(g),
-      seats: g.seatsResult.map((s: any) => { const pm = meta.players.find(x => x.seat === s.seat) ?? { player: "?", model: "?" }; return { seat: s.seat, player: pm.player, model: pm.model, dealt: s.dealt, held: s.held, team: s.team, won: !!s.won, votedFor: s.votedFor, randomVote: s.randomVote }; }),
+      seats: g.seatsResult.map((s: any) => { const pm = meta.players.find(x => x.seat === s.seat) ?? { player: "?", model: "?" }; return { seat: s.seat, player: pm.player, model: pm.model, ...(served.get(`${label}-${s.seat}`) ? { servedModel: served.get(`${label}-${s.seat}`)!.model, tokens: served.get(`${label}-${s.seat}`)!.tokens } : {}), dealt: s.dealt, held: s.held, team: s.team, won: !!s.won, votedFor: s.votedFor, randomVote: s.randomVote }; }),
       turns: g.turns, errors: g.errors, seconds: g.seconds, messages: g.messages,
     };
     append("games", row); n++;
@@ -286,7 +338,11 @@ function record() {
     for (const fn of ["game.json", "requests.jsonl", "result.json"]) if (existsSync(`${RUNS}/${label}/${fn}`)) writeFileSync(`${keep}/${fn}`, readFileSync(`${RUNS}/${label}/${fn}`));
     console.log(`${label}: ${row.outcome}${why ? ` INVALID (${why})` : ""}`);
   }
-  console.log(`${n} game(s) recorded.`);
+  // Meter what this container's seats used since the last record (dead games included).
+  const meterFile = "/tmp/gym-metered.json", metered: string[] = existsSync(meterFile) ? readJson(meterFile) : [];
+  const fresh = [...served].filter(([k]) => !metered.includes(k));
+  if (fresh.length) { append("spend", { tokens: fresh.reduce((a, [, u]) => a + u.tokens, 0), billed: fresh.reduce((a, [, u]) => a + u.billed, 0), seats: fresh.length, models: Object.fromEntries([...new Set(fresh.map(([, u]) => u.model))].map(m => [m, fresh.filter(([, u]) => u.model === m).length])), epoch: HARNESS_EPOCH }); writeFileSync(meterFile, JSON.stringify([...metered, ...fresh.map(([k]) => k)])); }
+  console.log(`${n} game(s) recorded; ${fresh.length} seats metered (${Math.round(fresh.reduce((a, [, u]) => a + u.tokens, 0) / 1000)}k tokens).`);
 }
 
 /** Deck (sorted), centre count and full rules of a played game: two games with the same key used the same roster. */

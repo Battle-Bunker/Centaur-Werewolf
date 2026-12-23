@@ -1,0 +1,39 @@
+/**
+ * What makes two ledger rows comparable (docs/design/gym.md section 1, "Harness epoch").
+ *
+ * HARNESS_EPOCH changes when a change could shift every game (engine rules, timers, request format, release order).
+ * A logic change to ONE role bumps only that role's number in gym/role-versions.json ({"lure": 2}; absent = 1): games
+ * of decks that hold it stop counting, every other roster keeps its games. Wording changes bump nothing.
+ *
+ *   gym-1  9 Dec 2026
+ *   gym-2  23 Dec 2026: wolf allies know the Werewolves (PR 58), the Kindler hunt (PR 60), shorter role text (PR 64)
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+export const HARNESS_EPOCH = "gym-2";
+export const REPO = resolve(new URL("../..", import.meta.url).pathname);
+export const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
+
+export interface Roster { id: string; name?: string; recommended?: number; deck?: string[]; center?: number; rules?: Record<string, unknown>; note?: string; /** Same deck and rules as another roster: its games count for that one. */ sameAs?: string }
+
+/** A definition from git, or (rosters and campaigns added while a run is going) from the shared folder. */
+export function definition<T>(kind: "rosters" | "campaigns", id: string): T {
+  const git = `${REPO}/gym/${kind}/${id}.json`, live = `${HOME}/${kind}/${id}.json`;
+  return JSON.parse(readFileSync(existsSync(git) ? git : live, "utf8")) as T;
+}
+export const roster = (id: string) => definition<Roster>("rosters", id);
+
+let versions: Record<string, number> | undefined;
+/** The version stamp of a deck: "" when every card is at version 1, else e.g. "lure@2,sentry@3". */
+export function roleKey(deck: string[]): string {
+  versions ??= existsSync(`${REPO}/gym/role-versions.json`) ? JSON.parse(readFileSync(`${REPO}/gym/role-versions.json`, "utf8")) as Record<string, number> : {};
+  return [...new Set(deck)].filter(r => (versions![r] ?? 1) > 1).sort().map(r => `${r}@${versions![r]}`).join(",");
+}
+/** Does this row still describe today's game? Same epoch, and the same version of every card in its deck. */
+export function isCurrent(row: { epoch: string; roster: string; roleKey?: string; deck?: string[] }): boolean {
+  if (row.epoch !== HARNESS_EPOCH) return false;
+  let deck = row.deck;
+  if (!deck) { try { deck = roster(row.roster).deck; } catch { /* an unknown roster keeps its rows */ } }
+  return !deck || (row.roleKey ?? "") === roleKey(deck);
+}
