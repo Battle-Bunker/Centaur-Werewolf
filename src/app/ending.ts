@@ -24,7 +24,7 @@ export interface SeatEnding {
   role: RoleId;
   /** The copier card behind `role`, when the held card is a copy. */
   copier: RoleId | null;
-  /** The card behind `role` when the held card turned at dawn (a Whelp's, now a Werewolf). */
+  /** The card behind `role` when the held card turned at dawn (a Whelp's, now a Werewolf) or at the vote (a Moonstruck). */
   turned: RoleId | null;
   /** The team the seat ended on by the engine's count (a bonded Oxpecker is still a loner here). */
   ownTeam: Team;
@@ -49,7 +49,7 @@ export interface SeatEnding {
 }
 
 /** The character a seat's held card plays as (a copier's card plays as its copy). */
-const playsAs = (final: Final, seat: number) => ((final.turned?.[String(final.inst[seat])] ?? final.adopted[String(final.inst[seat])]) as RoleId | undefined) ?? final.cards[seat];
+const playsAs = (final: Final, seat: number): RoleId => (final.outcome.moonstruck?.includes(seat) ? "werewolf" : undefined) ?? ((final.turned?.[String(final.inst[seat])] ?? final.adopted[String(final.inst[seat])]) as RoleId | undefined) ?? final.cards[seat];
 /** A loner's mark, as the engine reads it: by the card the seat holds, and only while the seat counts as a loner. */
 function markOf(final: Final, seat: number): SeatEnding["mark"] {
   const win = ROLE[playsAs(final, seat)]?.win;
@@ -67,7 +67,7 @@ function effectiveTeam(final: Final, seat: number, seen: number[] = []): Team {
 export function seatEnding(final: Final, seat: number): SeatEnding {
   const o = final.outcome;
   const held = final.cards[seat], inst = final.inst[seat];
-  const role = playsAs(final, seat), turned = !!final.turned?.[String(inst)];
+  const role = playsAs(final, seat), turned = !!final.turned?.[String(inst)] || !!o.moonstruck?.includes(seat);
   const team = effectiveTeam(final, seat);
   return {
     dealt: final.dealt[seat], held, role, copier: role !== held && !turned ? held : null, turned: turned ? held : null,

@@ -15,7 +15,7 @@ import { SIGNED_OUT, userOf } from "./identity";
 import { sha256 } from "./mcpAuth";
 import { seatGrants } from "./grants";
 import { nightLength, type Game } from "./game";
-import { orderOf, publicMarks, visibleShown, type LogEntry } from "../shared/engine";
+import { orderOf, publicMarks, visibleRevealed, visibleShown, type LogEntry } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
 import { nightTimeline } from "../shared/timeline";
 
@@ -120,6 +120,8 @@ export const view = query({
         shown: publicShown(game),
         /** Public marks (the Cuckoo's egg), after dawn. */
         marks: publicMarks(game.state),
+        /** The cards a Torchbearer revealed, after dawn: the seat, and the role it was seen as. */
+        revealed: visibleRevealed(game.state),
         dawn: game.state.dawn,
         mine: seat >= 0 ? {
           seat,

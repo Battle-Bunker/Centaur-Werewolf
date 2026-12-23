@@ -286,6 +286,20 @@ to be redrawn for this (grid 14).
 | Turncoat | C | cloaked figure striding off, cape swirling, holding a mask aside (grid 18) |
 | Whelp | W | wolf cub sitting, howling (grid 18) |
 | Stray Outrider (twin of Outrider) | W | mounted scout in a wolf-eared hood with a spear (grid 18) |
+| Yokemate | C | two horse heads under one yoke (grids 19-22) |
+| Stargazer | C | centaur raising a spyglass to a star (grids 19-22) |
+| Dewreader | C | centaur bending to read tracks on the ground (grids 19-22) |
+| Brumby | C | wild horse bucking (grids 19-22) |
+| Night Mare | C | horse's head with a crescent moon (grids 19-22) |
+| Groom | C | a grooming brush (grids 19-22) |
+| Torchbearer | C | centaur holding a torch up (grids 19-22) |
+| Yearling | C | young horse standing (grids 19-22) |
+| Mule | C | mule kicking out behind (grids 19-22) |
+| Warder | C | centaur behind a large shield (grids 19-22) |
+| Moonstruck | C | wolf-headed horse howling under a full moon (grids 19-22) |
+| Sire | W | wolf standing over its cubs (grids 19-22) |
+| Keen-Eye | W | wolf holding up a magnifying glass (grids 19-22) |
+| Sleeper | W | wolf curled up asleep (grids 19-22) |
 | Sentry | C | guard with a tall spear and round shield |
 | Chiron | C | centaur rearing, drawing a bow at the sky |
 | Signet | C | a sealed envelope with a rosette seal and two ribbon tails |

@@ -39,6 +39,15 @@ export function mustDealProblem(deck: readonly RoleId[], team: string, roles: re
 /** Whether the cards dealt to the players meet every requirement. */
 export const meetsRequired = (dealt: readonly RoleId[], required: readonly Requirement[]) => required.every(r => r.roles.some(id => dealt.includes(id)));
 
+/** The roles of which one card must lie in the centre when the cards are dealt: a Werewolf for the Sire to give away. */
+export const centreNeeds = (deck: readonly RoleId[]): RoleId[] => (deck.includes("sire") ? ["werewolf"] : []);
+/** Whether some deal can meet every requirement while the centre keeps the cards it needs. */
+export function requirementsFit(deck: readonly RoleId[], required: readonly Requirement[]): boolean {
+  const left = [...deck];
+  for (const id of centreNeeds(deck)) { const i = left.indexOf(id); if (i < 0) return false; left.splice(i, 1); }
+  return required.every(r => r.roles.some(id => left.includes(id)));
+}
+
 /** One sentence per requirement in force, for players and models. */
 export const describeRequired = (deck: readonly RoleId[], must?: MustDeal | null): string[] => requiredCards(deck, must).map(({ team, roles }) => {
   const names = roles.map(id => ROLE[id].name);

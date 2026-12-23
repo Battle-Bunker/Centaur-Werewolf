@@ -128,6 +128,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "allies", title: "Learn the Werewolves", effects: [{ kind: "learnSeats", tag: "wolf", label: "The Werewolves (as dealt)" }] }],
   },
   {
+    id: "yoke", name: "The yokemates meet", phase: "opening", group: true,
+    description: "Every Yokemate learns which other players were dealt one.",
+    steps: [{ id: "yoke", title: "Meet your yokemates", effects: [{ kind: "learnSeats", tag: "yoke", label: "Fellow Yokemates" }] }],
+  },
+  {
     id: "scent", name: "The lone wolf's scent", phase: "opening",
     description: "A pack card with no other pack card at the table may learn which team one player's card is on.",
     steps: [scent],
@@ -162,6 +167,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     description: "Disguises a card that is not the caster's own as a chosen role until dawn.",
     steps: [{ id: "mirage", title: "Cast a mirage", names: "deck", pick: { pools: ["others", "center"], count: 1 }, effects: [{ kind: "distort", target: "card", value: "chosen" }] }],
   },
+  {
+    id: "sire", name: "Sire a Werewolf", phase: "opening",
+    description: "Must swap another player's card with a Werewolf card from the centre. That player is not told.",
+    steps: [scent, { id: "sire", title: "Give a player the centre's Werewolf card", pick: { pools: ["others"], count: 1 }, effects: [{ kind: "swapIn", with: { pick: 0 }, role: "werewolf" }] }],
+  },
 
   // ── look: cards are read where they were dealt ──
   {
@@ -176,6 +186,19 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "read", name: "Read a card", phase: "look",
     description: "Looks at one other player's card.",
     steps: [{ id: "read", title: "Read a player's card", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] }],
+  },
+  {
+    id: "pry", name: "Pry into a card", phase: "look",
+    description: "May look at one other player's card.",
+    steps: [scent, { id: "pry", title: "Look at a player's card?", optional: true, doLabel: "Look", skipLabel: "Don't look", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] }],
+  },
+  {
+    id: "stargaze", name: "Read the stars", phase: "look",
+    description: "Looks at one other player's card, or at two centre cards.",
+    steps: [
+      { id: "player", title: "Look at a player's card", optional: true, alternative: true, doLabel: "Look", skipLabel: "Look at two centre cards instead", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
+      { id: "centre", title: "Or look at two centre cards", insteadOf: "player", pick: { pools: ["center"], count: 2 }, effects: [look("picks")] },
+    ],
   },
   {
     id: "apprentice", name: "Read in the Sage's place", phase: "look",
@@ -285,6 +308,11 @@ export const NIGHT_ACTIONS: NightAction[] = [
     steps: [{ id: "wrangle", title: "Swap two players' cards, blind", pick: { pools: ["others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
   },
   {
+    id: "bolt", name: "Bolt through the herd", phase: "move",
+    description: "May swap any two players' cards, its own included, seeing neither.",
+    steps: [{ id: "bolt", title: "Swap any two players' cards, blind", optional: true, doLabel: "Swap", skipLabel: "Leave them be", pick: { pools: ["self", "others"], count: 2 }, effects: [{ kind: "swap", a: { pick: 0 }, b: { pick: 1 } }] }],
+  },
+  {
     id: "matchmake", name: "Make a match", phase: "move",
     description: "Looks at one other player's card, then may swap it with a third player's card, seeing that one not at all.",
     steps: [
@@ -349,6 +377,27 @@ export const NIGHT_ACTIONS: NightAction[] = [
     ],
     steps: [{ id: "flank", title: "Count the Werewolf team beside you", effects: [{ kind: "countNeighbours", team: "werewolf", label: "Neighbours on the Werewolf team" }] }],
   },
+  {
+    id: "wake", name: "Start awake", phase: "last",
+    description: "Looks at its own card as it lies at the end of the night.",
+    steps: [{ id: "wake", title: "Look at your own card", effects: [look(["self"])] }],
+  },
+  {
+    id: "tend", name: "Tend to the seers", phase: "last",
+    description: "Looks at the card, as it lies at the end of the night, of every player dealt a Stargazer, a Sage, an Apprentice Sage or a Foal.",
+    steps: [{ id: "tend", title: "Look at the seers' cards", effects: [{ kind: "lookDealt", roles: ["stargazer", "sage", "apprentice", "centaur"], label: "Players dealt a seer" }] }],
+  },
+  {
+    id: "unmask", name: "Hold up a torch", phase: "last",
+    description: "May look at one other player's card; if it shows a Centaur-team card, everyone is shown it at dawn.",
+    steps: [{ id: "unmask", title: "Look at a player's card?", optional: true, doLabel: "Look", skipLabel: "Don't look", pick: { pools: ["others"], count: 1 }, effects: [look("picks"), { kind: "reveal" }] }],
+  },
+  {
+    id: "dew", name: "Read the dew", phase: "last",
+    description: "Learns which players looked at or moved a card tonight.",
+    after: (["wake", "tend", "unmask"] as const).map(action => ({ action, level: "warn" as const, why: "The Dewreader learns only of what has already happened: placed before another action, it would miss whoever performs it." })),
+    steps: [{ id: "dew", title: "Read the dew", effects: [{ kind: "learnActive", label: "Players who looked at or moved a card" }] }],
+  },
 ];
 
 export const NIGHT_ACTION: Record<ActionId, NightAction> = Object.fromEntries(NIGHT_ACTIONS.map(a => [a.id, a]));
@@ -357,7 +406,7 @@ export const actionName = (id: ActionId) => NIGHT_ACTION[id]?.name ?? id;
 export const TURN_ACTIONS = NIGHT_ACTIONS;
 
 /** The effects that change what later actions or the result depend on, or that others come to see. */
-const MUTATING: Effect["kind"][] = ["swap", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge"];
+const MUTATING: Effect["kind"][] = ["swap", "swapIn", "rotate", "distort", "bite", "mark", "adopt", "convert", "announce", "forge", "reveal"];
 /**
  * Whether an action changes the game (a swap, a disguise, a bite, a mark, a copy, a proclamation) or only reveals
  * information to its performer (looks, counts, recognition). Derived from its effects, never hand-labelled.
@@ -369,5 +418,5 @@ export const isCopy = (a: NightAction): boolean => a.steps.some(s => s.effects.s
 /** What a script asks of its performer. automatic: nothing to decide. optional: every decision may be declined. conditional: some step happens only under a table rule, when the performer is alone, or when a role was not dealt. */
 export function actionTraits(a: NightAction): { automatic: boolean; optional: boolean; conditional: boolean } {
   const deciding = a.steps.filter(s => s.pick || s.optional || s.names);
-  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule || s.ifNotDealt || s.unlessCopied) };
+  return { automatic: !deciding.length, optional: deciding.length > 0 && deciding.every(s => s.optional), conditional: a.steps.some(s => s.onlyIfAlone || s.ifRule || s.ifNotDealt || s.unlessCopied || s.insteadOf) };
 }

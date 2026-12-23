@@ -76,6 +76,15 @@ const count = (deck, id) => deck.filter(x => x === id).length;
   await host.click('.gallery .facet-foot .btn-quiet');
   await host.click('.gallery .library-toggle');
 
+  const search = host.locator('.gallery .deck-search input');
+  await search.fill('troublemaker');
+  check('a One Night name finds our character, even in the extended library', (await cards(host)).join() === 'wrangler' && /Troublemaker/.test(await host.locator('.gallery-onu').innerText()), (await cards(host)).join());
+  await host.click('[data-role-card="wrangler"]');
+  check('and its details say how it differs', /Troublemaker/.test(await host.locator('.rolebook-detail .onu-name').innerText()));
+  await search.fill('seer');
+  await shot(host, '08-one-night-search');
+  await search.fill('');
+
   console.log('\nadding to the deck');
   const before = (await view(ann, code)).settings.deck;
   const herder = host.locator('.gallery-item:has([data-role-card="herder"])');

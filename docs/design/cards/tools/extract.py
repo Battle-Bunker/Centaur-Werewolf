@@ -42,11 +42,17 @@ GRIDS = {
     "grid16": (2, 2, ["wrangler", None, None, None]),
     "grid17": (2, 3, ["ostler", "nomad", "stablemate", None, "denkeeper", "stalwart"]),
     "grid18": (2, 3, ["apprentice", "bellwether", "whelp", "outrider", "strayoutrider", "turncoat"]),
+    "grid19": (2, 2, ["sire", "keeneye", "sleeper", "yokemate"]),
+    "grid20": (2, 2, ["stargazer", "dewreader", "brumby", "nightmare"]),
+    "grid21": (2, 2, ["groom", "torchbearer", "yearling", "mule"]),
+    "grid22": (1, 2, ["warder", "moonstruck"]),
 }
 # Per-role options. fill: "all" fills every hole; a number fills holes smaller than that share of the figure's box.
 OPTS = {
     "rustler": {"fill": 0.004}, "mistweaver": {"fill": 0.004}, "duskrustler": {"fill": 0.004},
     "drover": {"fill": 0.004}, "embercarrier": {"fill": 0.01}, "signet": {"close": 0.03},
+    "sire": {"fill": 0.004, "close": 0.004}, "keeneye": {"fill": 0.004}, "groom": {"fill": 0.0, "close": 0.004}, "warder": {"close": 0.004},
+    "sleeper": {"fill": 0.004, "close": 0.006},
 }
 WORK = 400  # trace size in px (longest side)
 
