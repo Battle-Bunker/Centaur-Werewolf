@@ -1,0 +1,104 @@
+# Game Balance Optimisation
+
+A standing process that makes the game better balanced: it invents and trims cards, composes rosters, predicts how they
+will play, plays them with AI players, and learns from the difference. Agents make the decisions; the simulator is one
+of their instruments.
+
+**To run it**, Chris says "run Game Balance Optimisation", perhaps with a quota or a deadline. The session that gets
+that becomes the **lead** and follows this page.
+
+| Read | For |
+| --- | --- |
+| [INTENT.md](INTENT.md) | what Chris wants, in his words, and his standing decisions |
+| [JOURNAL.md](JOURNAL.md) | what earlier runs found, decided and left open |
+| [../gym/WORKER.md](../gym/WORKER.md) | how a worker thread plays games |
+| [../gym/PREDICT.md](../gym/PREDICT.md) | how the rival predictors forecast and are scored |
+| [../design/gym.md](../design/gym.md) | the statistics and the ledger |
+
+## The parts
+
+| Part | Who | Owns |
+| --- | --- | --- |
+| Lead | one thread, Opus | the question, the quota, the queue, the pin, the decisions, the journal |
+| Role designer | one thread, Opus | new cards, reworked cards, shorter texts, roster proposals |
+| Forecaster | one thread launching blind predictors | forecasts before play, scores after, better principles |
+| Workers | many threads | playing and recording games, nothing else |
+
+On a small budget (under about 60 games) the lead does all four in turn. Only the project's coordinator can start
+threads: ask it, giving each thread's exact instructions. Every thread may use subagents; Chris asked for that.
+
+## A run
+
+### 1. Take stock (10 minutes)
+
+Read INTENT and the last JOURNAL entry. Run `npx tsx sim/balance/report.ts` for the scoreboard. Note what changed in the
+game since the last run (`git log` on `shared/` and `convex/`): a change that could shift every game bumps
+`HARNESS_EPOCH` in `sim/gym/epoch.ts`; a logic change to one card bumps that card in `gym/role-versions.json`.
+
+### 2. Choose the questions
+
+Write down, in a new JOURNAL entry, two to five questions this run should settle, what result would answer each, and
+what you will do either way. Good questions come from the scoreboard: why is this deck lopsided, which card does it,
+does this fix work, which primary card has no balanced home. Do not simply continue the old queue.
+
+### 3. Size it
+
+- One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, three games at a time, and plays about 20
+  games an hour. On 9 December one weekly limit went on about 200M seat tokens plus overhead. Nobody in a thread can
+  read the quota meter: ask Chris for the percentage at the start and end when he is around, and correct these numbers.
+- Plan for less than you think you have, then ramp: test with one batch, start 8 workers, double once their games
+  record clean, and keep adding while the pace would leave quota unused at the deadline.
+- When the limit hits, every game in flight dies. Workers start at different moments, so a few games die, not all. Near
+  the expected end lower `maxSlots` in `$GYM_HOME/live.json`, so that less is in flight.
+
+### 4. Start the parts
+
+1. Set `gym/policy.json` (campaign, `stopNewGamesAt`), write `gym/campaigns/<id>.json` with `order: "explore"`, merge,
+   write the merge commit to `$GYM_HOME/PIN`, run `npx tsx sim/gym/cli.ts resume`, and play one batch yourself.
+2. Give the role designer the questions and the scoreboard; give the forecaster the roster list. Forecasts are
+   registered before a roster's games; nothing waits for them.
+3. Ask for workers with the prompt in WORKER.md.
+
+### 5. The cycle (about every 100 games or 40 minutes)
+
+This is the optimisation. Each time round:
+
+1. **Look.** `report.ts --write`, and read two or three full games of the most surprising roster (`$GYM_HOME/runs/`). The
+   table says that a deck is lopsided; only the talk says why.
+2. **Explain.** Write one sentence of cause for each surprise, and the change that would prove it wrong. Prefer
+   one-card changes: two decks that differ by one card say what the card does.
+3. **Decide**, and log it in the journal:
+   - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 10% with 12 or more games.
+   - *Deepen* the best ones to 24 games, then *confirm* on fresh draws. The best of many noisy rosters flatters itself.
+   - *Rework* the card behind a lean, or one with no balanced home. Ask the designer; new version, new count.
+   - *Add* rosters that use neglected primary cards, or that answer the next question.
+4. **Exchange.** Send the designer what cards did, and the forecaster what is new. Ask each what it would play next.
+5. **Steer without stopping.** Edit the campaign copy in `$GYM_HOME/campaigns/`, drop rosters in `$GYM_HOME/rosters/`,
+   move the PIN to a new tested commit. Workers pick all of it up at their next batch.
+
+### 6. Finish
+
+When quota or time is out: `cli.ts pause`, `record`, `report.ts --write`, `predict.ts score`, and the joint fit
+(`sim/gym/joint.ts --cv 5 --boot 200`). Then:
+
+- Write the results to `docs/research/results/<campaign>.md` and copy the scoreboard beside it.
+- Complete the JOURNAL entry: answers, surprises, what the next run should ask first.
+- Revise the module itself: numbers that were wrong, steps that wasted games, predictor principles that lost.
+- Tell Chris in one short message: the best rosters, the cards changed and why, what principle predicted best, and any
+  decision that is his (usually whether a roster becomes a recommended preset).
+
+## Rules for cards
+
+- A card's text is a budget. A new or changed card should be explained in one or two short sentences that a new player
+  gets on first reading. If an exception needs its own sentence, change the logic instead of adding the sentence.
+- A small logic change that needs fewer words and keeps the balance is an improvement in itself.
+- Judge the primary set by reach: how many balanced rosters each primary card belongs to ("of them balanced" in the
+  scoreboard). A card that only works in one deck is a candidate for rework, or for the extended library.
+- Change one thing at a time, under a version bump, so that the games can say what it did.
+
+## Rules for evidence
+
+- Random play is never evidence of balance. It only finds crashes.
+- Under 16 games a roster's row is a lead. Say how many games stand behind every claim.
+- Replays share a deal and a night, so a flip shows that the talk decided. Always play draws at least twice.
+- AI players are not people. A finding about them is a hypothesis about the table; play-tests by people outrank it.
