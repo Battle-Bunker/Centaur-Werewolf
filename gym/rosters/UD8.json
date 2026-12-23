@@ -1,0 +1,22 @@
+{
+ "id": "UD8",
+ "name": "Two-Foal Eight with a Hush",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hush",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Hollow Sage -> Hush. (23 Dec 2026, from DF8)"
+}

@@ -6799,6 +6799,290 @@
     "meanPyreHands": 1.455,
     "absentShare": 0.061
    }
+  },
+  {
+   "id": "SD8",
+   "name": "Stoked Two-Foal Eight",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 1,
+   "thesis": "Lure -> Stoker, always dealt (also SM8 with Sentry -> Foal): the deck with the most even teams, with the Pyre in play every game.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   }
+  },
+  {
+   "id": "SD7",
+   "name": "Stoked Two-Foal Seven",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "stoker",
+    "sage",
+    "moonsage",
+    "rustler",
+    "assayer",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "SM7",
+   "priority": 1,
+   "thesis": "Sentry -> second Foal in SM7, where the Centaurs win too little.",
+   "predictions": [],
+   "mustDeal": {
+    "pyre": [
+     "stoker"
+    ]
+   }
+  },
+  {
+   "id": "BD8",
+   "name": "Two-Foal Eight with a Brander",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "brander",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 1,
+   "thesis": "Lure -> Brander.",
+   "predictions": []
+  },
+  {
+   "id": "BD5",
+   "name": "Two-Foal Pale Pyre with a Brander",
+   "players": 5,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "palefoal",
+    "phoenix",
+    "brander",
+    "sage",
+    "rustler",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {},
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF5",
+   "priority": 1,
+   "thesis": "Lure -> Brander.",
+   "predictions": []
+  },
+  {
+   "id": "GD8",
+   "name": "Two-Foal Eight with a Herder",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "herder"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 2,
+   "thesis": "Pickpocket -> Herder: gives a primary card with no games a home in the best deck.",
+   "predictions": []
+  },
+  {
+   "id": "GS8",
+   "name": "Two-Foal Eight with both Herders",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "strayherder",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "herder"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 2,
+   "thesis": "Pickpocket -> Herder and Hollow Sage -> Stray Herder: the pair of twins the primary set was built around.",
+   "predictions": []
+  },
+  {
+   "id": "ZD8",
+   "name": "Two-Foal Eight with the Spooker and Drover",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "spooker",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "drover"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 2,
+   "thesis": "Hollow Sage -> Spooker and Pickpocket -> Drover.",
+   "predictions": []
+  },
+  {
+   "id": "KD8",
+   "name": "Two-Foal Eight, plain Kindler",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "kindler",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 3,
+   "thesis": "Lure -> Kindler.",
+   "predictions": []
+  },
+  {
+   "id": "MD8",
+   "name": "Two-Foal Eight with a Mirage",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "mirage",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hollowsage",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 3,
+   "thesis": "One Werewolf -> Mirage.",
+   "predictions": []
+  },
+  {
+   "id": "UD8",
+   "name": "Two-Foal Eight with a Hush",
+   "players": 8,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "hush",
+    "echo",
+    "centaur",
+    "centaur",
+    "rustler",
+    "pickpocket"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "DF8",
+   "priority": 3,
+   "thesis": "Hollow Sage -> Hush.",
+   "predictions": []
   }
  ]
 }

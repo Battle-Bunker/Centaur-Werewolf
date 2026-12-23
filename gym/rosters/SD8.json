@@ -1,0 +1,27 @@
+{
+ "id": "SD8",
+ "name": "Stoked Two-Foal Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "Lure -> Stoker, always dealt (also SM8 with Sentry -> Foal): the deck with the most even teams, with the Pyre in play every game. (23 Dec 2026, from DF8)"
+}

@@ -1,0 +1,22 @@
+{
+ "id": "MD8",
+ "name": "Two-Foal Eight with a Mirage",
+ "deck": [
+  "mirage",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "centaur",
+  "rustler",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "One Werewolf -> Mirage. (23 Dec 2026, from DF8)"
+}
