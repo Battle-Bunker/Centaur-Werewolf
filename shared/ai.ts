@@ -64,8 +64,6 @@ export interface TurnInput {
   notes?: string;
   /** How many chat messages the seat had already seen at its previous turn (the delta starts there). */
   chatSeen?: number;
-  /** An opening-statement turn (rule openingStatements). */
-  opening?: boolean;
   /** Asked because the table has gone quiet. */
   quiet?: boolean;
   /** What the seat was about to say when others spoke first (nobody heard it). */
@@ -228,10 +226,8 @@ function speakAsk(view: SeatView, input: TurnInput): string {
   const day = view.day ?? {};
   const powers = powerOptions(view);
   return lines([
-    input.opening ? "# Now: your OPENING STATEMENT" : input.draft !== undefined ? "# Now: others spoke before you could. SPEAK or pass" : input.quiet ? "# Now: the table has gone quiet. SPEAK or pass" : "# Now: SPEAK or pass",
-    input.opening
-      ? "Every player posts one statement now; all are revealed together in seat order. Make your opening claim (or a deliberate non-claim)."
-      : `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${day.discussionEnds?.secondsLeft ?? "?"}s.`,
+    input.draft !== undefined ? "# Now: others spoke before you could. SPEAK or pass" : input.quiet ? "# Now: the table has gone quiet. SPEAK or pass" : "# Now: SPEAK or pass",
+    `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${day.discussionEnds?.secondsLeft ?? "?"}s.`,
     input.draft !== undefined ? `You were about to say: "${input.draft}". NOBODY HEARD IT: the newest messages came first. Say it, change it, or drop it, now that you have heard them.` : null,
     input.quiet ? "Nobody has more to say so far. If nobody speaks now, the talk ends." : null,
     powers.length ? `Your once-per-game powers (use at most one, via "power"): ${powers.join(" | ")}` : null,

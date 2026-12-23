@@ -193,7 +193,7 @@ export default defineSchema({
     seat: v.number(),
     kind: v.union(v.literal("plan"), v.literal("speak"), v.literal("vote")),
     batch: v.number(),
-    /** Day turns: an opening statement (rule openingStatements). */
+    /** Legacy: an opening statement (a rule removed 24 Dec 2026). Ignored. */
     opening: v.optional(v.boolean()),
     /** Speak turns: asked in a silence; what the seat was about to say when others spoke, and how often that happened in a row. */
     quiet: v.optional(v.boolean()),

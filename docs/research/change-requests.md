@@ -85,7 +85,7 @@ able to tie them both and win for free.
 4-5 of 5 (the reported pattern); rule ON, the wolves win only by pulling a Centaur vote: wolves about 1-2 of 5, path
 dependence >= 2.5. Elsewhere: no measurable change. Rule name: `bloodPriceCondemned` (boolean, default false).
 
-## CR-10. Speaking order artefact: "Opening statements" [proposal; pre-registered 2026-11-22]
+## CR-10. Speaking order artefact: "Opening statements" [proposal; pre-registered 2026-11-22; built, removed 24 Dec 2026: owner-directions §19]
 
 **Evidence (my 43 games: pilot, coarse 1, fine 1; 248 first messages).** Mean normalised rank of a seat's first
 message: Centaur team 0.29 (median first message 16 s into the day), wolf side 0.72 (25 s), Pyre 0.70 (28 s), Echo 0.77.

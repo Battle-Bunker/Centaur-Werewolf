@@ -12,7 +12,7 @@ import { DEFAULT_RULES, rulesOf } from "./settings";
 /** A room's settings as the database holds them: rules partial, a play-test scenario beside them. */
 const ROOM = {
   deck: ["werewolf", "sage", "werewolf", "centaur", "rustler", "sentry", "phoenix", "lure"], centerCount: 4, duskSeconds: 15, daySeconds: 240, voteSeconds: 30,
-  rules: { nightNoise: 15, bloodPrice: false, openingStatements: true, eliminationVotes: 3 },
+  rules: { nightNoise: 15, bloodPrice: false, chatDuringVote: true, eliminationVotes: 3 },
   fixedDeal: { seed: 7, nightSeed: 9, cards: ["werewolf"] },
 };
 const host: CommandContext = { ...HOME_CONTEXT, phase: "lobby", member: true, host: true, players: 5 };
@@ -55,6 +55,12 @@ describe("a preset is the whole configuration", () => {
 });
 
 describe("round trip", () => {
+  it("a setup saved with a rule since removed still loads, and says what it left out", () => {
+    const r = load({ ...snapshotConfig(ROOM), rules: { ...DEFAULT_RULES, bloodPrice: false, openingStatements: true, openingSeconds: 90 } });
+    expect((r.config.rules as Record<string, unknown>).bloodPrice).toBe(false);
+    expect("openingStatements" in (r.config.rules as object)).toBe(false);
+    expect(r.dropped.join(" ")).toContain("openingStatements");
+  });
   const preset: Preset = { v: PRESET_VERSION, name: "Friday night", config: snapshotConfig({ ...ROOM, [NIGHT_ORDER_KEY]: ["brood", "lure", "pack", "scent", "glance", "read", "rustle", "watch"], futureFlag: "é ✓" }) };
   for (const [form, text] of [["code", presetCode(preset)], ["JSON", presetJson(preset)]] as const) {
     it(`through its ${form} and back, an unknown future setting included`, () => {

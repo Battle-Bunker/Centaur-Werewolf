@@ -38,8 +38,6 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `kindlerDeathVoids` | A Kindler's fall voids the day | false | on / off | With a Werewolf team at the table, eliminating a Kindler while a Phoenix is held is, like any elimination without a Werewolf, a Werewolf-team win. |
 | `lureSparesPhoenix` | The Lure spares the Phoenix | false | on / off | The Lure may dress any card, the Phoenix included. |
 | `lureAfterEmber` | The Lure follows the ember | false | on / off | The Lure dresses in the night order's usual place and is told nothing of the ember's swap. |
-| `openingStatements` | Opening statements | false | on / off | The discussion opens straight into free chat. |
-| `openingSeconds` | Opening window | 60 | 20 to 180 | With opening statements, the window for them lasts 60 seconds (it ends early once every player has posted). |
 | `bloodPriceCondemned` | Blood Price counts the condemned | false | on / off | Every eliminated Centaur-team player counts against the Centaurs under the Blood Price, whoever voted for them. |
 | `packCovers` | Pack covers | false | on / off | The pack gets no cover roles: each pack member chooses its own claim. |
 | `daySwap` | Moon-Thief's day swap | false | on / off | The Moon-Thief has no day swap: it is a Werewolf of the pack and nothing more. (Off by default: a swap after the talking makes the talking irrelevant.) |

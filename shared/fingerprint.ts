@@ -19,8 +19,8 @@ export function scenarioFingerprint(s: GameState, log: LogEntry[], turns: number
   const night = log.filter(e => e.turn <= turns).map(e => [e.turn, e.seat, e.role, e.step, e.ev, e.hidden ?? null]);
   const shown = s.shown.map(x => [x.slots, x.role, x.by, x.forged ?? false]);
   const { nightNoise, ...rest } = s.rules;
-  // A rule since removed (always off then) keeps its place in the text, so fingerprints recorded with it still match.
-  const known = Object.fromEntries(Object.entries(rest).flatMap(([k, v]) => (k === "eliminationVotes" ? [[k, v], ["mandatorySteps", false]] : [[k, v]])));
+  // Rules since removed keep their place in the text, at their defaults, so fingerprints recorded with them still match.
+  const known = Object.fromEntries(Object.entries(rest).flatMap(([k, v]) => (k === "eliminationVotes" ? [[k, v], ["mandatorySteps", false]] : k === "bloodPriceCondemned" ? [["openingStatements", false], ["openingSeconds", 60], [k, v]] : [[k, v]])));
   const rules = nightNoise ? { ...known, nightNoise } : known;
   const order = orderOf(s);
   const custom = sameOrder(order, defaultOrder([...s.dealt, ...s.dealtCenter])) ? {} : { order };

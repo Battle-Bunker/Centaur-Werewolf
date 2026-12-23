@@ -8,7 +8,7 @@ import { fnv, scenarioFingerprint } from "../shared/fingerprint";
 export { fnv };
 import type { SeatEffect } from "./presence";
 import { syncMedia } from "./media";
-import { castLeans, onDay, onEnded, onMessage, onVote } from "./ai";
+import { castLeans, onDay, onEnded, onVote } from "./ai";
 
 export interface Game {
   /** Seat → player, clockwise. */
@@ -29,8 +29,6 @@ export interface Game {
   adoptProgress?: (Progress | null)[];
   log: LogEntry[];
   dayEndsAt?: number;
-  /** Opening statements (rule openingStatements): held, unseen by others, until all are in or the window ends; then posted in seat order. */
-  opening?: { until: number; done: boolean; statements: ({ text: string; name: string; player: Id<"players">; via: "app" | "agent" | "ai" } | null)[] };
   voteEndsAt?: number;
   /** Discussion: seats that have said they are ready to vote. Public. */
   ready: boolean[];
@@ -86,34 +84,15 @@ export async function endNight(ctx: MutationCtx, room: Doc<"rooms">) {
   game.log.push(...resolveNight(game.state, seats, label => rngFor(game, `night:${label}`), game.log));
   seats.forEach((s, i) => { game.adoptProgress![i] = s.adoptProgress ?? null; });
   game.log.push(...dawn(game.state, shapeOf(game.state).deck!, nightLength(game) + 1, rngFor(game, "dawn")));
-  const rules = game.state.rules;
-  const openFor = rules.openingStatements ? rules.openingSeconds * 1000 : 0;
-  if (openFor) {
-    game.opening = { until: Date.now() + openFor, done: false, statements: game.seats.map(() => null) };
-    await ctx.scheduler.runAt(game.opening.until, internal.timers.openingEnds, { room: room._id, round: room.round });
-  }
-  game.dayEndsAt = Date.now() + openFor + room.settings.daySeconds * 1000;
+  game.dayEndsAt = Date.now() + room.settings.daySeconds * 1000;
   await ctx.scheduler.runAt(game.dayEndsAt, internal.timers.dayEnds, { room: room._id, round: room.round });
   await ctx.db.patch(room._id, { phase: "day", game });
   await syncMedia(ctx, room);
   await onDay(ctx, { ...room, phase: "day", game });
 }
 
-/** Is the opening-statement window open (statements held, free chat closed)? */
-export const openingOpen = (game: Game) => !!game.opening && !game.opening.done;
-
-/** Reveal the opening statements: one chat message per seat that posted, in seat order, all at once. */
-export async function revealOpening(ctx: MutationCtx, room: Doc<"rooms">, game: Game) {
-  if (!game.opening || game.opening.done) return;
-  for (const st of game.opening.statements) if (st) await ctx.db.insert("messages", { room: room._id, round: room.round, game: room.round, phase: "day", player: st.player, name: st.name, text: st.text, via: st.via });
-  game.opening.done = true;
-  await ctx.db.patch(room._id, { game });
-  await onMessage(ctx, { ...room, game });
-}
-
 /** The discussion ends (its timer, the host, or everyone ready): the vote phase begins. */
 export async function startVote(ctx: MutationCtx, room: Doc<"rooms">) {
-  if (openingOpen(room.game as Game)) await revealOpening(ctx, room, room.game as Game);
   const game = room.game as Game;
   game.voteEndsAt = Date.now() + (room.settings.voteSeconds ?? VOTE_SECONDS_DEFAULT) * 1000;
   await ctx.scheduler.runAt(game.voteEndsAt, internal.timers.voteEnds, { room: room._id, round: room.round });
