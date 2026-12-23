@@ -14,6 +14,10 @@ describe("claim parsing", () => {
     ], deck, players);
     expect(claims.map(c => [c.seat, c.role])).toEqual([[0, "sage"], [1, "rustler"], [4, "centaur"]]);
   });
+  it("reads \"a Foal\" as the card, though \"a Centaur\" is the team", () => {
+    const foal = deck.map(d => (d.id === "centaur" ? { ...d, name: "Foal" } : d));
+    expect(parseTalk([msg(0, 0, "I'm a Foal."), msg(1, 1, "I'm a Centaur.")], foal, players).claims.map(c => [c.seat, c.role])).toEqual([[0, "centaur"]]);
+  });
   it("reads looks at seats and at centre cards", () => {
     const { looks, centre } = parseTalk([msg(0, 0, "I'm the Sage. I read Cobalt's card: Werewolf."), msg(1, 3, "I looked at centre card 2 and saw Echo.")], deck, players);
     expect(looks).toEqual([{ by: 0, seat: 2, role: "werewolf", n: 0 }]);

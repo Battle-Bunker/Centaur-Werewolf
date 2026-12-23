@@ -26,6 +26,7 @@ Flags combine with AND. Any flag with a value can be negated with `--no-`, and r
 | `--won centaur` | that team won (`centaur`, `werewolf`, `pyre`, or `nobody`). The Pyre can win alongside another team |
 | `--said REGEX`, `--thought REGEX` | someone said it at the table; an AI player wrote it in its private notes |
 | `--roster DF5`, `--players 5,6`, `--campaign`, `--epoch`, `--source ai` or `people` | as named; commas mean "any of" |
+| `--talk rounds` | how the discussion ran, see below |
 | `--current` | the game followed today's rules and card versions |
 | `--flipped`, `--replays 2` | the same deal and night, played again, ended differently; was played at least this often |
 | `--seat SQL` | some seat matches, e.g. `--seat "x.dealt='Sage' AND x.fell AND x.claim_true"` |
@@ -70,6 +71,10 @@ npx tsx sim/gamedb/cli.ts sql "SELECT turn, count(*) n, avg(pick_team = 'werewol
 
 - **Older rules.** Without `--current` a search mixes rules. `epoch` is the rule set (sim/gym/epoch.ts); games before 23
   December had no Kindler hunt, and wolf allies did not know the Werewolves.
+- **How they talked.** `talk` is `rounds` when the AI players wrote each round of messages at the same time, unseen by each
+  other. Every AI game up to 23 December is like that, and nobody at a real table can do it: matching claims made in one
+  round could not have been copied. Games with a natural flow say `flow` (the runner writes `talk` in `game.json`; a game
+  without it counts as `rounds`). People's games say `aloud`.
 - **Random nights.** Most games have `night = 'random'`: night targets were drawn, not chosen, so they say nothing about
   night skill.
 - **Claims are read by patterns.** The role claims are good enough to count. A look claim (`kind = 'look'`) is often

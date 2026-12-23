@@ -6,7 +6,7 @@ import { parseFlags, where } from "./query.ts";
 
 const seat = (n: number, name: string, dealt: string, held: string, team: string, vote: string, more = {}) => ({ seat: n, name, dealt, endedHolding: held, endedHoldingCopyOf: null, became: null, endedOnTeam: team, won: team === "Centaur team", eliminated: false, votedFor: vote, votesReceived: 0, voteWasRandom: false, why: "", ...more });
 const result = {
-  chat: [{ n: 0, seat: 0, from: "Ada (seat 0)", phase: "day", text: "I'm the Sage. I looked at Onyx and saw the Werewolf." }, { n: 1, seat: 1, from: "Onyx (seat 1)", phase: "day", text: "I'm the Rustler." }],
+  chat: [{ n: 0, seat: 0, from: "Ada (seat 0)", phase: "day", text: "I'm the Sage. I looked at Onyx and saw the Werewolf." }, { n: 1, seat: 1, from: "Onyx (seat 1)", phase: "day", text: "I'm the Rustler." }, { n: 2, seat: 2, from: "Moss (seat 2)", phase: "day", text: "I'm a Centaur." }],
   table: { deck: [{ id: "sage", role: "Sage" }, { id: "werewolf", role: "Werewolf" }, { id: "rustler", role: "Rustler" }, { id: "centaur", role: "Centaur" }] },
   result: {
     headline: "A Werewolf was eliminated. The Centaurs win.", winningTeam: "centaur", pyreWon: false, notes: [], dealtCentre: ["Rustler"], centre: ["Rustler"], scenario: { fingerprint: "f1", nightSeed: 2 },
@@ -61,7 +61,7 @@ describe("searching", () => {
   it.each([
     [["--dealt", "Sage,foal"], 1], [["--dealt", "Foal:2"], 0], [["--no-dealt", "@wolf"], 0], [["--no-dealt", "Pale Foal,Phoenix"], 1], [["--fell", "@wolf", "--won", "centaur"], 1],
     [["--held", "@pyre"], 0], [["--centre", "rustler"], 1], [["--deck", "Rustler", "--no-deck", "Lure"], 1], [["--said", "looked at onyx"], 1], [["--thought", "is the wolf"], 1], [["--no-thought", "is the wolf"], 0],
-    [["--seat", "x.dealt = 'Sage' AND x.vote_wolf"], 1], [["--where", "g.wolves = 0"], 0], [["--roster", "T3,T4", "--players", "3"], 1], [["--current"], 0], [["--flipped"], 0],
+    [["--seat", "x.dealt = 'Sage' AND x.vote_wolf"], 1], [["--where", "g.wolves = 0"], 0], [["--roster", "T3,T4", "--players", "3"], 1], [["--talk", "rounds"], 1], [["--talk", "flow"], 0], [["--current"], 0], [["--flipped"], 0],
   ] as [string[], number][])("%j finds %i", (argv, n) => expect(hits(...argv)).toBe(n));
   it("refuses what it does not know", () => {
     expect(() => hits("--dealt", "Wizard")).toThrow(/Unknown role/); expect(() => hits("--delt", "Sage")).toThrow(/Unknown flag/); expect(() => hits("--won", "wolves")).toThrow(/--won/);

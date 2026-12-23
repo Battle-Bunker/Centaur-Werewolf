@@ -39,7 +39,8 @@ const sentences = (text: string) => text.split(/(?<=[.!?;])\s+|\n+/).map(s => s.
 
 /** A role mention that is really the team ("Centaur team", "the Centaurs", "a Centaur" meaning team). */
 function teamUse(id: string, s: string, at: number, len: number): boolean {
-  if (id !== "centaur") return false;
+  // The card is called Foal now; only its old name is also the team's.
+  if (id !== "centaur" || s.slice(at, at + 7).toLowerCase() !== "centaur") return false;
   const after = s.slice(at + len, at + len + 6).toLowerCase();
   if (/^s\b|^s'|^ team|^-team/.test(after)) return true;
   const before = s.slice(Math.max(0, at - 4), at).toLowerCase();

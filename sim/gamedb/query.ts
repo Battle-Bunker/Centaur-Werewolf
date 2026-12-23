@@ -54,7 +54,7 @@ export function where(flags: Flags): string {
     else if (k === "said") neg(`EXISTS (SELECT 1 FROM messages x WHERE x.game = g.id AND x.text REGEXP ${lit(v)})`);
     else if (k === "thought") neg(`EXISTS (SELECT 1 FROM turns x WHERE x.game = g.id AND x.notes REGEXP ${lit(v)})`);
     else if (k === "won") neg(v === "nobody" ? "g.winner = 'nobody'" : TEAMS.includes(v) ? `g.${v}_won = 1` : (() => { throw new Error(`--won ${v}: use centaur, werewolf, pyre or nobody.`); })());
-    else if (["roster", "campaign", "epoch", "source", "session"].includes(k)) neg(`g.${k} IN (${v.split(",").map(s => lit(s.trim())).join(", ")})`);
+    else if (["roster", "campaign", "epoch", "source", "session", "talk"].includes(k)) neg(`g.${k} IN (${v.split(",").map(s => lit(s.trim())).join(", ")})`);
     else if (k === "players") neg(`g.players IN (${v.split(",").map(Number).join(", ")})`);
     else if (k === "where") neg(`(${v})`);
     else if (k === "current") out.push("g.current = 1");

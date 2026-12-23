@@ -8,7 +8,7 @@ import { parseTalk } from "../../shared/claims.ts";
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS games (
   id TEXT PRIMARY KEY, source TEXT, at TEXT, campaign TEXT, session TEXT, epoch TEXT, role_key TEXT, current INTEGER, valid INTEGER, invalid_why TEXT,
-  roster TEXT, roster_name TEXT, players INTEGER, centre INTEGER, night TEXT, draw TEXT, night_key TEXT, deal_seed INTEGER, night_seed INTEGER,
+  roster TEXT, roster_name TEXT, players INTEGER, centre INTEGER, night TEXT, talk TEXT, draw TEXT, night_key TEXT, deal_seed INTEGER, night_seed INTEGER,
   winner TEXT, centaur_won INTEGER, werewolf_won INTEGER, pyre_won INTEGER, headline TEXT, notes TEXT,
   wolves_dealt INTEGER, wolves INTEGER, wolf_team INTEGER, pyre_team INTEGER, phoenix INTEGER, moved INTEGER,
   fell INTEGER, wolves_fell INTEGER, centaurs_fell INTEGER, phoenix_fell INTEGER, messages INTEGER, seconds REAL, deck TEXT, rules TEXT, path TEXT);
@@ -130,7 +130,7 @@ export function aiGame(result: Any, game: Any, answers: { seat: string | number;
   for (const s of seats) { const c = claims.find(x => x.kind === "role" && x.seat === s.seat); if (c) { s.claim = c.role; s.claim_true = c.is_true; } }
   return finish({
     id: led.label, source: "ai", at: game.at, campaign: led.campaign ?? null, session: led.session ?? null, epoch: led.epoch ?? null, role_key: led.roleKey ?? "", current: 0, valid: Number(led.valid ?? true), invalid_why: led.why ?? null,
-    roster: led.roster ?? null, roster_name: null, night: led.night ?? null, draw: led.draw ? `${led.seeds ?? led.campaign}/${led.draw}` : null, night_key: r.scenario?.fingerprint ? `${led.epoch}/${led.roster}/${r.scenario.fingerprint}` : null, deal_seed: game.dealSeed ?? r.dealSeed ?? null, night_seed: game.nightSeed ?? r.scenario?.nightSeed ?? null,
+    roster: led.roster ?? null, roster_name: null, night: led.night ?? null, talk: game.talk ?? "rounds", draw: led.draw ? `${led.seeds ?? led.campaign}/${led.draw}` : null, night_key: r.scenario?.fingerprint ? `${led.epoch}/${led.roster}/${r.scenario.fingerprint}` : null, deal_seed: game.dealSeed ?? r.dealSeed ?? null, night_seed: game.nightSeed ?? r.scenario?.nightSeed ?? null,
     centaur_won: Number(r.winningTeam === "centaur"), werewolf_won: Number(r.winningTeam === "werewolf"), pyre_won: Number(!!r.pyreWon), headline: r.headline, notes: (r.notes ?? []).join(" ") || null,
     messages: chat.filter(m => m.phase === "day" && m.seat !== null).length, seconds: game.seconds ?? null, deck: deck.map(today).join(", "), rules: JSON.stringify(game.rules ?? {}), path: led.raw ?? null,
   }, seats, {
@@ -157,7 +157,7 @@ export function peopleGame(x: Any): Rows {
   }));
   return finish({
     id: `table-${x.code}-${new Date(x.at).toISOString().slice(0, 10)}-${x.round}`, source: "people", at: new Date(x.at).toISOString(), campaign: null, session: x.code, epoch: null, role_key: "", current: null, valid: 1, invalid_why: null,
-    roster: null, roster_name: null, night: "played", draw: null, night_key: null, deal_seed: x.dealSeed ?? null, night_seed: null,
+    roster: null, roster_name: null, night: "played", talk: "aloud", draw: null, night_key: null, deal_seed: x.dealSeed ?? null, night_seed: null,
     centaur_won: Number(x.winningTeam === "centaur"), werewolf_won: Number(x.winningTeam === "werewolf"), pyre_won: Number(!!(x.pyreWon ?? x.burned)), headline: x.headline, notes: (x.notes ?? []).join(" ") || null,
     messages: null, seconds: null, deck: x.deck.map(today).join(", "), rules: JSON.stringify(x.rules ?? {}), path: "convex roundResults",
   }, seats, { centre: x.dealtCenter.map((d: string, i: number) => ({ card: i + 1, dealt: today(d), final: today(x.center[i]) })), events: [], turns: [], claims: [], messages: [] });

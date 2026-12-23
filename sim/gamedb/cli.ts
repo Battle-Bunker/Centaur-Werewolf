@@ -114,7 +114,7 @@ function show(db: DatabaseSync, id: string) {
   const seats = all("SELECT * FROM seats WHERE game = ? ORDER BY seat"), who = (n: number | null) => (n === null ? "nobody" : `${seats[n]?.name}`);
   const replays = g.night_key ? db.prepare("SELECT id, winner FROM games WHERE night_key = ? AND id <> ?").all(g.night_key, id) as Record<string, string>[] : [];
   console.log([
-    `# ${id}: ${g.headline}`, `${g.roster ?? "table game"}${g.roster_name ? ` (${g.roster_name})` : ""}, ${g.at.slice(0, 10)}, ${g.current === null ? "rules as set at the table" : g.current ? "today's rules" : `older rules (${g.epoch})`}, night ${g.night}${g.valid ? "" : `, INVALID: ${g.invalid_why}`}`,
+    `# ${id}: ${g.headline}`, `${g.roster ?? "table game"}${g.roster_name ? ` (${g.roster_name})` : ""}, ${g.at.slice(0, 10)}, ${g.current === null ? "rules as set at the table" : g.current ? "today's rules" : `older rules (${g.epoch})`}, night ${g.night}, talk ${g.talk}${g.valid ? "" : `, INVALID: ${g.invalid_why}`}`,
     `Deck: ${g.deck}`, ...(g.notes ? [`Notes: ${g.notes}`] : []),
     `Centre: ${all("SELECT * FROM centre WHERE game = ? ORDER BY card").map(c => `${c.card} ${c.dealt}${c.final !== c.dealt ? `>${c.final}` : ""}`).join(", ")}`,
     ...(replays.length ? [`Other days after this same night: ${replays.map(r => `${r.id} (${r.winner})`).join(", ")}`] : []), "", "## Seats",
