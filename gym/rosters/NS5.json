@@ -1,0 +1,17 @@
+{
+ "id": "NS5",
+ "name": "Pale Pyre without the Sentry",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "pickpocket",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> Pickpocket. DF5 and DS5 also drop the Sentry, so this control says whether a rise in flips comes from the second copy or from the Sentry leaving. (23 Dec 2026, from PF5)"
+}

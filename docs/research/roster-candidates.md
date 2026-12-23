@@ -736,3 +736,8 @@ with a Pale Foal. The clean tests are DF5 and DS5 against PF5,
 DF8 and DS8 against LE8, and DP8 against P8, one card each. Prediction: duplicates raise the flip rate by 10 to 20
 points and cost the Centaurs 3 to 8 points of win share. If the flip rate does not move, counting was not what decided
 the day.
+
+The predictors' reading of 118 replayed draws adds a rival cause: the winner repeats when the table accuses the same
+person again (86% same winner, against 24% when the top suspect changes), and a dealt Sentry goes with fewer flips.
+DF5, DS5 and DF8 all drop the Sentry, so NS5 and NS8 drop it without adding a copy. If they flip as often as those
+three, the Sentry is the cause and not the second copy.
