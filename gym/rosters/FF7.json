@@ -1,0 +1,21 @@
+{
+ "id": "FF7",
+ "name": "Firefly Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "embercarrier",
+  "firefly",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Pyre Seven with the Lure -> Firefly: a third Pyre voter who does not know where to vote. If the Pyre lean came from three informed votes, it goes. (23 Dec 2026, from P7)"
+}

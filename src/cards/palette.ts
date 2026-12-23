@@ -73,6 +73,8 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   apprentice: { a: "#c698ff", b: "#5841cb", dir: "radial" },
   bellwether: { a: "#3887bd", b: "#8c69fa", dir: "right" },
   outrider: { a: "#02519b", b: "#5fbbff", dir: "right" },
+  assayer: { a: "#8093d7", b: "#b8c2f3", dir: "right" },
+  scapegoat: { a: "#4b66de", b: "#264c80", dir: "down" },
   turncoat: { a: "#4053c7", b: "#038de5", dir: "diag" },
   // Werewolf team: wolves
   werewolf: { a: "#f6342b", b: "#920102", dir: "down" },
@@ -103,6 +105,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   greyherder: { a: "#ff698e", b: "#82013f", dir: "down" },
   horsethief: { a: "#bb4f42", b: "#982a2a", dir: "anti" },
   strayoutrider: { a: "#8f0702", b: "#f9756e", dir: "right" },
+  palefoal: { a: "#e16aa7", b: "#ff87b4", dir: "radial" },
   whelp: { a: "#ff958b", b: "#df0150", dir: "down" },
   // The Pyre: orange, gold and yellow
   phoenix: { a: "#e16502", b: "#eb980b", dir: "anti" },
@@ -112,6 +115,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   falsewitness: { a: "#eaca01", b: "#c37b06", dir: "diag" },
   heavyhand: { a: "#c17925", b: "#bca504", dir: "diag" },
   heir: { a: "#ffe67e", b: "#ffb06b", dir: "radial" },
+  firefly: { a: "#ec9234", b: "#fbb538", dir: "down" },
   // Loners
   cuckoo: { a: "#78bbbd", b: "#598994", dir: "diag" },
   oxpecker: { a: "#63908c", b: "#41595c", dir: "down" },

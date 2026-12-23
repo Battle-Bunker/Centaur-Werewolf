@@ -35,13 +35,14 @@ export function nearestPairs() {
 }
 
 /**
- * Pairs allowed to sit closer than LIMITS.minDistance / minMidDistance. The Werewolf, Centaur and loner colour families
- * are full: no gradient for these extended-library cards (added 14 Dec 2026) clears every other card of its team, so
- * they rely on their silhouettes to tell them apart. Keep this list short; a primary-library pair never belongs here.
+ * Pairs allowed to sit closer than LIMITS.minDistance / minMidDistance. The Werewolf, Centaur, Pyre and loner colour families
+ * are full: no gradient for these extended-library cards (added 14 and 23 Dec 2026) clears every other card of its team, so
+ * they rely on their silhouettes to tell them apart. Keep this list short; never pair two primary-library cards.
  */
 export const ACCEPTED_NEAR: [string, string][] = [
   ["duncentaur", "horsethief"], ["moonthief", "horsethief"], ["poacher", "horsethief"], ["tracker", "horsethief"],
   ["matchmaker", "turncoat"], ["matchmaker", "outrider"], ["cuckoo", "gadfly"],
+  ["fogbank", "palefoal"], ["moonthief", "palefoal"], ["poacher", "palefoal"], ["drifter", "assayer"], ["drover", "scapegoat"], ["embercarrier", "firefly"], ["falsewitness", "firefly"],
 ];
 const accepted = (a: string, b: string) => ACCEPTED_NEAR.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 

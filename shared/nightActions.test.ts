@@ -34,6 +34,7 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   falsewitness: [5, "gather"], embercarrier: [5, "gather", "carry"], heavyhand: [5, "gather"], heir: [5, "gather"], cuckoo: [25, "peek", "egg"], oxpecker: [85, "bond"], gleaner: [2, "glean"], echo: [3, "echo"],
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
   greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"], horsethief: [52, "wrangle"], matchmaker: [53, "eye", "match"], gadfly: [35, "glance"], stablemate: [47, "jostle"], nomad: [49, "wander"], ostler: [51, "peek", "stable"], denkeeper: [82, "den"],
+  palefoal: [10, "pack", "scent"], assayer: [31, "compare"], firefly: [35, "glance"],
   apprentice: [31, "sense", "read"], turncoat: [31, "look1", "look2"], outrider: [97, "flank"], strayoutrider: [97, "flank"],
 };
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
@@ -64,7 +65,7 @@ describe("night actions are entities of their own", () => {
     expect(ROLE.moonthief.night).toEqual(["pack"]);
     expect(ROLE.rustler.night).toEqual(["rustle"]); // peek, then decide: one indivisible action
     expect(NIGHT_ACTION.rustle.steps.map(s => s.id)).toEqual(["peek", "trade"]);
-    expect(ROLES.filter(r => !knowsWolves(r) && (r.night?.length ?? 0) > 1).map(r => r.id).sort()).toEqual(["biter", "eavesdropper", "embercarrier", "glamour", "greyherder", "lure", "mirage", "stalkinghorse", "tracker", "werewolf"]);
+    expect(ROLES.filter(r => !knowsWolves(r) && (r.night?.length ?? 0) > 1).map(r => r.id).sort()).toEqual(["biter", "eavesdropper", "embercarrier", "glamour", "greyherder", "lure", "mirage", "palefoal", "stalkinghorse", "tracker", "werewolf"]);
   });
   it("a group action is one action for a collection of characters: the pack, the allies, the brood", () => {
     expect(performersOf("allies")).toEqual(ROLES.filter(knowsWolves).map(r => r.id));
@@ -108,7 +109,7 @@ describe("the default night order is derived", () => {
     expect(defaultOrder(ALL)).toEqual([
       "glean", "echo",
       "brood", "kin", "lure", "carry", "pack", "allies", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage",
-      "egg", "read", "apprentice", "turn", "attest", "glance", "proclaim", "forge",
+      "egg", "read", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge",
       "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "matchmake", "stampede",
       "count", "den", "bond",
       "lateswap",

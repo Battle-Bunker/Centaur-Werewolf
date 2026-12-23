@@ -81,6 +81,8 @@ export type Effect =
    * actions and gets none of its chat or day powers. Recorded on the actor's card (instance), like a copy.
    */
   | { kind: "convert" }
+  /** The actor learns whether the two picked cards are on the same team, as each LOOKS to them (a disguise counts as what it shows): yes or no. */
+  | { kind: "compare" }
   /** The actor learns which roles were dealt to the centre, not where (the table's Den Census rule says how many). */
   | { kind: "census" }
   /**
@@ -194,7 +196,7 @@ export interface RoleDef {
   /** DERIVED, never written in a role definition: the role's whole night script, the steps of its `night` actions in order. */
   steps?: StepDef[];
   /** Day-vote modifiers, applied by the card a player HOLDS when the vote is counted. */
-  vote?: { weight?: number; /** If the vote ties for the most, and the holder voted for one of the tied seats, only that seat is eliminated (before Blood Price). */ breaksTie?: boolean; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
+  vote?: { weight?: number; /** If the vote ties for the most, and the holder voted for one of the tied seats, only that seat is eliminated (before Blood Price). */ breaksTie?: boolean; /** Its holder's elimination never counts against the Centaurs under the Blood Price. */ spared?: boolean; protectsTarget?: boolean; takesTargetDown?: boolean; /** Whoever holds it cannot be eliminated. */ immune?: boolean; /** This weight when the vote goes to a holder of a card with the tag. */ weightAgainst?: { tag: string; weight: number } };
   /** How a loner's holder wins (a bitten holder loses it). */
   win?: WinRule;
   /** If the holder is eliminated, this card's team wins the main result, whatever else falls. */
@@ -679,6 +681,38 @@ for (const t of TWINS) {
   });
 }
 
+/** The 23 Dec 2026 additions (docs/research/roster-candidates.md section 9): chosen for effect per word of rules. */
+ROLES.push(
+  {
+    id: "palefoal", name: "Pale Foal", team: "werewolf", tags: ["wolf", "pack"], max: 12, night: ["pack", "scent"], looksAs: "centaur",
+    card: "A Werewolf that looks like a Foal",
+    library: "extended",
+    blurb: "A Werewolf of the pack who looks like a Foal to every look.",
+    rules: `You are a Werewolf. ${PACK_RULE} If you are the only pack card dealt to a player, you may also learn which team one player's card is on. Every look at your card shows a Foal, except the Werewolf team's.`,
+  },
+  {
+    id: "assayer", name: "Assayer", team: "centaur", tags: ["seer"], max: 12, night: ["compare"],
+    card: "Learns if two players share a team",
+    library: "extended",
+    blurb: "Chooses two other players and learns whether their cards are on the same team.",
+    rules: "Choose two other players. You learn whether their cards are on the same team, but not which. A disguised card counts as what it looks like.",
+  },
+  {
+    id: "scapegoat", name: "Scapegoat", team: "centaur", tags: [], max: 12, vote: { spared: true },
+    card: "Falls without a Blood Price",
+    library: "extended",
+    blurb: "If this card's holder is eliminated, it does not count against the Centaurs.",
+    rules: "Eliminating whoever holds this card never counts against the Centaurs under the Blood Price. They still need a Werewolf to fall.",
+  },
+  {
+    id: "firefly", name: "Firefly", team: "pyre", tags: [], max: 12, night: ["glance"], twinOf: "centaur",
+    card: "Wins if the Phoenix burns. Must find it.",
+    library: "extended",
+    blurb: "A Pyre card that looks at a centre card as the Foal does, and does not know who the Phoenix is.",
+    rules: "Look at one centre card, in the Foal's turn. The Pyre wins if a player holding a Phoenix is eliminated, but you do not know who that is. You and the Kindlers are not told about each other. For every other rule you are a Kindler.",
+  },
+);
+
 /**
  * Wolf allies (Werewolf team, no `wolf` tag, not a decoy): how their elimination counts, said the same way on every
  * such card. Mirrors shared/engine.ts `resolveVote` (its `allies` and stand-ins).
@@ -699,7 +733,7 @@ for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
 /** Effects by which a card learns something at night. */
-export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "census", "witness"];
+export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "compare", "census", "witness"];
 // The derived tag "scout": a Centaur-team card that learns something at night (the Tracker's quarry). A copier is not
 // one: what it looks at is the card it becomes.
 for (const r of ROLES) {
