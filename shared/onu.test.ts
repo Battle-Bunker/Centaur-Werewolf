@@ -104,6 +104,26 @@ describe("the Centaurs who look", () => {
   });
 });
 
+describe("the Robber, the Witch and the Troublemaker, exactly as in One Night", () => {
+  const at = (role: RoleId, p: Plan) => { const s = state([role, "werewolf", "sage"], ["centaur", "sentry", "nomad"]); const log = night(s, { 0: p }).filter(e => e.seat === 0); return { cards: s.cards, centre: s.center, looks: log.flatMap(e => (e.ev.kind === "look" ? [e.ev.roles] : [])), swaps: log.filter(e => e.ev.kind === "swap").length }; };
+  it("the Cutpurse may swap, and looks only if it did", () => {
+    expect(at("cutpurse", { steal: pick(P(1)) })).toMatchObject({ cards: ["werewolf", "cutpurse", "sage"], looks: [["werewolf"]] });
+    expect(at("cutpurse", { steal: skip })).toMatchObject({ cards: ["cutpurse", "werewolf", "sage"], looks: [], swaps: 0 });
+  });
+  it("the Ostler may look at a centre card; having looked, it must give the card to someone; otherwise nothing moves", () => {
+    expect(at("ostler", { peek: pick(C(0)), stable: pick(P(1)) })).toMatchObject({ cards: ["ostler", "centaur", "sage"], centre: ["werewolf", "sentry", "nomad"], looks: [["centaur"]] });
+    expect(at("ostler", { peek: pick(C(0)), stable: pick(P(0)) }).cards[0]).toBe("centaur");
+    expect(at("ostler", { peek: skip, stable: pick(P(1)) })).toMatchObject({ cards: ["ostler", "werewolf", "sage"], looks: [], swaps: 0 });
+    expect(at("ostler", { peek: skip })).toMatchObject({ cards: ["ostler", "werewolf", "sage"], swaps: 0 }); // no rule for the gift: still nothing
+    expect(at("ostler", { peek: pick(C(0)) }).swaps).toBe(1); // looked, no rule for the gift: a random player gets it
+    expect(ROLE.ostler.steps![1].optional).toBeUndefined();
+  });
+  it("the Wrangler may swap two other players' cards, never its own, unseen", () => {
+    expect(at("wrangler", { wrangle: pick(P(1), P(2)) })).toMatchObject({ cards: ["wrangler", "sage", "werewolf"], looks: [] });
+    expect(at("wrangler", { wrangle: skip }).swaps).toBe(0);
+  });
+});
+
 describe("the powers at the vote", () => {
   it("whoever would fall but is safe is replaced by the next most voted, with at least two votes", () => {
     expect(resolveVote(["stalwart", "werewolf", "sage", "centaur", "rustler", "nomad"], [1, 0, 0, 0, 1, 2]).deaths).toEqual([1]);

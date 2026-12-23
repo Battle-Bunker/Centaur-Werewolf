@@ -535,19 +535,19 @@ describe("shadow twins", () => {
 });
 
 describe("card stealers", () => {
-  it("Cutpurse and Drifter must swap, then see what they took; Pickpocket and Latecomer swap blind", () => {
+  it("the Cutpurse may and the Drifter must swap, then see what they took; Pickpocket and Latecomer swap blind", () => {
     const s = state(["cutpurse", "pickpocket", "drifter", "latecomer", "werewolf"], ["herald", "centaur", "sentry"]);
     expect(act(s, 0, { steal: always(P(4)) }).map(e => e.ev)).toEqual([{ kind: "swap", a: P(0), b: P(4) }, { kind: "look", slots: [P(0)], roles: ["werewolf"] }]);
     expect(act(s, 1, { lift: always(P(0)) }).map(e => e.ev.kind)).toEqual(["swap"]);
     expect(act(s, 2, { drift: always(C(0)) }).map(e => e.ev)).toEqual([{ kind: "swap", a: P(2), b: C(0) }, { kind: "look", slots: [P(2)], roles: ["herald"] }]);
     expect(act(s, 3, { swap: always(P(2)) }).map(e => e.ev.kind)).toEqual(["swap"]);
-    for (const r of ["cutpurse", "pickpocket", "drifter", "latecomer", "poacher"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
+    for (const r of ["pickpocket", "drifter", "latecomer", "poacher"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
   });
-  it("the Wrangler must swap two other players' cards blind, keeping its own and its team", () => {
+  it("the Wrangler may swap two other players' cards blind, keeping its own and its team", () => {
     const s = state(["wrangler", "sage", "werewolf", "centaur"], ["herald", "centaur", "sentry"]);
     expect(act(s, 0, { wrangle: always(P(1), P(2)) }).map(e => e.ev)).toEqual([{ kind: "swap", a: P(1), b: P(2) }]);
     expect(s.cards.slice(0, 4)).toEqual(["wrangler", "werewolf", "sage", "centaur"]);
-    expect(ROLE.wrangler.steps!.every(st => !st.optional)).toBe(true);
+    expect(ROLE.wrangler.steps!.every(st => st.optional)).toBe(true);
     expect(ROLE.wrangler.steps![0].pick).toEqual({ pools: ["others"], count: 2 });
     expect(resolveVote(s.cards, [1, 0, 0, 1]).teams).toEqual(["centaur", "werewolf", "centaur", "centaur"]);
   });
@@ -560,9 +560,9 @@ describe("card stealers", () => {
     expect(act(s, 3, { wander: always(C(1)) }).map(e => e.ev.kind)).toEqual(["swap"]);
     expect(cardAt(s, P(3))).toBe("centaur");
     expect(cardAt(s, C(1))).toBe("nomad");
-    for (const r of ["stablemate", "nomad", "ostler"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
+    for (const r of ["stablemate", "nomad"]) expect(ROLE[r].steps!.every(st => !st.optional), r).toBe(true);
   });
-  it("the Ostler sees a centre card and must give it to any player, itself included", () => {
+  it("the Ostler may see a centre card and must then give it to any player, itself included", () => {
     const s = state(["ostler", "sage", "werewolf"], ["herald", "centaur", "sentry"]);
     expect(legalTargets(ROLE.ostler.steps![1], 0, shapeOf(s))).toEqual([P(0), P(1), P(2)]);
     expect(act(s, 0, { peek: always(C(1)), stable: always(P(2)) }).map(e => e.ev)).toEqual([{ kind: "look", slots: [C(1)], roles: ["centaur"] }, { kind: "swap", a: C(1), b: P(2) }]);

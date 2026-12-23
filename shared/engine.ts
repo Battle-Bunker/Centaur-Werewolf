@@ -319,6 +319,7 @@ export function stepApplies(step: StepDef, seat: number, state: GameState, progr
 }
 function stepVoid(step: StepDef, seat: number, state: GameState, progress?: Progress): string | null {
   if (step.insteadOf && progress?.picks[step.insteadOf]) return "you chose the other look instead";
+  if (step.onlyAfter && progress && !progress.picks[step.onlyAfter]) return "you declined the step before";
   if (step.onlyIfAlone && state.dealt.some((r, i) => i !== seat && ROLE[r].tags.includes(step.onlyIfAlone!))) return `another player was dealt ${TAG_WORDS[step.onlyIfAlone] ?? `a "${step.onlyIfAlone}" card`}, so you were not alone`;
   if (step.names && !legalRoles(step, shapeOf(state).deck!, state.dealt[seat]).length) return "there was no role you could name";
   if (step.ifRule && !state.rules[step.ifRule as keyof Rules]) return "the table rule it depends on is off";

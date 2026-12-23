@@ -288,14 +288,14 @@ decided by the game when the action resolves. What each action needs:
 | Forge a proclamation (`forge`) | See the Herald's proclamation; Forge a proclamation | fixed targets or a target rule; a named role |
 | Poach a card (`poach`) | Swap with a player | fixed targets or a target rule |
 | Peek and trade (`rustle`) | Peek at a player's card; Trade cards with them? | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
-| Cut a purse (`steal`) | Swap with a player | fixed targets or a target rule |
+| Cut a purse (`steal`) | Swap with a player? | fixed targets or a target rule; do or decline |
 | Pick a pocket (`lift`) | Swap blind with a player | fixed targets or a target rule |
 | Jostle a neighbour (`jostle`) | Swap blind with a neighbour | fixed targets or a target rule |
 | Drift to the centre (`drift`) | Swap with a centre card | fixed targets or a target rule |
 | Wander off (`wander`) | Swap blind with a centre card | fixed targets or a target rule |
 | Shoe a horse (`shoe`) | Peek at a centre card; Give that card to… | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
-| Stable a horse (`stable`) | Peek at a centre card; Give that card to… | fixed targets or a target rule; may branch on the card seen at its earlier step |
-| Wrangle two cards (`wrangle`) | Swap two players' cards, blind | fixed targets or a target rule |
+| Stable a horse (`stable`) | Peek at a centre card?; Give that card to… | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
+| Wrangle two cards (`wrangle`) | Swap two players' cards, blind? | fixed targets or a target rule; do or decline |
 | Bolt through the herd (`bolt`) | Swap any two players' cards, blind | fixed targets or a target rule; do or decline |
 | Make a match (`matchmake`) | Look at a player's card; Swap it with another player's card? | fixed targets or a target rule; do or decline; may branch on the card seen at its earlier step |
 | Stampede (`stampede`) | Stampede three cards | fixed targets or a target rule |
@@ -363,14 +363,14 @@ How the special cases map onto actions:
 | 30 | Forge a proclamation (`forge`) | Looks | mutating | Forger | Sees what has been proclaimed tonight, then adds a forged proclamation that looks exactly the same. |
 | 31 | Poach a card (`poach`) | Steals and swaps | mutating | Poacher | Must swap cards with a player, then looks at the card taken. |
 | 32 | Peek and trade (`rustle`) | Steals and swaps | mutating | Rustler, Dusk Rustler | Looks at one other player's card, then may trade cards with them. |
-| 33 | Cut a purse (`steal`) | Steals and swaps | mutating | Cutpurse | Must swap cards with a player, then looks at the card taken. |
+| 33 | Cut a purse (`steal`) | Steals and swaps | mutating | Cutpurse | May swap cards with a player, then looks at the card taken. *Optional.* |
 | 34 | Pick a pocket (`lift`) | Steals and swaps | mutating | Pickpocket | Must swap cards with a player, blind. |
 | 35 | Jostle a neighbour (`jostle`) | Steals and swaps | mutating | Stablemate | Must swap cards with a neighbour, blind. |
 | 36 | Drift to the centre (`drift`) | Steals and swaps | mutating | Drifter | Must swap its card with a centre card, then looks at the card taken. |
 | 37 | Wander off (`wander`) | Steals and swaps | mutating | Nomad | Must swap cards with a centre card, blind. |
 | 38 | Shoe a horse (`shoe`) | Steals and swaps | mutating | Farrier | Looks at one centre card, then may give it to itself or to the next seat clockwise. |
-| 39 | Stable a horse (`stable`) | Steals and swaps | mutating | Ostler | Looks at a centre card, then must swap it with any player's card. |
-| 40 | Wrangle two cards (`wrangle`) | Steals and swaps | mutating | Wrangler, Horse Thief | Must swap two other players' cards, seeing neither. |
+| 39 | Stable a horse (`stable`) | Steals and swaps | mutating | Ostler | May look at a centre card; if it does, must swap it with any player's card. *Conditional.* |
+| 40 | Wrangle two cards (`wrangle`) | Steals and swaps | mutating | Wrangler, Horse Thief | May swap two other players' cards, seeing neither. *Optional.* |
 | 41 | Bolt through the herd (`bolt`) | Steals and swaps | mutating | Brumby | May swap any two players' cards, its own included, seeing neither. *Optional.* |
 | 42 | Make a match (`matchmake`) | Steals and swaps | mutating | Matchmaker | Looks at one other player's card, then may swap it with a third player's card, seeing that one not at all. |
 | 43 | Stampede (`stampede`) | Steals and swaps | mutating | Spooker, Drover | Moves three cards one place along, seeing none of them. |
@@ -770,11 +770,11 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs The allies learn the Werewolves (`allies`, a group action; entry 10 of the full roster's default night order, with Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider); and Wrangle two cards (`wrangle`; entry 40 of the full roster's default night order, with Wrangler). A shadow twin of the Wrangler.
   - *Learn the Werewolves* (automatic): learns which other seats were DEALT a card tagged "wolf" (journal label "The Werewolves (as dealt)").
-  - *Swap two players' cards, blind* (MANDATORY): chooses 2 different cards (each another player's card); swaps the two cards.
+  - *Swap two players' cards, blind?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** a Wrangler (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
-- **Card text:** You are a wolf ally: on the Werewolf team, but not a Werewolf. At night you learn which players were dealt Werewolf cards; they are not told about you. You act in the Wrangler's turn, exactly as the Wrangler does: you must swap the cards of two other players, without looking. They are not told. Every look at your card shows a Wrangler, except the Werewolf team's. Eliminating this card's holder counts for neither side (but if no player holds a Werewolf card, everyone on the Werewolf team counts as a Werewolf).
+- **Card text:** You are a wolf ally: on the Werewolf team, but not a Werewolf. At night you learn which players were dealt Werewolf cards; they are not told about you. You act in the Wrangler's turn, exactly as the Wrangler does: you may swap the cards of two other players, without looking. They are not told. Every look at your card shows a Wrangler, except the Werewolf team's. Eliminating this card's holder counts for neither side (but if no player holds a Werewolf card, everyone on the Werewolf team counts as a Werewolf).
 
 ### Stray Outrider (`strayoutrider`)
 
@@ -961,15 +961,15 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Cutpurse (`cutpurse`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Must swap with a player, then looks.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap with a player, then looks.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Cut a purse (`steal`; entry 33 of the full roster's default night order).
-  - *Swap with a player* (MANDATORY): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
+  - *Swap with a player?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
-- **One Night Ultimate Werewolf name:** Robber. The swap is not optional.
-- **Card text:** You must swap cards with another player, then you look at your new card and join its team. They are not told.
+- **One Night Ultimate Werewolf name:** Robber.
+- **Card text:** You may swap cards with another player. If you do, look at your new card: you are now on its team. They are not told.
 
 ### Pickpocket (`pickpocket`)
 
@@ -1007,16 +1007,16 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Ostler (`ostler`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees a centre card, must give it out.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May see and give out a centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Stable a horse (`stable`; entry 39 of the full roster's default night order).
-  - *Peek at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
-  - *Give that card to…* (MANDATORY): chooses your own card or another player's card; swaps the two cards.
+  - *Peek at a centre card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses a centre card; sees the role of the chosen card.
+  - *Give that card to…* (MANDATORY): only if the step before was done; chooses your own card or another player's card; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
-- **One Night Ultimate Werewolf name:** Witch. The swap is not optional.
-- **Card text:** Look at one centre card. You must then swap it with a player's card: your own or anyone's. Another player is not told.
+- **One Night Ultimate Werewolf name:** Witch.
+- **Card text:** You may look at one centre card. If you do, you must swap it with a player's card: your own or anyone's. Another player is not told.
 
 ### Drifter (`drifter`)
 
@@ -1085,15 +1085,15 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Wrangler (`wrangler`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Swaps two other players' cards, blind.
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap two other players' cards, blind.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Wrangle two cards (`wrangle`; entry 40 of the full roster's default night order, with Horse Thief).
-  - *Swap two players' cards, blind* (MANDATORY): chooses 2 different cards (each another player's card); swaps the two cards.
+  - *Swap two players' cards, blind?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
-- **One Night Ultimate Werewolf name:** Troublemaker. The swap is not optional.
-- **Card text:** You must swap the cards of two other players, without looking. They are not told.
+- **One Night Ultimate Werewolf name:** Troublemaker.
+- **Card text:** You may swap the cards of two other players, without looking. They are not told.
 
 ### Matchmaker (`matchmaker`)
 

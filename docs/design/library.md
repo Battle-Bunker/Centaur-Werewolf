@@ -112,8 +112,8 @@ Primary roles: 19. Extended roles: 31.
 | Drifter | C | extended | coarse only (TW6c, SO6, GL6, all rejected rosters) |
 | Latecomer | C | extended | Q2 (talk-dead classes), PY6L swept 5-0 |
 | Chiron | C | extended | never tested (in the default recommended deck only) |
-| Wrangler | C | extended | added 9 Dec 2026 at the owner's request (blind swap of two other players' cards, a Centaur-team Ember-Carrier swap); never tested |
-| Ostler | C | extended | added 9 Dec 2026 at the owner's request (sees a centre card, must swap it with any player's card); never tested |
+| Wrangler | C | extended | added 9 Dec 2026 at the owner's request (optional blind swap of two other players' cards, a Centaur-team Ember-Carrier swap); never tested |
+| Ostler | C | extended | added 9 Dec 2026 at the owner's request (may see a centre card, then must swap it with any player's card); never tested |
 | Nomad | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a chosen centre card; the Drifter without the look); never tested |
 | Stablemate | C | extended | added 9 Dec 2026 at the owner's request (blind swap with a neighbour); never tested |
 | Stalwart | C | extended | added 9 Dec 2026 at the owner's request (its holder cannot be eliminated; since 23 Dec 2026 the next most voted falls instead, with at least 2 votes); never tested |
