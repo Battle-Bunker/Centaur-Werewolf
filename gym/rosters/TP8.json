@@ -1,0 +1,22 @@
+{
+ "id": "TP8",
+ "name": "Pyre Eight with a Wrangler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "hollowsage",
+  "echo",
+  "wrangler",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Sentry -> Wrangler in the recommended eight: Ember-Carrier and Troublemaker both move other players' cards, so a moved card has two suspects. (23 Dec 2026, from P8)"
+}
