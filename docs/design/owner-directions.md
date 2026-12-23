@@ -311,4 +311,5 @@ Standing process directions from the owner, gathered 9 Dec from the original ses
 - "Communication protocols should exactly reflect the shape of a real game where every utterance is spontaneously inserted
   into the flow of messages." AI players talk in one live flow; whoever speaks has heard everything said before.
 - No mechanism may prove that someone settled on a message before sending it, or before hearing what others said, unless
-  people talking at a table would have it too. That rules out sealed rounds, simultaneous release and the like.
+  people talking at a table would have it too. That rules out sealed rounds, simultaneous release and the like. The "Opening statements" room option (everyone's
+  first message held and revealed together) was removed for this reason; saved setups that turned it on still load.

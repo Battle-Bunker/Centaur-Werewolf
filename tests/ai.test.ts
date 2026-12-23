@@ -44,7 +44,7 @@ async function claimAll(t: T, room: Id<"rooms">, conversation = false) {
   const claimed = await t.mutation(internal.ai.claim, { rooms: [room], by: "test" });
   return Promise.all(claimed.map(async c => {
     const view = await t.query(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
-    return { ...c, request: buildRequest({ kind: c.kind, view: { ...view!, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, opening: c.opening, quiet: c.quiet, draft: c.draft, ...(conversation ? { conversation: c.prior } : {}) }) };
+    return { ...c, request: buildRequest({ kind: c.kind, view: { ...view!, powers: c.powers }, rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, quiet: c.quiet, draft: c.draft, ...(conversation ? { conversation: c.prior } : {}) }) };
   }));
 }
 

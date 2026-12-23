@@ -83,19 +83,19 @@ async function stateOf(ctx: MutationCtx, room: Doc<"rooms">): Promise<Doc<"aiSta
 }
 const gateOpen = (room: Doc<"rooms">, seat: number) => gateOf(room.game as Game, room.phase, rulesOf(room.settings.rules), seat, Date.now()).open;
 
-/** Creates turns for these seats (a vote's or an opening's are one batch, released together), and hands them to the server driver if it is the room's driver. */
-async function ask(ctx: MutationCtx, room: Doc<"rooms">, kind: AiTurnKind, seats: { player: Doc<"players">; seat: number }[], deadline: number, opts: { opening?: boolean; batch?: number; quiet?: boolean; draft?: string; redrafts?: number } = {}) {
+/** Creates turns for these seats (a vote's are one batch, released together), and hands them to the server driver if it is the room's driver. */
+async function ask(ctx: MutationCtx, room: Doc<"rooms">, kind: AiTurnKind, seats: { player: Doc<"players">; seat: number }[], deadline: number, opts: { batch?: number; quiet?: boolean; draft?: string; redrafts?: number } = {}) {
   if (!seats.length) return;
   const st = await stateOf(ctx, room);
   const batch = opts.batch ?? st.batch + 1;
   if (opts.batch === undefined) await ctx.db.patch(st._id, { batch });
   const now = Date.now();
   for (const s of seats) {
-    const id = await ctx.db.insert("aiTurns", { room: room._id, round: room.round, player: s.player._id, seat: s.seat, kind, batch, status: "pending", createdAt: now, deadline, ...(opts.opening ? { opening: true } : {}), ...(opts.quiet ? { quiet: true } : {}), ...(opts.draft !== undefined ? { draft: opts.draft, redrafts: opts.redrafts } : {}) });
-    if (kind === "speak" && !opts.opening) await ctx.scheduler.runAt(deadline, internal.ai.expire, { turn: id });
+    const id = await ctx.db.insert("aiTurns", { room: room._id, round: room.round, player: s.player._id, seat: s.seat, kind, batch, status: "pending", createdAt: now, deadline, ...(opts.quiet ? { quiet: true } : {}), ...(opts.draft !== undefined ? { draft: opts.draft, redrafts: opts.redrafts } : {}) });
+    if (kind === "speak") await ctx.scheduler.runAt(deadline, internal.ai.expire, { turn: id });
     if (aiDriver(room) === "server") await ctx.scheduler.runAfter(0, internal.aiServer.serve, { turn: id });
   }
-  if (kind === "vote" || opts.opening) await ctx.scheduler.runAt(deadline, internal.ai.release, { room: room._id, round: room.round, batch });
+  if (kind === "vote") await ctx.scheduler.runAt(deadline, internal.ai.release, { room: room._id, round: room.round, batch });
 }
 
 // ───────────── phase hooks (called by convex/commands.ts and convex/game.ts) ─────────────
@@ -111,12 +111,10 @@ export async function onNight(ctx: MutationCtx, room: Doc<"rooms">) {
   await ctx.scheduler.runAfter(PULSE_MS, internal.ai.pulse, { room: room._id, round: room.round });
 }
 
-/** Dawn: the opening statements (under that rule), or the talk begins. */
+/** Dawn: the talk begins. */
 export async function onDay(ctx: MutationCtx, room: Doc<"rooms">) {
   const seats = (await aiSeats(ctx, room)).filter(s => gateOpen(room, s.seat));
   if (!seats.length) return;
-  const game = room.game as Game;
-  if (game.opening && !game.opening.done) return ask(ctx, room, "speak", seats, Math.min(Date.now() + answerMs(), game.opening.until - 500), { opening: true });
   await soon(ctx, room);
 }
 
@@ -183,7 +181,6 @@ export const tick = internalMutation({
 /** Gives the floor to one AI seat, unless one has it. A seat that keeps it too long loses it, but may still finish (`land`). */
 async function offerFloor(ctx: MutationCtx, room: Doc<"rooms">) {
   const game = room.game as Game, now = Date.now();
-  if (game.opening && !game.opening.done) return;
   const turns = (await turnsOf(ctx, room)).filter(t => t.kind === "speak"), out = turns.filter(isOut);
   const held = Math.max(0, ...out.map(t => t.createdAt + floorMs() - now));
   if (held > 0) return soon(ctx, room, held);
@@ -260,10 +257,10 @@ export const expire = internalMutation({
 async function dropTurn(ctx: MutationCtx, t: Turn, why: string) {
   await ctx.db.patch(t._id, { status: "dropped", errors: [...(t.errors ?? []), why] });
   const room = await ctx.db.get(t.room);
-  if (t.kind === "speak" && !t.opening && room?.phase === "day" && room.round === t.round) await soon(ctx, room);
+  if (t.kind === "speak" && room?.phase === "day" && room.round === t.round) await soon(ctx, room);
 }
 
-/** The votes (or, under that rule, the opening statements) are all in or past their deadline: release them together. */
+/** The votes are all in or past their deadline: release them together. */
 export const release = internalMutation({
   args: { room: v.id("rooms"), round: v.number(), batch: v.number() },
   handler: async (ctx, a) => {
@@ -304,7 +301,7 @@ async function apply(ctx: MutationCtx, id: Id<"aiTurns">) {
       const game = fresh.game as Game;
       if (t.kind === "speak") {
         if (lean !== null) await setLean(ctx, fresh, t.seat, lean);
-        if (ready && !t.opening) await dispatchAs(ctx, fresh, t.player, "day.ready", { ready: true });
+        if (ready) await dispatchAs(ctx, fresh, t.player, "day.ready", { ready: true });
         else if (!ready && game.ready?.[t.seat]) await dispatchAs(ctx, fresh, t.player, "day.ready", { ready: false });
       }
       if (t.kind === "plan") {
@@ -380,7 +377,7 @@ export const claim = internalMutation({
       const c = contextOf(scope);
       await ctx.db.patch(t._id, { status: "claimed", claimedAt: now, claimedBy: a.by });
       out.push({
-        turn: t._id, kind: t.kind, code: room.code, player: t.player, seat: t.seat, opening: !!t.opening, deadline: t.deadline, tier: room.ai?.tier ?? "strong",
+        turn: t._id, kind: t.kind, code: room.code, player: t.player, seat: t.seat, deadline: t.deadline, tier: room.ai?.tier ?? "strong",
         notes: last?.notes ?? "", chatSeen: last?.chatSeen ?? 0,
         /** This seat's earlier turns of this game, for the conversation format (only turns with a recorded exchange). */
         prior: prior.filter(x => x.sent !== undefined && x.reply !== undefined).map(x => ({ user: x.sent!, reply: x.reply, seatBlock: x.seatBlock ?? "", chatSeen: x.chatSeen ?? 0 })),
@@ -411,7 +408,7 @@ export const answer = internalMutation({
     try { const d = parseDecision(t.kind, a.answer); notes = d.notes; parsed = d; } catch (e) { errors = [...errors, (e as Error).message]; }
     await ctx.db.patch(t._id, { status: "answered", answer: parsed, notes: notes.slice(0, 2000), chatSeen: a.chatSeen, answeredAt: Date.now(), meta: a.meta, errors, ...(a.sent !== undefined && a.reply !== undefined && a.reply !== null ? { sent: a.sent, reply: a.reply, seatBlock: a.seatBlock } : {}) });
     if (t.kind === "plan") { await apply(ctx, t._id); return { ok: true }; }
-    if (t.kind === "speak" && !t.opening) {
+    if (t.kind === "speak") {
       // With people at the table, words come after a random pause from when the seat got the floor, so that how long its model took does not show.
       const [least, most] = AI_LIMITS.paceMs, talks = !!parsed && !!commandsFor("speak", parsed as AiDecision).now.length;
       const at = talks && !errors.length && (await peopleSeated(ctx, room)) ? t.createdAt + least + secureRng() * (most - least) : 0;
@@ -438,7 +435,7 @@ export const turnsReport = internalQuery({
     const room = await ctx.db.get(a.room);
     if (!room) return [];
     return (await ctx.db.query("aiTurns").withIndex("room", q => q.eq("room", room._id).eq("round", a.round ?? room.round)).collect())
-      .map(t => ({ seat: t.seat, kind: t.kind, batch: t.batch, status: t.status, opening: !!t.opening, quiet: !!t.quiet, unsaid: !!t.unsaid, redrafts: t.redrafts ?? 0, createdAt: t.createdAt, answeredAt: t.answeredAt, meta: t.meta, errors: t.errors, answer: t.answer }));
+      .map(t => ({ seat: t.seat, kind: t.kind, batch: t.batch, status: t.status, quiet: !!t.quiet, unsaid: !!t.unsaid, redrafts: t.redrafts ?? 0, createdAt: t.createdAt, answeredAt: t.answeredAt, meta: t.meta, errors: t.errors, answer: t.answer }));
   },
 });
 

@@ -23,10 +23,6 @@ export interface Rules {
   lureSparesPhoenix: boolean;
   /** The Lure dresses after the Ember-Carrier has carried, and first sees which two seats the ember swapped. */
   lureAfterEmber: boolean;
-  /** The discussion opens with simultaneous opening statements (held, revealed together in seat order). */
-  openingStatements: boolean;
-  /** How long the opening-statement window lasts, in seconds. */
-  openingSeconds: number;
   /** Blood Price counts an eliminated Centaur against the Centaurs only if a non-Werewolf-team player voted for them. */
   bloodPriceCondemned: boolean;
   /** The census also hands each pack member a different Centaur-team role from the centre as a cover to claim. */
@@ -70,8 +66,6 @@ export const DEFAULT_RULES: Rules = {
   kindlerDeathVoids: false,
   lureSparesPhoenix: false,
   lureAfterEmber: false,
-  openingStatements: false,
-  openingSeconds: 60,
   bloodPriceCondemned: false,
   packCovers: false,
   daySwap: false,
@@ -143,15 +137,6 @@ export const RULE_DEFS: RuleDef[] = [
     id: "lureAfterEmber", kind: "boolean", title: "The Lure follows the ember", tooltip: "Whether the Lure dresses after the Ember-Carrier's swap, knowing where it went.",
     on: "The Lure dresses its card after the Ember-Carrier has carried, and is first shown which two seats the ember swapped (seats only, never the cards). Knowing where the Phoenix was dealt, the Lure can dress it where it lies now, so the two Pyre tools work together.",
     off: "The Lure dresses in the night order's usual place and is told nothing of the ember's swap.",
-  },
-  {
-    id: "openingStatements", kind: "boolean", title: "Opening statements", tooltip: "Whether the discussion opens with simultaneous opening statements.",
-    on: "The discussion opens with opening statements: each player posts ONE message, which is held unseen; all are revealed together, in seat order, once every player has posted or the opening window ends. Nobody sees who has posted. Free chat (and getting ready, and sealed messages) opens after the reveal.",
-    off: "The discussion opens straight into free chat.",
-  },
-  {
-    id: "openingSeconds", kind: "number", title: "Opening window", tooltip: "How long players have to post their opening statement.", min: 20, max: 180,
-    means: n => `With opening statements, the window for them lasts ${n} seconds (it ends early once every player has posted).`,
   },
   {
     id: "bloodPriceCondemned", kind: "boolean", title: "Blood Price counts the condemned", tooltip: "Whether a Centaur eliminated by Werewolf-team votes alone counts against the Centaurs under the Blood Price.",

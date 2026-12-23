@@ -1,7 +1,7 @@
 /** The scheduled ends of the night's planning, the discussion and the vote. Each checks it is still the timer for the current moment (round and phase). */
 import { v } from "convex/values";
 import { because, internalMutation } from "./recorded";
-import { endNight, endVote, revealOpening, startVote, type Game } from "./game";
+import { endNight, endVote, startVote } from "./game";
 
 export const nightEnds = internalMutation({
   args: { room: v.id("rooms"), round: v.number() },
@@ -18,15 +18,6 @@ export const dayEnds = internalMutation({
     const room = await ctx.db.get(a.room);
     if (!room || room.phase !== "day" || room.round !== a.round) return;
     await because(ctx, { id: "timer.day", via: "timer" }, () => startVote(ctx, room));
-  },
-});
-
-export const openingEnds = internalMutation({
-  args: { room: v.id("rooms"), round: v.number() },
-  handler: async (ctx, a) => {
-    const room = await ctx.db.get(a.room);
-    if (!room || room.phase !== "day" || room.round !== a.round) return;
-    await because(ctx, { id: "timer.opening", via: "timer" }, () => revealOpening(ctx, room, room.game as Game));
   },
 });
 
