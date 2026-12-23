@@ -24,7 +24,7 @@ export const sameSlot = (a: Slot, b: Slot) => a.k === b.k && a.i === b.i;
 /** How many cards lie face down in the centre: a room setting. */
 export const CENTER_MIN = 3, CENTER_MAX = 6, CENTER_DEFAULT = 3;
 /** The size of a table, and (where known) its deck: what legal choices depend on. */
-export interface Shape { players: number; center: number; deck?: RoleId[]; /** Optional night steps may not be declined (a table rule). */ mandatory?: boolean }
+export interface Shape { players: number; center: number; deck?: RoleId[]; }
 
 /** Where a step's targets may be picked from. `cw` / `ccw`: the seat clockwise / counter-clockwise of the actor. */
 export type Pool = "self" | "others" | "center" | "cw" | "ccw";
@@ -157,8 +157,6 @@ export interface StepDef {
   ifNotDealt?: RoleId;
   /** The step only happens if the actor has not become a copy earlier tonight (the Turncoat's second look). */
   unlessCopied?: boolean;
-  /** Declining this step means doing the next one instead (its `insteadOf`), so it may be declined even where night steps are mandatory. */
-  alternative?: boolean;
   /** The step only happens if the actor declined this earlier step. */
   insteadOf?: string;
   /** This step happens only if the named earlier step was done, not declined. */
@@ -901,8 +899,6 @@ export function condSource(role: RoleDef, stepId: string): StepDef | undefined {
   return undefined;
 }
 
-/** Whether a step may be declined at this table: an optional one, unless night steps are mandatory here; one with an alternative (`alternative`) always. */
-export const canDecline = (step: StepDef, shape: Pick<Shape, "mandatory">) => !!step.optional && (!shape.mandatory || !!step.alternative);
 
 /** How many targets a step takes at a table of this shape. */
 export const pickCount = (step: StepDef, shape: Shape) => (!step.pick ? 0 : step.pick.wideCenter && shape.center >= step.pick.wideCenter[0] ? step.pick.wideCenter[1] : step.pick.count);

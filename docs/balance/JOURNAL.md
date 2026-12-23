@@ -30,6 +30,16 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   rules and the player models both changed. Every feature lead for flips has faded to chance, except that a night which
   makes both tables accuse the same seat fixes the winner. Next games: two-copy decks and controls to 16, the new Brander and Picket
   swaps (BR5, BR8, PK5, PK8) to 16, the eight leaders to 24.
+- 10:52: one worker found that a seat had saved its turn to a shared temp file and read another seat's. The brief now
+  forbids it. Checked 314 games: no answer names a player of another game, so no game was dropped.
+- 10:54: at 6 to 8 seats a two-card Pyre is missing rather than weak: it won 31% of games where players held both a Phoenix
+  and a Kindler, 11% otherwise. Test: the Stoker decks SM6, SM7, SM8, with the Stoker always dealt. Falsifier: Pyre under
+  20% at 16 games each.
+- 11:05: Chris asked that the Robber, Witch and Troublemaker equivalents have One Night's exact logic and join this
+  search: Cutpurse, Ostler, Wrangler (and its twin the Horse Thief), all version 2. In gym nights they decline one time in
+  three. One-card decks for each (CU, CD8; TO, TS, TD8, TM; TW, TD6, TP) and all three together (CA5, CA8). The blind swap
+  Chris also wants kept is the Pickpocket, unchanged.
+- Quota: Chris's meter read 38% at 11:03 UTC after about 2,700 seats, so 1% is at least 71 seats. No limit reset tonight.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
 

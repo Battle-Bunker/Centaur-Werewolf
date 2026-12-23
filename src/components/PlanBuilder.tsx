@@ -24,7 +24,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isAuto, legalTargets, targetVars, uncovered, type Decision, type LogEntry, type Plan, type Progress, type RandomPick, type StepPlan } from "../../shared/engine";
 import { NIGHT_ACTION } from "../../shared/nightActions";
 import { isVar, varsFor, type Cond, type NightVar, type Target, type VarRef } from "../../shared/nightVars";
-import { aRole, canDecline, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
+import { aRole, condSource, legalRoles, pickCount, ROLE, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describe, randomLabel, slotLabel, targetLabel, varLabel, viaLabel } from "../../shared/text";
 import { myNight } from "../app/night";
 import { reducedMotion, useApp, useNow, type View } from "../app/store";
@@ -61,7 +61,7 @@ const scrollToLive = (el: HTMLElement | null) => {
 
 /** The table's shape as the engine's legality checks want it. */
 export function useShape(v: View): Shape {
-  return useMemo(() => ({ players: v.players.length, center: v.settings.centerCount, deck: v.settings.deck, mandatory: v.settings.rules.mandatorySteps }), [v.players.length, v.settings.centerCount, v.settings.deck, v.settings.rules.mandatorySteps]);
+  return useMemo(() => ({ players: v.players.length, center: v.settings.centerCount, deck: v.settings.deck }), [v.players.length, v.settings.centerCount, v.settings.deck]);
 }
 
 export function PlanBuilder() {
@@ -122,7 +122,6 @@ function Steps({ v, role, as, plan, progress, open, outcomes, shape, publish, jo
         // The one step decided on the spot: a copier's copy, made the moment it is chosen.
         const live = editable && step.effects.some(e => e.kind === "adopt");
         const state = done ? "done" : !editable ? "auto" : live ? "live" : p && !uncovered(p, outcomes).length ? "queued" : p ? "partial" : "open";
-        const mandatoryHere = step.optional && !canDecline(step, shape);
         return (
           <section key={`${as ?? ""}:${step.id}`} ref={live ? scrollToLive : undefined} className={`step is-${state}`} aria-label={`Step ${i + 1}: ${step.title}`}>
             <header className="step-head">
@@ -130,7 +129,7 @@ function Steps({ v, role, as, plan, progress, open, outcomes, shape, publish, jo
               <h3>{step.title}</h3>
               <span className={`step-pill pill-${state}`}>{{ done: "Done", auto: isAuto(step) ? "Automatic" : "Waiting", live: "Choose now", queued: "Rule set", partial: "Partly set", open: "Left to chance" }[state]}</span>
             </header>
-            {!done && (step.onlyIfAlone || step.ifRule || step.ifNotDealt || step.unlessCopied || step.insteadOf || step.onlyAfter || mandatoryHere) && (
+            {!done && (step.onlyIfAlone || step.ifRule || step.ifNotDealt || step.unlessCopied || step.insteadOf || step.onlyAfter) && (
               <p className="step-note">
                 {step.onlyIfAlone && "Only happens if no other player was dealt a card like yours. "}
                 {step.ifRule && "Only happens under a table rule. "}
@@ -138,7 +137,6 @@ function Steps({ v, role, as, plan, progress, open, outcomes, shape, publish, jo
                 {step.unlessCopied && "Only happens if your first look did not make you a copy. "}
                 {step.insteadOf && "Only happens if you decline the step before. "}
                 {step.onlyAfter && "Only happens if you do the step before. "}
-                {mandatoryHere && "It cannot be declined at this table (the \"Mandatory night steps\" rule)."}
               </p>
             )}
             {done && <StepResults results={results} v={v} seat={mine.seat} step={step} />}
@@ -333,7 +331,7 @@ function StepEditor({ v, role, as, step, plan, progress, outcomes, shape, publis
 
   // Target rules on offer: at random; and, where the actor will have met a group or looked at a card, at random without them.
   const rules: RandomPick[] = !step.pick || live ? [] : [{ avoid: [] }, ...((role.night ?? []).some(a => NIGHT_ACTION[a].group) && step.pick.pools.includes("others") ? [{ avoid: ["known"] } as RandomPick] : []), ...(src ? [{ avoid: ["seen"] } as RandomPick] : []), ...(l => (l.length > 1 ? l.map((x): RandomPick => ({ avoid: [x.id] })) : []))(targetVars(step, mine.seat, shape, vars).filter(x => x.tag))];
-  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} mandatory={!!shape.mandatory} rules={rules} role={role.id} aims={aims} roleVars={roleVars}
+  const picker = (at: Focus) => <DecisionPicker v={v} step={step} seat={mine.seat} targets={targets} count={count} value={decisionAt(at)} picks={picksAt(at)} named={roleAt(at)} names={names} rules={rules} role={role.id} aims={aims} roleVars={roleVars}
     onTarget={s => pickTarget(at, s)} onName={r => nameRole(at, r)} onChoose={d => { setFocus(at); choose(at, d); }} />;
 
   /** Variables the last rule relies on that may hold nothing, with no rule yet for that case. */
@@ -467,15 +465,15 @@ function CondEditor({ v, seat, role, x, others, cond, outcomes, shape, onChange 
 }
 
 /** One decision: the targets as small tiles (picked in order when there are several), a role to name, plus Skip or Do it. */
-function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, mandatory, rules, role, aims, roleVars, onTarget, onName, onChoose }: {
-  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Target[]; named: RoleId | VarRef | undefined; names: RoleId[]; mandatory: boolean; rules: RandomPick[];
+function DecisionPicker({ v, step, seat, targets, count, value, picks, named, names, rules, role, aims, roleVars, onTarget, onName, onChoose }: {
+  v: View; step: StepDef; seat: number; targets: Slot[]; count: number; value: Decision | undefined; picks: Target[]; named: RoleId | VarRef | undefined; names: RoleId[]; rules: RandomPick[];
   /** The role whose step it is, and what it will have learned that can be a target or a role to name. */
   role: RoleId; aims: VarRef[]; roleVars: NightVar[];
   onTarget(s: Target): void; onName(r: RoleId | VarRef): void; onChoose(d: Decision): void;
 }) {
   const rotate = step.effects.some(e => e.kind === "rotate");
   const label = (s: Target) => targetLabel(s, v, seat, role);
-  const canSkip = canDecline(step, { mandatory });
+  const canSkip = step.optional;
   return (
     <div className="decision">
       {step.pick && (

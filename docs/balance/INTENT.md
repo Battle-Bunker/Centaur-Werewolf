@@ -32,6 +32,9 @@ teams are even, and the talk decides.
 - No new game after the weekly reset (Thursday 1 AM Sydney) unless he says so. After it, only results and write-up.
 - Routine, low-consequence calls are yours, including merging tested work into develop. Ask him only about
   high-consequence ones: changing what players get by default (the recommended presets), or removing a card.
+- A room setting must not reach into individual roles and change them in ways a player can't predict. If a role should
+  behave differently, change the role or make another one. Every option has a complexity cost to earn back. (23 December)
+- Keep distinct mechanics as distinct roles: a new mechanic gets its own card, it doesn't overwrite a good old one. (23 December)
 - Kindlers are the Centaurs' second priority when they face no Werewolf. Never write that they become or count as Werewolves.
 
 Add a decision here, dated, when Chris makes one that outlives the run.

@@ -89,7 +89,6 @@ the lobby, shown in both views and described in the MCP rules text. A game copie
 | `daySwap` | false | bool | The Moon-Thief's vote-lock swap (off: abilities should not rewrite the result after the talk) |
 | `thiefMinPlayers` | 7 | 3–12 | Smallest table that may hold a Moon-Thief (with the day swap on) |
 | `eliminationVotes` | 2 | 2–4 | Votes needed (with the most votes) to be eliminated |
-| `mandatorySteps` | false | bool | Optional night steps may not be declined |
 | `chatDuringVote` | false | bool | Chat stays open during the vote phase |
 | `cutSeconds` | 60 | 15–180 | Length of a Hush's cut |
 | `cutDuringVote` | false | bool | A Hush may cut during the vote, and a cut may run into it |

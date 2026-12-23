@@ -45,7 +45,6 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `daySwap` | Moon-Thief's day swap | false | on / off | The Moon-Thief has no day swap: it is a Werewolf of the pack and nothing more. (Off by default: a swap after the talking makes the talking irrelevant.) |
 | `thiefMinPlayers` | Moon-Thief table size | 7 | 3 to 12 | With the day swap on, the Moon-Thief may be in the deck only with 7 or more players. |
 | `eliminationVotes` | Votes to eliminate | 2 | 2 to 4 | The player or players with the most votes are eliminated, if that is at least 2 votes; otherwise nobody is. |
-| `mandatorySteps` | Mandatory night steps | false | on / off | Optional night steps (trade or keep, give or not, bite or not, scent or not) may be declined. |
 | `chatDuringVote` | Chat during the vote | false | on / off | Chat closes when the vote phase begins. |
 | `cutSeconds` | Hush cut length | 60 | 15 to 180 | A Hush's cut lasts 60 seconds. |
 | `cutDuringVote` | Hush during the vote | false | on / off | A Hush may cut only during discussion, and a cut ends when the vote phase begins. |
@@ -485,7 +484,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Sire, Keen-Eye, Pale Foal); and The lone wolf's scent (`scent`; entry 12 of the full roster's default night order, with Stalking Horse, Pale Foal).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
-  - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
+  - *Alone: scent a player* (OPTIONAL (may be declined)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -498,7 +497,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. **Pack:** wakes knowing the other pack seats and gets the census. Tags: pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Sire, Keen-Eye, Pale Foal); and The lone wolf's scent (`scent`; entry 12 of the full roster's default night order, with Werewolf, Pale Foal).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
-  - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
+  - *Alone: scent a player* (OPTIONAL (may be declined)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team; if its holder is eliminated, the Werewolf team wins the main result outright (unless a burning denies it).
@@ -595,7 +594,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Mirage, Grey Herder, Sire, Keen-Eye, Pale Foal); and Bite (`bite`; entry 50 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
   - *Look at a player's true card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
-  - *Bite them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately).
+  - *Bite them?* (OPTIONAL (may be declined)): bites the player at the looked-at seat: unless their card is on the Werewolf team, they join the Werewolf team at dawn (told privately).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -735,7 +734,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. Tags: wolf. Copies allowed: up to 12.
 - **Night:** performs Peek and trade (`rustle`; entry 32 of the full roster's default night order, with Rustler). A shadow twin of the Rustler.
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
-  - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
+  - *Trade cards with them?* (OPTIONAL (may be declined)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -770,7 +769,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs The allies learn the Werewolves (`allies`, a group action; entry 10 of the full roster's default night order, with Whisperer, Forger, Spooker, Will-o'-Wisp, Den Keeper, Whelp, Mistweaver, Fogbank, Counterfeiter, Hush, Moonsage, Pale Herald, Stray Herder, Stray Outrider); and Wrangle two cards (`wrangle`; entry 40 of the full roster's default night order, with Wrangler). A shadow twin of the Wrangler.
   - *Learn the Werewolves* (automatic): learns which other seats were DEALT a card tagged "wolf" (journal label "The Werewolves (as dealt)").
-  - *Swap two players' cards, blind?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses 2 different cards (each another player's card); swaps the two cards.
+  - *Swap two players' cards, blind?* (OPTIONAL (may be declined)): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** a Wrangler (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -818,7 +817,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Keen-Eye, Pale Foal); and Sire a Werewolf (`sire`; entry 19 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
-  - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
+  - *Alone: scent a player* (OPTIONAL (may be declined)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
   - *Give a player the centre's Werewolf card* (MANDATORY): chooses another player's card; swaps the chosen card with a Werewolf card lying in the centre right now (one at random if there are several; nothing happens if there is none); the deal always leaves one there.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -832,8 +831,8 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Sire, Pale Foal); and Pry into a card (`pry`; entry 22 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
-  - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
-  - *Look at a player's card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses another player's card; sees the role of the chosen card.
+  - *Alone: scent a player* (OPTIONAL (may be declined)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
+  - *Look at a player's card?* (OPTIONAL (may be declined)): chooses another player's card; sees the role of the chosen card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -857,7 +856,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Sire, Keen-Eye); and The lone wolf's scent (`scent`; entry 12 of the full roster's default night order, with Werewolf, Stalking Horse).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
-  - *Alone: scent a player* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
+  - *Alone: scent a player* (OPTIONAL (may be declined)): only if no other player was dealt a "pack" card; chooses another player's card; sees only the team of the chosen card.
 - **A look at this card shows:** a Foal (it passes for its original), except to Werewolf-team looks.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Werewolf team.
@@ -928,7 +927,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Look for a side (`turn`; entry 25 of the full roster's default night order).
   - *Look at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card; then if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power).
-  - *Look at a second card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): only if it has not already become a copy tonight; chooses another player's card; sees the role of the chosen card; then if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power).
+  - *Look at a second card?* (OPTIONAL (may be declined)): only if it has not already become a copy tonight; chooses another player's card; sees the role of the chosen card; then if the card just seen showed a character not on the Centaur team, becomes a PASSIVE copy of the role shown (its team, Werewolf or not, win rule and vote powers; it wakes with that role's group actions still to come tonight but performs no action of its own and gets no chat or day power).
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -941,7 +940,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Peek and trade (`rustle`; entry 32 of the full roster's default night order, with Dusk Rustler).
   - *Peek at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
-  - *Trade cards with them?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): swaps their own card with it.
+  - *Trade cards with them?* (OPTIONAL (may be declined)): swaps their own card with it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -953,7 +952,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Shoe a horse (`shoe`; entry 38 of the full roster's default night order).
   - *Peek at a centre card* (MANDATORY): chooses a centre card; sees the role of the chosen card.
-  - *Give that card to…* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses your own card or the card of the player clockwise of you; swaps the two cards.
+  - *Give that card to…* (OPTIONAL (may be declined)): chooses your own card or the card of the player clockwise of you; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -964,7 +963,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap with a player, then looks.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Cut a purse (`steal`; entry 33 of the full roster's default night order).
-  - *Swap with a player?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
+  - *Swap with a player?* (OPTIONAL (may be declined)): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -1010,7 +1009,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** May see and give out a centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Stable a horse (`stable`; entry 39 of the full roster's default night order).
-  - *Peek at a centre card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses a centre card; sees the role of the chosen card.
+  - *Peek at a centre card?* (OPTIONAL (may be declined)): chooses a centre card; sees the role of the chosen card.
   - *Give that card to…* (MANDATORY): only if the step before was done; chooses your own card or another player's card; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -1088,7 +1087,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap two other players' cards, blind.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Wrangle two cards (`wrangle`; entry 40 of the full roster's default night order, with Horse Thief).
-  - *Swap two players' cards, blind?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses 2 different cards (each another player's card); swaps the two cards.
+  - *Swap two players' cards, blind?* (OPTIONAL (may be declined)): chooses 2 different cards (each another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -1101,7 +1100,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Make a match (`matchmake`; entry 42 of the full roster's default night order).
   - *Look at a player's card* (MANDATORY): chooses another player's card; sees the role of the chosen card.
-  - *Swap it with another player's card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses another player's card; swaps the two cards.
+  - *Swap it with another player's card?* (OPTIONAL (may be declined)): chooses another player's card; swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -1179,7 +1178,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Sees a player's card or two centre cards.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer, scout. Copies allowed: up to 12.
 - **Night:** performs Read the stars (`stargaze`; entry 23 of the full roster's default night order).
-  - *Look at a player's card* (OPTIONAL (declining it means doing the next step instead, under any table rule)): chooses another player's card; sees the role of the chosen card.
+  - *Look at a player's card* (OPTIONAL (may be declined)): chooses another player's card; sees the role of the chosen card.
   - *Or look at two centre cards* (MANDATORY): only if the step before was declined; chooses 2 different cards (each a centre card); sees the role of the chosen cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
@@ -1204,7 +1203,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap any two players' cards, blind.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Bolt through the herd (`bolt`; entry 41 of the full roster's default night order).
-  - *Swap any two players' cards, blind* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses 2 different cards (each your own card or another player's card); swaps the two cards.
+  - *Swap any two players' cards, blind* (OPTIONAL (may be declined)): chooses 2 different cards (each your own card or another player's card); swaps the two cards.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.
@@ -1240,7 +1239,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Library:** extended (the archive: fully playable, shown on request). **In one line:** Reveals a Centaur's card to everyone.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer, scout. Copies allowed: up to 12.
 - **Night:** performs Hold up a torch (`unmask`; entry 54 of the full roster's default night order).
-  - *Look at a player's card?* (OPTIONAL (may be declined, unless the Mandatory-night-steps rule is on)): chooses another player's card; sees the role of the chosen card; then if the card just seen showed a Centaur-team role, everyone is shown that role at that seat at dawn (as the actor saw it: a disguise or a twin fools it too), not who revealed it.
+  - *Look at a player's card?* (OPTIONAL (may be declined)): chooses another player's card; sees the role of the chosen card; then if the card just seen showed a Centaur-team role, everyone is shown that role at that seat at dawn (as the actor saw it: a disguise or a twin fools it too), not who revealed it.
 - **A look at this card shows:** this card, unless distorted.
 - **Day / vote / chat powers:** none.
 - **Win:** with the Centaur team.

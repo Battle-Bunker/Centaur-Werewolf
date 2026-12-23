@@ -79,9 +79,8 @@ const stage4: Arm[] = [
   { label: "O4-forgery7x4", center: 4, players: SEVEN, deck: ["werewolf", "werewolf", "counterfeiter", "forger", "sage", "notary", "signet", "centaur", "herald", "herder", "sentry"] },
   { label: "O5-hush7x4", center: 4, players: SEVEN, deck: ["werewolf", "werewolf", "hush", "sage", "notary", "centaur", "centaur", "herald", "rustler", "herder", "sentry"] },
   { label: "O6-combined7x5", center: 5, players: SEVEN, deck: ["werewolf", "duncentaur", "moonsage", "sage", "notary", "cutpurse", "pickpocket", "poacher", "mistweaver", "counterfeiter", "hush", "herald"] },
-  { label: "O7-control-mandatory7x4", center: 4, players: SEVEN, rules: { mandatorySteps: true }, deck: control7 },
 ];
-write("stage4-owner", "The owner's families, each isolated against a 7/4 control deck, then combined; O7 is the control under the mandatory-night-steps rule. Default rules unless stated.", tables(stage4, a => 30 + stage4.indexOf(a)));
+write("stage4-owner", "The owner's families, each isolated against a 7/4 control deck, then combined. Default rules unless stated.", tables(stage4, a => 30 + stage4.indexOf(a)));
 // ── stage 5: the Pyre and the copiers ──
 const control5 = ["werewolf", "werewolf", "sage", "notary", "centaur", "herald", "rustler", "sentry"];
 const withPhoenix = (kind: string): Arm => ({ label: `P2-${kind}5x4`, center: 4, players: FIVE, deck: ["werewolf", "werewolf", "phoenix", kind, "sage", "notary", "centaur", "herald", "sentry"] });

@@ -641,13 +641,7 @@ describe("distortion", () => {
   });
 });
 
-describe("table rules for passivity", () => {
-  it("makes optional steps mandatory under the rule: no skip in plans or in forced moves", () => {
-    const s = state(["rustler", "sage", "werewolf"], ["herald", "centaur", "sentry"], { mandatorySteps: true });
-    const shape = shapeOf(s);
-    expect(validDecision(ROLE.rustler.steps![1], 0, shape, { kind: "skip" })).toMatch(/mandatory/);
-    for (let seed = 1; seed < 50; seed++) expect(randomDecision(ROLE.rustler.steps![1], 0, shape, rng(seed)).kind).toBe("do");
-  });
+describe("moves drawn at random", () => {
   it("forces a uniformly random move over every legal decision, multi-target and declining included", () => {
     const shape = { players: 4, center: 3 };
     const step = NIGHT_ACTION.stampede.steps[0];

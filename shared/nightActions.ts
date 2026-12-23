@@ -206,7 +206,7 @@ export const NIGHT_ACTIONS: NightAction[] = [
     id: "stargaze", name: "Read the stars", phase: "look",
     description: "Looks at one other player's card, or at two centre cards.",
     steps: [
-      { id: "player", title: "Look at a player's card", optional: true, alternative: true, doLabel: "Look", skipLabel: "Look at two centre cards instead", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
+      { id: "player", title: "Look at a player's card", optional: true, doLabel: "Look", skipLabel: "Look at two centre cards instead", pick: { pools: ["others"], count: 1 }, effects: [look("picks")] },
       { id: "centre", title: "Or look at two centre cards", insteadOf: "player", pick: { pools: ["center"], count: 2 }, effects: [look("picks")] },
     ],
   },
