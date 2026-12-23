@@ -106,6 +106,12 @@ http.route({ path: "/ai/answer", method: "POST", handler: httpAction(async (ctx,
   if (!report || !(rooms as string[]).includes(report)) return json({ error: "not a turn of your rooms" }, 403);
   return json(await ctx.runMutation(internal.ai.answer, { turn: b.turn as never, answer: b.answer ?? null, chatSeen: b.chatSeen ?? 0, meta: b.meta, ...(b.error ? { error: b.error } : {}), ...(typeof b.sent === "string" && b.reply != null ? { sent: b.sent, reply: b.reply, seatBlock: typeof b.seatBlock === "string" ? b.seatBlock : undefined } : {}) }));
 }) });
+http.route({ path: "/ai/log", method: "POST", handler: httpAction(async (ctx, req) => {
+  const rooms = await runnerRooms(ctx, req);
+  if (!rooms.length) return json({ error: "unknown runner key" }, 401);
+  const log = await ctx.runQuery(internal.ai.finishedLog, { rooms });
+  return log ? json({ log }) : json({ error: "no finished game with only AI players" }, 404);
+}) });
 http.route({ path: "/mcp", method: "GET", handler: notAllowed });
 http.route({ path: "/mcp", method: "DELETE", handler: notAllowed });
 

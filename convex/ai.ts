@@ -428,6 +428,19 @@ export const roomsForRunner = internalQuery({
   handler: async (ctx, a) => (await ctx.db.query("rooms").withIndex("runner", q => q.eq("ai.runnerKeyHash", a.keyHash)).collect()).map(r => r._id),
 });
 
+/** The game log of a finished game that only AI players sat in, for its runner to keep: a local server's own copy goes with it. With a person seated, never: it holds their private notes. */
+export const finishedLog = internalQuery({
+  args: { rooms: v.array(v.id("rooms")) },
+  handler: async (ctx, a) => {
+    for (const id of a.rooms) {
+      const room = await ctx.db.get(id);
+      if (room?.phase !== "ended" || (await aiSeats(ctx, room)).length !== (room.game as Game).seats.length) continue;
+      return ctx.db.query("gameLog").withIndex("game", q => q.eq("room", id).eq("game", room.round)).collect();
+    }
+    return null;
+  },
+});
+
 /** For the drivers and the result: every AI turn of a room's current or given round, with what it cost. */
 export const turnsReport = internalQuery({
   args: { room: v.id("rooms"), round: v.optional(v.number()) },

@@ -91,8 +91,8 @@ export default defineSchema({
   /**
    * Everything that happened at a table, in order: one row per transaction that changed something, with what was done and
    * every stored value it changed (convex/recorded.ts, shared/gameLog.ts). Rows are never changed or deleted, whatever
-   * becomes of the room. It rebuilds a game exactly as it was at any moment. It holds hidden information and no function
-   * serves it: read with `npx convex data gameLog` (docs/architecture.md, "The game log").
+   * becomes of the room. It rebuilds a game exactly as it was at any moment. It holds hidden information and no player
+   * is ever served it: read with `npx convex data gameLog` (docs/architecture.md, "The game log").
    */
   gameLog: defineTable({
     room: v.id("rooms"),

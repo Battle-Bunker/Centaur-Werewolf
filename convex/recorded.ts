@@ -6,7 +6,8 @@
  *
  * It imports nothing from this folder that itself defines mutations: they are built while modules load.
  *
- * The log holds everything hidden in a game. Nothing serves it: it is read with the deploy key alone.
+ * The log holds everything hidden in a game. No player is ever served it: it is read with the deploy key, and by the
+ * runner of a finished game that had only AI players (convex/ai.ts `finishedLog`).
  */
 import { internalMutation as plainInternal, mutation as plain, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
