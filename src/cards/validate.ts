@@ -42,6 +42,7 @@ export function nearestPairs() {
 export const ACCEPTED_NEAR: [string, string][] = [
   ["duncentaur", "horsethief"], ["moonthief", "horsethief"], ["poacher", "horsethief"], ["tracker", "horsethief"],
   ["matchmaker", "turncoat"], ["matchmaker", "outrider"], ["cuckoo", "gadfly"],
+  ["poacher", "keeneye"], ["hollowsage", "keeneye"], ["whisperer", "sleeper"],
   ["fogbank", "palefoal"], ["moonthief", "palefoal"], ["poacher", "palefoal"], ["drifter", "assayer"], ["drover", "scapegoat"], ["embercarrier", "firefly"], ["falsewitness", "firefly"],
 ];
 const accepted = (a: string, b: string) => ACCEPTED_NEAR.some(([x, y]) => (x === a && y === b) || (x === b && y === a));

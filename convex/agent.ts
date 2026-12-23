@@ -10,12 +10,12 @@ import { tokenName, tokenSlot } from "../shared/suspicions";
 import { v } from "convex/values";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleShown, type Progress, type StepPlan } from "../shared/engine";
+import { actingRole, copierOptions, deckProblem, freshProgress, isAuto, isPhoenix, legalTargets, orderOf, publicMarks, seededRng, shapeOf, shuffle, visibleRevealed, visibleShown, type Progress, type StepPlan } from "../shared/engine";
 import { actionName } from "../shared/nightActions";
 import { describeRequired } from "../shared/mustDeal";
 import { describeOrder, entryAction } from "../shared/nightOrder";
 import { nightTimeline } from "../shared/timeline";
-import { aRole, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
+import { aRole, canDecline, condSource, legalRoles, pickCount, ROLE, ROLES, TEAM_NAME, type RoleId, type Slot } from "../shared/roles";
 import { canonical, snapshotConfig } from "../shared/presets";
 import { loadedFrom } from "./presets";
 import { describeRules, noiseWarning, rulesOf, type Rules } from "../shared/settings";
@@ -129,7 +129,7 @@ export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): stri
   const noise = rules ? noiseWarning(rules) : null;
   if (noise) out.push(noise);
   const any = (...ids: RoleId[]) => ids.some(id => deck.includes(id));
-  const movers = deck.filter(r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "swap" || e.kind === "rotate")) || ROLE[r]?.dayPower === "swap");
+  const movers = deck.filter(r => ROLE[r]?.steps?.some(s => s.effects.some(e => e.kind === "swap" || e.kind === "swapIn" || e.kind === "rotate")) || ROLE[r]?.dayPower === "swap");
   if (movers.length) out.push(`Cards move in this deck (${[...new Set(movers)].map(r => ROLE[r].name).join(", ")}): your own card may have been moved without your knowing, and a moved card takes its team with it. Every look shows a card as it was at that moment.`);
   const dups = [...new Set(deck)].filter(r => deck.filter(x => x === r).length > 1);
   if (dups.length) out.push(`Several copies of ${dups.map(r => ROLE[r].name).join(", ")}: two players can hold the same role and act in the same turn.`);
@@ -142,7 +142,13 @@ export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): stri
   if (any("eavesdropper")) out.push("An Eavesdropper is in this deck: a Werewolf may hold an exact copy of one role's true night results, so two players can make the same true claim.");
   if (any("biter")) out.push("A Biter is in this deck: a player may have been bitten onto the Werewolf team. They keep their true night results and may know a wolf's seat.");
   if (any("stalkinghorse")) out.push("A Stalking Horse is in this deck: it wakes with the pack and knows what they know. If whoever holds it is eliminated, the Werewolf team wins, even if a Werewolf falls too.");
-  if (any("stalwart")) out.push("A Stalwart is in this deck: whoever HOLDS it when the votes are counted cannot be eliminated (others tied with them still fall). Piling votes on its holder is wasted; it may have been moved, so the player dealt it may no longer be safe.");
+  if (any("stalwart")) out.push("A Stalwart is in this deck: whoever HOLDS it when the votes are counted cannot be eliminated (others tied with them still fall, and if they alone have the most votes, the next most voted with at least 2 falls instead). it may have been moved, so the player dealt it may no longer be safe.");
+  if (any("sire")) out.push("A Sire is in this deck: a Werewolf card is always dealt to the centre, and a Sire dealt to a player swapped it with another player's card. That player is now a Werewolf and was not told, and their own card lies in the centre.");
+  if (any("sleeper")) out.push("A Sleeper is in this deck: a Werewolf the pack knows, but who does not know the pack.");
+  if (any("torchbearer")) out.push("A Torchbearer is in this deck: a player's card may be shown to everyone at dawn, as the Torchbearer saw it at the end of the night. A disguise, or a card that passes for a Centaur's, fools it.");
+  if (any("mule")) out.push("A Mule is in this deck: if whoever HOLDS it is eliminated, so is the player they voted for. If that player is a Werewolf, the Mule's own fall does not count towards the Blood Price.");
+  if (any("warder")) out.push("A Warder is in this deck: whoever its holder votes for cannot be eliminated. If that player has the most votes, the next most voted (at least 2) falls instead.");
+  if (any("moonstruck")) out.push("A Moonstruck is in this deck: if any player holding a Werewolf card votes for its holder, it becomes a Werewolf before the count, so a Werewolf's vote can hand the Centaurs a Werewolf to eliminate.");
   if (any("denkeeper")) out.push("A Den Keeper is in this deck: a wolf ally (not a Werewolf if eliminated) who, after the moves, saw the current card of every player who believed they were a Werewolf. It may know that a Werewolf's card was moved away without their knowing, or where a Werewolf card went.");
   if (any("ostler")) out.push("An Ostler is in this deck: it saw a centre card and had to swap it with some player's card (possibly its own), so a centre card may now sit with a player who was not told.");
   if (any("wrangler")) out.push("A Wrangler is in this deck: it blindly swapped two OTHER players' cards and kept its own. Neither holder was told, so two players can each honestly report a dealt role that is no longer theirs, and a claimed Wrangler's two seats are worth checking against everyone's claims.");
@@ -237,7 +243,7 @@ export const view = internalQuery({
         /** In the lobby: what must change before game_start will deal (null: ready to start). */
         startProblem: game ? null : deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rules, room.settings.mustDeal),
       },
-      learned: null, nightTimeline: null, yourNightSteps: null, copier: null, night: null, proclamations: null, marks: null, day: null, vote: null, result: null,
+      learned: null, nightTimeline: null, yourNightSteps: null, copier: null, night: null, proclamations: null, revealed: null, marks: null, day: null, vote: null, result: null,
       chat: chat(scope, rows, a.chatSince ?? 0),
       chatCount: rows.length,
       chatOpen: room.phase === "lobby" || room.phase === "day" || room.phase === "ended" || (room.phase === "vote" && rules.chatDuringVote),
@@ -262,7 +268,7 @@ export const view = internalQuery({
           const plan = plans[step.id] as StepPlan | undefined;
           const raw = legalTargets(step, seat, shape), roles = legalRoles(step, shape.deck!, role.id);
           const targets = [...raw.filter(t => t.k === "p"), ...shuffle(raw.filter(t => t.k === "c"), order)];
-          const optional = step.optional && !shape.mandatory;
+          const optional = canDecline(step, shape);
           const decisionFor = (n: number) => (step.pick ? { kind: "pick", targets: targets.slice(n, n + pickCount(step, shape)), ...(step.names ? { role: roles[0] } : {}) } : step.names ? { kind: "name", role: roles[0] } : { kind: "do" });
           const possible = [...new Set(shape.deck!)];
           return {
@@ -270,7 +276,7 @@ export const view = internalQuery({
             status: plan ? "rule written (you can change it until planning ends)" : "NO RULE: a random legal decision is made for you when the night resolves",
             note: step.onlyIfAlone ? "Only happens if no other player was dealt a card of the pack; if it does not happen, you are told."
               : step.ifNotDealt ? `Only happens if no other player was dealt a ${ROLE[step.ifNotDealt]?.name ?? step.ifNotDealt} (or a card that passes for one); your first step tells you which.`
-              : step.unlessCopied ? "Only happens if your first look did not make you a copy (it showed a Centaur-team card)." : null,
+              : step.unlessCopied ? "Only happens if your first look did not make you a copy (it showed a Centaur-team card)." : step.insteadOf ? "Only happens if you decline the step before." : null,
             choices: [
               ...(step.pick ? [{ kind: "pick", targetsNeeded: pickCount(step, shape), orByRule: { kind: "pick", targets: [], random: { avoid: ["known"] }, ...(step.names ? { role: roles[0] } : {}), means: "draw the targets at random among the legal ones when your action resolves, leaving out the seats you are told of tonight (e.g. your pack); avoid may also hold \"seen\", or be empty" }, legalTargets: targets.map(t => ({ slot: t, label: slotLabelOf(t), is: t.k === "p" && t.i === seat ? "your own card" : slotName(t) })), ...(step.names ? { alsoName: "a role from legalRoles, as \"role\"" } : {}) }] : step.names ? [{ kind: "name", means: "name a role from legalRoles, as \"role\"" }] : [{ kind: "do", means: step.doLabel ?? "Do it" }]),
               ...(optional ? [{ kind: "skip", means: step.skipLabel ?? "Skip" }] : []),
@@ -312,6 +318,7 @@ export const view = internalQuery({
       ...(ended && s.forged ? { FORGED: "This proclamation was the Forger's." } : {}),
       note: "Not proof: a Forger's proclamation looks exactly the same (this deck has one, possibly in the centre). A real one was true at that moment of the night as its maker saw it (distortion applies); later turns may have moved the cards.",
     }));
+    out.revealed = game.state.dawn && visibleRevealed(game.state).length ? visibleRevealed(game.state).map(r => ({ says: `${who(r.seat)} was seen holding ${aRole(r.role)} at the end of the night, and everyone was shown it.`, seat: r.seat, role: ROLE[r.role].name, note: "A Torchbearer revealed it. A disguise or a card that passes for another may have fooled it." })) : null;
     out.marks = game.state.dawn ? publicMarks(game.state).map(m => ({ what: m.label, on: who(m.seat), seat: m.seat, note: m.role === "cuckoo" ? "Whoever holds this Cuckoo card when the votes are counted wins if this seat is eliminated and they are not." : null })) : null;
 
     if (room.phase === "night") {

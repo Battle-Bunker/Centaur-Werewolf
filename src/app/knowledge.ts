@@ -94,11 +94,17 @@ export function markersFor(v: View, journal: LogEntry[], viewer: number): Record
     const slots = shownSlots(sh);
     for (const s of slots) add(s, { label: slots.length > 1 ? `1 of ${slots.length}: ${roleName(sh.role)}?` : `Said ${roleName(sh.role)}`, role: sh.role, team: ROLE[sh.role]?.team, tone: "shown", title: shownSentence(sh, v, viewer) });
   }
+  for (const r of v.game?.revealed ?? []) {
+    add({ k: "p", i: r.seat }, { label: `Shown ${roleName(r.role)}`, role: r.role, team: ROLE[r.role]?.team, tone: "shown", title: revealedSentence(r, v, viewer) });
+  }
   for (const m of v.game?.marks ?? []) {
     add({ k: "p", i: m.seat }, { label: pinWord(m.label), tone: "mark", title: `${m.label} lies on ${v.players[m.seat]?.name ?? `seat ${m.seat}`}: everyone sees it, nobody knows who laid it.` });
   }
   return out;
 }
+
+/** A card a Torchbearer revealed, as a sentence. */
+export const revealedSentence = (r: { seat: number; role: RoleId }, v: View, viewer: number) => `Revealed to everyone: at the end of the night, ${who(v, r.seat, viewer)} looked like ${aRole(r.role)}. A disguise can fool a Torchbearer.`;
 
 type ShownLike = { slots?: Slot[]; slot?: Slot; role: RoleId; by: RoleId; atDawn: boolean };
 /** The cards a proclamation names (pairs now; a single slot from older data). */

@@ -6,6 +6,7 @@
 import { useMemo, useState } from "react";
 import { TIMERS } from "../../shared/commands";
 import { deckProblem } from "../../shared/engine";
+import { foundBy } from "../../shared/onu";
 import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } from "../../shared/settings";
 import { requiredCards } from "../../shared/mustDeal";
@@ -163,14 +164,14 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
   const [full, setFull] = useFullLibrary();
   const deck = v.settings.deck;
   const query = q.trim().toLowerCase();
-  const match = (r: RoleDef) => !query || `${r.name} ${r.card} ${r.blurb}`.toLowerCase().includes(query);
+  const match = (r: RoleDef) => foundBy(r, q);
   // The primary set (and anything already in the deck) by default; a search or the full-library switch reaches the rest.
   const shown = (r: RoleDef) => !!query || offered(r, deck, full);
   const hidden = hiddenCount(deck);
   return (
     <div className="deck-builder">
       <div className="deck-tools">
-        <label className="deck-search"><IconSearch size={15} /><input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={`Search ${ROLES.length} cards`} aria-label="Search the cards" /></label>
+        <label className="deck-search"><IconSearch size={15} /><input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder={`Search ${ROLES.length} cards, or a One Night role`} aria-label="Search the cards" /></label>
         <label className="check"><input type="checkbox" checked={onlyIn} onChange={e => setOnlyIn(e.target.checked)} /> Only cards in the deck</label>
         {!onlyIn && (hidden > 0 || full) && (
           <button type="button" className="btn btn-quiet library-toggle" aria-pressed={full} onClick={() => setFull(!full)} title="The primary set is the lean, tested core; the extended library holds every other card, all playable.">

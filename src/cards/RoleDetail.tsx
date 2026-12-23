@@ -9,6 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { NIGHT_ACTION, NIGHT_PHASES } from "../../shared/nightActions";
+import { onuOf } from "../../shared/onu";
 import { ROLE, TEAM_NAME, roleName, type RoleDef, type RoleId } from "../../shared/roles";
 import { ordinal } from "../../shared/text";
 import { ROSTER_TURNS, rolesInTurn } from "../app/teams";
@@ -43,6 +44,7 @@ export function RoleDetail({ role, atNight, headingId }: {
 }) {
   const r = ROLE[role];
   if (!r) return null;
+  const onu = onuOf(role);
   const actions = (r.night ?? []).map(a => NIGHT_ACTION[a]).filter(Boolean);
   return (
     <div className="role-detail">
@@ -71,12 +73,13 @@ export function RoleDetail({ role, atNight, headingId }: {
           </dd>
           {r.steps && r.steps.length > 0 && <><dt>Steps</dt><dd>{r.steps.map(s => `${s.title}${s.optional ? " (may decline)" : ""}`).join(" → ")}</dd></>}
           {r.looksAs && <><dt>When looked at</dt><dd>Shows as a {roleName(r.looksAs)} (except to the Werewolf team).</dd></>}
-          {r.vote && <><dt>At the vote</dt><dd>{r.vote.weight ? `Whoever holds it votes ${r.vote.weight === 2 ? "twice" : `${r.vote.weight} times`}.` : r.vote.takesTargetDown ? "If eliminated, takes their vote target down too." : r.vote.spared ? "Whoever holds it can be eliminated without counting against the Centaurs." : r.vote.immune ? "Whoever holds it cannot be eliminated." : r.vote.breaksTie ? "If the vote ties for the most, whoever holds it decides: only the tied seat they voted for falls." : "Protects whoever they vote for."}</dd></>}
+          {r.vote && <><dt>At the vote</dt><dd>{r.vote.weight ? `Whoever holds it votes ${r.vote.weight === 2 ? "twice" : `${r.vote.weight} times`}.` : r.vote.takesTargetDown ? "If eliminated, takes their vote target down too." : r.vote.spared ? "Whoever holds it can be eliminated without counting against the Centaurs." : r.vote.turnsWolf ? "If a player holding a Werewolf card votes for whoever holds it, it becomes a Werewolf." : r.vote.immune ? "Whoever holds it cannot be eliminated." : r.vote.breaksTie ? "If the vote ties for the most, whoever holds it decides: only the tied seat they voted for falls." : "Protects whoever they vote for."}</dd></>}
           {r.chat && <><dt>In the day</dt><dd>{CHAT_WORDS[r.chat] ?? r.chat}</dd></>}
           {r.dayPower && <><dt>In the day</dt><dd>{DAY_WORDS[r.dayPower] ?? r.dayPower}</dd></>}
           {r.decoy && <><dt>If eliminated</dt><dd>Its team wins the main result outright.</dd></>}
           {r.heir && <><dt>At dawn</dt><dd>Becomes {r.heir === "werewolf" ? "a Werewolf" : "a Phoenix"} if no player holds one.</dd></>}
           {r.win && <><dt>Wins</dt><dd>{WIN_TEXT[r.win]}</dd></>}
+          {onu && <><dt>In One Night</dt><dd><span className="onu-name">{onu.name}</span>{onu.differs ? ` ${onu.differs}` : ""}</dd></>}
           {r.max < 12 && <><dt>Copies</dt><dd>Up to {r.max} in a deck.</dd></>}
         </dl>
       </div>

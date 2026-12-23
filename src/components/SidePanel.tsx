@@ -8,7 +8,7 @@ import { ROLE, roleName, type RoleId } from "../../shared/roles";
 import { noiseWarning } from "../../shared/settings";
 import { actionName } from "../../shared/nightActions";
 import { viaLabel } from "../../shared/text";
-import { looseFacts, notices, shownSentence } from "../app/knowledge";
+import { looseFacts, notices, revealedSentence, shownSentence } from "../app/knowledge";
 import { useApp, usePrevious, type View } from "../app/store";
 import { deckWarnings, proclamationForgers } from "../app/teams";
 import { Avatar, CommandButton, RoleCard, TurnHead, ordinal } from "./bits";
@@ -197,6 +197,7 @@ function Day({ v }: { v: View }) {
             {proclamationForgers(v.settings.deck).length > 0 && <p className="quiet small">A Forger is in this deck: any of these may be forged, and looks exactly like a real one.</p>}
           </div>
         )}
+        {(game.revealed ?? []).map((r, i) => <p key={`r${i}`} className="fact fact-mark"><RoleIcon role={r.role} />{revealedSentence(r, v, mine.seat)}</p>)}
         {marks.length > 0 && marks.map((m, i) => <p key={i} className="fact fact-mark"><RoleIcon role={m.role} />{m.label} lies on <b>{v.players[m.seat]?.name ?? `seat ${m.seat}`}</b>. Everyone sees it; nobody knows who laid it.</p>)}
       </section>
       {warnings.length > 0 && (

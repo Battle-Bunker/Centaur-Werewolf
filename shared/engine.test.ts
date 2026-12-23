@@ -42,7 +42,7 @@ describe("deal", () => {
   it("gives every night role in the deck one turn, in wake order, dealt or not", () => {
     // An entry of the night is a night action (shared/nightActions.ts); the pack wakes once, as one group action.
     expect(nightTurns(["centaur", "sentry", "werewolf", "werewolf", "farrier", "sage", "chiron"])).toEqual(["pack", "scent", "read", "glance", "shoe", "watch"]);
-    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "allies", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "egg", "read", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "listen"]);
+    expect(nightTurns(ROLES.map(r => r.id))).toEqual(["glean", "echo", "brood", "kin", "lure", "carry", "pack", "allies", "yoke", "scent", "glamour", "wisp", "track", "veil", "fog", "mirage", "sire", "egg", "read", "pry", "stargaze", "apprentice", "turn", "compare", "attest", "glance", "proclaim", "forge", "poach", "rustle", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "bolt", "matchmake", "stampede", "count", "den", "bond", "lateswap", "watch", "bite", "flank", "wake", "tend", "unmask", "dew", "listen"]);
     // A twin acts in its original's turn: one public turn for the pair, and the original's turn even if only the twin is in the deck.
     expect(nightTurns(["sage", "moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);
     expect(nightTurns(["moonsage", "centaur"])).toEqual(["allies", "read", "glance"]);

@@ -49,6 +49,8 @@
 .gallery-detail-step .stepper.is-wide .stepper-n { flex: 1; font-size: 14px; }
 .gallery-detail-step .stepper.is-wide .btn { width: auto; padding: 0 12px; gap: 6px; }
 .gallery-detail-step .stepper.is-wide .btn:first-child { width: 36px; padding: 0; }
+.gallery-onu { display: block; margin-top: 4px; text-align: center; font-size: 13px; color: var(--ink-2); }
+.gallery-onu > span[aria-hidden] { font: 700 11px var(--font); letter-spacing: .08em; color: var(--muted); }
 .gallery-traits { margin: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .gallery-traits > div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; }
 .gallery-traits dt { font: 700 12px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

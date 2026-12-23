@@ -1,6 +1,6 @@
 # The character gallery: how the roles are organised for browsing
 
-The game has 62 characters built from about twenty kinds of night effect, three day powers and a handful of flags
+The game has 84 characters built from about twenty kinds of night effect, three day powers and a handful of flags
 (`shared/roles.ts`, `shared/nightActions.ts`). A deck builder does not think in those terms. They ask questions like
 "what can swap its own card?", "who looks at the centre?", "which cards count as a Werewolf?", "what gets extra
 votes?". The gallery answers those with **one set of tabs and four facets**.
@@ -55,7 +55,8 @@ swaps, touching its own card". That is the whole vocabulary; there are no hidden
 
 Values within a facet are alternatives (Sees *or* Swaps); facets narrow each other (Swaps *and* a Werewolf). Each chip
 shows how many cards it would leave if chosen, given everything else selected; a chip that would leave none is
-dimmed. "Clear" resets every facet; the tab and search stay.
+dimmed. "Clear" resets every facet; the tab and search stay. The search also takes One Night Ultimate Werewolf role names
+(`shared/onu.ts`), and shows such a match even while the extended library is hidden.
 
 ## The overlay
 

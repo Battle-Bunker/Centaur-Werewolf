@@ -121,6 +121,21 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   oxpecker: { a: "#63908c", b: "#41595c", dir: "down" },
   oldnag: { a: "#536a71", b: "#879ca2", dir: "down" },
   gadfly: { a: "#547f8a", b: "#9cb6b6", dir: "right" },
+  // The One Night Ultimate Werewolf matches (shared/onu.ts), each in its own team's region
+  stargazer: { a: "#034c7c", b: "#3025a8", dir: "anti" },
+  dewreader: { a: "#adcbf3", b: "#6c6484", dir: "right" },
+  brumby: { a: "#9154d9", b: "#60109e", dir: "anti" },
+  nightmare: { a: "#2c3193", b: "#5e0fa1", dir: "radial" },
+  groom: { a: "#c2b1f6", b: "#5c5373", dir: "radial" },
+  yearling: { a: "#51436d", b: "#b3a6c8", dir: "radial" },
+  warder: { a: "#bda4ff", b: "#8c66f5", dir: "radial" },
+  moonstruck: { a: "#2190f9", b: "#76c4fe", dir: "down" },
+  yokemate: { a: "#b384f8", b: "#d4c8fe", dir: "down" },
+  torchbearer: { a: "#597993", b: "#b8dbfe", dir: "down" },
+  mule: { a: "#5b2c8b", b: "#ad85ff", dir: "radial" },
+  sire: { a: "#e45358", b: "#f59283", dir: "right" },
+  keeneye: { a: "#f7505b", b: "#8a0132", dir: "radial" },
+  sleeper: { a: "#7b004a", b: "#c74d84", dir: "radial" },
 };
 
 /** A radial gradient reaches its second colour this far from its centre (a share of the card's width): 78% of the way to the farthest corner. */

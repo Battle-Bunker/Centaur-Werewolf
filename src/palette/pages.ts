@@ -5,7 +5,8 @@
  */
 import { availability, COMMAND, SCOPE_ORDER, TIMERS, type AccountScope, type CommandId } from "../../shared/commands";
 import { isAuto, legalTargets, type Decision } from "../../shared/engine";
-import { CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
+import { foundByOnu, onuOf } from "../../shared/onu";
+import { canDecline, CENTER_MAX, CENTER_MIN, legalRoles, pickCount, ROLE, ROLES, roleName, sameSlot, TEAM_NAME, type RoleDef, type RoleId, type Shape, type Slot, type StepDef } from "../../shared/roles";
 import { describeRules, RULE_DEF, type RuleId } from "../../shared/settings";
 import { requiredCards } from "../../shared/mustDeal";
 import { rosterOf } from "../../shared/roster";
@@ -23,6 +24,8 @@ export interface PickOption {
   role?: RoleId;
   /** Ask for a second Enter first, saying this. */
   confirm?: string;
+  /** Listed only for a query this accepts (a card outside the shown library, asked for by its familiar name). */
+  onlyFor?(query: string): boolean;
 }
 export type Page =
   | { kind: "pick"; title: string; options: PickOption[]; empty?: string; onPick(id: string): Page | void | Promise<Page | void> }
@@ -46,14 +49,15 @@ const seatOptions = (v: View | null | undefined, extra?: (seat: number) => strin
 /** The single-target decisions of a step (and Skip / Do it). Steps with several targets are picked one page per target. */
 function decisions(step: StepDef, seat: number, shape: Shape): Decision[] {
   const out: Decision[] = step.pick && pickCount(step, shape) === 1 ? legalTargets(step, seat, shape).map(t => ({ kind: "pick" as const, targets: [t] })) : step.pick ? [] : [{ kind: "do" }];
-  if (step.optional && !shape.mandatory) out.push({ kind: "skip" });
+  if (canDecline(step, shape)) out.push({ kind: "skip" });
   return out;
 }
 
 /** Pick a role: the primary set and the deck's cards first (as in the deck builder), the extended library behind one more row. */
 const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv, all = fullLibrary()): Page => {
   const deck = env.view?.settings.deck ?? [];
-  const roles = ROLES.filter(r => offered(r, deck, all)).sort((a, b) => Number(a.library === "extended") - Number(b.library === "extended"));
+  const listed = (r: RoleDef) => offered(r, deck, all);
+  const roles = ROLES.filter(r => listed(r) || onuOf(r.id)).sort((a, b) => Number(a.library === "extended") - Number(b.library === "extended"));
   const more = all ? 0 : hiddenCount(deck);
   return {
     kind: "pick", title: COMMAND[cmd].title,
@@ -61,7 +65,7 @@ const rolePick = (cmd: "setup.addRole" | "setup.removeRole", env: PageEnv, all =
       ...roles.map(r => {
         const can = env.view ? availability(COMMAND[cmd], env.view.context, { role: r.id }) : { ok: true as const };
         const count = deck.filter(x => x === r.id).length;
-        return { id: r.id, role: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck`, unavailable: can.ok ? undefined : can.reason };
+        return { id: r.id, role: r.id, label: r.name, detail: `${TEAM_NAME[r.team]}${r.library === "extended" ? " · extended library" : ""} · ${count} in the deck${onuOf(r.id) ? ` · One Night: ${onuOf(r.id)!.name}` : ""}`, unavailable: can.ok ? undefined : can.reason, ...(listed(r) ? {} : { onlyFor: (q: string) => foundByOnu(r.id, q) }) };
       }),
       ...(more ? [{ id: MORE, label: `Show full library (${more} more)`, detail: "Every other card: playable, outside the lean primary set" }] : []),
     ],
@@ -299,7 +303,7 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
         kind: "pick", title: count > 1 ? `${title(e)}: ${picked.length + 1} of ${count}` : title(e),
         options: [
           ...options.map(t => ({ id: `${t.k}${t.i}`, label: slotLabel(t, v, mine.seat), detail: picked.length ? `After ${picked.map(p => slotLabel(p, v, mine.seat)).join(" → ")}` : count > 1 ? "First" : "Whatever you see before. Conditions are set in the plan panel." })),
-          ...(e.step.optional && !shape.mandatory && !picked.length ? [{ id: "skip", label: e.step.skipLabel ?? "Skip" }] : []),
+          ...(canDecline(e.step, shape) && !picked.length ? [{ id: "skip", label: e.step.skipLabel ?? "Skip" }] : []),
         ],
         onPick: async id => {
           if (id === "skip") return send(e, { kind: "skip" });
