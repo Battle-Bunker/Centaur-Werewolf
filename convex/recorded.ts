@@ -44,9 +44,13 @@ async function touch(log: Log, id: Id<"rooms">): Promise<Touched | null> {
   return t;
 }
 
-/** A heartbeat of a player who never went offline changes nothing anyone could see. */
-const onlyAlive = (before: Doc<"players">, value: Json) =>
-  Object.keys(value).join() === "lastSeenAt" && before.lastSeenAt !== undefined && value.lastSeenAt !== undefined && value.lastSeenAt - before.lastSeenAt < ONLINE_TIMEOUT_MS;
+/** A heartbeat that is no part of a game: the player never went offline, or nothing is being played (an open tab beats for days). */
+async function onlyAlive(db: Db, before: Doc<"players">, value: Json) {
+  if (Object.keys(value).join() !== "lastSeenAt" || value.lastSeenAt === undefined) return false;
+  if (before.lastSeenAt !== undefined && value.lastSeenAt - before.lastSeenAt < ONLINE_TIMEOUT_MS) return true;
+  const phase = (await db.get(before.room))?.phase;
+  return phase === "lobby" || phase === "ended";
+}
 
 function recordingDb(log: Log): Db {
   const { db } = log;
@@ -57,11 +61,15 @@ function recordingDb(log: Log): Db {
     const id = args[op === "delete" ? args.length - 1 : args.length - 2] as string, table = tableOf(db, id);
     if (!table) return raw[op](...args);
     const before = await raw.get(id);
-    if (!before || (op === "patch" && table === "players" && onlyAlive(before, args[args.length - 1]))) return raw[op](...args);
+    if (!before || (op === "patch" && table === "players" && (await onlyAlive(db, before, args[args.length - 1])))) return raw[op](...args);
     const was = clean(table, before), room = await touch(log, table === "rooms" ? before._id : before.room);
     await raw[op](...args);
     const ops = changeOf(table, was, clean(table, await raw.get(id)));
-    if (ops.length) room?.changes.push({ t: table, id, ...(log.act === undefined ? {} : { act: log.act }), ops });
+    const act = log.act === undefined ? {} : { act: log.act };
+    if (ops.length) room?.changes.push({ t: table, id, ...act, ops });
+    // The deal: who is connected, which the lobby does not log.
+    if (table === "rooms" && !was.game && room && (await db.get(id as Id<"rooms">))?.game)
+      for (const p of await db.query("players").withIndex("room", q => q.eq("room", id as Id<"rooms">)).collect()) if (p.lastSeenAt !== undefined) room.changes.push({ t: "players", id: p._id, ...act, ops: [{ p: ["lastSeenAt"], v: p.lastSeenAt }] });
   };
   const insert = async (table: string, value: Json) => {
     const logged = (LOGGED as readonly string[]).includes(table);
