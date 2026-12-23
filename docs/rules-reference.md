@@ -502,7 +502,7 @@ Roles with no night action: Stalwart, Bellwether, Chiron, Signet, Old Nag, Sleep
 ## 9. Every card
 
 Cards are in two libraries. The **primary** library is the lean set offered first when building a deck, chosen from the
-balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Foal, Rustler, Pickpocket, Herder, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover. Every other card is in the **extended**
+balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Foal, Rustler, Cutpurse, Pickpocket, Ostler, Herder, Wrangler, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover, Pale Foal. Every other card is in the **extended**
 library: fully playable, one click away in the deck builder and the roles gallery, and addable by id (`setup.addRole`).
 
 ## Werewolf team
@@ -881,7 +881,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Pale Foal (`palefoal`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** A Werewolf that looks like a Foal.
+- **Library:** primary (shown first when building a deck). **In one line:** A Werewolf that looks like a Foal.
 - **Team:** Werewolf team. **Counts as a Werewolf:** yes. **Pack:** wakes knowing the other pack seats and gets the census. Tags: wolf, pack. Copies allowed: up to 12.
 - **Night:** performs The pack wakes (`pack`, a group action; entry 9 of the full roster's default night order, with Werewolf, Stalking Horse, Glamour, Moon-Thief, Tracker, Eavesdropper, Biter, Mirage, Grey Herder, Sire, Keen-Eye); and The lone wolf's scent (Pale Foal) (`scent-palefoal`; entry 13 of the full roster's default night order).
   - *Meet the pack* (automatic): learns which other seats were DEALT a card tagged "pack" (journal label "The pack"); then learns the roles DEALT to the centre (not where, not what is there now), per the Den Census rule.
@@ -989,7 +989,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Cutpurse (`cutpurse`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap with a player, then looks.
+- **Library:** primary (shown first when building a deck). **In one line:** May swap with a player, then looks.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Cut a purse (`steal`; entry 42 of the full roster's default night order).
   - *Swap with a player?* (OPTIONAL (may be declined)): chooses another player's card; swaps their own card with it; then sees the role of their own (new) card.
@@ -1035,7 +1035,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Ostler (`ostler`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May see and give out a centre card.
+- **Library:** primary (shown first when building a deck). **In one line:** May see and give out a centre card.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: scout. Copies allowed: up to 12.
 - **Night:** performs Stable a horse (`stable`; entry 48 of the full roster's default night order).
   - *Peek at a centre card?* (OPTIONAL (may be declined)): chooses a centre card; sees the role of the chosen card.
@@ -1113,7 +1113,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Wrangler (`wrangler`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** May swap two other players' cards, blind.
+- **Library:** primary (shown first when building a deck). **In one line:** May swap two other players' cards, blind.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: none. Copies allowed: up to 12.
 - **Night:** performs Wrangle two cards (`wrangle`; entry 49 of the full roster's default night order).
   - *Swap two players' cards, blind?* (OPTIONAL (may be declined)): chooses 2 different cards (each another player's card); swaps the two cards.
