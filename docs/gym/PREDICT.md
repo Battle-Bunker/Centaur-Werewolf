@@ -32,6 +32,9 @@ For each roster, a best estimate and an 80% range for:
 
 Predict again when a role's logic changes: predictions carry the deck's role versions and only meet games of the same ones.
 
+`npx tsx sim/balance/flip.ts` asks a related question of the games already played: which features of a deal and night go with
+a winner that repeats. Its leads are worth a one-card roster contrast, not a conclusion.
+
 ## Keeping it honest
 
 - **Blind.** A brief holds rules, role texts, deal frequencies and sample deals. It never holds a result of a roster it asks

@@ -142,11 +142,12 @@ function historyText(exclude: Set<string>, epochs: Set<string>): string {
   const ids = [...new Set(games.map(g => canon(g.roster)))].filter(id => !exclude.has(id));
   const rows = ids.flatMap(id => {
     let r: Roster; try { r = roster(id); } catch { return []; }
-    const o = observe(games.filter(g => canon(g.roster) === id));
-    return [`- ${id} (${r.deck.length - r.center} players; ${r.deck.map(x => ROLE[x]?.name ?? x).join(", ")}${Object.keys(r.rules).length ? `; settings ${JSON.stringify(r.rules)}` : ""}): ${o.games} games; ${metricsFor(r.deck).filter(m => o.at[m]).map(m => `${m} ${pct(o.at[m]!.x)} (+-${Math.round(100 * o.at[m]!.se)})`).join(", ")}`];
+    // Games under today's rules where there are enough, older ones otherwise (marked).
+    const mine = games.filter(g => canon(g.roster) === id), now = mine.filter(g => g.epoch === epochNow() && ((g as Row & { roleKey?: string }).roleKey ?? "") === roleKey(id)), old = now.length < 8, o = observe(old ? mine : now);
+    return [`- ${id}${old && mine.some(g => g.epoch !== epochNow()) ? " [older rules]" : ""} (${r.deck.length - r.center} players; ${r.deck.map(x => ROLE[x]?.name ?? x).join(", ")}${Object.keys(r.rules).length ? `; settings ${JSON.stringify(r.rules)}` : ""}): ${o.games} games; ${metricsFor(r.deck).filter(m => o.at[m]).map(m => `${m} ${pct(o.at[m]!.x)} (+-${Math.round(100 * o.at[m]!.se)})`).join(", ")}`];
   });
   const stale = epochNow() !== "gym-1" && games.some(g => g.epoch === "gym-1");
-  return rows.length ? ["# History: what other rosters did", `Same measures as you are asked for; +- is one standard error.${stale ? " Some of these games were played before two rule changes: wolf allies now learn who the Werewolves are, and with nobody on the Werewolf team the Centaurs now win by eliminating a Kindler." : ""}`, ...rows].join("\n") : "";
+  return rows.length ? ["# History: what other rosters did", `Same measures as you are asked for; +- is one standard error.${stale ? " Rosters marked [older rules] were mostly played before two rule changes: wolf allies now learn who the Werewolves are, and with nobody on the Werewolf team the Centaurs now win by eliminating a Kindler." : ""}`, ...rows].join("\n") : "";
 }
 /** The gym's current epoch, wherever the constant lives (sim/gym/epoch.ts, before 23 Dec sim/gym/cli.ts). */
 function epochNow(): string {
@@ -192,12 +193,12 @@ function brief() {
 
 // ───────────── statistical predictors ─────────────
 /** Observed profiles of every roster except `exclude`; the current epoch counts first, older ones where it has nothing. */
-function known(exclude: Set<string>, epoch: string): { deck: string[]; pyre: boolean; o: Obs }[] {
+function known(exclude: Set<string>, epoch: string): { deck: string[]; pyre: boolean; now: boolean; o: Obs }[] {
   const games = readLedger(HOME).filter(g => g.valid && !exclude.has(canon(g.roster)));
   return [...new Set(games.map(g => canon(g.roster)))].flatMap(id => {
     try {
       const mine = games.filter(g => canon(g.roster) === id), now = mine.filter(g => g.epoch === epoch && ((g as Row & { roleKey?: string }).roleKey ?? "") === roleKey(id)), deck = roster(id).deck;
-      return [{ deck, pyre: hasPyre(deck), o: observe(now.length >= 8 ? now : mine) }];
+      return [{ deck, pyre: hasPyre(deck), now: now.length >= 8, o: observe(now.length >= 8 ? now : mine) }];
     } catch { return []; }
   });
 }
@@ -209,11 +210,11 @@ function statistical(id: string, epoch: string): Record<"base-rate" | "similar-d
   for (const m of metricsFor(deck)) {
     const xs = past.filter(k => k.o.at[m]);
     // Precision-weighted mean with the flat guess as one pseudo-roster; the spread between rosters sets the interval.
-    const w = xs.map(k => 1 / (0.12 ** 2 + k.o.at[m]!.se ** 2)), w0 = 1 / 0.2 ** 2;
+    const w = xs.map(k => 1 / ((k.now ? 0.12 : 0.3) ** 2 + k.o.at[m]!.se ** 2)), w0 = 1 / 0.2 ** 2;
     const mu = (flat[m] * w0 + xs.reduce((a, k, i) => a + w[i] * k.o.at[m]!.x, 0)) / (w0 + w.reduce((a, b) => a + b, 0));
     const guess = (p: number, sd: number): Guess => ({ p: clamp(p), low: clamp(p - 1.28 * sd), high: clamp(p + 1.28 * sd) });
     out["base-rate"][m] = guess(mu, 0.14);
-    const g = gp(xs.map(k => ({ k: similarity(deck, k.deck), y: k.o.at[m]!.x - mu, se: k.o.at[m]!.se })), xs.map(a => xs.map(b => similarity(a.deck, b.deck))), 0.14);
+    const g = gp(xs.map(k => ({ k: similarity(deck, k.deck), y: k.o.at[m]!.x - mu, se: Math.hypot(k.o.at[m]!.se, k.now ? 0 : 0.2) })), xs.map(a => xs.map(b => similarity(a.deck, b.deck))), 0.14);
     out["similar-decks"][m] = guess(mu + g.mean, g.sd);
   }
   return out;
@@ -262,7 +263,7 @@ function register() {
   const keep = `${HOME}/predictions/${batch}`; mkdirSync(keep, { recursive: true });
   for (const f of readdirSync(`${WORK}/${batch}`)) writeFileSync(`${keep}/${f}`, readFileSync(`${WORK}/${batch}/${f}`));
   console.log(`${fresh.length} prediction(s) registered for ${m.rosters.length} roster(s), epoch ${m.epoch}${m.backtest ? " (backtest)" : ""}.\n`);
-  if (m.backtest) console.log(ranking(rows, m.rosters)); else { argv.push("--rosters", m.rosters.join(","), "--epoch", m.epoch); refresh(); }
+  if (m.backtest) console.log(ranking(rows, m.rosters)); else { argv.push("--epoch", m.epoch); refresh(); } // every roster, so that all chances in the ranking are comparable
 }
 /** Distance of the win shares from even, 0 = every team wins equally often. */
 const skew = (x: Partial<Record<Metric, { p: number }>>) => { const s = (["centaur", "werewolf", "pyre"] as Metric[]).flatMap(k => (x[k] ? [x[k]!.p] : [])); return Math.max(...s) - Math.min(...s); };
@@ -328,7 +329,7 @@ function corrector(past: Scored[], epoch: string, excludeRoster: string): (autho
   const memo = new Map<string, ReturnType<typeof calibrate>>();
   return (author, k, g) => {
     const key = `${author}|${k}`;
-    if (!memo.has(key)) memo.set(key, calibrate(past.filter(s => authorOf(s.p) === author && s.p.roster !== excludeRoster && s.perMetric[k]).map(s => ({ said: s.p.metrics[k]!.p, was: s.o.at[k]!.x, se: Math.hypot(s.o.at[k]!.se, s.epoch === epoch ? 0 : 0.08) }))));
+    if (!memo.has(key)) memo.set(key, calibrate(past.filter(s => authorOf(s.p) === author && s.p.roster !== excludeRoster && s.perMetric[k]).map(s => ({ said: s.p.metrics[k]!.p, was: s.o.at[k]!.x, se: Math.hypot(s.o.at[k]!.se, s.epoch === epoch ? 0 : 0.25) }))));
     const c = memo.get(key)!, p = clamp(c.at(g.p)), sd = Math.max((g.high - g.low) / 2.56, c.sd);
     return { p, low: clamp(p - 1.28 * sd), high: clamp(p + 1.28 * sd) };
   };
