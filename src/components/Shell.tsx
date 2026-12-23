@@ -32,6 +32,7 @@ import { AccountMenu, SignIn } from "./SignIn";
 import { Table } from "./Table";
 import { TimeWarning } from "./TimeWarning";
 import { TurnTrack } from "./TurnTrack";
+import { VoteClock } from "./VoteClock";
 import { CardBack } from "../cards/RoleIcon";
 
 export function Shell() {
@@ -39,10 +40,10 @@ export function Shell() {
   const account = useAccount();
   const phase = view?.phase;
   const dusk = phase === "night";
-  const theme = phase === "night" ? "night" : "day";
+  const theme = phase === "night" ? "night" : phase === "vote" ? "vote" : "day";
   const inRoom = route.kind === "room" && !!view?.me;
   if (view?.me) noteSeated(view.code);
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0b1712" : "#efe6d1"); }, [theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0b1712" : theme === "vote" ? "#7d0f16" : "#efe6d1"); }, [theme]);
   useEffect(() => { document.title = view ? `${view.code} · ${phase === "lobby" ? "Lobby" : phase === "night" ? "Night" : phase === "day" ? "Day" : phase === "vote" ? "Vote" : "Result"} · Centaur Werewolf` : "Centaur Werewolf"; }, [view?.code, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -73,6 +74,7 @@ export function Shell() {
           <div className={`stage${ui.sidebar ? "" : " no-side"}`}>
             <main className="table-area" id="main" tabIndex={-1}>
               <TurnTrack />
+              <VoteClock />
               <TimeWarning />
               <MediaBar />
               <Table />

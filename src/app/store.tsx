@@ -33,7 +33,7 @@ export type Message = View["messages"][number];
 
 /** Targets on the table that can be clicked right now, and what clicking one does. `chosen` is in pick order. */
 export interface Picker { legal: Slot[]; chosen: Slot[]; hint: string; ordered?: boolean; /** Everything is chosen already: the targets stay clickable, but quietly. */ done?: boolean; onPick(slot: Slot): void }
-export interface Ui { assistant: boolean; sidebar: boolean; dock: number }
+export interface Ui { assistant: boolean; sidebar: boolean; dock: number; /** The clock's sounds (src/app/sounds.ts), remembered by this browser. */ sounds: boolean }
 export interface PaletteInit { page?: string }
 export type Tab = "mine" | "chat";
 /** A key just made, shown once. */
@@ -112,7 +112,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
   if (raw && !viewFailing) noteClock(raw.serverNow - Date.now());
   const view = last.current.view;
   const mutate = useMutation(api.commands.run);
-  const [ui, setUiState] = useState<Ui>(() => ({ assistant: false, sidebar: true, dock: readNumber("cw.dock", 220) }));
+  const [ui, setUiState] = useState<Ui>(() => ({ assistant: false, sidebar: true, dock: readNumber("cw.dock", 220), sounds: readNumber("cw.sounds", 1) === 1 }));
   const setUi = useCallback((patch: Partial<Ui>) => setUiState(u => { if (patch.dock) saveNumber("cw.dock", patch.dock); return { ...u, ...patch }; }), []);
   const [picker, setPicker] = useState<Picker | null>(null);
   const [palette, setPalette] = useState<{ open: boolean; init?: PaletteInit }>({ open: false });
@@ -205,6 +205,7 @@ export function AppProvider({ children, resetConnection }: { children: ReactNode
     if (cmd.runs === "client") {
       if (id === "ui.toggleAssistant") setUiState(u => ({ ...u, assistant: !u.assistant }));
       if (id === "ui.toggleSidebar") setUiState(u => ({ ...u, sidebar: !u.sidebar }));
+      if (id === "ui.toggleSounds") setUiState(u => { saveNumber("cw.sounds", u.sounds ? 2 : 1); return { ...u, sounds: !u.sounds }; });
       if (id === "ui.showRoles") { closePalette(); setDialog({ kind: "roles" }); }
       if (id === "ui.showInPlay") { closePalette(); setDialog(d => (d?.kind === "inplay" ? null : { kind: "inplay" })); }
       if (id === "ui.showAdvanced") { closePalette(); setDialog({ kind: "advanced" }); }

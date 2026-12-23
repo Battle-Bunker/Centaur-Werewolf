@@ -123,13 +123,13 @@ export function Avatar({ name, bot, size = "fill", image }: { name: string; bot?
 }
 
 /** Time left until `until`, as a ring that drains from `from`. */
-export function CountdownRing({ from, until, size = 64, children, label }: { from: number; until: number; size?: number; children?: ReactNode; label?: string }) {
+export function CountdownRing({ from, until, size = 64, children, label, lowMs = 5000 }: { from: number; until: number; size?: number; /** From this much time left the ring is red. */ lowMs?: number; children?: ReactNode; label?: string }) {
   const now = useNow(200);
   const left = Math.max(0, until - now);
   const frac = until > from ? left / (until - from) : 0;
   const r = size / 2 - 3, c = 2 * Math.PI * r;
   return (
-    <span className={`ring${left < 5000 ? " is-low" : ""}`} style={{ width: size, height: size }} role="timer" aria-label={`${label ?? "Time left"}: ${clock(left)}`}>
+    <span className={`ring${left < lowMs ? " is-low" : ""}`} style={{ width: size, height: size }} role="timer" aria-label={`${label ?? "Time left"}: ${clock(left)}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} />
         <circle className="ring-fill" cx={size / 2} cy={size / 2} r={r} strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />

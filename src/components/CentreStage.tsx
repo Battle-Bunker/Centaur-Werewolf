@@ -7,7 +7,7 @@ import { countLine, deckProblem } from "../../shared/engine";
 import { ROLE, roleName, slotKey, type RoleId, type Slot } from "../../shared/roles";
 import type { Marker } from "../app/knowledge";
 import { useApp, useNow, type Picker } from "../app/store";
-import { clock } from "../../shared/text";
+import { digits } from "../app/countdown";
 import { shownSlots } from "../app/knowledge";
 import { myNight } from "../app/night";
 import { isCopier, teamShort } from "../app/teams";
@@ -139,7 +139,7 @@ function NightNow({ size, compact }: { size: number; compact: boolean }) {
 
 function DayNow({ size, compact }: { size: number; compact: boolean }) {
   const { view } = useApp();
-  const now = useNow(500);
+  const now = useNow(250);
   const v = view!, game = v.game!, mine = game.mine;
   const humans = v.players.filter(p => !p.bot);
   const ready = humans.filter(p => game.ready[p.seat]).length;
@@ -149,11 +149,11 @@ function DayNow({ size, compact }: { size: number; compact: boolean }) {
   const meReady = !!mine && !!game.ready[mine.seat];
   return (
     <div className={`now now-day${compact ? " is-compact" : ""}`}>
-      <CountdownRing from={ends - v.settings.daySeconds * 1000} until={ends} size={ring} label="Time left to talk">
-        <IconSun size={ring * 0.42} strokeWidth={1.3} />
+      <CountdownRing from={ends - v.settings.daySeconds * 1000} until={ends} size={ring} label="Time left to talk" lowMs={60_000}>
+        <span className="ring-time mono" style={{ fontSize: ring * 0.25 }}>{digits(left)}</span>
       </CountdownRing>
       <div className="now-text">
-        <span className="eyebrow">Discussion · <span className="mono">{clock(left * 1000)}</span> left</span>
+        <span className="eyebrow"><IconSun size={14} /> Discussion</span>
         <h3>{ready} of {humans.length} ready to vote</h3>
         {!compact && !mine && <p>You are watching this round.</p>}
         {mine && !compact && <div className="now-actions" title={meReady ? "You are ready. The vote opens when everyone is, or when time is up." : "Talk it over. The vote opens when everyone is ready, or when time is up."}><CommandButton id="day.ready" args={{ ready: !meReady }} variant={meReady ? "quiet" : "primary"} icon={<IconHand size={16} />}>{meReady ? "Not ready yet" : "I am ready to vote"}</CommandButton></div>}
@@ -174,10 +174,10 @@ function VoteNow({ size, compact }: { size: number; compact: boolean }) {
   return (
     <div className={`now now-vote${compact ? " is-compact" : ""}${left < 6000 ? " is-urgent" : ""}`}>
       <CountdownRing from={ends - (v.settings.voteSeconds ?? 20) * 1000} until={ends} size={ring} label="Time left to vote">
-        <IconVote size={ring * 0.42} strokeWidth={1.3} />
+        <span className="ring-time mono" style={{ fontSize: ring * 0.25 }}>{digits(Math.ceil(left / 1000))}</span>
       </CountdownRing>
       <div className="now-text">
-        <span className="eyebrow">The vote · <span className="mono">{clock(left)}</span></span>
+        <span className="eyebrow"><IconVote size={14} /> The vote</span>
         <h3>{voted} of {humans.length} {humans.length === 1 ? "has" : "have"} voted</h3>
         {!compact && <p>{!mine ? "You are watching this round." : mine.vote === null ? "Click a player to vote. Anyone who has not voted when time runs out votes at random." : `You vote for ${v.players[mine.vote]?.name}. Click someone else to change it.`}</p>}
       </div>

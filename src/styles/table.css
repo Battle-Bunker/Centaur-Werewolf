@@ -262,3 +262,6 @@ button.centre-card { cursor: pointer; }
 .token-option.is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); font-weight: 700; }
 .token-clear { margin-top: 8px; width: 100%; justify-content: center; font-size: 13px; }
 .seat-bar .seat-tokens + .presence { margin-left: 4px; }
+/* The clock itself, inside the ring (the discussion and the vote). */
+.ring-time { font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+.ring.is-low .ring-time { color: var(--danger); }

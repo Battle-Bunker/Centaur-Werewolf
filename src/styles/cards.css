@@ -8,7 +8,7 @@
   position: absolute; inset: 0; display: grid; grid-template-rows: 17cqw 1fr 25cqw; overflow: hidden;
   border-radius: 4.5cqw; background: var(--bg); box-shadow: var(--shadow-1);
 }
-:root[data-theme="night"] .rcard-in { box-shadow: 0 0 0 1px rgb(255 255 255 / .1), var(--shadow-1); }
+:root:is([data-theme="night"], [data-theme="vote"]) .rcard-in { box-shadow: 0 0 0 1px rgb(255 255 255 / .1), var(--shadow-1); }
 .rcard-title {
   display: grid; place-items: center; padding: 0 5cqw; background: var(--title); color: #fff;
   font: 700 min(10.5cqw, calc(150cqw / var(--chars))) / 1 var(--font); letter-spacing: .01em; white-space: nowrap; overflow: hidden;
@@ -73,7 +73,7 @@ img[data-role-icon]:focus-visible { outline-offset: 1px; }
   padding: 16px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r3);
   box-shadow: var(--shadow-2), var(--shadow-3); pointer-events: none; animation: role-preview-in .16s var(--ease-out) both;
 }
-:root[data-theme="night"] .role-preview { box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 18px 50px -10px rgb(0 0 0 / .8); }
+:root:is([data-theme="night"], [data-theme="vote"]) .role-preview { box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 18px 50px -10px rgb(0 0 0 / .8); }
 .role-preview.is-pinned { pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; outline: none; }
 .role-preview-close { position: sticky; float: right; top: 0; margin: -8px -8px 0 6px; z-index: 1; background: var(--card); }
 .role-preview .role-detail { flex-direction: row; align-items: flex-start; gap: 16px; }

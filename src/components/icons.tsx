@@ -45,6 +45,9 @@ export const IconSwap = (p: P) => <Icon {...p}><path d="M4 8h13l-3-3M20 16H7l3 3
 export const IconWifiOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.4A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.3-2.8M10.5 6.1A15 15 0 0 1 22 9.5M12 20h.01" /></Icon>;
 export const IconMirror = (p: P) => <Icon {...p}><ellipse cx="12" cy="9" rx="5.5" ry="6.5" /><path d="M12 15.5V21M9 21h6M9.5 6.5c.8-1 2-1.5 3-1.5" /></Icon>;
 export const IconMic = (p: P) => <Icon {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></Icon>;
+/** A loudspeaker: the clock's sounds, on and off. */
+export const IconSound = (p: P) => <Icon {...p}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500H4ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a7.8 7.8 0 0 1 0 11" /></Icon>;
+export const IconSoundOff = (p: P) => <Icon {...p}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500H4ZM16 9.500l5 5M21 9.500l-5 5" /></Icon>;
 export const IconMicOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M9 9v2a3 3 0 0 0 4.6 2.5M15 10.5V6a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.5 6.5 0 0 1-.4 2.2M12 17.5V21" /></Icon>;
 export const IconCamera = (p: P) => <Icon {...p}><rect x="2.5" y="6" width="13" height="12" rx="2" /><path d="m15.5 10.5 6-3v9l-6-3" /></Icon>;
 export const IconCameraOff = (p: P) => <Icon {...p}><path d="M3 3l18 18M6 6H4.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-.5M10.5 6h3a2 2 0 0 1 2 2v2.5l6-3v9l-3.2-1.6" /></Icon>;

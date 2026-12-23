@@ -156,7 +156,7 @@ function Day({ v }: { v: View }) {
       {v.phase === "day" ? (
         <section className="vote-box" aria-live="polite">
           <h2 className="section-title">Discussion</h2>
-          <p className="quiet small">Voting opens when every player is ready, when the host ends the talk, or when the timer runs out. Then everyone has {v.settings.voteSeconds ?? 20} seconds to vote{v.settings.rules.chatDuringVote ? "" : ", and the chat closes"}.</p>
+          <p className="quiet small">Voting opens when every player is ready, when the host ends the talk, or when the timer runs out. Then everyone has {v.settings.voteSeconds ?? 20} seconds to vote{v.settings.rules.chatDuringVote ? "" : v.media.configured ? ", and the chat, cameras and microphones close" : ", and the chat closes"}.</p>
           <div className={`ready-box${meReady ? " is-on" : ""}`}>
             <CommandButton id="day.ready" args={{ ready: !meReady }} variant={meReady ? "plain" : "primary"} icon={<IconHand size={16} />}>{meReady ? "Not ready after all" : "I am ready to vote"}</CommandButton>
             <span className="ready-count"><b>{readyCount}</b> of {humans.length} ready</span>

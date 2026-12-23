@@ -25,17 +25,17 @@ export function Curtain() {
     } else if (phase === "day" && pp === "night") {
       setShow({ key: Date.now(), kind: "day", title: "Dawn", sub: notices(view).length ? `${notices(view).map(n => n.title).join(". ")}. Look at your panel.` : "The cards lie where the night left them. Talk it over; when everyone is ready, the vote opens." });
     } else if (phase === "vote" && pp === "day") {
-      setShow({ key: Date.now(), kind: "vote", title: "The vote", sub: `The talking is over. ${view.settings.voteSeconds ?? 20} seconds: click the player you would eliminate.` });
+      setShow({ key: Date.now(), kind: "vote", title: "Vote now", sub: `${view.settings.rules.chatDuringVote ? "" : view.media.configured ? "Cameras and microphones are off. " : "The talking is over. "}${mine ? `You have ${view.settings.voteSeconds ?? 20} seconds: click the player you would eliminate.` : "You are watching this round."}` });
     } else if (phase === "ended" && (pp === "vote" || pp === "day")) {
       setShow({ key: Date.now(), kind: "ended", title: "The votes are in", sub: view.game?.final?.outcome.headline ?? "" });
     }
   }, [phase, round]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!show) return; const t = setTimeout(() => setShow(null), 2300); return () => clearTimeout(t); }, [show]);
+  useEffect(() => { if (!show) return; const t = setTimeout(() => setShow(null), show.kind === "vote" ? 1900 : 2300); return () => clearTimeout(t); }, [show]);
   if (!show) return null;
   return (
     <div key={show.key} className={`curtain curtain-${show.kind}`} role="status" aria-live="polite">
       <div className="curtain-body">
-        <span className="curtain-glyph">{show.kind === "night" ? <IconMoon size={56} strokeWidth={1.2} /> : show.kind === "day" ? <IconSun size={56} strokeWidth={1.2} /> : <IconVote size={56} strokeWidth={1.2} />}</span>
+        <span className="curtain-glyph">{show.kind === "night" ? <IconMoon size={56} strokeWidth={1.2} /> : show.kind === "day" ? <IconSun size={56} strokeWidth={1.2} /> : <IconVote size={show.kind === "vote" ? 96 : 56} strokeWidth={show.kind === "vote" ? 1.8 : 1.2} />}</span>
         <h2>{show.title}</h2>
         <p>{show.sub}</p>
       </div>
