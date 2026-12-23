@@ -166,7 +166,7 @@ export async function recordRound(ctx: MutationCtx, room: Doc<"rooms">, game: Ga
       };
     }),
     center: s.center, dealtCenter: s.dealtCenter, eliminated: o.deaths, winningTeam: o.winningTeam, winners: o.winners,
-    burned: o.burned, wolvesDown: o.wolvesDown, centaursDown: o.centaursDown, headline: o.headline, notes: o.notes,
+    burned: o.burned, pyreWon: o.pyreWon ?? o.burned, ...(o.hunt ? { hunt: o.hunt } : {}), wolvesDown: o.wolvesDown, centaursDown: o.centaursDown, headline: o.headline, notes: o.notes,
     rules: s.rules, deck: room.settings.deck,
     ...(game.dealSeed !== undefined ? { dealSeed: game.dealSeed } : {}), ...(game.fingerprint ? { fingerprint: game.fingerprint } : {}),
   });

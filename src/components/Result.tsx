@@ -51,7 +51,7 @@ export function Result() {
   const nightEnd = game.nightLength + 1;
   return (
     <div className="panel result">
-      <section className={`verdict verdict-${o.burned && o.winningTeam === "nobody" ? "pyre" : o.winningTeam}`}>
+      <section className={`verdict verdict-${(o.pyreWon ?? o.burned) && o.winningTeam === "nobody" ? "pyre" : o.winningTeam}`}>
         {won !== null && <div className={`verdict-you ${won ? "is-won" : "is-lost"}`}>{won ? "You won" : "You lost"}</div>}
         <h2>{verdictTitle(o)}</h2>
         <PlayAgain host={v.context.host} />
@@ -73,8 +73,8 @@ export function Result() {
           </li>
           {randomNight(final.log).length > 0 && <li><b>Left to chance.</b> <span className="decided-random">Night decisions made at random (no rule written in time): {randomNight(final.log).map(r => `${name(r.seat)}${r.count > 1 ? ` (${r.count})` : ""}`).join(", ")}.</span> Marked "random: no rule" in the night below.</li>}
           {final.bitten.length > 0 && <li><b>The bitten.</b> {final.bitten.map(b => name(b.seat)).join(", ")} played for the Werewolf team, whatever card they held.</li>}
-          <li><b>Centaurs and Werewolves.</b> {o.headline.replace(/ A Phoenix burned[^.]*\./, "")}</li>
-          <li className={o.burned ? "is-burn" : ""}><b>The Pyre.</b> {o.burned ? <><IconFlame size={14} /> A Phoenix burned: every Pyre card's holder wins{final.rules.burningDeniesWolves ? ", and the burning denies the Werewolf team" : ""}.</> : "No Phoenix burned."}</li>
+          <li><b>{o.hunt ? "The Kindler hunt." : "Centaurs and Werewolves."}</b> {o.headline.replace(/ A Phoenix burned[^.]*\./, "")}</li>
+          <li className={o.burned ? "is-burn" : ""}><b>The Pyre.</b> {o.burned ? <><IconFlame size={14} /> A Phoenix burned: every Pyre card's holder wins{final.rules.burningDeniesWolves && !o.hunt ? ", and the burning denies the Werewolf team" : ""}.</> : o.pyreWon ? "No Kindler fell, and no player held a Phoenix: every Pyre card's holder wins." : "No Phoenix burned."}</li>
           {o.notes.length > 0 && <li><b>Loners.</b> {o.notes.join(" ")}</li>}
         </ol>
       </section>
@@ -178,7 +178,7 @@ export function Eliminated({ v, final }: { v: View; final: Final }) {
         <ul className="eliminated-list">
           {o.deaths.map(seat => {
             const e = seatEnding(final, seat), c = o.counted?.[seat] ?? null;
-            const kind = c ? (c.as === "werewolf" ? "wolf" : c.as === "centaur" ? "centaur" : "none") : "none";
+            const kind = c ? (c.as === "werewolf" ? "wolf" : c.as === "centaur" ? "centaur" : c.as === "kindler" ? "pyre" : "none") : "none";
             return (
               <li key={seat} className={`eliminated-row is-${kind}${c?.burned ? " is-burn" : ""}`} data-counted={c?.as ?? ""}>
                 <RoleIcon role={e.role} />

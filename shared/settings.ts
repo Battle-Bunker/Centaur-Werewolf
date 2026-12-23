@@ -51,6 +51,8 @@ export interface Rules {
   burningDeniesWolves: boolean;
   /** What the Pyre needs when no player holds a Phoenix at the count: any Kindler eliminated, or nothing (it cannot win). */
   pyreFallback: "kindler" | "none";
+  /** The Centaurs' second quarry: with nobody on the Werewolf team and a Pyre card held, they win by eliminating a Kindler without a burning. */
+  kindlerHunt: boolean;
   /** Night noise, a percentage 0-100: the chance that a look at a card at night reports a random card of the deck instead (shared/engine.ts `inform`). */
   nightNoise: number;
   /**
@@ -84,6 +86,7 @@ export const DEFAULT_RULES: Rules = {
   phoenixKnowsKindlers: false,
   burningDeniesWolves: true,
   pyreFallback: "kindler",
+  kindlerHunt: true,
   nightNoise: 0,
   revealInstance: false,
 };
@@ -132,7 +135,7 @@ export const RULE_DEFS: RuleDef[] = [
   {
     id: "kindlerDeathVoids", kind: "boolean", title: "A Kindler's fall voids the day", tooltip: "Whether eliminating a Kindler (while a Phoenix is held) can be a Werewolf-team win.",
     on: "If a player holding a Pyre card that is not a Phoenix is eliminated while a Phoenix is held, and no Werewolf falls, no main team wins (and the Pyre does not win either). Eliminating a Kindler is no longer a free win for the wolves.",
-    off: "Eliminating a Kindler while a Phoenix is held is, like any elimination without a Werewolf, a Werewolf-team win.",
+    off: "With a Werewolf team at the table, eliminating a Kindler while a Phoenix is held is, like any elimination without a Werewolf, a Werewolf-team win.",
   },
   {
     id: "lureSparesPhoenix", kind: "boolean", title: "The Lure spares the Phoenix", tooltip: "Whether the Lure may dress the card dealt as the Phoenix.",
@@ -207,9 +210,14 @@ export const RULE_DEFS: RuleDef[] = [
   {
     id: "pyreFallback", kind: "choice", title: "When no Phoenix is held", tooltip: "What the Pyre needs if no player holds a Phoenix at the count.",
     options: [
-      { value: "kindler", means: "If no player holds a Phoenix card at the count, the Pyre wins if any player holding a Kindler card is eliminated (that counts as a burning)." },
+      { value: "kindler", means: "If no player holds a Phoenix card at the count, the Pyre wins if any player holding a Kindler card is eliminated (that counts as a burning). In a Kindler hunt it is the reverse: the Pyre wins if no Kindler falls." },
       { value: "none", means: "If no player holds a Phoenix card at the count, the Pyre cannot win." },
     ],
+  },
+  {
+    id: "kindlerHunt", kind: "boolean", title: "The Kindler hunt", tooltip: "What the Centaurs hunt when there is no Werewolf team to face.",
+    on: "The Centaurs hunt Werewolves first. If nobody is on the Werewolf team, they hunt Kindlers: they win if a Kindler falls and no Phoenix burns (the Blood Price still applies). Facing a Phoenix with no Kindlers, they win if it does not burn; facing Kindlers with no Phoenix, the Pyre wins if none of them falls. Nobody is told which hunt is on.",
+    off: "If nobody is on the Werewolf team, the Centaurs win only if nobody is eliminated.",
   },
   {
     id: "nightNoise", kind: "number", title: "Night noise", tooltip: "Roughly the chance, in percent, that a look at a card at night shows a random card from the deck instead.", min: 0, max: 100, unit: "%",

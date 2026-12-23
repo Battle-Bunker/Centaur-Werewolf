@@ -89,7 +89,7 @@ function card(r: RoleDef, turnPos: Map<string, number>): string {
   lines.push(`- **Day / vote / chat powers:** ${powers.length ? powers.join("; ") : "none"}.`);
   const win: string[] = [];
   if (r.win) win.push(`a loner: its holder ${WIN[r.win]}, alongside whatever team wins (lost if bitten)`);
-  else if (r.team === "pyre") win.push("with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5)");
+  else if (r.team === "pyre") win.push("with the Pyre: every Pyre card's holder wins when a player holding a Phoenix card is eliminated (see section 5; the Kindler hunt, 4b, applies when nobody is on the Werewolf team)");
   else win.push(`with the ${TEAM_NAME[r.team]}`);
   if (r.decoy) win.push(`if its holder is eliminated, the ${TEAM_NAME[r.team]} wins the main result outright (unless a burning denies it)`);
   if (r.heir === "phoenix") win.push("if the deck's Phoenix is not held by any player at dawn, this card becomes a Phoenix (its holder is told)");
@@ -191,8 +191,14 @@ ${ruleRows.join("\n")}
    card: the team of what it copied).
 4. **Main result** (Centaurs v. Werewolves).
    - (a) If an eliminated player holds a decoy (Stalking Horse), the Werewolf team wins.
-   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten): Centaurs win if
-     nobody is eliminated; otherwise no main team wins.
+   - (b) Else, if nobody is on the Werewolf team at all (no Werewolf-team card held, nobody bitten):
+     - **The Kindler hunt** (rule on by default), if any Pyre card is held. The Centaurs hunt Werewolves first; with none
+       to face, they hunt Kindlers (K = Kindlers eliminated: Pyre cards that are not a Phoenix). They win if K ≥ 1
+       (with Blood Price, K > C) and no Phoenix burns; if a Phoenix burns, only the Pyre wins. No Kindler held: they win
+       if the Phoenix does not burn. No Phoenix held: a Kindler's elimination is no burning, and the Pyre wins if K = 0
+       (unless "When no Phoenix is held" says the Pyre cannot win). Otherwise no team wins. Nobody is told that there
+       is no Werewolf team.
+     - With no Pyre card held, or the rule off: Centaurs win if nobody is eliminated; otherwise no main team wins.
    - (c) Else, with Blood Price: Centaurs win only if W > C (W = Werewolves eliminated, C = Centaur-team players
      eliminated). Without it: Centaurs win if W ≥ 1. Otherwise the Werewolf team wins (nobody eliminated included).
    - **No Werewolf held.** If no player holds a Werewolf card at the count (after a Whelp's turn at dawn) but someone is
@@ -207,7 +213,7 @@ ${ruleRows.join("\n")}
    - The result screen's "Eliminated" section lists each eliminated seat with how it counted (\`outcome.counted\`).
 5. **The burning.** If a player holding a Phoenix card is eliminated (a Phoenix: the card, a copy of it, or an Heir's
    card turned at dawn), every player holding a Pyre card wins, alive or dead. If no player holds a Phoenix at the
-   count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"). With
+   count, by default a Pyre card's holder being eliminated counts as the burning (rule "When no Phoenix is held"; never in a Kindler hunt). With
    "A burning denies the wolves" (default on), a burning removes any Werewolf-team win (the Stalking Horse's too), and
    the Centaurs keep their win only if it came from (c).
 6. **Loners.** The Cuckoo holder wins if its card's egged seat is eliminated and they are not; then the Oxpecker holder

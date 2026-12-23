@@ -115,6 +115,9 @@ export default defineSchema({
     winningTeam: v.string(),
     winners: v.array(v.number()),
     burned: v.boolean(),
+    /** The Pyre won, by a burning or by surviving a Kindler hunt; and the hunt's Kindlers held and eliminated (absent: no hunt, or an older row). */
+    pyreWon: v.optional(v.boolean()),
+    hunt: v.optional(v.object({ held: v.number(), down: v.number() })),
     wolvesDown: v.number(),
     centaursDown: v.number(),
     headline: v.string(),

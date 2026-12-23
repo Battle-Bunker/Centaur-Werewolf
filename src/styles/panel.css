@@ -239,6 +239,7 @@
 .eliminated-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: var(--r2); border-left: 4px solid var(--line-strong); background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .eliminated-row.is-wolf { border-left-color: var(--team-werewolf); }
 .eliminated-row.is-centaur { border-left-color: var(--team-centaur); }
+.eliminated-row.is-pyre { border-left-color: var(--team-pyre); }
 .eliminated-row.is-burn { background: color-mix(in srgb, var(--amber) 12%, transparent); }
 .eliminated-row img { width: 34px; height: 34px; border-radius: var(--r1); object-fit: cover; flex: none; box-shadow: var(--shadow-1); }
 .eliminated-text { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }

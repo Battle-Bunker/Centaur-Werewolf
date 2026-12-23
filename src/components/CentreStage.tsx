@@ -194,7 +194,7 @@ export function Verdict({ compact = false, width, boxRef }: { compact?: boolean;
   const v = view!, final = v.game!.final!, mine = v.game!.mine;
   const o = final.outcome;
   const won = mine ? o.winners.includes(mine.seat) : null;
-  const team = o.burned && o.winningTeam === "nobody" ? "pyre" : o.winningTeam;
+  const team = (o.pyreWon ?? o.burned) && o.winningTeam === "nobody" ? "pyre" : o.winningTeam;
   const title = verdictTitle(o);
   const size = width ? Math.round(Math.max(19, Math.min(36, width * (title.length > 30 ? 0.07 : 0.085)))) : undefined;
   return (
@@ -223,8 +223,9 @@ export function PlayAgain({ host, compact = false }: { host: boolean; compact?: 
 }
 
 /** The headline of a result: the main team, and the Pyre's burning. */
-export const verdictTitle = (o: { winningTeam: string; burned: boolean }) =>
+export const verdictTitle = (o: { winningTeam: string; burned: boolean; pyreWon?: boolean }) =>
   o.burned ? (o.winningTeam === "centaur" ? "The Centaurs win, and the Phoenix burns" : o.winningTeam === "werewolf" ? "The Werewolves win, and the Phoenix burns" : "The Phoenix burns: the Pyre wins")
+  : o.pyreWon ? "The Kindlers survive: the Pyre wins"
   : o.winningTeam === "nobody" ? "Nobody wins" : o.winningTeam === "werewolf" ? "The Werewolves win" : o.winningTeam === "centaur" ? "The Centaurs win" : `The ${teamShort(o.winningTeam as never)} wins`;
 
 function LobbyCentre({ w, h }: { w: number; h: number }) {
