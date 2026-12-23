@@ -25,6 +25,11 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
 - 10:32: new question. Do Centaurs win by counting, because every role has one copy? Two-copy decks DF5, DS5, DF8, DS8,
   DP8. Falsifier: they must beat PF5, LE8 and P8 by about 10 points of flip rate over 20 or more replays, and also beat
   NS5 and NS8, which only take the Sentry out (a dealt Sentry goes with fewer flips).
+- 10:51, 289 games, 34 rosters, none invalid. Overall flip rate 45%. The Pyre is now too weak in many decks (22% overall,
+  0 of 39 in AS7, PY8, EM8 and FF8, all stopped; so is PF6). Forecasters built on 9 December results do worst: the
+  rules and the player models both changed. Every feature lead for flips has faded to chance, except that a night which
+  makes both tables accuse the same seat fixes the winner. Next games: two-copy decks and controls to 16, the new Brander and Picket
+  swaps (BR5, BR8, PK5, PK8) to 16, the eight leaders to 24.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
 
