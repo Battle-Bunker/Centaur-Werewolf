@@ -770,3 +770,10 @@ mostly from the deal, and a stronger Pyre card would tilt the games it already c
 
 Predictions: the Pyre wins 28 to 35% in SM6, SM7 and SM8, and 22 to 28% in SK8. If the SM decks stay under 20% over 16
 games each, presence was not the cause.
+
+## 13. The three One Night swappers (23 Dec 2026)
+
+Chris asked for the Rustler, Ostler and Wrangler to follow One Night's Robber, Witch and Troublemaker exactly, and for
+the change to be part of the search. The Rustler is in nearly every deck, but no deck held an Ostler or a Wrangler. TW5,
+TO5, TW6, TW8 and TO8 each put one of them in a deck that already has games, one card changed. TA8 holds all three.
+They should be played only on a commit that has the new logic.

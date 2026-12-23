@@ -1,0 +1,17 @@
+{
+ "id": "TO5",
+ "name": "Pale Pyre with an Ostler",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "ostler",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Sentry -> Ostler (the Witch): the same test for the third One Night card. (23 Dec 2026, from PF5)"
+}
