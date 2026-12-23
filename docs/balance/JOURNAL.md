@@ -56,7 +56,13 @@ Budget: double a weekly limit, 10:00 to 14:00 UTC. The first run of this module.
   of 10 replays flipping, better than its parent PF5 on flips; CD8, CA8 and TD6 also look balanced over 12 or 13. All go to
   20 to 28 games. The Cutpurse alone starves the Pyre at five seats (CU5, 8%). SM7 and SM8 slipped (Werewolves 56-59%) and
   stop: the Stoker without a second Foal does not fix the big tables.
-- Quota: Chris's meter read 38% at 11:03 UTC after about 2,700 seats, so 1% is at least 71 seats. No limit reset tonight.
+- 12:05: a worker found first turns cut short in seats' tool output (they run to about 35,000 characters). Seats may read the
+  rest from their turn file, and most do; one said it answered without its style. The brief now says so up front, from the
+  next pin (not moved tonight). None of 6,031 votes was a random fallback: a vote answered in the wrong format uses the
+  seat's last stated lean.
+- Quota: the all-models meter read 38% at 11:03 UTC and 71% at 11:56. 448 games (2,964 seats) were recorded in between, so
+  1% is about 13.6 games or 90 seats, and a full double week is about 1,350 games. Plan from 11:57: full speed to 12:20,
+  half speed, then no new game once about 285 more are recorded (about 92%), so running games finish by about 96%.
 
 ## Run 1: 9 December 2026, campaigns c1 to c3 and the family census (epoch gym-1)
 

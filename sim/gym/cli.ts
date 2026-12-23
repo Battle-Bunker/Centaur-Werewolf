@@ -282,10 +282,12 @@ Loop:
    - "has not started yet" or "No turn for you yet": run the same command again.
    - "GAME OVER": stop and reply with just "done".
    - Otherwise it printed your turn: a request and the file to write your answer to.
+     The first turn is long and your tool output usually cuts it short. If you see it cut, read the whole turn first, from the
+     file named like your answer file but ending in .md: it holds your playing style.
 2. Decide, then write exactly the ONE JSON object the turn asks for, nothing else, with the Write tool to that file. Be quick: a late answer is lost.
 3. Go to 1.
 
-Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Never redirect or copy output to a file of your own: other seats share /tmp and you could read theirs. If the printed turn was cut short, read the whole of it from the file named like your answer file but ending in .md. Use no tools except those Bash commands, reading that file, and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
+Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Never redirect or copy output to a file of your own: other seats share /tmp and you could read theirs. The one other file you may read is your own turn's .md. Use no tools except those Bash commands, reading that file, and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
 
 ${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}
 Your final reply is just "done".`;
