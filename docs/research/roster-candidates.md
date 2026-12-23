@@ -773,10 +773,17 @@ games each, presence was not the cause.
 
 ## 13. The three One Night swappers (23 Dec 2026)
 
-Chris asked for the Rustler, Ostler and Wrangler to follow One Night's Robber, Witch and Troublemaker exactly, and for
-the change to be part of the search. The Rustler is in nearly every deck, but no deck held an Ostler or a Wrangler. TW5,
-TO5, TW6, TW8 and TO8 each put one of them in a deck that already has games, one card changed. TA8 holds all three.
-They should be played only on a commit that has the new logic.
+Chris asked for our equivalents of One Night's Robber (Cutpurse), Witch (Ostler) and Troublemaker (Wrangler) to follow
+its logic exactly, and for the change to be part of the search. All three may now decline. Only two older decks held any
+of them (G7 and HU6 were the only matches among the rosters on file), so each gets decks one card away from a leading one:
 
-Seven more follow from the other leading decks: TS6 (AS6), TP8 (P8), TD8 (DF8), TD6 (DF6) and TM7 (SM7) change one
-card each. TA5 (PF5) and TA6 (SM6) hold all three swappers.
+- Wrangler: TW5 (PF5), TW6 (PY6), TW8 (LE8), TP8 (P8), TD6 (DF6).
+- Ostler: TO5 (PF5), TO8 (LE8), TS6 (AS6), TD8 (DF8), TM7 (SM7).
+- Cutpurse: CU5 (PF5), CU6 (AS6), CU7 (SM7), CU8 (LE8), CD8 (DF8), each in place of the Rustler.
+- All three: CA5 (PF5) and CA8 (SM8).
+- TA5, TA6 and TA8 hold the Ostler and Wrangler beside the Rustler. They were built on the mistaken belief that the
+  Rustler was the Robber.
+
+Predictions: a declined swap is one more thing a player can truthfully or falsely claim, so these decks should flip a
+little more often than their parents. The Cutpurse decks should cost the Centaurs 2 to 6 points, because the Rustler
+always sees a card and the Cutpurse sees one only by trading its own.

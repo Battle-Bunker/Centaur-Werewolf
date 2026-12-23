@@ -1,0 +1,26 @@
+{
+ "id": "CU7",
+ "name": "Stoked Seven with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "stoker",
+  "sage",
+  "moonsage",
+  "cutpurse",
+  "assayer",
+  "centaur",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "mustDeal": {
+  "pyre": [
+   "stoker"
+  ]
+ },
+ "note": "Rustler -> Cutpurse. The Robber may take the Phoenix that the Stoker just gave out. (23 Dec 2026, from SM7)"
+}
