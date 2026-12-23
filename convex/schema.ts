@@ -36,6 +36,8 @@ export default defineSchema({
     preset: v.optional(v.object({ name: v.string(), source: v.union(v.literal("builtin"), v.literal("mine"), v.literal("import")), ref: v.optional(v.string()), by: v.optional(v.string()), loaded: v.string() })),
     /** When a video-call token was last issued for this room (convex/media.ts): rooms that never used video are never synced to LiveKit. */
     mediaAt: v.optional(v.number()),
+    /** The game whose log (`gameLog`) has begun: its first entry keeps the table as it stood (convex/recorded.ts). */
+    logged: v.optional(v.number()),
     /**
      * AI players at this table (convex/ai.ts): which driver answers their turns ("server": a Convex action calling the
      * Anthropic API, only where ANTHROPIC_API_KEY is set; "external": a runner process holding this room's runner key,
@@ -85,6 +87,27 @@ export default defineSchema({
     /** The whole report, as JSON. */
     report: v.string(),
   }).index("room", ["room", "at"]).index("session", ["player", "session"]),
+
+  /**
+   * Everything that happened at a table, in order: one row per transaction that changed something, with what was done and
+   * every stored value it changed (convex/recorded.ts, shared/gameLog.ts). Rows are never changed or deleted, whatever
+   * becomes of the room. It rebuilds a game exactly as it was at any moment. It holds hidden information and no function
+   * serves it: read with `npx convex data gameLog` (docs/architecture.md, "The game log").
+   */
+  gameLog: defineTable({
+    room: v.id("rooms"),
+    code: v.string(),
+    /** The game it belongs to (convex/scope.ts `talkGame`): the lobby counts to the game that follows. */
+    game: v.number(),
+    at: v.number(),
+    /** The commit the server ran (shared/buildId.ts): the rules and card texts of that moment. */
+    build: v.string(),
+    /** On a game's first row: the room and its players just before. */
+    start: v.optional(v.object({ room: v.optional(v.any()), players: v.array(v.object({ id: v.string(), doc: v.any() })) })),
+    acts: v.array(v.object({ id: v.string(), via: v.string(), seat: v.optional(v.number()), player: v.optional(v.string()), args: v.optional(v.any()) })),
+    changes: v.array(v.object({ t: v.string(), id: v.string(), act: v.optional(v.number()), ops: v.array(v.object({ p: v.array(v.union(v.string(), v.number())), v: v.optional(v.any()), kept: v.optional(v.boolean()) })) })),
+    hash: v.string(),
+  }).index("game", ["room", "game"]).index("code", ["code", "game"]),
 
   /**
    * One row per resolved round (convex/game.ts `recordRound`), written when the vote is counted and never deleted or

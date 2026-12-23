@@ -128,8 +128,8 @@ export async function endVote(ctx: MutationCtx, room: Doc<"rooms">) {
 }
 
 /**
- * The durable record of a resolved round (schema `roundResults`): the room keeps only its current game, so this row is
- * how a finished game can be reconstructed later. Added once, at the count, and never changed or deleted.
+ * How a round was counted (schema `roundResults`), to read at a glance; everything that led to it is in the game log
+ * (convex/recorded.ts). Added once, at the count, and never changed or deleted.
  */
 export async function recordRound(ctx: MutationCtx, room: Doc<"rooms">, game: Game) {
   const o = game.outcome!, s = game.state, played = heldRoles(s);

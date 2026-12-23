@@ -15,8 +15,7 @@
  * anywhere else it is ignored, and a person's name comes from their account alone.
  */
 import type { Auth } from "convex/server";
-import { internalMutation, query } from "./_generated/server";
-import { v } from "convex/values";
+import { query } from "./_generated/server";
 import { site } from "./mcp";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -70,29 +69,4 @@ export function isAccountNameOf(user: User, name: string): boolean {
 export const status = query({
   args: {},
   handler: async () => ({ google: googleConfigured(), devBypass: devBypass() }),
-});
-
-/**
- * Rooms from before accounts: no person in them is bound to a user, so nobody can sit in their seats again. Removes
- * up to `limit` of them with their players, chat and assistant connections, and says how many; run it until it
- * answers 0 (`npx convex run identity:removeLegacyRooms`). Never runs by itself.
- */
-export const removeLegacyRooms = internalMutation({
-  args: { limit: v.optional(v.number()) },
-  handler: async (ctx, { limit }) => {
-    let removed = 0;
-    for await (const room of ctx.db.query("rooms")) {
-      if (removed >= (limit ?? 25)) break;
-      const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", room._id)).collect();
-      if (players.some(p => p.user)) continue;
-      for (const p of players) {
-        for (const c of await ctx.db.query("credentials").withIndex("player", q => q.eq("player", p._id)).collect()) await ctx.db.delete(c._id);
-        await ctx.db.delete(p._id);
-      }
-      for (const m of await ctx.db.query("messages").withIndex("room", q => q.eq("room", room._id)).collect()) await ctx.db.delete(m._id);
-      await ctx.db.delete(room._id);
-      removed++;
-    }
-    return { removed };
-  },
 });

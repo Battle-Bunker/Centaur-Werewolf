@@ -12,16 +12,17 @@
  * the return on the first heartbeat after the window. Nothing about the effect leaves the server until the game ends.
  */
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
+import { internalMutation } from "./recorded";
 import type { Doc } from "./_generated/dataModel";
 import type { Game } from "./game";
 import { rulesOf } from "../shared/settings";
 import { loadScope } from "./scope";
+import { ONLINE_TIMEOUT_MS } from "../shared/gameLog";
 
 /** The app sends a heartbeat this often; MCP calls count too. */
 export const HEARTBEAT_MS = 5_000;
-/** A seat with no heartbeat for this long shows as offline: about three missed heartbeats, as a real drop would take. */
-export const ONLINE_TIMEOUT_MS = 16_000;
+export { ONLINE_TIMEOUT_MS };
 /**
  * A command the page stamped as sent longer ago than this is refused as unreachable, whenever it arrives (CR-20). The
  * page reports "Not sent" after its send deadline (10 s, src/app/store.tsx SEND_DEADLINE_MS); this leaves 2 s for an

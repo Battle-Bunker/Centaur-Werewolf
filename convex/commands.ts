@@ -8,7 +8,8 @@
  * server would refuse them.
  */
 import { ConvexError, v } from "convex/values";
-import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import { because, internalMutation, mutation } from "./recorded";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, isAccountCommand, type CommandId } from "../shared/commands";
@@ -451,7 +452,9 @@ export async function dispatch(ctx: MutationCtx, caller: Caller, code: string | 
   }
   const can = availability(cmd, contextOf(scope), parsed.data as Record<string, unknown>);
   if (!can.ok) return fail(can.reason);
-  return (await handler(ctx, scope, parsed.data, seatAgent ? null : caller.user, seatAgent ? (caller.ai ? "ai" : "agent") : accountAgent ? "agent" : "app")) ?? null;
+  const via: Via = seatAgent ? (caller.ai ? "ai" : "agent") : accountAgent ? "agent" : "app";
+  const act = { id, via, args: parsed.data, ...(scope && scope.seat >= 0 ? { seat: scope.seat } : {}), ...(scope?.me ? { player: scope.me._id } : {}) };
+  return (await because(ctx, act, () => handler(ctx, scope, parsed.data, seatAgent ? null : caller.user, via))) ?? null;
 }
 
 /** The app's way in: the palette and every button call this. */

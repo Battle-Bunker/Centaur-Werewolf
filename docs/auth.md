@@ -313,12 +313,8 @@ npx tsx sim/smoke.ts                                # the harness signs its seat
 Players used to be identified by a random token in the browser. Those rows stay valid (`players.token` is still in the
 schema, and `players.user` is optional), so the deploy needs no migration, but nobody can be those players again:
 their rooms are still there and can be opened by their link, yet every seat in them is orphaned, the host's included,
-and their assistant keys no longer work. Start new tables. To clear the old ones away, run this until it answers
-`removed: 0` (it deletes rooms in which no person is bound to a user, with their players, chat and connections):
-
-```bash
-npx convex run identity:removeLegacyRooms
-```
+and their assistant keys no longer work. Start new tables. The old ones stay, with their talk: nothing about a game is
+deleted (docs/architecture.md, "The game log").
 
 Saved presets are not lost. They were keyed by the same browser token; the first time a browser that still holds it
 signs in, the app hands the token to `presets.claimLegacy`, which moves those presets to the signed-in person, and

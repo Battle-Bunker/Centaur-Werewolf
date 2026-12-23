@@ -180,6 +180,25 @@ Centaur-team card, not counted under "Blood Price counts the condemned", or for 
 Moonsage does), and `countLine` gives the tally ("1 Werewolf to 1 Centaur-team card"). The result screen's "Eliminated"
 section reads these; nothing is worked out again in the UI.
 
+### The game log (`gameLog`)
+
+Nothing about a game is overwritten or thrown away. Every mutation is built with convex/recorded.ts, which adds each
+change it makes to `rooms`, `players`, `messages`, `suspicions` and `aiTurns` to the `gameLog` table, in the same
+transaction. One row holds what was done (`acts`: the command as sent, by whom, or the timer that ran out), the time,
+the commit the server ran, and every stored value that changed. Rows are never changed or deleted, not by Play again,
+an abandoned game, a player leaving or the room closing. The lobby's rows belong to the game that follows.
+
+`replay` (shared/gameLog.ts) rebuilds a game after every row, and checks a hash of the room at each. It applies stored
+values and never runs the rules, so later rule changes do not alter an old game. Whatever a player's screen showed
+follows from that state: tests/game-log.test.ts rebuilds each step of a game in an empty database and compares every
+player's view with the one they had.
+
+- It holds hidden information. No function serves it; read it with the deploy key (docs/gym/GAMEDB.md, `sync --app`).
+- Left out: secrets, video-call bookkeeping, and heartbeats of a player who stays online (a return after a gap is kept).
+  An AI turn's full prompt and reply stay on its `aiTurns` row. Not stored at all: speech and video, drafts not sent,
+  what a player merely looked at or dragged on their own screen, and commands the server refused.
+- A value edited by hand in the dashboard is not logged, and replaying that game then stops with an error.
+
 ### The round record (`roundResults`)
 
 A room keeps only its current game, so when the vote is counted (convex/game.ts `endVote` → `recordRound`) one row is

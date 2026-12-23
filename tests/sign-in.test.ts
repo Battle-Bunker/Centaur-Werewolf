@@ -158,17 +158,8 @@ describe("assistants' credentials", () => {
       await ctx.db.insert("credentials", { tokenHash, player, room, permission: "act", label: "old", kind: "key", expiresAt: Date.now() + 86_400_000 });
     });
     expect(await t.query(internal.mcpAuth.resolve, { tokenHash })).toBeNull();
-    // The old browser token claims nothing either, and the room can be cleared away.
+    // The old browser token claims nothing either.
     await expect(t.query(api.rooms.mine, { token: "an-old-browser-token-0123456789" })).rejects.toThrow(SIGNED_OUT);
-    expect(await t.mutation(internal.identity.removeLegacyRooms, {})).toEqual({ removed: 1 });
-    expect(await t.run(async ctx => [(await ctx.db.query("rooms").collect()).length, (await ctx.db.query("players").collect()).length, (await ctx.db.query("credentials").collect()).length])).toEqual([0, 0, 0]);
-  });
-
-  test("clearing old rooms leaves rooms that belong to signed-in people", async () => {
-    const t = convexTest(schema, modules);
-    await create(t.withIdentity(ada), "Ada");
-    expect(await t.mutation(internal.identity.removeLegacyRooms, {})).toEqual({ removed: 0 });
-    expect(await t.run(ctx => ctx.db.query("rooms").collect())).toHaveLength(1);
   });
 });
 
