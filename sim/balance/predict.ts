@@ -405,19 +405,30 @@ function table(lines: Line[]): string {
   return ["| predictor | rosters | skill | 95% range | win-share error | inside its 80% range | orders rosters by balance | " + METRICS.join(" | ") + " |", `|---|---|---|---|---|---|---|${METRICS.map(() => "---|").join("")}`,
     ...lines.map(l => `| ${l.who} | ${l.rosters} | ${s(l.skill)} | ${s(l.lo)} to ${s(l.hi)} | ${(100 * l.rmse).toFixed(0)} pts | ${pct(l.inside)} | ${l.order === null ? "-" : s(l.order)} | ${METRICS.map(k => s(l.perMetric[k])).join(" | ")} |`)].join("\n");
 }
-/** Same deck before and after a card changed: did an author foresee which way each win share would move? */
+/** Same size and settings, and all but one card in common. */
+function oneCardApart(a: string, b: string): boolean {
+  const x = roster(a), y = roster(b); if (x.deck.length !== y.deck.length || x.center !== y.center) return false;
+  const left = [...y.deck]; for (const c of x.deck) { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); }
+  return left.length === 1 && canonicalRules(x) === canonicalRules(y);
+}
+const canonicalRules = (r: Roster) => JSON.stringify(Object.entries(r.rules).sort());
+/** One card's difference, either the same deck before and after a card changed or two decks one card apart: did an author
+ * foresee which way each win share would move? */
 function changes(all: Scored[]): string[] {
-  const live = all.filter(r => !r.p.backtest), by = new Map<string, { said: number; was: number }[]>(), decks = new Set<string>();
-  for (const b of live) for (const a of live) {
-    // Role versions only rise, so the later forecast of the same author is the "after".
-    if (a.p.roster !== b.p.roster || a.epoch !== b.epoch || (a.p.roleKey ?? "") === (b.p.roleKey ?? "") || authorOf(a.p) !== authorOf(b.p) || a.p.at <= b.p.at) continue;
-    decks.add(a.p.roster);
+  const by = new Map<string, { said: number; was: number }[]>(), pairs = new Set<string>(), near = new Map<string, boolean>();
+  const live = [...new Map(all.filter(r => !r.p.backtest).map(r => [`${authorOf(r.p)}|${cellOf(r)}`, r])).values()]; // each author's newest word on a deck
+  for (const [i, a] of live.entries()) for (const b of live.slice(i + 1)) {
+    if (a.epoch !== b.epoch || authorOf(a.p) !== authorOf(b.p)) continue;
+    const pair = [cellOf(a), cellOf(b)].sort().join(" ");
+    if (!near.has(pair)) near.set(pair, a.p.roster === b.p.roster || oneCardApart(a.p.roster, b.p.roster));
+    if (!near.get(pair)) continue;
+    pairs.add(pair);
     for (const k of ["centaur", "werewolf", "pyre", "flip"] as Metric[]) if (a.perMetric[k] && b.perMetric[k]) by.set(a.p.principle, [...(by.get(a.p.principle) ?? []), { said: a.p.metrics[k]!.p - b.p.metrics[k]!.p, was: a.o.at[k]!.x - b.o.at[k]!.x }]);
   }
   if (!by.size) return [];
   const cos = (xs: { said: number; was: number }[]) => { const v = Math.sqrt(xs.reduce((s, x) => s + x.said ** 2, 0) * xs.reduce((s, x) => s + x.was ** 2, 0)); return v ? xs.reduce((s, x) => s + x.said * x.was, 0) / v : 0; };
-  return [`## Foreseeing a card change (${decks.size} decks played before and after)`, "", "Agreement: how well the forecast moves in win shares and flip rate line up with the real ones (+1 = same pattern, 0 = unrelated, -1 = opposite). Right way: share of moves with the right sign. The moves of one deck are not independent.", "", "| predictor | moves | agreement | right way |", "|---|---|---|---|",
-    ...[...by].map(([who, xs]) => ({ who, xs, c: cos(xs) })).sort((a, b) => b.c - a.c).map(l => `| ${l.who} | ${l.xs.length} | ${l.c >= 0 ? "+" : ""}${l.c.toFixed(2)} | ${pct(mean(l.xs.map(x => (x.said * x.was > 0 ? 1 : 0))))} |`), ""];
+  return [`## Foreseeing one card (${pairs.size} pairs)`, "", "A pair is one deck before and after a card changed, or two decks one card apart. Agreement: how well the forecast moves in win shares and flip rate line up with the real ones (+1 = same pattern, 0 = unrelated, -1 = opposite). Right way: share of moves with the right sign, no-moves left out (guessing gives 50%). Moves within a pair, and pairs that share a deck, are not independent.", "", "| predictor | moves | agreement | right way |", "|---|---|---|---|",
+    ...[...by].map(([who, xs]) => ({ who, xs, c: cos(xs) })).sort((a, b) => b.c - a.c).map(l => `| ${l.who} | ${l.xs.length} | ${l.c >= 0 ? "+" : ""}${l.c.toFixed(2)} | ${pct(mean(l.xs.filter(x => x.said * x.was).map(x => (x.said * x.was > 0 ? 1 : 0))))} |`), ""];
 }
 function score() {
   const all = scoreAll(), out = [`# Predictor scoreboard (${new Date().toISOString().slice(0, 16)}Z)`, "",
