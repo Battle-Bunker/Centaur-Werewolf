@@ -1,44 +1,75 @@
 /**
- * Suspicion tokens (shared/suspicions.ts): a player's private guesses, put on players' seats and centre cards. On the
- * table they sit in the seat's name row, or on the centre card's top corner (`SeatTokens`), dashed, so they never pass for something the game told you. Clicking them,
- * or the empty tag in their place (or anywhere on a centre card), opens `TokenMenu`: the deck's roles and teams, each a toggle. Every change is the
- * registry's `notes.token` command, so the palette and connected assistants place the same tokens.
+ * Suspicion tokens (shared/suspicions.ts): a player's private guesses, put on players' seats and centre cards. A token
+ * is a round piece (`TokenDisc`) of one size wherever it is: on its pile in the bar (RolesInPlay.tsx), under a player
+ * or on a centre card (`TokenTray`), and in the hand (tokenDrag.ts carries it from any of these to any other).
+ *
+ * Without dragging: the tag in a seat's name row or on a centre card's corner (`TokenTag`), any token lying there, or a
+ * click anywhere on a centre card opens `TokenMenu`: the deck's roles and teams, each a toggle. Both ways change the
+ * same board (src/app/tokenBoard.ts) with the registry's `notes.token` command, as do the palette and assistants.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { COMMAND } from "../../shared/commands";
 import { TOKENS_PER_SEAT, tokenChoices, tokenKey, tokenName, tokenRole, tokenTeam, tokenTeamOf } from "../../shared/suspicions";
 import type { RoleId, Slot } from "../../shared/roles";
 import { useApp, type View } from "../app/store";
+import { teamShort } from "../app/teams";
+import { useTokenBoard } from "../app/tokenBoard";
 import { RoleIcon } from "../cards/RoleIcon";
 import { IconBookmark, IconX } from "./icons";
+import { pressToken } from "./tokenDrag";
 
-/** The viewer's own tokens, by place (`tokenKey`). Empty when they hold no seat in the game in view. */
-export function myTokens(v: View): Record<string, string[]> {
-  return (v.game?.mine?.suspicions as Record<string, string[]> | undefined) ?? {};
+/** The size of a token at a table this wide, in px: the bar and the board measure the same width, so it is one size on both. */
+export const tokenSize = (width: number) => (width < 640 ? 30 : 38);
+export const tokenSizeVar = (width: number) => ({ ["--tok" as string]: `${tokenSize(width)}px`, ["--tok-n" as string]: tokenSize(width) }) as CSSProperties;
+
+const discClass = (token: string) => `token-disc team-${tokenTeamOf(token) ?? "loner"}${tokenTeam(token) ? " is-team" : ""}`;
+/** Outside a control, a team's letter is a tab stop, so the keyboard reaches its preview (as a RoleIcon is). */
+const reach = (el: HTMLElement | null) => { if (el && !el.closest("button")) el.tabIndex = 0; };
+/** What is on a token: the role's picture (with the role's preview), or the team's letter (with the team's: TeamPreview.tsx). */
+export function TokenFace({ token, label }: { token: string; label?: string }) {
+  const role = tokenRole(token), team = tokenTeam(token);
+  if (role) return <RoleIcon role={role} label={label} />;
+  return <span ref={reach} className="token-letter" data-team-token={team ?? undefined} role="img" aria-label={label ?? tokenName(token)} data-letter={team ? teamShort(team)[0] : "?"} />;
 }
-/** Whether the viewer can place tokens now (seated, during the night, the discussion or the vote). */
-export const canToken = (v: View) => !!v.game?.mine && (v.phase === "night" || v.phase === "day" || v.phase === "vote");
+/** One token, lying still: a picture of it in a list. */
+export const TokenChip = ({ token }: { token: string }) => <span className={`${discClass(token)} token-chip`}><TokenFace token={token} /></span>;
 
-/** One token as a small chip: the role's picture, or a dot in the team's colour (its name says which team). */
-export function TokenChip({ token }: { token: string }) {
-  const role = tokenRole(token), team = tokenTeam(token), colour = tokenTeamOf(token);
-  const cls = `token-chip${colour ? ` team-${colour}` : ""}${team ? " is-team" : ""}`;
-  // A role token's picture has the role's preview as its tooltip; a team token keeps a plain one.
-  return role
-    ? <span className={cls}><RoleIcon role={role} label={`Your token: ${tokenName(token)}`} /></span>
-    : <span className={cls} title={`Your token: ${tokenName(token)}`}><span className="token-dot" aria-hidden /></span>;
-}
-
-/** The tokens on one seat or centre card, and (when tokens can be placed) the button that opens the menu. */
-export function SeatTokens({ tokens, name, onOpen }: { tokens: string[]; name: string; onOpen?: () => void }) {
-  if (!tokens.length && !onOpen) return null;
-  const label = tokens.length ? `Your tokens on ${name}: ${tokens.map(tokenName).join(", ")}. Change them` : `Put a token on ${name}`;
-  const chips = tokens.map(t => <TokenChip key={t} token={t} />);
-  if (!onOpen) return <span className="seat-tokens" aria-label={label}>{chips}</span>;
+/** The token on its pile in the bar: pressed and moved, a token comes off the pile. */
+export function PileToken({ token, depth, carry, label }: { token: string; /** How many more lie beneath it, as far as they show. */ depth: number; carry: boolean; label: string }) {
+  const { move } = useTokenBoard();
   return (
-    <button type="button" className={`seat-tokens is-button${tokens.length ? "" : " is-empty"}`} aria-label={label} data-command="notes.token" data-token-place
-      onClick={e => { e.stopPropagation(); onOpen(); }}>
-      {chips.length ? chips : <span className="token-add" title={COMMAND["notes.token"].tooltip}><IconBookmark size={14} /></span>}
+    <span className={`${discClass(token)}${carry ? " is-loose" : ""}`} data-token={token} data-depth={depth} onPointerDown={carry ? e => pressToken(e, token, null, move) : undefined}>
+      <TokenFace token={token} label={label} />
+    </span>
+  );
+}
+
+/**
+ * The tokens lying on one seat or centre card, `width` wide: side by side, or overlapping as a stack when they would
+ * not fit. Each can be carried off; a click on one opens the menu (`onOpen`), or is left to what it lies on.
+ */
+export function TokenTray({ at, tokens, name, width, size, onOpen }: { at: Slot; tokens: string[]; name: string; width: number; size: number; onOpen?: () => void }) {
+  const { move } = useTokenBoard();
+  const step = tokens.length > 1 ? Math.max(size * 0.34, Math.min(size + 5, (width - size) / (tokens.length - 1))) : 0;
+  return (
+    <span className="token-tray" style={{ ["--lap" as string]: `${Math.round(step - size)}px` }}>
+      {tokens.map(t => {
+        const cls = `${discClass(t)} is-loose`, press = (e: PointerEvent<HTMLElement>) => pressToken(e, t, at, move);
+        const label = `Your token on ${name}: ${tokenName(t)}`;
+        // On a seat or card that is itself a button (a vote, a night target) the token is part of that button.
+        return onOpen
+          ? <button key={t} type="button" className={cls} data-token={t} data-token-place onPointerDown={press} aria-label={`${label}. Change the tokens here`} onClick={e => { e.stopPropagation(); onOpen(); }}><TokenFace token={t} label={label} /></button>
+          : <span key={t} className={cls} data-token={t} onPointerDown={press}><TokenFace token={t} label={label} /></span>;
+      })}
+    </span>
+  );
+}
+
+/** The button that opens a place's menu. */
+export function TokenTag({ name, onOpen }: { name: string; onOpen(): void }) {
+  return (
+    <button type="button" className="token-tag" aria-label={`Choose tokens for ${name}`} title={COMMAND["notes.token"].tooltip} data-command="notes.token" data-token-place onClick={e => { e.stopPropagation(); onOpen(); }}>
+      <IconBookmark size={14} />
     </button>
   );
 }
@@ -47,7 +78,8 @@ export function SeatTokens({ tokens, name, onOpen }: { tokens: string[]; name: s
 export function TokenMenu({ v, at, pos, onClose }: { v: View; at: Slot; pos: { x: number; y: number; up: boolean }; onClose(): void }) {
   const { exec } = useApp();
   const box = useRef<HTMLDivElement>(null);
-  const on = myTokens(v)[tokenKey(at)] ?? [];
+  const { tokens, set } = useTokenBoard();
+  const on = tokens[tokenKey(at)] ?? [];
   const choices = tokenChoices(v.settings.deck as RoleId[]);
   const roles = choices.filter(t => tokenRole(t)), teams = choices.filter(t => tokenTeam(t));
   const player = at.k === "p" ? v.players.find(p => p.seat === at.i) : null;
@@ -62,7 +94,7 @@ export function TokenMenu({ v, at, pos, onClose }: { v: View; at: Slot; pos: { x
     setNudge(Math.max(4 - top, 0) - Math.max(top + h - (table.clientHeight - 4), 0));
   }, [pos.x, pos.y, pos.up, on.length > 0]); // the clear button makes it taller
   useEffect(() => {
-    const away = (e: PointerEvent) => { 
+    const away = (e: globalThis.PointerEvent) => { 
       // A press on a place's own token button is left to its click, which switches the menu there or closes it.
       const t = e.target as Element;
       if (!box.current?.contains(t) && !t.closest?.("[data-token-place]")) onClose();
@@ -72,7 +104,7 @@ export function TokenMenu({ v, at, pos, onClose }: { v: View; at: Slot; pos: { x
     box.current?.querySelector<HTMLButtonElement>("button.token-option")?.focus();
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", esc, true); };
   }, [onClose]);
-  const toggle = (token: string) => void exec("notes.token", { ...place, token, on: !on.includes(token) }).catch(() => {});
+  const toggle = (token: string) => set(at, token, !on.includes(token));
   const option = (t: string) => (
     <button key={t} type="button" className={`token-option${on.includes(t) ? " is-on" : ""}`} aria-pressed={on.includes(t)} onClick={() => toggle(t)}>
       <TokenChip token={t} /><span>{tokenName(t)}</span>
@@ -84,7 +116,7 @@ export function TokenMenu({ v, at, pos, onClose }: { v: View; at: Slot; pos: { x
         <strong>Your tokens on {name}</strong>
         <button type="button" className="token-close" aria-label="Close" onClick={onClose}><IconX size={14} /></button>
       </div>
-      <p className="token-menu-note">Only you ever see these. Up to {TOKENS_PER_SEAT} per {at.k === "c" ? "card" : "player"}.</p>
+      <p className="token-menu-note">Only you ever see these. Up to {TOKENS_PER_SEAT} per {at.k === "c" ? "card" : "player"}. You can also drag them from the bar below.</p>
       <div className="token-options">{roles.map(option)}</div>
       {teams.length > 0 && <div className="token-options is-teams">{teams.map(option)}</div>}
       {on.length > 0 && <button type="button" className="btn btn-plain token-clear" onClick={() => void exec("notes.clearTokens", place).catch(() => {})}>Clear tokens on {name}</button>}

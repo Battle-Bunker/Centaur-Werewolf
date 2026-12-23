@@ -14,15 +14,15 @@ import { isCopier, teamShort } from "../app/teams";
 import { Card, CommandButton, CountdownRing } from "./bits";
 import { IconCheck, IconEye, IconHand, IconMoon, IconSun, IconVote } from "./icons";
 import { Pin } from "./Pin";
-import { SeatTokens } from "./Tokens";
+import { TokenTag, TokenTray } from "./Tokens";
 import { tokenKey, tokenName } from "../../shared/suspicions";
 import { CardBack, RoleIcon } from "../cards/RoleIcon";
 
 interface Props { w: number; h: number; pick: Picker | null; legal(s: Slot): boolean; order(s: Slot): number; markers: Record<string, Marker[]>; fresh: boolean; lead: number;
   /** The viewer's private tokens by place (Tokens.tsx), and how to open a centre card's menu (absent: tokens cannot be changed now). */
-  tokens: Record<string, string[]>; onTokens?: (s: Slot) => void }
+  tokens: Record<string, string[]>; /** Whether they can be moved now, and their size. */ tokening: boolean; tok: number; onTokens?: (s: Slot) => void }
 
-export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead, tokens, onTokens }: Props) {
+export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead, tokens, tokening, tok, onTokens }: Props) {
   const { view } = useApp();
   const v = view!;
   const game = v.game, final = game?.final ?? null;
@@ -88,7 +88,8 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead, to
                 <Card role={role} size={cardSize} label={role ? `Centre ${i + 1}: ${ROLE[role].name}` : `Centre card ${i + 1}, face down`} flipDelay={final ? lead + 200 + i * 180 : 0} />
                 {!final && shown.length > 0 && <span className="shown-ghost"><RoleIcon role={shown[shown.length - 1].role} label={shownTitle(shown[shown.length - 1])} /></span>}
                 {o >= 0 && <span className="pick-badge">{pick?.ordered ? o + 1 : <IconCheck size={14} strokeWidth={3} />}</span>}
-                <SeatTokens tokens={mine} name={`Centre ${i + 1}`} onOpen={mark} />
+                {mark && <TokenTag name={`Centre ${i + 1}`} onOpen={mark} />}
+                {tokening && <TokenTray at={s} tokens={mine} name={`Centre ${i + 1}`} width={cardSize - 6} size={tok} onOpen={mark} />}
               </span>
               {!compact && cardSize >= 44 && (!final && shown.length
                 ? <span className="card-caption is-shown" title={shownTitle(shown[shown.length - 1])}><IconEye size={12} /> {shown.length > 1 ? `${shown.length} claims` : `1 of 2: ${roleName(shown[shown.length - 1].role)}?`}</span>
@@ -97,9 +98,10 @@ export function CentreStage({ w, h, pick, legal, order, markers, fresh, lead, to
             </>
           );
           const label = `Centre card ${i + 1}${marks.length ? `. ${marks.map(m => m.title).join(" ")}` : ""}${mine.length ? `. Your tokens: ${mine.map(tokenName).join(", ")}` : ""}`;
+          const drop = tokening ? tokenKey(s) : undefined;
           return legal(s)
-            ? <button key={i} type="button" className={`centre-card is-legal${o >= 0 ? " is-chosen" : ""}`} onClick={() => pick!.onPick(s)} aria-pressed={o >= 0} aria-label={`${o >= 0 ? "Chosen: " : "Choose "}${label}`}>{inner}</button>
-            : <div key={i} className={`centre-card${o >= 0 ? " is-chosen" : ""}${mark ? " is-markable" : ""}${cardSize < 72 ? " is-small" : ""}`} role="group" aria-label={label} data-token-place={mark ? "" : undefined} onClick={mark}>{inner}</div>;
+            ? <button key={i} type="button" data-token-drop={drop} className={`centre-card is-legal${o >= 0 ? " is-chosen" : ""}`} onClick={() => pick!.onPick(s)} aria-pressed={o >= 0} aria-label={`${o >= 0 ? "Chosen: " : "Choose "}${label}`}>{inner}</button>
+            : <div key={i} data-token-drop={drop} className={`centre-card${o >= 0 ? " is-chosen" : ""}${mark ? " is-markable" : ""}${cardSize < 72 ? " is-small" : ""}`} role="group" aria-label={label} data-token-place={mark ? "" : undefined} onClick={mark}>{inner}</div>;
         })}
       </div>
       {pick?.hint && !cardsOnly && <p className={`stage-hint${compact ? " is-compact" : ""}`} aria-live="polite">{pick.hint}</p>}
