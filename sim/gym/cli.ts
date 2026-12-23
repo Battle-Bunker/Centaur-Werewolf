@@ -23,7 +23,6 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { spawn, execSync } from "node:child_process";
 import { resolve } from "node:path";
-import { homedir } from "node:os";
 import { ROLE } from "../../shared/roles.ts";
 import { canon, drawKey, joint, toMarkdown, type Row as JointRow } from "./joint.ts";
 import { definition, HARNESS_EPOCH, HOME, isCurrent, REPO, roleKey, roster, type Roster } from "./epoch.ts";
@@ -70,7 +69,7 @@ const seatsOf = (r: Roster) => r.recommended ?? (r.deck!.length - (r.center ?? 3
 
 // ───────────── ledger rows ─────────────
 interface Claim { at: string; session: string; unit: string; label: string; seats: number; players: string[]; release?: boolean }
-interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; sha?: string; roleKey?: string; deck?: string[]; tokens?: number; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; /** Exact model id the seat ran on. */ servedModel?: string; tokens?: number; dealt: string; held: string; team: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
+interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; sha?: string; roleKey?: string; deck?: string[]; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; /** Exact model id the seat ran on. */ servedModel?: string; dealt: string; held: string; team: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
 
 // ───────────── fold: everything derived ─────────────
 /** Outcome of a game as one label: the main winning team, plus "+pyre" when the Pyre also won. */
@@ -254,7 +253,7 @@ function next() {
       child.unref();
     }
     mkdirSync(`${QUEUE}/briefs`, { recursive: true });
-    for (const s of u.seats) { const brief = `${QUEUE}/briefs/${u.label}-${s.seat}.md`; writeFileSync(brief, seatPrompt(u.label, s.seat, s.player)); prompts.push({ label: u.label, seat: s.seat, player: s.player.id, model: s.player.model, prompt: `You are a player in a game simulation. Run \`cat ${brief}\` (Bash) and follow those instructions exactly. Reply with just "done" at the end.` }); }
+    for (const s of u.seats) { const brief = `${QUEUE}/briefs/${u.label}-${s.seat}.md`; writeFileSync(brief, seatPrompt(u.label, s.seat, s.player)); prompts.push({ label: u.label, seat: s.seat, player: s.player.id, model: s.player.model, prompt: `Play one seat of a test game: run \`cat ${brief}\` and follow it exactly. Final reply: "done".` }); }
   }
   writeFileSync(`${HOME}/specs/batch-${SESSION}-latest.json`, JSON.stringify(prompts, null, 1));
   console.log(`${picked.length} game(s), ${prompts.length} seats. Launch ONE subagent per line below, all in one message (model, then prompt):`);
@@ -268,6 +267,8 @@ const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.i
 function seatPrompt(label: string, seat: number, pl: Player) {
   return `You are one AI player in a test game of Centaur Werewolf, a one-night hidden-role social deduction game. You play seat ${seat} of game ${label}, through files.
 
+First, once: write your own exact model id (your environment notes name it, like claude-xxx-0-0) with: echo <model id> > ${QUEUE}/briefs/${label}-${seat}.model
+
 Loop:
 1. Run (Bash, from /home/user/Centaur-Werewolf): npx tsx sim/seat.ts ${QUEUE} ${label} ${seat}
    - "has not started yet" or "No turn for you yet": run the same command again.
@@ -276,35 +277,21 @@ Loop:
 2. Decide, then write exactly the ONE JSON object the turn asks for, nothing else, with the Write tool to that file. Be quick: a late answer is lost.
 3. Go to 1.
 
-Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Use no tools except that Bash command and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
+Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Use no tools except those Bash commands and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
 
 ${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}
 Your final reply is just "done".`;
 }
 
-/** The exact model and token use of every seat subagent of this container, read from their own transcripts (the Agent
- * tool's model names are aliases). `tokens` is what the Agent tool reports as subagent_tokens: the size of the seat's
- * last request plus its answer. `billed` weighs cache reads at a tenth and output at five, in input-token units. */
-function seatUsage() {
-  const out = new Map<string, { model: string; tokens: number; billed: number }>();
-  const root = `${homedir()}/.claude/projects`; if (!existsSync(root)) return out;
-  const files = execSync(`find '${root}' -path '*subagents*' -name '*.jsonl' -mmin -240 2>/dev/null || true`, { maxBuffer: 1e8 }).toString().split("\n").filter(Boolean);
-  for (const f of files) {
-    const text = readFileSync(f, "utf8"); const seat = /briefs\/([\w.-]+-\d+)\.md/.exec(text)?.[1]; if (!seat) continue;
-    const last = new Map<string, any>(); let model = "?";
-    for (const l of text.split("\n")) { if (!l.includes('"usage"')) continue; try { const m = JSON.parse(l).message; if (m?.usage && m.id && m.model !== "<synthetic>") { last.set(m.id, m.usage); model = m.model; } } catch { /* a line being written */ } }
-    let billed = 0, tokens = 0;
-    for (const u of last.values()) { const cr = u.cache_read_input_tokens ?? 0, cw = u.cache_creation_input_tokens ?? 0, i = u.input_tokens ?? 0, o = u.output_tokens ?? 0; billed += i + 1.25 * cw + 0.1 * cr + 5 * o; tokens = i + cw + cr + o; }
-    out.set(seat, { model, tokens, billed: Math.round(billed) });
-  }
-  return out;
-}
+/** The exact model id a seat ran on, as the seat itself wrote it down (its brief asks; the Agent tool only knows
+ * aliases such as "opus", and a cloud session cannot read its subagents' transcripts). */
+const servedModel = (label: string, seat: number) => { const f = `${QUEUE}/briefs/${label}-${seat}.model`; return existsSync(f) ? /claude-[\w.-]+/.exec(readFileSync(f, "utf8"))?.[0] : undefined; };
 
 /** Reads finished runs, appends one ledger row per game, releases claims of runs that died. */
 function record() {
   if (!existsSync(RUNS)) return console.log("no runs");
   const f = fold(); const seen = new Set(f.all.map(g => g.label));
-  const served = seatUsage(); const sha = gitSha();
+  const sha = gitSha();
   let n = 0;
   for (const m of readdirSync(RUNS).filter(x => x.endsWith(".meta.json"))) {
     const label = m.slice(0, -10); if (seen.has(label)) continue;
@@ -325,11 +312,10 @@ function record() {
     else if (prior && g.fingerprint && prior !== g.fingerprint) why = `fingerprint ${g.fingerprint} differs from the draw's ${prior}`;
     else if (missing > Math.max(2, answered * 0.15)) why = `${missing} turns unanswered`;
     const teams = [...new Set(g.seatsResult.map((s: any) => s.team).filter(Boolean))] as string[];
-    const usage = meta.players.map(p => served.get(`${label}-${p.seat}`));
     const row: Omit<GameRow, "at" | "session"> = {
-      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, sha, roleKey: roleKey(g.deck), deck: g.deck, tokens: usage.reduce((a, u) => a + (u?.tokens ?? 0), 0), fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
+      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, sha, roleKey: roleKey(g.deck), deck: g.deck, fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
       winner: g.winner, winningTeam: g.winningTeam, pyreWon: g.pyreWon, teams: g.pyreWon || teams.includes("pyre") ? [...new Set([...teams.filter(t => t !== "nobody"), "pyre"])] : teams.filter(t => t !== "nobody"), outcome: outcomeOf(g),
-      seats: g.seatsResult.map((s: any) => { const pm = meta.players.find(x => x.seat === s.seat) ?? { player: "?", model: "?" }; return { seat: s.seat, player: pm.player, model: pm.model, ...(served.get(`${label}-${s.seat}`) ? { servedModel: served.get(`${label}-${s.seat}`)!.model, tokens: served.get(`${label}-${s.seat}`)!.tokens } : {}), dealt: s.dealt, held: s.held, team: s.team, won: !!s.won, votedFor: s.votedFor, randomVote: s.randomVote }; }),
+      seats: g.seatsResult.map((s: any) => { const pm = meta.players.find(x => x.seat === s.seat) ?? { player: "?", model: "?" }; return { seat: s.seat, player: pm.player, model: pm.model, servedModel: servedModel(label, s.seat), dealt: s.dealt, held: s.held, team: s.team, won: !!s.won, votedFor: s.votedFor, randomVote: s.randomVote }; }),
       turns: g.turns, errors: g.errors, seconds: g.seconds, messages: g.messages,
     };
     append("games", row); n++;
@@ -338,11 +324,7 @@ function record() {
     for (const fn of ["game.json", "requests.jsonl", "result.json"]) if (existsSync(`${RUNS}/${label}/${fn}`)) writeFileSync(`${keep}/${fn}`, readFileSync(`${RUNS}/${label}/${fn}`));
     console.log(`${label}: ${row.outcome}${why ? ` INVALID (${why})` : ""}`);
   }
-  // Meter what this container's seats used since the last record (dead games included).
-  const meterFile = "/tmp/gym-metered.json", metered: string[] = existsSync(meterFile) ? readJson(meterFile) : [];
-  const fresh = [...served].filter(([k]) => !metered.includes(k));
-  if (fresh.length) { append("spend", { tokens: fresh.reduce((a, [, u]) => a + u.tokens, 0), billed: fresh.reduce((a, [, u]) => a + u.billed, 0), seats: fresh.length, models: Object.fromEntries([...new Set(fresh.map(([, u]) => u.model))].map(m => [m, fresh.filter(([, u]) => u.model === m).length])), epoch: HARNESS_EPOCH }); writeFileSync(meterFile, JSON.stringify([...metered, ...fresh.map(([k]) => k)])); }
-  console.log(`${n} game(s) recorded; ${fresh.length} seats metered (${Math.round(fresh.reduce((a, [, u]) => a + u.tokens, 0) / 1000)}k tokens).`);
+  console.log(`${n} game(s) recorded.`);
 }
 
 /** Deck (sorted), centre count and full rules of a played game: two games with the same key used the same roster. */
