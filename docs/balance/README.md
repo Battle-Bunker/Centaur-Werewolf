@@ -14,6 +14,7 @@ that becomes the **lead** and follows this page.
 | [../gym/WORKER.md](../gym/WORKER.md) | how a worker thread plays games |
 | [../gym/PREDICT.md](../gym/PREDICT.md) | how the rival predictors forecast and are scored |
 | [../design/gym.md](../design/gym.md) | the statistics and the ledger |
+| [../gym/GAMEDB.md](../gym/GAMEDB.md) | finding played games by what happened in them |
 
 ## The parts
 
@@ -65,7 +66,8 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 This is the optimisation. Each time round:
 
 1. **Look.** `report.ts --write`, and read two or three full games of the most surprising roster (`$GYM_HOME/runs/`). The
-   table says that a deck is lopsided; only the talk says why.
+   table says that a deck is lopsided; only the talk says why. `sim/gamedb/cli.ts sync`, then `find` picks the games
+   to read by what happened in them ([GAMEDB.md](../gym/GAMEDB.md)).
 2. **Explain.** Write one sentence of cause for each surprise, and the change that would prove it wrong. Prefer
    one-card changes: two decks that differ by one card say what the card does.
 3. **Decide**, and log it in the journal:
@@ -79,7 +81,7 @@ This is the optimisation. Each time round:
 
 ### 6. Finish
 
-When quota or time is out: `cli.ts pause`, `record`, `report.ts --write`, `predict.ts score`, and the joint fit
+When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `report.ts --write`, `predict.ts score`, and the joint fit
 (`sim/gym/joint.ts --boot 10`; about 2.5 minutes for 1,100 games, and `--cv 5` did not finish in 9). Then:
 
 - Write the results to `docs/research/results/<campaign>.md` and copy the scoreboard beside it.
