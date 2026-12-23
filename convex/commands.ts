@@ -12,8 +12,9 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, isAccountCommand, type CommandId } from "../shared/commands";
-import { advance, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, validPlan, type StepPlan } from "../shared/engine";
+import { advance, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, shuffleDeck, validPlan, type StepPlan } from "../shared/engine";
 import { isCopy, NIGHT_ACTION } from "../shared/nightActions";
+import { withRequired } from "../shared/mustDeal";
 import { defaultOrder, entryAction, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder, stepTurns, unpackInOrder } from "../shared/nightOrder";
 import { defaultSettings } from "../shared/presets";
 import { aRole, ROLE, type RoleId } from "../shared/roles";
@@ -48,7 +49,7 @@ const fail = (message: string): never => { throw new ConvexError(message); };
 async function startCheck(ctx: MutationCtx, roomId: Id<"rooms">) {
   const room = (await ctx.db.get(roomId))!;
   const players = await ctx.db.query("players").withIndex("room", q => q.eq("room", roomId)).collect();
-  return { deckProblem: deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rulesOf(room.settings.rules)) };
+  return { deckProblem: deckProblem(room.settings.deck as RoleId[], players.filter(p => !p.sitOut).length, room.settings.centerCount, rulesOf(room.settings.rules), room.settings.mustDeal) };
 }
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const BOT_NAMES = ["Ash", "Briar", "Cinder", "Dusk", "Ember", "Fern", "Gale", "Hazel", "Ivy", "Juniper", "Kestrel", "Lark"];
@@ -171,6 +172,12 @@ const HANDLERS: Record<ServerId, Handler> = {
     const { room } = s!;
     await ctx.db.patch(room._id, { settings: { ...room.settings, rules: { ...rulesOf(room.settings.rules), [a.rule]: a.value } } });
   },
+  "setup.setMustDeal": async (ctx, s, a) => {
+    const { mustDeal: before, ...settings } = s!.room.settings;
+    const mustDeal = withRequired(before, a.team, a.roles);
+    await ctx.db.patch(s!.room._id, { settings: mustDeal ? { ...settings, mustDeal } : settings });
+    return startCheck(ctx, s!.room._id);
+  },
   "setup.setNightOrder": (ctx, s, a) => saveNightOrder(ctx, s!, a.order),
   "setup.moveNightAction": (ctx, s, a) => saveNightOrder(ctx, s!, moveInOrder(nightSchedule(s!.room.settings.deck, s!.room.settings.nightOrder), a.action, a.position)),
   "setup.unpackNightAction": (ctx, s, a) => saveNightOrder(ctx, s!, unpackInOrder(s!.room.settings.deck, nightSchedule(s!.room.settings.deck, s!.room.settings.nightOrder), a.action, a.unpack)),
@@ -258,7 +265,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     // Which card is which copy of a stack is a draw of its own: it follows neither the seating nor the shuffle.
     // A play-test night seed fixes it too, so a scenario replays exactly.
     const nightSeed = fixed?.nightSeed !== undefined || fixed?.seed !== undefined ? fixed.nightSeed ?? (fixed.seed! ^ 0x2545f491) >>> 0 : undefined;
-    const state = dealFixed(fixed?.cards ?? shuffle(deck, cardRng), seats.length, rules, order, seededRng(((nightSeed ?? dealSeed) ^ 0x3c6ef372) >>> 0));
+    const state = dealFixed(fixed?.cards ?? shuffleDeck(deck, seats.length, cardRng, room.settings.mustDeal), seats.length, rules, order, seededRng(((nightSeed ?? dealSeed) ^ 0x3c6ef372) >>> 0));
     const now = Date.now();
     const game: Game = {
       seats, state, planStartsAt: now, planEndsAt: now + duskSeconds * 1000, planReady: seats.map(() => false), log: [],

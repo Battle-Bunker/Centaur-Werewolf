@@ -6,16 +6,17 @@
 import { useMemo, useState } from "react";
 import { TIMERS } from "../../shared/commands";
 import { deckProblem } from "../../shared/engine";
-import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleDef, type RoleId } from "../../shared/roles";
+import { CENTER_MAX, CENTER_MIN, ROLE, ROLES, type RoleDef, type RoleId, type Team } from "../../shared/roles";
 import { DEFAULT_RULES, describeRules, RULE_DEF, type RuleDef, type RuleId } from "../../shared/settings";
+import { requiredCards } from "../../shared/mustDeal";
 import { useApp, useCommand, useNow, type View } from "../app/store";
 import { TEAMS } from "../app/teams";
-import { DeckRoleRow, DeckTeamSection } from "./DeckByTeam";
+import { DeckRoleRow, DeckTeamSection, MustDealNote } from "./DeckByTeam";
 import { AdvancedEntry } from "./NightOrder";
 import { Avatar, CommandButton } from "./bits";
 import { IconSpark } from "./icons";
 import { AiControls } from "./AiControls";
-import { IconArrowRight, IconBot, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
+import { IconArrowRight, IconBot, IconCheck, IconCrown, IconFlask, IconLink, IconMinus, IconPlus, IconSearch } from "./icons";
 import { hiddenCount, offered, useFullLibrary } from "../app/library";
 import { PresetsControl } from "./Presets";
 import "../styles/gallery.css";
@@ -26,7 +27,7 @@ export function Setup() {
   // The seats the next deal fills: everyone but members sitting out to watch.
   const players = ctx.players, center = v.settings.centerCount;
   const need = players + center, have = v.settings.deck.length;
-  const problem = deckProblem(v.settings.deck, players, center, v.settings.rules);
+  const problem = deckProblem(v.settings.deck, players, center, v.settings.rules, v.settings.mustDeal);
   const gap = need - have;
   const people = (
     <section>
@@ -185,6 +186,7 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
         if (!list.length) return null;
         return (
           <DeckTeamSection key={team} team={team} inDeck={inDeck} open={!!q.trim() || onlyIn || inDeck > 0 || team === TEAMS[0]}>
+            {inDeck > 0 && !query && <MustDeal v={v} team={team} host={host} />}
             {main.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
             {extra.length > 0 && <li className="deck-ext-head" aria-hidden>Extended library</li>}
             {extra.map(r => <DeckRole key={r.id} r={r} count={deck.filter(x => x === r.id).length} host={host} />)}
@@ -192,6 +194,29 @@ function DeckBuilder({ v, host }: { v: View; host: boolean }) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A team's required cards: the host marks the roles of which at least one must be dealt to a player. None marked: no
+ * card of the team is required. Other players see the requirement once there is one.
+ */
+function MustDeal({ v, team, host }: { v: View; team: Team; host: boolean }) {
+  const { can, run, def } = useCommand("setup.setMustDeal");
+  const deck = v.settings.deck;
+  const on = requiredCards(deck, v.settings.mustDeal).find(r => r.team === team)?.roles ?? [];
+  if (!host) return on.length ? <MustDealNote roles={on} /> : null;
+  const roles = ROLES.filter(r => r.team === team && deck.includes(r.id));
+  return (
+    <li className={`must-deal${on.length ? " is-set" : ""}`} data-must-deal={team}>
+      <span id={`must-${team}`} className="must-deal-label"><b>At least one of these must be dealt to a player</b><span className="quiet">{on.length ? "Every deal puts one or more of the marked cards in a player's hand." : "None marked: every card of this team may end up in the centre."}</span></span>
+      <span className="must-deal-chips" role="group" aria-labelledby={`must-${team}`}>
+        {roles.map(r => {
+          const set = on.includes(r.id);
+          return <button key={r.id} type="button" className={`chip-toggle must-chip${set ? " is-on" : ""}`} aria-pressed={set} disabled={!can.ok} title={can.ok ? def.tooltip : can.reason} onClick={() => void run({ team, roles: set ? on.filter(x => x !== r.id) : [...on, r.id] })}>{set && <IconCheck size={13} />}{r.name}</button>;
+        })}
+      </span>
+    </li>
   );
 }
 

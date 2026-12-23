@@ -79,5 +79,6 @@ export function contextOf(scope: Scope | null): CommandContext {
     sittingOut: !!me?.sitOut,
     rules: rulesOf(room.settings.rules),
     nightOrder: room.settings.nightOrder?.length ? room.settings.nightOrder : null,
+    mustDeal: room.settings.mustDeal ?? null,
   };
 }

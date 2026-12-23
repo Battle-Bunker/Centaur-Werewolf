@@ -118,6 +118,10 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 
 - 3 to 12 players. The deck holds one card per player plus 3 to 6 centre cards (a room setting, default 3). Any card may
   appear up to 12 times. Each player is dealt one card face down; the rest lie face down in the centre.
+- **Required cards** (the room setting \`mustDeal\`, set by \`setup.setMustDeal { team, roles }\`, shown to everyone): for
+  each team the host may name roles of which at least one card must be dealt to a player. The deck is reshuffled until
+  every such set is met, so every deal that qualifies is equally likely. A team with no set (the default) requires
+  nothing: all its cards may lie in the centre. A named role that is not in the deck is ignored.
 - Seating is a random circle (seat 0 to n-1, clockwise). Every game records its shuffle seed (shown after the game).
 - A **play-test table** (chosen at creation, shown to everyone) lets the host fix the seed, the seating or the exact
   deal, and see the deal. Ordinary tables cannot.

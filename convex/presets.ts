@@ -170,7 +170,7 @@ async function loadInto(ctx: MutationCtx, s: Scope, preset: Preset, source: "bui
   return {
     loaded: preset.name, dropped, notes, notice: [loadNotice(preset.name, dropped), ...notes].join(" "),
     /** What to fix before the game can start (usually: the deck does not fit this many players), or null. */
-    deckProblem: deckProblem(settings.deck as RoleId[], seating(players), settings.centerCount, rulesOf(settings.rules)),
+    deckProblem: deckProblem(settings.deck as RoleId[], seating(players), settings.centerCount, rulesOf(settings.rules), settings.mustDeal),
   };
 }
 
