@@ -1,0 +1,115 @@
+/**
+ * The scoreboard of Game Balance Optimisation (docs/balance/README.md): what the ledger says about rosters and cards.
+ *
+ *   npx tsx sim/balance/report.ts [--campaign gbo1] [--epoch gym-2] [--write]    --write: $GYM_HOME/balance.md and .json
+ *
+ * Counts current games only (sim/gym/epoch.ts: same epoch, same version of every card), any campaign unless one is named.
+ *  - Balanced: every team the deck can seat wins between 0.5 and 1.6 times an even share. P(balanced) is the posterior
+ *    chance of that (Beta per team, prior centred on an even share, worth as many games as there are teams).
+ *  - Flip: two replays of one draw (same deal, same night) ended with different winners. It is the direct measure of
+ *    "the day decides": 0 means the deal decides, and an evenly balanced three-team deck decided by talk gives about 2/3.
+ *  - Good: P(balanced) x flip rate (shrunk towards the average roster's), the number that ranks rosters.
+ */
+import { writeFileSync } from "node:fs";
+import { PRIMARY_ROLES, ROLE, ROLES, type RoleId } from "../../shared/roles.ts";
+import { HARNESS_EPOCH, HOME, isCurrent, roster } from "../gym/epoch.ts";
+import { canon, drawKey, readLedger, type Row } from "../gym/joint.ts";
+
+type Team = "centaur" | "werewolf" | "pyre";
+export interface Game extends Row { at: string; session: string; roleKey?: string; deck?: string[]; seats: (Row["seats"][number] & { dealt: string; held: string; servedModel?: string })[] }
+const TEAMS: Team[] = ["centaur", "werewolf", "pyre"];
+const idByName = new Map(ROLES.map(r => [r.name, r.id]));
+export const winners = (g: Pick<Row, "winningTeam" | "pyreWon">): Team[] => [...(g.winningTeam && g.winningTeam !== "nobody" ? [g.winningTeam as Team] : []), ...(g.pyreWon ? ["pyre" as Team] : [])];
+export const deckTeams = (deck: string[]): Team[] => TEAMS.filter(t => t === "centaur" || deck.some(id => ROLE[id as RoleId]?.team === t));
+
+// A seeded generator, so that the same ledger always gives the same table.
+let state = 1; const rnd = () => { state = (state * 48271) % 2147483647; return state / 2147483647; };
+const normal = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+function gamma(a: number): number { if (a < 1) return gamma(a + 1) * rnd() ** (1 / a); const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;) { const x = normal(), v = (1 + c * x) ** 3; if (v > 0 && Math.log(rnd()) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v; } }
+const beta = (a: number, b: number) => { const x = gamma(a); return x / (x + gamma(b)); };
+
+/** Chance that every team's true share lies between half and 1.6 times an even one. */
+export function pBalanced(wins: number[], n: number, samples = 3000): number {
+  const k = wins.length; state = 1; let ok = 0;
+  for (let i = 0; i < samples; i++) if (wins.every(w => { const s = beta(1 + w, k - 1 + n - w); return s >= 0.5 / k && s <= 1.6 / k; })) ok++;
+  return ok / samples;
+}
+
+/** Replay pairs of the same draw, and how many of them ended with different winners. */
+export function flips(games: Game[]): { pairs: number; flipped: number } {
+  const by = new Map<string, Game[]>(); for (const g of games) (by.get(drawKey(g)) ?? by.set(drawKey(g), []).get(drawKey(g))!).push(g);
+  let pairs = 0, flipped = 0;
+  for (const gs of by.values()) for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { pairs++; if (winners(gs[i]).join() !== winners(gs[j]).join()) flipped++; }
+  return { pairs, flipped };
+}
+
+export interface RosterScore { id: string; name: string; seats: number; deck: string[]; teams: Team[]; n: number; wins: Record<string, number>; pBalanced: number; pairs: number; flipped: number; flip: number; good: number }
+export function scoreRosters(games: Game[]): RosterScore[] {
+  const by = new Map<string, Game[]>(); for (const g of games) { const k = canon(g.roster); (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
+  const all = flips(games), base = (all.flipped + 1) / (all.pairs + 2);
+  return [...by].map(([id, gs]) => {
+    const deck = gs[0].deck ?? roster(id).deck ?? [], teams = deckTeams(deck), f = flips(gs);
+    const wins = Object.fromEntries(teams.map(t => [t, gs.filter(g => winners(g).includes(t)).length]));
+    const p = pBalanced(teams.map(t => wins[t]), gs.length), flip = (f.flipped + 4 * base) / (f.pairs + 4);
+    let name = id; try { name = roster(id).name ?? id; } catch { /* imported roster */ }
+    return { id, name, seats: gs[0].seats.length, deck, teams, n: gs.length, wins, pBalanced: p, ...f, flip, good: p * flip };
+  }).sort((a, b) => b.good - a.good);
+}
+
+export interface CardScore { id: string; name: string; team: string; primary: boolean; rosters: number; good: number; dealt: number; centre: number; /** Change in each team's win share when the card is dealt to a player rather than left in the centre, within rosters. */ shift: Partial<Record<Team, number>>; se: number; /** Games won by the player dealt it, less what their roster's average seat wins. */ holder: number; holderSe: number }
+export function scoreCards(games: Game[], rosters: RosterScore[]): CardScore[] {
+  const byId = new Map(rosters.map(r => [r.id, r])), out: CardScore[] = [];
+  for (const id of new Set(rosters.flatMap(r => r.deck))) {
+    const role = ROLE[id as RoleId]; if (!role) continue;
+    const mine = rosters.filter(r => r.deck.includes(id));
+    // Within each roster: games with the card in play against games with every copy in the centre, weighted by precision.
+    let w = 0, dealt = 0, centre = 0, hs = 0, hn = 0; const sum: Record<Team, number> = { centaur: 0, werewolf: 0, pyre: 0 };
+    for (const r of mine) {
+      const gs = games.filter(g => canon(g.roster) === r.id), inPlay = gs.filter(g => g.seats.some(s => idByName.get(s.dealt) === id)), out2 = gs.filter(g => !inPlay.includes(g));
+      dealt += inPlay.length; centre += out2.length;
+      const seatWin = gs.flatMap(g => g.seats).filter(s => s.won).length / Math.max(1, gs.flatMap(g => g.seats).length);
+      for (const s of inPlay.flatMap(g => g.seats).filter(s => idByName.get(s.dealt) === id)) { hs += Number(s.won) - seatWin; hn++; }
+      if (!inPlay.length || !out2.length) continue;
+      const pw = 1 / (1 / inPlay.length + 1 / out2.length); w += pw;
+      for (const t of TEAMS) { const rate = (xs: Game[]) => xs.filter(g => winners(g).includes(t)).length / xs.length; sum[t] += pw * (rate(inPlay) - rate(out2)); }
+    }
+    out.push({ id, name: role.name, team: role.team, primary: role.library === "primary", rosters: mine.length, good: mine.filter(r => r.n >= 8 && byId.get(r.id)!.pBalanced >= 0.5).length, dealt, centre,
+      shift: w ? Object.fromEntries(TEAMS.map(t => [t, sum[t] / w])) : {}, se: w ? 0.47 / Math.sqrt(w) : NaN, holder: hn ? hs / hn : NaN, holderSe: hn ? 0.48 / Math.sqrt(hn) : NaN });
+  }
+  return out.sort((a, b) => Number(b.primary) - Number(a.primary) || a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
+}
+
+/** Pairs of played rosters whose decks differ by exactly one card: the cleanest test of what a card does to a deck. */
+export function oneCardPairs(rosters: RosterScore[]) {
+  const out: { a: RosterScore; b: RosterScore; from: string; to: string }[] = [];
+  const minus = (x: string[], y: string[]) => { const r = [...y]; return x.filter(c => { const i = r.indexOf(c); if (i < 0) return true; r.splice(i, 1); return false; }); };
+  for (let i = 0; i < rosters.length; i++) for (let j = i + 1; j < rosters.length; j++) { const [a, b] = [rosters[i], rosters[j]]; if (a.deck.length !== b.deck.length || a.seats !== b.seats) continue; const x = minus(a.deck, b.deck), y = minus(b.deck, a.deck); if (x.length === 1) out.push({ a, b, from: x[0], to: y[0] }); }
+  return out;
+}
+
+if (process.argv[1]?.endsWith("report.ts")) {
+  const argv = process.argv.slice(2), flag = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
+  const every = readLedger(HOME) as Game[], epoch = flag("epoch");
+  const rows = every.filter(g => (epoch ? g.epoch === epoch : isCurrent(g)) && (!flag("campaign") || g.campaign === flag("campaign")));
+  const games = rows.filter(g => g.valid), rosters = scoreRosters(games), cards = scoreCards(games, rosters);
+  const pct = (x: number) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : "-"), pts = (x?: number) => (x === undefined || !Number.isFinite(x) ? "-" : `${x >= 0 ? "+" : ""}${Math.round(100 * x)}`);
+  const models: Record<string, number> = {}; for (const s of games.flatMap(g => g.seats)) { const m = s.servedModel ?? `${s.model} (exact id not recorded)`; models[m] = (models[m] ?? 0) + 1; }
+  const hour = rows.filter(g => Date.now() - Date.parse(g.at) < 3_600_000).length, seatGames = rows.reduce((a, g) => a + g.seats.length, 0), all = flips(games);
+  const share = (t: Team) => { const gs = games.filter(g => rosters.find(r => r.id === canon(g.roster))!.teams.includes(t)); return gs.filter(g => winners(g).includes(t)).length / Math.max(1, gs.length); };
+  const md = [
+    `# Balance scoreboard, ${new Date().toISOString().slice(0, 16)}Z (epoch ${epoch ?? HARNESS_EPOCH})`, "",
+    `${games.length} valid games (${rows.length - games.length} invalid) of ${rosters.length} rosters, ${hour} in the last hour, about ${Math.round(seatGames * 0.089)}M seat tokens. Overall: Centaurs ${pct(share("centaur"))}, Werewolves ${pct(share("werewolf"))}, Pyre ${pct(share("pyre"))} of the games of decks that hold them; replays of the same night ended differently ${pct(all.flipped / Math.max(1, all.pairs))} of the time (${all.pairs} pairs).`,
+    `Seats: ${Object.entries(models).map(([m, n]) => `${m} ${n}`).join(", ")}.`, "",
+    "## Rosters", "", "Best first. Good = P(balanced) x flip rate. Below about 16 games treat a row as a lead, not a finding.", "",
+    "| roster | name | seats | games | Centaur | Werewolf | Pyre | P(balanced) | flips | good |", "|---|---|---|---|---|---|---|---|---|---|",
+    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${r.flipped}/${r.pairs} | ${r.good.toFixed(2)} |`), "",
+    "## Cards", "", "Shift: how many points each team's win share moves when the card is dealt to a player instead of lying in the centre (same roster). Holder: points by which the player dealt it wins more or less often than an average seat. Both with one standard error; under two standard errors is noise.", "",
+    "| card | team | in rosters | of them balanced | dealt / centre | Centaur | Werewolf | Pyre | +- | holder | +- |", "|---|---|---|---|---|---|---|---|---|---|---|",
+    ...cards.map(c => `| ${c.name}${c.primary ? "" : " (extended)"} | ${c.team} | ${c.rosters} | ${c.good} | ${c.dealt} / ${c.centre} | ${TEAMS.map(t => pts(c.shift[t])).join(" | ")} | ${pts(c.se).replace("+", "")} | ${pts(c.holder)} | ${pts(c.holderSe).replace("+", "")} |`), "",
+    `Primary cards in no roster played: ${PRIMARY_ROLES.filter(r => !cards.some(c => c.id === r.id)).map(r => r.name).join(", ") || "none"}.`, "",
+    "## One-card changes", "", "| change | from | to | Centaur | Werewolf | Pyre | games |", "|---|---|---|---|---|---|---|",
+    ...oneCardPairs(rosters).map(p => `| ${ROLE[p.from as RoleId]?.name ?? p.from} -> ${ROLE[p.to as RoleId]?.name ?? p.to} | ${p.a.id} | ${p.b.id} | ${TEAMS.map(t => pts((p.b.wins[t] ?? 0) / p.b.n - (p.a.wins[t] ?? 0) / p.a.n)).join(" | ")} | ${p.a.n} / ${p.b.n} |`), "",
+  ].join("\n");
+  console.log(md);
+  if (argv.includes("--write")) { writeFileSync(`${HOME}/balance.md`, md); writeFileSync(`${HOME}/balance.json`, JSON.stringify({ at: new Date().toISOString(), rosters, cards }, null, 1)); }
+}
