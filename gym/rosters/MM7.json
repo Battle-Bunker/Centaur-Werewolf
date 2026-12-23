@@ -1,0 +1,21 @@
+{
+ "id": "MM7",
+ "name": "Mirage Moonsage Seven",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Veiled Six plus a Sentry: both teams can disguise, so a true read is never proof. (23 Dec 2026, from MP6)"
+}

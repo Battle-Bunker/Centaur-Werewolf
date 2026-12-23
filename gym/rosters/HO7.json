@@ -1,0 +1,21 @@
+{
+ "id": "HO7",
+ "name": "Hollow Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "rustler",
+  "centaur",
+  "pickpocket",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "PY7 with the Hollow Sage: voting out either of two Sages can win, so the duel is not a trap for the Centaurs. (23 Dec 2026, from PY7)"
+}

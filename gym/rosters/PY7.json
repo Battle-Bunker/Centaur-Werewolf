@@ -1,0 +1,21 @@
+{
+ "id": "PY7",
+ "name": "Pyre Six plus Sentry",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "centaur",
+  "pickpocket",
+  "sentry"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The most balanced deck so far grown by one Centaur. Two Pyre cards, not three: Pyre Seven's third Pyre card is the suspected cause of its Pyre lean. (23 Dec 2026, from PY6)"
+}

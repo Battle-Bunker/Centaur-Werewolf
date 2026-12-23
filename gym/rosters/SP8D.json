@@ -1,0 +1,22 @@
+{
+ "id": "SP8D",
+ "name": "Stampede Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "spooker",
+  "phoenix",
+  "lure",
+  "sage",
+  "drover",
+  "sentry",
+  "echo",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The Spooker pair at eight with an Echo. (23 Dec 2026, from PY8)"
+}

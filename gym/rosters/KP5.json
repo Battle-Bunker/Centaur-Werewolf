@@ -1,0 +1,17 @@
+{
+ "id": "KP5",
+ "name": "Little Pyre, plain Kindler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "kindler",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Lure -> Kindler: is the Pyre's share carried by the disguise or by two votes that know the Phoenix? (23 Dec 2026, from LP5)"
+}

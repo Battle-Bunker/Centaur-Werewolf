@@ -1,0 +1,20 @@
+{
+ "id": "EP6",
+ "name": "Ember Six",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "embercarrier",
+  "sage",
+  "moonsage",
+  "rustler",
+  "sentry",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Lure -> Ember-Carrier, Foal -> Sentry: a mobile Phoenix at six with a witness to movement. (23 Dec 2026, from PY6)"
+}

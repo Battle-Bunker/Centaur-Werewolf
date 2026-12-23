@@ -1,0 +1,22 @@
+{
+ "id": "KH8",
+ "name": "Hush Eight",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hush",
+  "phoenix",
+  "kindler",
+  "sage",
+  "echo",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Hush and plain Kindler at eight. (23 Dec 2026, from PY8)"
+}
