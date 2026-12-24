@@ -7,6 +7,23 @@ combined forecast is the scheduler's prior: which candidates deserve games first
 
 Everything runs through `npx tsx sim/balance/predict.ts` (arithmetic and tests: `sim/balance/predict-math*.ts`).
 
+## When to run it
+
+**Not by default.** Two rounds (123 roster forecasts, 68 with enough games to score) found no forecaster that dependably beats "every roster is the average roster"
+([23 December](../research/results/predictors-23dec.md), [24 December](../research/results/predictors-24dec.md)).
+`sim/balance/prior.ts` already supplies that average, free.
+
+| Question | Forecast? |
+| --- | --- |
+| Many more unplayed rosters than the run can play: which first? | Yes, one batch: `--principles incentives,levelk`, win shares only. A weak hint; never drop a roster on it |
+| Did a principle's lead hold up? | Yes, with that same batch, scored once 20 or more rosters have 20 games each |
+| Which rosters flip, or reward skill? | No. Forecasts were 17 points too low on flip rate and 32 on sway |
+| What does swapping one card do? | No. Right 54% of the time at best, where guessing gives 50% |
+| Is this roster balanced? | No. Play it |
+
+Tokens do not decide this: a batch of 11 rosters with four forecasters costs about 380k, less than one game. What counts is
+whether an answer would change what you do. If not, skip it.
+
 ## What is predicted
 
 For each roster, a best estimate and an 80% range for:
@@ -36,7 +53,7 @@ Predict again when a role's logic changes: predictions carry the deck's role ver
 `npx tsx sim/balance/flip.ts` asks a related question of the games already played: which features of a deal and night go with
 a winner that repeats. Its leads are worth a one-card roster contrast, not a conclusion.
 
-Default line-up: `--models opus --principles habits,incentives,levelk,unprimed`. On 23 December ten principles on two models
+Line-up of the 24 December batches: `--models opus --principles habits,incentives,levelk,unprimed`. On 23 December ten principles on two models
 did no better ([results](../research/results/predictors-23dec.md)). Add others to test a new idea.
 
 ## Keeping it honest
@@ -53,7 +70,8 @@ did no better ([results](../research/results/predictors-23dec.md)). Add others t
 
 ## Reading the scoreboard
 
-- **Skill** is measured against `base-rate`, which says every deck is the average deck. Above 0 is real knowledge of the deck.
+- **Skill** is measured against `base-rate`, which says every deck is the average deck, within +-18 points. Rosters differ by far
+  less, so a forecaster scores above 0 just by stating a narrower range. Above 0 is therefore not yet knowledge of the deck.
 - **After correction** is the table that tells principles apart: each predictor's steady lean is removed using the other
   rosters, and what is left is whether it can tell decks apart.
 - **Foreseeing one card** compares pairs: one deck before and after a card changed, or two decks one card apart. Each side

@@ -23,7 +23,7 @@ that becomes the **lead** and follows this page.
 | --- | --- | --- |
 | Lead | one thread, Opus | the question, the quota, the queue, the pin, the decisions, the journal |
 | Role designer | one thread, Opus | new cards, reworked cards, shorter texts, roster proposals |
-| Forecaster | one thread launching blind predictors | forecasts before play, scores after, better principles |
+| Forecaster (only when PREDICT.md says so) | one thread launching blind predictors | forecasts before play, scores after, better principles |
 | Workers | many threads | playing and recording games, nothing else |
 
 On a small budget (under about 60 games) the lead does all four in turn. Only the project's coordinator can start
@@ -59,8 +59,8 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 1. Set `gym/policy.json` (campaign, `stopNewGamesAt`), write `gym/campaigns/<id>.json` with `order: "explore"`, all three
    models and `skew` ([SKILL.md](SKILL.md); `gym/campaigns/skill1.json` is an example), merge,
    write the merge commit to `$GYM_HOME/PIN`, run `npx tsx sim/gym/cli.ts resume`, and play one batch yourself.
-2. Give the role designer the questions and the scoreboard; give the forecaster the roster list. Forecasts are
-   registered before a roster's games; nothing waits for them.
+2. Give the role designer the questions and the scoreboard; start a forecaster only for the cases in
+   [PREDICT.md](../gym/PREDICT.md), "When to run it". Forecasts are registered before a roster's games; nothing waits for them.
 3. Ask for workers with the prompt in WORKER.md.
 
 ### 5. The cycle (about every 100 games or 40 minutes)
