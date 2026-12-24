@@ -832,7 +832,7 @@ ROLES.push(
   {
     id: "assayer", name: "Assayer", team: "centaur", tags: ["seer"], max: 12, night: ["compare"],
     card: "Learns if two players share a team",
-    library: "extended",
+    library: "primary",
     blurb: "Chooses two other players and learns whether their cards are on the same team.",
     rules: "Choose two other players. You learn whether their cards are on the same team, but not which. A disguised card counts as what it looks like.",
   },
@@ -941,6 +941,11 @@ export const RESEARCH_DECKS: Record<number, RoleId[]> = {
   7: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // Pyre Seven (P7 ember; replaced Shadow Court K7, docs/research/results/confirm2.md)
   8: ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage)
 };
+/** Other decks that did well in the balance research, by table size: also built in, beside the one that size starts with. */
+export const MORE_DECKS: { players: number; slug: string; name: string; about: string; deck: RoleId[] }[] = [
+  { players: 6, slug: "assayer-six", name: "Assayer Six", about: "Pyre Six with an Assayer in place of the Pickpocket. Closer to even in testing, though the Werewolves still lead.",
+    deck: ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "assayer"] }, // AS6 (docs/research/results/gbo2.md)
+];
 /** Groups taken out first when a table needs fewer cards than its research deck (the Pyre pair goes together). */
 const TRIM: RoleId[][] = [["embercarrier"], ["echo"], ["lure", "phoenix"], ["moonsage"], ["pickpocket"], ["herder", "strayherder"], ["centaur"], ["sentry"]];
 /** Groups added in turn when a table needs more (a Herder only with its Stray Herder); a group already in the deck is skipped, except plain Centaurs and Werewolves. */

@@ -106,15 +106,21 @@ this process itself.
   (every roster at `maxGames` 60) and one worker stopped. Refilled with about 550 games on the open questions: a more even six-seat deck
   (TS6, MF6, DF6 beside AS6 and PY6), eight seats (CA8, CD8, DF8), seven (TS7, CD7, CA7), and homes for the Kindler and the Mirage (KF5, MP6).
   Next time keep `maxGames` well above the plan while quota is unknown.
+- 15:35: the weekly limit stopped all 28 workers, minutes after the refill, so none of its games finished. 774 games were
+  recorded after the 49% reading: about 15 per 1%. Final: 1,138 games, 1,097 counted. No name from another table in the talk or notes of 1,133 games.
+- 25 December, Chris: reset the weekly limit, finish what is in progress, then stop. The gym is paused; the queue still holds the refill.
 
 **Answers** (full results: ../research/results/gbo2.md)
 
-1. DF5, P7 and P8 stay balanced under live talk, PF5 and AS6 nearly so. PY6 does not. CA8 and CD8 got too few games.
-2. A good seven-seat deck: yes, TS7 (98% at 58 games), and P7 turned out fine too.
+1. DF5, P7 and P8 stay balanced under live talk, PF5 and AS6 nearly so. PY6 does not. CA8 stays balanced too (41 games); CD8 was not played.
+2. A good seven-seat deck: yes, TS7 (99% at 60 games), and P7 turned out fine too.
 3. A true mirror does not blunt skill; the designer's prediction is refuted.
 4. Methods: go deep, pull scores to the average, judge skill by *follows*; forecasts are not worth their tokens.
 
-**For Chris to decide:** AS6 in place of PY6 as the six-player preset.
+**Decided by Chris, 25 December:** no single default for six players: Pyre Six and Assayer Six are both built in, and the Assayer is a
+primary card.
+
+**Next run, first:** "Next run, first" in the results file.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 

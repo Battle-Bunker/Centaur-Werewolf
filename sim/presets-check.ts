@@ -25,7 +25,7 @@ console.log(`room ${code}: 5 at the table`);
 
 console.log("\nbuilt-in presets and the recommended setup");
 const first = (await list(code, ada))!;
-check("the list has the four research decks and the one that follows the table", first.builtIn.length === 5 && first.builtIn[0].id === RECOMMENDED_ID && first.builtIn[0].name === "Two-Foal Pale Pyre" && first.mine.length === 0, first.builtIn.map(b => b.name));
+check("the list has the five built-in decks and the one that follows the table", first.builtIn.length === 6 && first.builtIn[0].id === RECOMMENDED_ID && first.builtIn[0].name === "Two-Foal Pale Pyre" && first.mine.length === 0, first.builtIn.map(b => b.name));
 await run("setup.setTimer", ada, code, { timer: "day", seconds: 420 });
 await run("setup.setRule", ada, code, { rule: "nightNoise", value: 30 });
 const rec = (await run("setup.useRecommended", ada, code)) as R;
@@ -123,7 +123,7 @@ const actKey = (await connectSeat(bo, code, "act", "presets")).key;
 const names = async (key: string) => ((await rpc(key, "tools/list")).body.result.tools as { name: string }[]).map(t => t.name).filter(n => n.startsWith("preset_")).sort().join();
 check("a connection without presets:write sees list, export and load (load needs a host grant), and none of save, rename, duplicate, delete or import", (await names(hostKey)) === "preset_export,preset_list,preset_load" && (await names(actKey)) === "preset_export,preset_list,preset_load");
 const seen = await tool<{ mine: { id: string; name: string }[]; builtIn: unknown[]; loaded: { name: string } }>(hostKey, "preset_list");
-check("it lists its person's presets and the built-in ones", seen.mine.map(p => p.name).join() === "Saturday,Saturday 2" && seen.builtIn.length === 5 && seen.loaded.name === "From long ago", seen);
+check("it lists its person's presets and the built-in ones", seen.mine.map(p => p.name).join() === "Saturday,Saturday 2" && seen.builtIn.length === 6 && seen.loaded.name === "From long ago", seen);
 await tool(hostKey, "preset_load", { preset: seen.mine[0].id });
 check("it loads one as host", (await view(code, ada))!.preset?.name === "Saturday" && (await view(code, ada))!.settings.duskSeconds === 1);
 check("a play grant cannot load, and saving needs the account permission presets:write", /does not include "host"/.test((await refused(tool(actKey, "preset_load", { preset: "builtin:pyre-six" }))) ?? "") && /presets:write/.test((await refused(tool(hostKey, "preset_save", { name: "x" }))) ?? ""));

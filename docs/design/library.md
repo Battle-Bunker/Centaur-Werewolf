@@ -3,8 +3,8 @@
 The game has 84 roles, which is too many to scan when building a deck. Each role has a `library` field in
 `shared/roles.ts`:
 
-- **primary**: a lean set of 23 roles: 18 chosen from the balance research, plus five the owner asked for or approved (the Hush, and
-  since 23 December the Pale Foal, Cutpurse, Ostler and Wrangler). The deck builder, the roles gallery and the
+- **primary**: a lean set of 24 roles: 18 chosen from the balance research, plus six the owner asked for or approved (the Hush, and
+  since 23 December the Pale Foal, Cutpurse, Ostler and Wrangler, and since 25 December the Assayer). The deck builder, the roles gallery and the
   palette's add-role page offer these first.
 - **extended**: every other role. They are not deleted and they are fully playable. One click ("Show full library
   (N more)") reveals them in place, grouped and marked "extended". A deck that already holds an extended role always
@@ -17,7 +17,7 @@ The viewer's choice (primary or full) is remembered per browser in `localStorage
 setting in the deck builder, the gallery and the palette, and an unavailable storage simply starts with the primary
 set. Code: `src/app/library.ts`. Tests: `shared/library.test.ts`. The tests check:
 
-- the primary set holds 14 to 23 roles;
+- the primary set holds 14 to 24 roles;
 - every team has a basic kit;
 - no twin is offered without its original;
 - no Herder is offered without a Stray Herder;
@@ -61,6 +61,7 @@ The leading decks are all primary-only:
 |---|---|---|
 | 5 | Two-Foal Pale Pyre: werewolf, palefoal, phoenix, lure, sage, rustler, centaur ×2 | the best 5-player roster (23 December, [gbo1](../research/results/gbo1.md)) |
 | 6 | PY6: werewolf ×2, phoenix, lure, sage, moonsage, rustler, centaur, pickpocket | the 6-player roster |
+| 6 | Assayer Six: PY6 with an Assayer for the Pickpocket | beside PY6 since 25 December ([gbo2](../research/results/gbo2.md)) |
 | 7 | Shadow Court K7: werewolf ×2, moonsage, strayherder, sage, herder, rustler, sentry, centaur ×2 | two teams |
 | 7 | P7: Pyre plus ember | the best single scenario of the study |
 | 8 | Mirror Hall: Hollow Sage, Dun Centaur, Spooker | 8 players is not solved |
@@ -69,7 +70,7 @@ The 8-player row is the exception: Mirror Hall uses the Dun Centaur, which stays
 
 ## Every role
 
-The table dates from the first split; later cards are not all listed. The primary set now has 23 roles.
+The table dates from the first split; later cards are not all listed. The primary set now has 24 roles.
 
 | Role | Team | Library | Evidence (one line) |
 |---|---|---|---|

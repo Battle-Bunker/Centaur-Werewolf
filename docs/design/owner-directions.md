@@ -313,3 +313,8 @@ Standing process directions from the owner, gathered 9 Dec from the original ses
 - No mechanism may prove that someone settled on a message before sending it, or before hearing what others said, unless
   people talking at a table would have it too. That rules out sealed rounds, simultaneous release and the like. The "Opening statements" room option (everyone's
   first message held and revealed together) was removed for this reason; saved setups that turned it on still load.
+
+## 20. Built-in decks (25 Dec 2026)
+
+- "There's no need for exactly one 'default' deck for six players." A table size can have several built-in decks. Pyre Six and Assayer
+  Six are both built in; the Assayer is a primary card.
