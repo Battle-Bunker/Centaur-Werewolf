@@ -1,13 +1,13 @@
 {
  "id": "AM6",
- "name": "Assayer Six with a Mirage",
+ "name": "Assayer Six with a Hush",
  "deck": [
   "werewolf",
   "werewolf",
   "phoenix",
   "lure",
   "sage",
-  "mirage",
+  "hush",
   "rustler",
   "assayer",
   "centaur"
@@ -16,5 +16,5 @@
  "rules": {
   "bloodPriceCondemned": true
  },
- "note": "AS6 with the Moonsage, which mirrors the Sage, replaced by the Mirage, which mirrors nothing: does a mirror imposter blunt skill? (24 Dec 2026, docs/balance/SKILL.md)"
+ "note": "AS6 with the Moonsage, which mirrors the Sage, replaced by the Hush, another Werewolf ally that mirrors nothing: does a mirror imposter blunt skill? (24 Dec 2026, docs/balance/SKILL.md)"
 }
