@@ -94,6 +94,12 @@ this process itself.
   the same sizes without the rule, 33/36/31. Cleanest pair, 4-1-2 at seven seats with the same cards: P7 32/41/26 (34), XP7 56/15/28
   (39). The mirror prediction is refuted: follows 31 of 45 with the Moonsage, 32 of 53 with the Blinkered Sage. Interim results
   saved in ../research/results/gbo2.md in case the quota ends abruptly. Still to come: YE7 (3-2-2) and YE6.
+- 14:12, 782 games counted (447 skewed, follows 66%), 811 recorded: at least 8.8 games per 1% of the meter. The decks built for the
+  centre rule: YE5 54/17/34, YE6 44/24/35, YE7 24/59/17. Only YE5 passes 50% Centaurs, so by the letter of the test the rule stands,
+  but it does not earn its place: with known sizes one Werewolf is too few (17%) and two are too many (59%), and no deck with
+  it is clearly more even than AS6, DF5 or P8 without it. It stays an option, off, and is not recommended.
+- 14:12, the rest of the quota goes to what Chris may want to decide: the presets (PY6 leans to the Werewolves, 57% of 23) against
+  AS6, and TS7 as a seven-seat deck beside P7, each to 55 to 75 games.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
