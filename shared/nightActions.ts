@@ -415,6 +415,12 @@ const DECLARED: NightAction[] = [
     after: (["wake", "tend", "unmask"] as const).map(action => ({ action, level: "warn" as const, why: "The Dewreader learns only of what has already happened: placed before another action, it would miss whoever performs it." })),
     steps: [{ id: "dew", title: "Read the dew", effects: [{ kind: "learnActive", label: "Players who looked at or moved a card" }] }],
   },
+  {
+    id: "preen", name: "Count the glances", phase: "last",
+    description: "Learns how many other players looked tonight at the card in front of it.",
+    after: (["bite", "wake", "tend", "unmask"] as const).map(action => ({ action, level: "warn" as const, why: "The Show Pony counts only looks already made: placed before another look, it would miss that one." })),
+    steps: [{ id: "preen", title: "Count the glances", effects: [{ kind: "countLookers", label: "Players who looked at your card" }] }],
+  },
 ];
 
 /**

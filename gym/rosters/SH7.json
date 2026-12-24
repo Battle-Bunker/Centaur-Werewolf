@@ -1,0 +1,21 @@
+{
+ "id": "SH7",
+ "name": "Two-Foal Seven with a Show Pony",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "showpony",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "ostler -> showpony. Every claim to have looked at the Show Pony can be checked against its count, and a hidden look shows up. (24 Dec 2026, from TS7)"
+}

@@ -537,7 +537,7 @@ export function inform<T extends NightInfo>(state: GameState, rng: Rng, info: T)
   switch (info.ev.kind) {
     case "seats":    // who was dealt what (the pack, the allies' Werewolves, the brood)
     case "moved":    // the Sentry's movement notice
-    case "count":    // the Herder's count, the Outrider's count
+    case "count":    // the Herder's count, the Outrider's count, the Show Pony's count
     case "dealt":    // the Apprentice Sage's "was a Sage dealt?"
     case "compare":  // the Assayer's same team or not
     case "census":   // the roles dealt to the centre
@@ -754,6 +754,10 @@ function applyEffect(e: Effect, c: Ctx): Applied {
     case "learnActive": {
       const did = new Set(c.history.filter(h => h.turn <= c.turn && ACTIVE.includes(h.ev.kind) && !(h.ev.kind === "look" && !h.ev.slots.length)).map(h => h.seat));
       return { ev: told({ kind: "seats", label: e.label, seats: state.dealt.flatMap((_, i) => (i !== seat && did.has(i) ? [i] : [])) }) };
+    }
+    case "countLookers": {
+      const lookers = new Set(c.history.filter(h => h.turn <= c.turn && h.seat !== seat && h.ev.kind === "look" && h.ev.slots.some(s => s.k === "p" && s.i === seat)).map(h => h.seat));
+      return { ev: told({ kind: "count", label: e.label, n: lookers.size }) };
     }
     case "reveal": {
       const role = progress.seen[c.stepId]?.[0], at = picks[0];
@@ -1350,6 +1354,7 @@ export function deckProblem(deck: RoleId[], players: number, center: number, rul
     if (deck.filter(x => x === id).length > ROLE[id].max) return `Too many copies of ${ROLE[id].name}.`;
   }
   // A card that passes for another is found out by the first look unless the other could be there.
+  if (deck.includes("blinkered") && !deck.includes("sage")) return "A Blinkered Sage needs a Sage in the deck: it looks like one.";
   if (deck.includes("palefoal") && !deck.includes("centaur")) return "A Pale Foal needs a Foal in the deck: it looks like one.";
   // The evidence amendment: every public artefact the game vouches for must be one a defector could have made, so each
   // card that publishes one comes with a card that forges it, and nothing in the timing tells the two apart.

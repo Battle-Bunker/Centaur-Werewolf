@@ -75,6 +75,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   outrider: { a: "#02519b", b: "#5fbbff", dir: "right" },
   assayer: { a: "#8093d7", b: "#b8c2f3", dir: "right" },
   picket: { a: "#223e72", b: "#aea4de", dir: "anti" },
+  showpony: { a: "#9ec9f3", b: "#5a73c4", dir: "radial" },
   scapegoat: { a: "#4b66de", b: "#264c80", dir: "down" },
   turncoat: { a: "#4053c7", b: "#038de5", dir: "diag" },
   // Werewolf team: wolves
@@ -107,6 +108,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   horsethief: { a: "#bb4f42", b: "#982a2a", dir: "anti" },
   strayoutrider: { a: "#8f0702", b: "#f9756e", dir: "right" },
   palefoal: { a: "#e16aa7", b: "#ff87b4", dir: "radial" },
+  blinkered: { a: "#98130e", b: "#f67d9e", dir: "radial" },
   whelp: { a: "#ff958b", b: "#df0150", dir: "down" },
   // The Pyre: orange, gold and yellow
   phoenix: { a: "#e16502", b: "#eb980b", dir: "anti" },
