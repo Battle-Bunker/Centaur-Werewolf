@@ -3,7 +3,7 @@ import { ROLE } from "../../shared/roles";
 import { dealFixed } from "../../shared/engine";
 import { armTeams, isSkewed, nextArm, pairOf, teamsOfState, tiersFor } from "../gym/dawn";
 import { flips, type Game } from "./report";
-import { finding, fitSkill, imposters, mirrorsOf, skewed, swing, type SkillGame, type Tier } from "./skill";
+import { finding, fitSkill, follows, imposters, mirrorsOf, skewed, swing, type SkillGame, type Tier } from "./skill";
 
 let n = 0;
 /** A five-seat game: three Centaurs, two on the Werewolf team, with a tier for each side. */
@@ -74,5 +74,12 @@ describe("skill", () => {
     expect(imposters({ ...game("a", "centaur", strongC), deck: ["moonsage", "werewolf"] })).toBe("other");
     const pale = game("a", "centaur", strongC); pale.seats[4].dealt = "Pale Foal";
     expect(imposters(pale)).toBe("disguise");
+  });
+});
+
+describe("the favoured team's wins", () => {
+  it("counts them, and the nights on which every team took its turn", () => {
+    const open = [game("A", "centaur", strongC, true, "A/d1"), game("A", "werewolf", strongW, true, "A/d1")], shut = [game("A", "werewolf", strongC, true, "A/d2"), game("A", "werewolf", strongW, true, "A/d2")];
+    expect(follows([...open, ...shut, game("A", "centaur", strongC, true, "A/d3"), game("A", "centaur", strongC)])).toEqual({ won: 4, games: 5, even: 0.5, nights: { "2 of 2": 1, "1 of 2": 1 } });
   });
 });

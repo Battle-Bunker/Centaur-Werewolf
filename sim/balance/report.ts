@@ -9,15 +9,17 @@
  *  - Flip: two replays of one draw (same deal, same night) ended with different winners. It is the direct measure of
  *    "the day decides": 0 means the deal decides, and an evenly balanced three-team deck decided by talk gives about 2/3.
  *  - Sway: how much more often a team wins with all the strong players than against them (sim/balance/skill.ts).
- *  - Good: P(balanced) x flip rate x sway against the average roster's, the number that ranks rosters. Flip rate and sway
- *    are both shrunk towards the average roster's, so a roster with few games is neither helped nor hurt by them.
+ *  - Follows: of the skewed games, how many the favoured team won. High only where the night leaves every team a chance AND
+ *    the cleverer side takes it, so it holds flip rate and sway in one count that needs no model.
+ *  - Good: P(balanced) x follows, the number that ranks rosters. Follows is shrunk towards the average roster's. Without skewed
+ *    games (older epochs) it is flip rate x sway against the average roster's instead.
  */
 import { writeFileSync } from "node:fs";
 import { PRIMARY_ROLES, ROLE, ROLES, type RoleId } from "../../shared/roles.ts";
 import { HARNESS_EPOCH, HOME, isCurrent, roster } from "../gym/epoch.ts";
 import { canon, drawKey, readLedger, type Row } from "../gym/joint.ts";
 import { belief, learnPrior, type Prior } from "./prior.ts";
-import { fitSkill, type Arm, type SkillGame } from "./skill.ts";
+import { fitSkill, follows, FOLLOW_WEIGHT, type Arm, type SkillGame } from "./skill.ts";
 
 type Team = "centaur" | "werewolf" | "pyre";
 export interface Game extends Row { at: string; session: string; fingerprint?: string | null; roleKey?: string; deck?: string[]; arm?: Arm; seats: (Row["seats"][number] & { dealt: string; held: string; servedModel?: string })[] }
@@ -61,18 +63,20 @@ export function flips(games: Game[]): { pairs: number; flipped: number } {
 
 /** Pairs of the average roster a flip rate is mixed with: run 2's 71 rosters did not differ in it more than chance allows. */
 const FLIP_WEIGHT = 40;
-export interface RosterScore { id: string; name: string; seats: number; deck: string[]; teams: Team[]; n: number; wins: Record<string, number>; pBalanced: number; pairs: number; flipped: number; flip: number; /** Against the strong tier's opponents, in win share; NaN when no game mixed tiers. */ sway: number; good: number }
+export interface RosterScore { id: string; name: string; seats: number; deck: string[]; teams: Team[]; n: number; wins: Record<string, number>; pBalanced: number; pairs: number; flipped: number; flip: number; /** Against the strong tier's opponents, in win share; NaN when no game mixed tiers. */ sway: number; /** Skewed games, those the favoured team won, and that rate pulled to the average roster's. */ skewed: number; followed: number; follow: number; good: number }
 export function scoreRosters(games: Game[]): RosterScore[] {
   const by = new Map<string, Game[]>(); for (const g of games) { const k = canon(g.roster); (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
   const all = flips(games), base = (all.flipped + 1) / (all.pairs + 2);
   const priors = teamPriors(games);
   const skill = fitSkill(games as SkillGame[]), sways = new Map(skill.rosters.map(r => [r.roster, r.sway.x])), usual = skill.sway.x;
+  const fa = follows(games as SkillGame[]), usualFollow = fa.games ? fa.won / fa.games : NaN;
   return [...by].map(([id, gs]) => {
+    const fo = follows(gs as SkillGame[]), follow = fa.games ? (fo.won + FOLLOW_WEIGHT * usualFollow) / (fo.games + FOLLOW_WEIGHT) : NaN;
     const deck = gs[0].deck ?? roster(id).deck ?? [], teams = deckTeams(deck), f = flips(gs);
     const wins = Object.fromEntries(teams.map(t => [t, gs.filter(g => winners(g).includes(t)).length]));
     const p = pBalanced(teams.map(t => wins[t]), gs.length, priors(teams), new Set(gs.map(nightKey)).size), flip = (f.flipped + FLIP_WEIGHT * base) / (f.pairs + FLIP_WEIGHT), sway = usual > 0.02 ? sways.get(id) ?? NaN : NaN;
     let name = id; try { name = roster(id).name ?? id; } catch { /* imported roster */ }
-    return { id, name, seats: gs[0].seats.length, deck, teams, n: gs.length, wins, pBalanced: p, ...f, flip, sway, good: p * flip * (Number.isFinite(sway) ? Math.max(0, sway) / usual : 1) };
+    return { id, name, seats: gs[0].seats.length, deck, teams, n: gs.length, wins, pBalanced: p, ...f, flip, sway, skewed: fo.games, followed: fo.won, follow, good: p * (fa.games ? follow : flip * (Number.isFinite(sway) ? Math.max(0, sway) / usual : 1)) };
   }).sort((a, b) => b.good - a.good);
 }
 
@@ -120,9 +124,9 @@ if (process.argv[1]?.endsWith("report.ts")) {
     `# Balance scoreboard, ${new Date().toISOString().slice(0, 16)}Z (epoch ${epoch ?? HARNESS_EPOCH})`, "",
     `${games.length} valid games (${rows.length - games.length} invalid) of ${rosters.length} rosters, ${hour} in the last hour, about ${Math.round(seatGames * 0.089)}M seat tokens. Overall: Centaurs ${pct(share("centaur"))}, Werewolves ${pct(share("werewolf"))}, Pyre ${pct(share("pyre"))} of the games of decks that hold them; replays of the same night ended differently ${pct(all.flipped / Math.max(1, all.pairs))} of the time (${all.pairs} replays).`,
     `Seats: ${Object.entries(models).map(([m, n]) => `${m} ${n}`).join(", ")}.`, "",
-    "## Rosters", "", "Best first. Good = P(balanced) x flip rate x sway relative to the average roster. Sway: points by which a team wins more often with all the strong players than against them, pulled to the average while games are few (details and intervals: sim/balance/skill.ts). P(balanced) and flips are pulled to the average roster as strongly as the ledger asks (sim/balance/prior.ts), so rows differ less than their raw shares.", "",
-    "| roster | name | seats | games | Centaur | Werewolf | Pyre | P(balanced) | flips | sway | good |", "|---|---|---|---|---|---|---|---|---|---|---|",
-    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${+r.flipped.toFixed(1)}/${r.pairs} | ${pts(r.sway)} | ${r.good.toFixed(2)} |`), "",
+    "## Rosters", "", "Best first. Good = P(balanced) x follows. Follows: skewed games that the favoured team won, which takes both an open night and a skilful win. Sway: points by which a team wins more often with all the strong players than against them, pulled to the average while games are few (details and intervals: sim/balance/skill.ts). P(balanced) and flips are pulled to the average roster as strongly as the ledger asks (sim/balance/prior.ts), so rows differ less than their raw shares.", "",
+    "| roster | name | seats | games | Centaur | Werewolf | Pyre | P(balanced) | flips | follows | sway | good |", "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${+r.flipped.toFixed(1)}/${r.pairs} | ${r.followed}/${r.skewed} | ${pts(r.sway)} | ${r.good.toFixed(2)} |`), "",
     "## Cards", "", "Shift: how many points each team's win share moves when the card is dealt to a player instead of lying in the centre (same roster). Holder: points by which the player dealt it wins more or less often than an average seat. Both with one standard error; under two standard errors is noise.", "",
     "| card | team | in rosters | of them balanced | dealt / centre | Centaur | Werewolf | Pyre | +- | holder | +- |", "|---|---|---|---|---|---|---|---|---|---|---|",
     ...cards.map(c => `| ${c.name}${c.primary ? "" : " (extended)"} | ${c.team} | ${c.rosters} | ${c.good} | ${c.dealt} / ${c.centre} | ${TEAMS.map(t => pts(c.shift[t])).join(" | ")} | ${pts(c.se).replace("+", "")} | ${pts(c.holder)} | ${pts(c.holderSe).replace("+", "")} |`), "",

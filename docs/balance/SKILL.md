@@ -15,8 +15,15 @@ average over the roster's teams. 0: it does not matter who is cleverer. 100: the
 npx tsx sim/balance/skill.ts            # the report; --pair opus,sonnet for another contrast; --epoch gym-2 for old games
 ```
 
-The scoreboard (`sim/balance/report.ts`) multiplies it in: good = P(balanced) x flip rate x sway, against the average roster.
-The scheduler gives more games to rosters that do well on all three.
+
+## The plainest number: follows
+
+**Follows** is how often the favoured team wins a skewed game (below). If every team wins the same night when it has the clever
+players, that night was open *and* skill took it, which is both halves of what Chris asked for in one count, without a model. A
+night settled by the deal, or by a coin, gives about one over the number of teams. The scoreboard's "good" is P(balanced) x
+follows, and the scheduler uses the same. The first 69 skewed games of 24 December: 65%, against 36% if skill did not matter.
+
+Sway comes from a fit and still reads high; trust follows and the counted table first.
 
 ## Two kinds of games
 
