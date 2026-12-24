@@ -80,7 +80,7 @@ This is the optimisation. Each time round:
      (`sim/balance/prior.ts`), so a low value means something.
    - *Confirm* the best on fresh draws. The best of many noisy rosters flatters itself.
    - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
-     (sway). A deck that flips but has no sway is a coin toss, not a contest.
+     (follows, then sway). A deck that flips but has no sway is a coin toss, not a contest.
    - *Rework* the card behind a lean, or one with no balanced home. Ask the designer; new version, new count.
    - *Add* rosters that use neglected primary cards, or that answer the next question.
 4. **Exchange.** Send the designer what cards did, and the forecaster what is new. Ask each what it would play next.

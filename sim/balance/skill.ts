@@ -125,6 +125,22 @@ export function skewed(games: SkillGame[]): Skewed {
   return { games: mine.length, teams, sway: full.length ? mean(full.map(t => rate(t.strong) - rate(t.weak))) : NaN, se: full.length ? Math.sqrt(full.reduce((a, t) => a + v(t.strong) + v(t.weak), 0)) / full.length : NaN };
 }
 
+/** Skewed games of the average roster that a roster's follow rate is mixed with. */
+export const FOLLOW_WEIGHT = 40;
+export interface Follows { won: number; games: number; /** The rate to expect if it did not matter who is clever. */ even: number; /** Nights on which every team was favoured, by how many of them won: "2 of 3". */ nights: Record<string, number> }
+/** How often the favoured team won: the plainest reading of a skewed game. On a night that the talk can settle for any team,
+ * and that the cleverer side wins, it is 100%; on one settled by the deal, or by a coin, about one over the number of teams.
+ * So it asks for both things a good night has. */
+export function follows(games: SkillGame[]): Follows {
+  const mine = games.filter(g => g.arm), won = (g: SkillGame) => winners(g).has(g.arm!.team), nights: Record<string, number> = {};
+  const by = new Map<string, SkillGame[]>(); for (const g of mine) { const k = `${drawKey(g)}/${g.fingerprint ?? ""}`; (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
+  for (const gs of by.values()) {
+    const teams = teamsIn(gs[0]), first = teams.map(t => gs.find(g => g.arm!.team === t));
+    if (first.every(g => g)) { const k = `${first.filter(g => won(g!)).length} of ${teams.length}`; nights[k] = (nights[k] ?? 0) + 1; }
+  }
+  return { won: mine.filter(won).length, games: mine.length, even: mean(mine.map(g => { const ts = teamsIn(g), w = winners(g); return ts.filter(t => w.has(t)).length / ts.length; })), nights };
+}
+
 /** How often two games of one night end differently: with the strong team changed, against the same kind of deal of tiers. */
 export function swing(games: SkillGame[]): { changed: { pairs: number; flipped: number }; same: { pairs: number; flipped: number } } {
   const by = new Map<string, SkillGame[]>(); for (const g of games) { const k = `${drawKey(g)}/${g.fingerprint ?? ""}`; (by.get(k) ?? by.set(k, []).get(k)!).push(g); }
@@ -175,7 +191,7 @@ if (process.argv[1]?.endsWith("skill.ts")) {
   const games = (readLedger(HOME) as SkillGame[]).filter(g => g.valid && (epoch ? g.epoch === epoch : isCurrent(g)) && (!flag("campaign") || g.campaign === flag("campaign")));
   if (!games.length) { console.log("No games of this epoch yet (name an older one with --epoch gym-2)."); process.exit(0); }
   const has = (t: Tier) => games.some(g => g.seats.some(s => s.model === t)), pair = (flag("pair")?.split(",") ?? ["opus", has("haiku") ? "haiku" : "sonnet"]) as [Tier, Tier];
-  const f = fitSkill(games, pair), raw = skewed(games), sw = swing(games), pct = (x: number) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : "-"), pts = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${Math.round(100 * x)}` : "-"), rate = (x: { pairs: number; flipped: number }) => (x.pairs ? `${pct(x.flipped / x.pairs)} of ${x.pairs}` : "none yet");
+  const f = fitSkill(games, pair), raw = skewed(games), fo = follows(games), sw = swing(games), pct = (x: number) => (Number.isFinite(x) ? `${Math.round(100 * x)}%` : "-"), pts = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${Math.round(100 * x)}` : "-"), rate = (x: { pairs: number; flipped: number }) => (x.pairs ? `${pct(x.flipped / x.pairs)} of ${x.pairs}` : "none yet");
   const found = (gs: SkillGame[]) => { const x = finding(gs), gap = findingGap(gs, pair); return `${gs.length} | ${TIERS.map(t => (x[t] ? `${pct(x[t]!.hit)} (${x[t]!.votes})` : "-")).join(" | ")} | ${pct(mean(Object.values(x).map(y => y!.chance)))} | ${pts(gap.x)} +- ${pts(gap.se).replace("+", "")}`; };
   const count = ([w, n]: [number, number]) => (n ? `${w}/${n}` : "-");
   const md = [
@@ -184,7 +200,8 @@ if (process.argv[1]?.endsWith("skill.ts")) {
     `**Sway ${pts(f.sway.x)} points** (90% interval ${pts(f.sway.lo)} to ${pts(f.sway.hi)}): how much more often a team wins with all the strong players than against them, in the average roster. Strength, with Sonnet at 0: ${(["haiku", "opus"] as const).filter(has).map(t => `${t} ${f.tiers[t].value.toFixed(2)} +- ${f.tiers[t].sd.toFixed(2)}`).join(", ")} (log odds for a whole team).`, "",
     `Two games of one night ended differently: ${rate(sw.changed)} pairs when the strong team changed, ${rate(sw.same)} pairs when it did not (mixed tables included). The difference is skill; the rest is how the talk happened to go.`, "",
     `Do rosters differ in sway? Chi-square ${f.differ.q.toFixed(0)} on ${f.differ.df} degrees of freedom: about equal means these games cannot tell them apart, and the order below is mostly chance.`, "",
-    ...(raw.games ? ["## Skewed games, counted", "", "| team | wins when strong | wins when another is strong |", "|---|---|---|", ...TEAMS.filter(t => raw.teams[t]).map(t => `| ${t} | ${count(raw.teams[t].strong)} | ${count(raw.teams[t].weak)} |`), "", `Average difference ${pts(raw.sway)} +- ${pts(raw.se).replace("+", "")} points.`, ""] : []),
+    ...(raw.games ? ["## Skewed games, counted", "",
+    `**The favoured team won ${fo.won} of ${fo.games} (${pct(fo.won / fo.games)})**; ${pct(fo.even)} if it did not matter who is clever. Nights on which every team had its turn, by how many of them won: ${Object.entries(fo.nights).sort().map(([k, n]) => `${k}: ${n}`).join(", ") || "none yet"}. By weak tier: ${TIERS.map(t => [t, follows(games.filter(g => g.arm?.weak === t))] as const).filter(([, y]) => y.games).map(([t, y]) => `${t} ${y.won}/${y.games}`).join(", ") || "none"}.`, "", "| team | wins when strong | wins when another is strong |", "|---|---|---|", ...TEAMS.filter(t => raw.teams[t]).map(t => `| ${t} | ${count(raw.teams[t].strong)} | ${count(raw.teams[t].weak)} |`), "", `Average difference ${pts(raw.sway)} +- ${pts(raw.se).replace("+", "")} points.`, ""] : []),
     "## Rosters", "", "Weight: 1 is the average roster; pulled towards 1 while games are few. Skewed counts: wins when strong, then wins when another team is.", "",
     "| roster | games | skewed | sway | 90% interval | weight | Centaur | Werewolf | Pyre |", "|---|---|---|---|---|---|---|---|---|",
     ...f.rosters.map(r => { const s = skewed(games.filter(g => canon(g.roster) === r.roster)); return `| ${r.roster} | ${r.games} | ${r.skewed} | ${pts(r.sway.x)} | ${pts(r.sway.lo)} to ${pts(r.sway.hi)} | ${r.weight.toFixed(2)} +- ${r.weightSd.toFixed(2)} | ${TEAMS.map(t => (r.teams[t] === undefined ? "" : `${pts(r.teams[t])}${s.teams[t] ? ` (${count(s.teams[t].strong)}, ${count(s.teams[t].weak)})` : ""}`)).join(" | ")} |`; }), "",

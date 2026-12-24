@@ -31,6 +31,17 @@ this process itself.
 - 10:08: hence fewer rosters, deeper. Twelve core rosters go to 20 games and then on; ten others get 10. Every second night
   is skewed (was every third): replays with mixed tiers mainly measure flip rate, which has not told rosters apart.
 
+- 10:34: the first 31 worker games were clean and their talk ended by itself (12 to 27 minutes a game). Asked for 24 more
+  workers. About 30 fill the account's limit on sessions running at once: the idle lead then lost its container for 20
+  minutes. Next time: at most 24 workers, and the lead must not sit idle.
+- 11:09, 142 games, none invalid. **Under the live talk skill decides a lot**: the favoured team won 65% of 69 skewed games, 36% if
+  skill did not matter (against Haiku 29 of 41, against Sonnet 16 of 28). Centaurs find the Werewolf team 66% of the time on
+  Opus, 56% on Sonnet, 40% on Haiku, 32% at random. Counted sway 43 +- 7 points; run 2, under the old talk, gave 24.
+- 11:09: DF5, the five-seat preset, went to the Centaurs in only 4 of 27 games. To 40 games before anyone acts on it.
+- 11:10: two Haiku seats of worker g30 saved their own turn to a file against the brief. Searched the notes and talk of 134 games
+  for names from other tables and for file paths: none. The games count.
+- 11:20: new ranking number, *follows* (SKILL.md). Targets: the mirror pairs, DF5 and PF5 to 40 games; the presets to 30.
+
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
 Chris asked that rosters also reward the cleverer side. New: [SKILL.md](SKILL.md), `sim/balance/skill.ts`, Haiku seats, and

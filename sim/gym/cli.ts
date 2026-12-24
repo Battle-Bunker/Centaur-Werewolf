@@ -27,7 +27,7 @@ import { ROLE } from "../../shared/roles.ts";
 import { canon, drawKey, joint, toMarkdown, type Row as JointRow } from "./joint.ts";
 import { belief } from "../balance/prior.ts";
 import { nightKey, teamPriors, type Game as BoardGame } from "../balance/report.ts";
-import { fitSkill, type Arm, type SkillGame, type Tier } from "../balance/skill.ts";
+import { follows, FOLLOW_WEIGHT, type Arm, type SkillGame, type Tier } from "../balance/skill.ts";
 import { armTeams, dawnTeams, isSkewed, nextArm, pairOf, tiersFor, type Skew } from "./dawn.ts";
 import { definition, HARNESS_EPOCH, HOME, isCurrent, REPO, roleKey, roster, type Roster } from "./epoch.ts";
 
@@ -54,7 +54,7 @@ interface Campaign { id: string; rosters: string[]; /** Played only once every d
   order?: "depth" | "breadth" | "explore";
   /** "explore" (roster discovery): every roster first gets `probe` games in list order (or by the predictors' ranking,
    * $GYM_HOME/predictions-rank.json), in pairs of replays of one draw. As more rosters are
-   * probed, more games go to those a Thompson sample of (balance of team shares x flip rate) likes, up to `maxGames` each. */
+   * probed, more games go to those a Thompson sample of (balance of team shares x how often the favoured team wins; x flip rate without skewed games) likes, up to `maxGames` each. */
   probe?: number; maxGames?: number;
   /** Skewed draws ("explore" only): every `every`-th draw of a roster is played once per team with that team's players, as
    * the night left it, all on the strong tier and everyone else on the weak one (docs/balance/SKILL.md). */
@@ -242,9 +242,9 @@ function next() {
     const flipSample = (rid: string) => { const nights = new Map<string, string[]>(); for (const g of f.byRoster.get(canon(rid)) ?? []) { const k = `${drawKey(g)}/${g.fingerprint}`; (nights.get(k) ?? nights.set(k, []).get(k)!).push(winnersOf(g).join()); } let pairs = 0, flipped = 0; for (const o of nights.values()) for (let i = 1; i < o.length; i++) { pairs++; if (o[i] !== o[0]) flipped++; } const a = gammaSample(18 + flipped), b = gammaSample(22 + pairs - flipped); return a / (a + b); }; // rosters differ little in this
     const drawFor = (x: { rid: string }) => { for (let i = 1; i <= c.draws; i++) { const draw = `${x.rid}/d${i}`, want = wanted(roster(x.rid), draw), have = (f.byDraw.get(`${ns}/${draw}`) ?? []).length + (busy.get(`${ns}/${draw}`) ?? 0) + (takenDraw.get(draw) ?? 0); if (have < want) return { draw, want, have, n: have - (takenDraw.get(draw) ?? 0) }; } return null; };
     const started = (x: { rid: string }) => Number((drawFor(x)?.have ?? 0) > 0);
-    // How far skill sways each roster, as one posterior sample: rosters where the cleverer side wins more get more games.
-    const sway = new Map(fitSkill(f.games.filter(g => g.valid) as unknown as SkillGame[]).rosters.map(r => [r.roster, r.sway]));
-    const swaySample = (rid: string) => { const s = sway.get(canon(rid)); return s ? Math.max(0.02, s.x + (s.hi - s.lo) / 3.29 * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random())) : 0.02; };
+    // How often the favoured team wins a skewed game, as one posterior sample: high only where the night is open and skill takes it.
+    const usual = follows(f.games.filter(g => g.valid) as unknown as SkillGame[]), rate = (usual.won + 6) / (usual.games + 12);
+    const followSample = (rid: string) => { const x = follows((f.byRoster.get(canon(rid)) ?? []) as unknown as SkillGame[]), a = gammaSample(FOLLOW_WEIGHT * rate + x.won), b = gammaSample(FOLLOW_WEIGHT * (1 - rate) + x.games - x.won); return a / (a + b); };
     // Which unprobed roster next: early in the list and well predicted, plus chance, because workers that ask at the same
     // moment cannot see each other's claims yet and would otherwise all pick the same games.
     const urge = new Map(st.map(x => [x.rid, x.weight * (rank[x.rid] ?? 0.5) - x.i / st.length + 0.8 * Math.random()]));
@@ -253,7 +253,7 @@ function next() {
       const fresh = fits.filter(x => x.n < x.goal).sort((a, b) => Number(a.later) - Number(b.later) || started(b) - started(a) || urge.get(b.rid)! - urge.get(a.rid)!);
       if (Math.random() < 0.3) fresh.sort((a, b) => Number(a.later) - Number(b.later) || urge.get(b.rid)! - urge.get(a.rid)!);
       const known = fits.filter(x => x.n >= x.goal && x.played >= probe / 2);
-      const x = fresh.length && (!known.length || Math.random() < 1 - 0.6 * known.length / st.length) ? fresh[0] : known.map(y => ({ y, v: thompson(y) * flipSample(y.rid) * swaySample(y.rid) })).sort((a, b) => b.v - a.v)[0]?.y ?? fresh[0];
+      const x = fresh.length && (!known.length || Math.random() < 1 - 0.6 * known.length / st.length) ? fresh[0] : known.map(y => ({ y, v: thompson(y) * (c.skew ? followSample(y.rid) : flipSample(y.rid)) })).sort((a, b) => b.v - a.v)[0]?.y ?? fresh[0];
       if (!x) break;
       const d = drawFor(x); if (!d) { x.n = Infinity; continue; }
       if (!add({ rid: x.rid, draw: d.draw, n: d.n, want: d.want, room: d.want - d.n, seats: x.seats })) break;
