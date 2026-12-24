@@ -1,0 +1,20 @@
+{
+ "id": "YE6",
+ "name": "Ember Six, one of each in the centre",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "mixedCentre": true
+ },
+ "note": "A deck of the rule \"one of each in the centre\" built for the team sizes that were nearest to even (always 3 Centaurs, 1 Werewolf, 2 Pyre). docs/balance/JOURNAL.md, run 3."
+}
