@@ -1,0 +1,21 @@
+{
+ "id": "HD7",
+ "name": "Two-Foal Seven with both Herders",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "strayherder",
+  "rustler",
+  "herder",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "moonsage -> strayherder, ostler -> herder. GS8 without the Echo: homes for both Herders. Both learn the same number, so a false count is exposed by the other one and by the Foals' looks. (24 Dec 2026, from TS7)"
+}

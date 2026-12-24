@@ -1,0 +1,21 @@
+{
+ "id": "PA7",
+ "name": "Pale Seven with a Cutpurse",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "hollowsage",
+  "centaur",
+  "centaur",
+  "cutpurse",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "werewolf -> palefoal. The Pale Foal is in all four good five-seat decks. Three cards claim or read as a Foal, and only two are Centaurs. (24 Dec 2026, from CD7)"
+}

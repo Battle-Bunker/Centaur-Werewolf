@@ -1,0 +1,21 @@
+{
+ "id": "SP7",
+ "name": "Two-Foal Seven with a Spooker",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "spooker",
+  "rustler",
+  "ostler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "moonsage -> spooker. A home for the Spooker. It has no Centaur look to report truthfully, so it must invent a night that others can check. (24 Dec 2026, from TS7)"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "AF7",
+ "name": "Two-Foal Assayer Seven",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "ostler -> assayer. AS7 with a second Foal for its Sentry. An Assayer's answer ties two players' stories together, which rewards reasoning. (24 Dec 2026, from TS7)"
+}

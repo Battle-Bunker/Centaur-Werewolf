@@ -1,0 +1,17 @@
+{
+ "id": "DR5",
+ "name": "Pale Pyre with a Drover",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "centaur",
+  "drover"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "centaur -> drover. A home for the Drover; also TW5 with Wrangler -> Drover. One blind mover whose three moves explain honest contradictions. (24 Dec 2026, from DF5)"
+}

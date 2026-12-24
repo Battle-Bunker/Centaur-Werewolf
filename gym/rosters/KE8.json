@@ -1,0 +1,22 @@
+{
+ "id": "KE8",
+ "name": "Pyre Eight with a Kindler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "kindler",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "embercarrier -> kindler. A home for the Kindler beside the Lure: three Pyre cards, but no blind swap of the Phoenix away from the player the Kindlers know. (24 Dec 2026, from P8)"
+}
