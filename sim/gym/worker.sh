@@ -25,5 +25,5 @@ for try in 1 2 3 4; do
   i=0; while [ $i -lt 45 ]; do sleep 1; i=$((i+1)); if ready; then break 2; fi; if grep -q "ERR_ASSERTION\|Error:" /tmp/convex.log && [ $i -gt 12 ]; then break; fi; done
 done
 ready || { echo "convex did not start; see /tmp/convex.log"; tail -5 /tmp/convex.log; exit 1; }
-if [ ! -f /tmp/gym-env-ok-3 ]; then npx convex env set AUTH_DEV_BYPASS 1 >/dev/null 2>&1 && npx convex env set AI_ANSWER_MS 900000 >/dev/null 2>&1 && npx convex env set AI_FLOOR_MS 60000 >/dev/null 2>&1 && touch /tmp/gym-env-ok-3; fi
+if [ ! -f /tmp/gym-env-ok-4 ]; then npx convex env set AUTH_DEV_BYPASS 1 >/dev/null 2>&1 && npx convex env set AI_ANSWER_MS 900000 >/dev/null 2>&1 && npx convex env set AI_FLOOR_MS 120000 >/dev/null 2>&1 && touch /tmp/gym-env-ok-4; fi
 echo "worker ready on $(git rev-parse --short HEAD)"

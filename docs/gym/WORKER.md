@@ -29,7 +29,7 @@ sh sim/gym/worker.sh        # goes to the pinned commit, installs, starts the lo
 3. When all have returned, go to 1. Do not read transcripts, analyse, summarise or post between batches: other
    sessions do that, and your context has to last for 20 or more batches.
 
-A batch takes 5 to 9 minutes. An invalid game now and then is normal. If two batches in a row record nothing valid, say
+A batch takes 10 to 25 minutes (one voice at a time, about 25 s a turn). An invalid game now and then is normal. If two batches in a row record nothing valid, say
 so in your thread and stop.
 
 ## Ending

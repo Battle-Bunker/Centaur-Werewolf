@@ -2,6 +2,28 @@
 
 Newest first. Each entry: the questions, the decisions with their reasons, the answers, what comes next.
 
+## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
+
+Budget: the rest of a normal weekly limit (roughly 650 games). Chris: exhaust it, with moderate emphasis on skill, and improve
+this process itself.
+
+**Questions**
+
+1. Do the leaders of run 2 (DF5, PF5, AS6, CA8, CD8, P8) and the presets (PY6, P7, P8) stay balanced under the live talk?
+2. Is there a good seven-seat deck? CA7, CD7, CP7, TS7 and the designer's PA7, MI7, SP7, HD7, AF7, SH7, BL7, SB7. Yes if one
+   keeps P(balanced) over 60% at 20 or more games.
+3. Does a true mirror (Moonsage) blunt skill against an imposter that must invent its look (Blinkered Sage)? TS7 against BL7,
+   AS6 against BL6. The designer registered 10 or more points of sway; under 5 in both would refute it.
+4. Do the methods work: how large a probe, how much the scoreboard's order can be trusted, whether forecasts earn their tokens?
+
+**Decisions**
+
+- 10:02: the first batch (3 games) used up the whole 900 s day: with Haiku and Sonnet seats a turn takes about 25 s and a first
+  turn 60 s, one voice at a time. Talk that is cut by the clock is not the talk we want to measure, so the day is now 1,500 s (it
+  still ends when everyone is ready) and a seat keeps the floor for 120 s instead of 60. A seat played without its style because
+  its first turn was cut short in its tool output: the style is now printed before the rules. No epoch change for 8 games.
+- Probe 7 games (2 mixed nights twice, 1 skewed night once per team) instead of 14: more decks, then more games for the good ones.
+
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
 Chris asked that rosters also reward the cleverer side. New: [SKILL.md](SKILL.md), `sim/balance/skill.ts`, Haiku seats, and
