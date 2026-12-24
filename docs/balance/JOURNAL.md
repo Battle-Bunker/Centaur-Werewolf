@@ -70,6 +70,9 @@ this process itself.
   earlier work, so 1% buys 7.5 games or more. That leaves about 400 to 700 games at 220 an hour.
 - 12:12, 353 games counted, 13 of XD5 (38/46/15; its parent DF5 21/48/31). Too few to read. With that much quota left, the
   centre-rule rosters and their parents go to 45 to 55 games each: a team's share is then known to about 7 points instead of 10.
+- 12:25: several seats copied their own turn to a file because their shell cut the long first turn (workers g2, g19, g30). Turns now
+  come in parts of 24,000 characters (sim/seat.ts), so no seat needs to read any file, and the brief says that only GAME OVER
+  ends a game. Same epoch: what a player is told is the same.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
