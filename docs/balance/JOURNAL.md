@@ -90,6 +90,10 @@ this process itself.
   sizes that were near even without the rule. Predicted: Centaurs about 12 points above, the Werewolves about 8 below, the shares
   these sizes had without it, so YE5 45/27/28, YE6 42/28/30, YE7 40/28/32. If a Centaur share passes 50% in two of the three,
   the rule cannot be balanced by counting cards and is dropped.
+- 13:35, 664 games counted. YE5 (always 2-1-2) went 58/13/35 over 31 games: a lone Werewolf that everybody knows to be alone loses. Of
+  the same sizes without the rule, 33/36/31. Cleanest pair, 4-1-2 at seven seats with the same cards: P7 32/41/26 (34), XP7 56/15/28
+  (39). The mirror prediction is refuted: follows 31 of 45 with the Moonsage, 32 of 53 with the Blinkered Sage. Interim results
+  saved in ../research/results/gbo2.md in case the quota ends abruptly. Still to come: YE7 (3-2-2) and YE6.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
