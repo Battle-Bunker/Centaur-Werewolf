@@ -1,0 +1,19 @@
+{
+ "id": "XD5",
+ "name": "Two-Foal Pale Pyre, one of each in the centre",
+ "deck": [
+  "werewolf",
+  "palefoal",
+  "phoenix",
+  "lure",
+  "sage",
+  "rustler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "mixedCentre": true
+ },
+ "note": "DF5 with the mixedCentre rule: does a steady size of the teams at the table end the nights that one team cannot win? (docs/balance/JOURNAL.md, run 3)"
+}

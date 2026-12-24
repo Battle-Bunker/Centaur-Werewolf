@@ -7,6 +7,8 @@
  */
 
 export interface Rules {
+  /** The deal puts at least one card of every team in the deck into the centre (shared/engine.ts `shuffleDeck`). */
+  mixedCentre: boolean;
   /** R1: the Centaurs win only if more Werewolves than Centaurs are eliminated. Off: any Werewolf eliminated wins. */
   bloodPrice: boolean;
   /** R2: what the pack learns of the centre at its turn: every role dealt there, three of them, or nothing. */
@@ -80,6 +82,7 @@ export const DEFAULT_RULES: Rules = {
   kindlerHunt: true,
   nightNoise: 0,
   revealInstance: false,
+  mixedCentre: false,
 };
 
 /** The rules as they were before the defector mechanics: for control arms. */
@@ -206,6 +209,11 @@ export const RULE_DEFS: RuleDef[] = [
     id: "revealInstance", kind: "boolean", title: "Reveal the order within a stack", tooltip: "Whether a player learns where in a stack of the same swapping or changing action they acted.",
     on: "When several cards share an action that changes the game (two Rustlers, two Glamours), each of their players is shown, after the night, where in that stack they acted (first, second…).",
     off: "When several cards share an action that changes the game, their players are shown only that they acted with that entry of the night, not in which place: nobody can say which copy they were.",
+  },
+  {
+    id: "mixedCentre", kind: "boolean", title: "One of each in the centre", tooltip: "Whether the centre always gets a card of every team, which keeps the teams at the table to a steady size.",
+    on: "The centre is dealt at least one card of every team in the deck.",
+    off: "The centre may be dealt any cards.",
   },
 ];
 /** The warning every reader of night information needs while noise is on (null with no noise). */

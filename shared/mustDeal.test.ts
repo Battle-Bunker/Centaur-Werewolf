@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { COMMAND, availability, HOME_CONTEXT, type CommandContext } from "./commands";
 import { deckProblem, seededRng, shuffle, shuffleDeck } from "./engine";
 import { describeRequired, requiredCards, withRequired } from "./mustDeal";
+import { ROLE } from "./roles";
 import { loadConfig } from "./presetLoad";
 import { defaultSettings, snapshotConfig } from "./presets";
 
@@ -38,6 +39,28 @@ describe("the deal", () => {
     const deck = ["werewolf", "sage", "phoenix", "oxpecker", "centaur", "rustler"], must = { werewolf: ["werewolf"], centaur: ["sage"], pyre: ["phoenix"], loner: ["oxpecker"] };
     expect(deckProblem(deck, 3, 3, {}, must)).toMatch(/3 players cannot hold a required card from each of 4 teams/);
     expect(deckProblem(deck, 3, 3, {}, { ...must, loner: [] })).toBeNull();
+  });
+});
+
+describe("one of each in the centre", () => {
+  const team = (id: string) => ROLE[id].team;
+  it("puts a card of every team there, so the teams at the table always have the same size", () => {
+    const rng = seededRng(3);
+    for (let i = 0; i < 500; i++) {
+      const cards = shuffleDeck(DECK, 5, rng, null, true);
+      expect(cards.slice(5).map(team).sort()).toEqual(["centaur", "pyre", "werewolf"]);
+      expect([...cards].sort()).toEqual([...DECK].sort());
+    }
+  });
+  it("changes no deal while it is off", () => {
+    expect(shuffleDeck(DECK, 5, seededRng(9), null, false)).toEqual(shuffle(DECK, seededRng(9)));
+  });
+  it("is refused when it cannot be met, instead of dealing forever", () => {
+    expect(deckProblem(DECK, 5, 3, { mixedCentre: true })).toBeNull();
+    expect(deckProblem([...DECK.slice(0, 7), "oxpecker"], 5, 3, { mixedCentre: true })).toMatch(/4 teams, but the centre holds 3/);
+    const one = ["werewolf", "sage", "centaur", "rustler", "phoenix", "lure"];
+    expect(deckProblem(one, 3, 3, { mixedCentre: true }, { werewolf: ["werewolf"] })).toMatch(/only one card/);
+    expect(deckProblem(one, 3, 3, { mixedCentre: true })).toBeNull();
   });
 });
 

@@ -6,7 +6,7 @@ import { actsOnCard, aRole, LEARNING_EFFECTS, CENTER_MAX, CENTER_MIN, condSource
 import { DEFAULT_RULES, type Rules } from "./settings";
 import { condHolds, condProblem, isVar, reuses, varProblem, varsFor, varValues, type Cond, type NightVar, type Target, type VarRef, type VarValue } from "./nightVars";
 import { isCopy, isMutating, NIGHT_ACTION, type ActionId } from "./nightActions";
-import { centreNeeds, meetsRequired, requiredCards, requirementsFit, type MustDeal } from "./mustDeal";
+import { centreNeeds, meetsRequired, mixedCentreProblem, requiredCards, requirementsFit, type MustDeal } from "./mustDeal";
 import { applyRuleOrder, entryAction, entryCopy, nightSchedule, stepTurns, turnKey, turnsInDeck, turnsOf, type Entry } from "./nightOrder";
 
 export { turnKey, turnsOf };
@@ -281,21 +281,25 @@ export function dealFixed(cards: RoleId[], players: number, rules: Partial<Rules
 /**
  * A shuffled deck whose first `players` cards (the seats) meet the table's required cards (shared/mustDeal.ts). The
  * whole deck is reshuffled until they do, so every deal that qualifies is equally likely. Without requirements this
- * is one plain shuffle, and draws exactly what one draws. A Sire's deck also keeps a Werewolf card in the centre.
+ * is one plain shuffle, and draws exactly what one draws. A Sire's deck also keeps a Werewolf card in the centre, and
+ * under the "One of each in the centre" rule (`mixedCentre`) every team of the deck has a card there.
  */
-export function shuffleDeck(deck: RoleId[], players: number, rng: Rng, mustDeal?: MustDeal | null): RoleId[] {
+export function shuffleDeck(deck: RoleId[], players: number, rng: Rng, mustDeal?: MustDeal | null, mixedCentre = false): RoleId[] {
   const required = requiredCards(deck, mustDeal);
   if (required.length > players) throw new Error("There are too few players to hold every required card.");
   const centre = centreNeeds(deck);
   if (!requirementsFit(deck, required)) throw new Error("No deal can meet this deck's requirements.");
+  const teams = mixedCentre ? [...new Set(deck.map(r => ROLE[r].team))] : [];
+  if (mixedCentre && mixedCentreProblem(deck, players, required)) throw new Error("No deal can put a card of every team in the centre.");
   for (;;) {
     const cards = shuffle(deck, rng);
-    if (meetsRequired(cards.slice(0, players), required) && centre.every(r => cards.slice(players).includes(r))) return cards;
+    if (meetsRequired(cards.slice(0, players), required) && centre.every(r => cards.slice(players).includes(r)) && teams.every(t => cards.slice(players).some(r => ROLE[r].team === t))) return cards;
   }
 }
 
+
 export function deal(deck: RoleId[], players: number, rng: Rng, rules: Partial<Rules> = {}, order?: readonly Entry[] | null): GameState {
-  return dealFixed(shuffleDeck(deck, players, rng), players, rules, order, rng);
+  return dealFixed(shuffleDeck(deck, players, rng, null, rules.mixedCentre), players, rules, order, rng);
 }
 
 /**
@@ -1367,6 +1371,8 @@ export function deckProblem(deck: RoleId[], players: number, center: number, rul
   if (r.daySwap && deck.some(id => ROLE[id].dayPower === "swap") && players < r.thiefMinPlayers) return `The Moon-Thief needs ${r.thiefMinPlayers} or more players at this table (the "Moon-Thief table size" rule).`;
   if (centreNeeds(deck).some(id => !deck.includes(id))) return "A Sire needs a Werewolf card in the deck: one is always dealt to the centre for it to give away.";
   if (!requirementsFit(deck, requiredCards(deck, mustDeal))) return "The Sire keeps one Werewolf card in the centre, so the required Werewolf cannot also be dealt to a player: add another Werewolf, or clear that requirement.";
+  const crowded = r.mixedCentre ? mixedCentreProblem(deck, players, requiredCards(deck, mustDeal)) : null;
+  if (crowded) return crowded;
   const required = requiredCards(deck, mustDeal).length;
   if (required > players) return `${players} players cannot hold a required card from each of ${required} teams: clear one team's required cards.`;
   return null;
