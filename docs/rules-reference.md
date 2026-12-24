@@ -52,6 +52,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | `kindlerHunt` | The Kindler hunt | true | on / off | The Centaurs hunt Werewolves first. If nobody is on the Werewolf team, they hunt Kindlers: they win if a Kindler falls and no Phoenix burns (the Blood Price still applies). Facing a Phoenix with no Kindlers, they win if it does not burn; facing Kindlers with no Phoenix, the Pyre wins if none of them falls. Nobody is told which hunt is on. |
 | `nightNoise` | Night noise | 0 | 0 to 100 | No noise: a night look reports the card as that viewer sees it (distortion cards aside). |
 | `revealInstance` | Reveal the order within a stack | false | on / off | When several cards share an action that changes the game, their players are shown only that they acted with that entry of the night, not in which place: nobody can say which copy they were. |
+| `mixedCentre` | One of each in the centre | false | on / off | The centre may be dealt any cards. |
 
 ## 4. Information, looks and movement
 

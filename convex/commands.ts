@@ -253,7 +253,7 @@ const HANDLERS: Record<ServerId, Handler> = {
     // Which card is which copy of a stack is a draw of its own: it follows neither the seating nor the shuffle.
     // A play-test night seed fixes it too, so a scenario replays exactly.
     const nightSeed = fixed?.nightSeed !== undefined || fixed?.seed !== undefined ? fixed.nightSeed ?? (fixed.seed! ^ 0x2545f491) >>> 0 : undefined;
-    const state = dealFixed(fixed?.cards ?? shuffleDeck(deck, seats.length, cardRng, room.settings.mustDeal), seats.length, rules, order, seededRng(((nightSeed ?? dealSeed) ^ 0x3c6ef372) >>> 0));
+    const state = dealFixed(fixed?.cards ?? shuffleDeck(deck, seats.length, cardRng, room.settings.mustDeal, rules.mixedCentre), seats.length, rules, order, seededRng(((nightSeed ?? dealSeed) ^ 0x3c6ef372) >>> 0));
     const now = Date.now();
     const game: Game = {
       seats, state, planStartsAt: now, planEndsAt: now + duskSeconds * 1000, planReady: seats.map(() => false), log: [],

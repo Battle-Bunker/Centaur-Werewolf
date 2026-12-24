@@ -42,6 +42,26 @@ this process itself.
   for names from other tables and for file paths: none. The games count.
 - 11:20: new ranking number, *follows* (SKILL.md). Targets: the mirror pairs, DF5 and PF5 to 40 games; the presets to 30.
 
+- 11:40, 259 games, none invalid. The favoured team won 91 of 145 skewed games (63%, no-skill rate 35%); counted sway 43 +- 5. Finding the
+  Werewolf team: Opus 70%, Sonnet 50%, Haiku 37%, random 33%. A mirror among the imposters does not blunt it (gap 33 +- 11
+  with one, 30 +- 9 with only a disguise).
+- 11:50: **what decides a night is how many players each team gets, far more than which cards.** A lone Centaur never won at five or six
+  seats (0 of 50 games in runs 2 and 3), not even on Opus against Haiku (0 of 4). Five seats, runs 2 and 3, as Centaurs-Werewolves-Pyre at dawn, shares in that order:
+
+  | teams | games | run 2 | run 3 |
+  |---|---|---|---|
+  | 3-1-1 | 88 + 9 | 43/27/32 | 33/33/33 |
+  | 2-1-2 | 76 + 26 | 28/33/42 | 35/35/31 |
+  | 2-2-1 | 54 + 12 | 13/78/11 | 17/75/8 |
+  | 1-2-2 | 30 + 12 | 0/60/40 | 0/83/17 |
+
+  Those are swings of 30 to 60 points, where whole rosters differ by 4 to 8. DF5 deals 3-1-1 only 28% of the time.
+- Hence a new, optional table rule, off by default: **One of each in the centre** (`mixedCentre`): "The centre is dealt at least one card of
+  every team in the deck." With three teams and three centre cards every deal then has the same team sizes. Test: XD5, XP5, XT6,
+  XP7, XP8 are DF5, PF5, TD6, P7, P8 with the rule. Predicted from the team sizes alone: XD5 and XP5 about 40/28/32 (3-1-1), XT6 the
+  same (4-1-1), XP7 42/24/33 (4-1-2), XP8 50/34/16 (4-2-2). It fails if no team's share comes nearer to even than
+  in the parent, or if players who know the team sizes make nights less open (follows under the parent's).
+
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
 Chris asked that rosters also reward the cleverer side. New: [SKILL.md](SKILL.md), `sim/balance/skill.ts`, Haiku seats, and

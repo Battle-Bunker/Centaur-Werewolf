@@ -1,0 +1,23 @@
+{
+ "id": "XP8",
+ "name": "Pyre Eight, one of each in the centre",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "hollowsage",
+  "echo",
+  "sentry",
+  "centaur",
+  "rustler"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true,
+  "mixedCentre": true
+ },
+ "note": "P8 with the mixedCentre rule: does a steady size of the teams at the table end the nights that one team cannot win? (docs/balance/JOURNAL.md, run 3)"
+}

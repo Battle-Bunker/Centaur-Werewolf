@@ -48,6 +48,15 @@ export function requirementsFit(deck: readonly RoleId[], required: readonly Requ
   return required.every(r => r.roles.some(id => left.includes(id)));
 }
 
+/** Why the centre cannot hold a card of every team while the players hold their required cards, or null. */
+export function mixedCentreProblem(deck: readonly RoleId[], players: number, required: readonly Requirement[]): string | null {
+  const teams = [...new Set(deck.map(r => ROLE[r].team))], centre = deck.length - players;
+  if (teams.length > centre) return `This deck has ${teams.length} teams, but the centre holds ${centre} cards: turn off "One of each in the centre", or use fewer teams.`;
+  // A team with a required card needs a second card for the centre.
+  const short = required.find(r => deck.filter(c => ROLE[c].team === r.team).length < 2);
+  return short ? `${TEAM_NAME[short.team]} has only one card, which cannot be both required and in the centre.` : null;
+}
+
 /** One sentence per requirement in force, for players and models. */
 export const describeRequired = (deck: readonly RoleId[], must?: MustDeal | null): string[] => requiredCards(deck, must).map(({ team, roles }) => {
   const names = roles.map(id => ROLE[id].name);
