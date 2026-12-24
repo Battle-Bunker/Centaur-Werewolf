@@ -509,7 +509,7 @@ Roles with no night action: Stalwart, Bellwether, Chiron, Signet, Old Nag, Sleep
 ## 9. Every card
 
 Cards are in two libraries. The **primary** library is the lean set offered first when building a deck, chosen from the
-balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Foal, Rustler, Cutpurse, Pickpocket, Ostler, Herder, Wrangler, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover, Pale Foal. Every other card is in the **extended**
+balance research (docs/design/library.md): Werewolf, Spooker, Hush, Sage, Foal, Rustler, Cutpurse, Pickpocket, Ostler, Herder, Wrangler, Sentry, Phoenix, Kindler, Lure, Ember-Carrier, Echo, Moonsage, Hollow Sage, Stray Herder, Mirage, Drover, Pale Foal, Assayer. Every other card is in the **extended**
 library: fully playable, one click away in the deck builder and the roles gallery, and addable by id (`setup.addRole`).
 
 ## Werewolf team
@@ -1361,7 +1361,7 @@ library: fully playable, one click away in the deck builder and the roles galler
 
 ### Assayer (`assayer`)
 
-- **Library:** extended (the archive: fully playable, shown on request). **In one line:** Learns if two players share a team.
+- **Library:** primary (shown first when building a deck). **In one line:** Learns if two players share a team.
 - **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer, scout. Copies allowed: up to 12.
 - **Night:** performs Weigh two players (`compare`; entry 30 of the full roster's default night order).
   - *Compare two players' teams* (MANDATORY): chooses 2 different cards (each another player's card); learns whether the two cards are on the same team, by the role each shows to them (disguises fool it): yes or no, never which team.

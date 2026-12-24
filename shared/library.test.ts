@@ -8,10 +8,10 @@ describe("card library", () => {
   it("every role is in exactly one library", () => {
     for (const r of ROLES) expect(["primary", "extended"], r.id).toContain(r.library);
   });
-  it("the primary set is lean: 14 to 23 roles (18 from the research, plus the Hush, Pale Foal, Cutpurse, Ostler and Wrangler the owner approved)", () => {
+  it("the primary set is lean: 14 to 24 roles (18 from the research, plus the Hush, Pale Foal, Cutpurse, Ostler, Wrangler and Assayer the owner approved)", () => {
     expect(PRIMARY_ROLES.length).toBeGreaterThanOrEqual(14);
-    expect(PRIMARY_ROLES.length).toBeLessThanOrEqual(23);
-    for (const id of ["hush", "palefoal", "cutpurse", "ostler", "wrangler"]) expect(primary.has(id), id).toBe(true);
+    expect(PRIMARY_ROLES.length).toBeLessThanOrEqual(24);
+    for (const id of ["hush", "palefoal", "cutpurse", "ostler", "wrangler", "assayer"]) expect(primary.has(id), id).toBe(true);
   });
   it("gives each team a basic kit", () => {
     for (const id of ["werewolf", "centaur", "sage", "phoenix", "kindler"]) expect(primary.has(id), id).toBe(true);
@@ -30,6 +30,7 @@ describe("card library", () => {
     const decks = [
       ["werewolf", "palefoal", "phoenix", "lure", "sage", "rustler", "centaur", "centaur"], // Two-Foal Pale Pyre, 5
       ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "pickpocket"], // PY6, 6
+      ["werewolf", "werewolf", "phoenix", "lure", "sage", "moonsage", "rustler", "centaur", "assayer"], // Assayer Six, 6
       ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "rustler", "sentry", "centaur", "pickpocket"], // P7 ember, 7
       ["werewolf", "werewolf", "phoenix", "lure", "embercarrier", "sage", "hollowsage", "echo", "sentry", "centaur", "rustler"], // Pyre Eight (Hollow Sage), 8
     ];

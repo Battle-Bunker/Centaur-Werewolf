@@ -92,7 +92,7 @@ export async function listFor(ctx: QueryCtx, s: Scope) {
   const rec = recommendedFor(seating(s.players), s.room.settings.centerCount);
   return {
     mine: mine.map(r => ({ ...row(r._id, r.name, r.config as Config), updatedAt: r.updatedAt })),
-    builtIn: [{ ...row(rec.id, rec.name, rec.config), about: rec.about, forPlayers: rec.players, recommended: true }, ...BUILT_IN.map(b => ({ ...row(b.id, b.name, b.config), about: b.about, forPlayers: b.players, recommended: false }))],
+    builtIn: [{ ...row(rec.id, rec.name, rec.config), about: rec.about, forPlayers: rec.players, recommended: true }, ...BUILT_IN.map(b => ({ ...row(b.id, b.name, b.config), about: b.about, forPlayers: b.players, recommended: b.players === rec.players && b.name !== rec.name && rec.name !== `${b.name}, adapted` && s.room.settings.centerCount === b.config.centerCount }))],
     loaded: loadedFrom(s.room, s.me),
     limit: PRESET_LIMITS.perOwner,
   };

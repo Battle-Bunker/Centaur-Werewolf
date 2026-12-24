@@ -6,7 +6,7 @@ import {
   BUILT_IN, builtIn, canonical, checkPreset, cleanName, CODE_PREFIX, defaultSettings, freeName, hasNightOrder, migrate, NIGHT_ORDER_KEY, parsePreset, presetCode, presetJson,
   PRESET_LIMITS, PRESET_VERSION, RECOMMENDED_ID, recommendedFor, sameConfig, snapshotConfig, summarize, type Config, type Preset,
 } from "./presets";
-import { RESEARCH_DECKS, recommendedDeck, ROLE } from "./roles";
+import { MORE_DECKS, RESEARCH_DECKS, recommendedDeck, ROLE } from "./roles";
 import { DEFAULT_RULES, rulesOf } from "./settings";
 
 /** A room's settings as the database holds them: rules partial, a play-test scenario beside them. */
@@ -234,9 +234,9 @@ describe("imported text is untrusted", () => {
 
 describe("built-in presets", () => {
   it("are the research decks with their recommended rules, and no timers", () => {
-    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Two-Foal Pale Pyre"], [6, "Pyre Six"], [7, "Pyre Seven"], [8, "Pyre Eight"]]);
+    expect(BUILT_IN.map(b => [b.players, b.name])).toEqual([[5, "Two-Foal Pale Pyre"], [6, "Pyre Six"], [6, "Assayer Six"], [7, "Pyre Seven"], [8, "Pyre Eight"]]);
     for (const b of BUILT_IN) {
-      expect(b.config.deck).toEqual(RESEARCH_DECKS[b.players]);
+      expect(b.config.deck).toEqual(MORE_DECKS.find(d => d.name === b.name)?.deck ?? RESEARCH_DECKS[b.players]);
       expect(Object.keys(b.config).sort()).toEqual(["centerCount", "deck", "rules"]);
       expect(deckProblem(b.config.deck as string[], b.players, 3, b.config.rules as never)).toBeNull();
       expect(checkPreset({ v: PRESET_VERSION, name: b.name, config: b.config }).ok).toBe(true);

@@ -10,7 +10,7 @@
  * outside (always untrusted), the version migrations, and the built-in presets. Loading a configuration into a room
  * is in shared/presetLoad.ts, because it validates through the command registry. Nothing here imports Convex or React.
  */
-import { CENTER_DEFAULT, RESEARCH_DECKS, recommendedDeck, type RoleId } from "./roles";
+import { CENTER_DEFAULT, MORE_DECKS, RESEARCH_DECKS, recommendedDeck, type RoleId } from "./roles";
 import { DEFAULT_RULES, rulesOf, type Rules } from "./settings";
 
 /** A room's configuration: its settings object, minus what is not part of a preset. Plain JSON. */
@@ -208,10 +208,11 @@ const RESEARCH_NAMES: Record<number, [slug: string, name: string, about: string]
 };
 const researchRules = (n: number): Rules => ({ ...DEFAULT_RULES, ...RESEARCH_RULES[n] });
 
-export const BUILT_IN: BuiltIn[] = Object.keys(RESEARCH_DECKS).map(Number).sort((a, b) => a - b).map(n => ({
-  id: BUILT_IN_PREFIX + RESEARCH_NAMES[n][0], name: RESEARCH_NAMES[n][1], players: n, about: RESEARCH_NAMES[n][2],
-  config: { deck: [...RESEARCH_DECKS[n]] as RoleId[], centerCount: CENTER_DEFAULT, rules: researchRules(n) },
-}));
+/** In order of size. A size can have several; the first is the one "Use the recommended setup" loads. */
+export const BUILT_IN: BuiltIn[] = Object.keys(RESEARCH_DECKS).map(Number).sort((a, b) => a - b).flatMap(n => [
+  { players: n, slug: RESEARCH_NAMES[n][0], name: RESEARCH_NAMES[n][1], about: RESEARCH_NAMES[n][2], deck: RESEARCH_DECKS[n] },
+  ...MORE_DECKS.filter(d => d.players === n),
+].map(d => ({ id: BUILT_IN_PREFIX + d.slug, name: d.name, players: n, about: d.about, config: { deck: [...d.deck], centerCount: CENTER_DEFAULT, rules: researchRules(n) } })));
 
 /** The recommended setup for a table as it is: the built-in for its size if there is one, else the nearest, adapted. */
 export function recommendedFor(players: number, center: number = CENTER_DEFAULT): BuiltIn {
