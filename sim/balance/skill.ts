@@ -139,8 +139,8 @@ export function swing(games: SkillGame[]): { changed: { pairs: number; flipped: 
 // ───────────── finding the Werewolf team ─────────────
 
 const roots = (r: RoleDef) => (r.night ?? []).filter(a => !NIGHT_ACTION[a]?.group).map(a => NIGHT_ACTION[a]?.mirrors ?? a).join();
-/** The Centaur cards a card of another team mirrors: it passes for one, or does the very same thing at night. */
-export const mirrorsOf = (r: RoleDef): string[] => (r.team === "centaur" ? [] : ROLES.filter(c => c.team === "centaur" && (r.looksAs === c.id || (roots(r) !== "" && roots(r) === roots(c)))).map(c => c.id));
+/** The Centaur cards a card of another team mirrors: it does the very same thing at night, whether or not it also looks alike. */
+export const mirrorsOf = (r: RoleDef): string[] => (r.team === "centaur" ? [] : ROLES.filter(c => c.team === "centaur" && roots(r) !== "" && roots(r) === roots(c)).map(c => c.id));
 const idByName = new Map(ROLES.map(r => [r.name, r.id]));
 
 export interface Finding { votes: number; hit: number; chance: number }
@@ -160,10 +160,11 @@ export function findingGap(games: SkillGame[], [strong, weak]: [Tier, Tier], run
   const r = rng(5), bs = Array.from({ length: runs }, () => gap(games.map(() => games[Math.floor(r() * games.length)]))).filter(Number.isFinite), m = mean(bs);
   return { x: gap(games), se: Math.sqrt(mean(bs.map(x => (x - m) ** 2))) };
 }
-/** Where the imposters stand: does a player on the Werewolf team from the deal hold a card that mirrors a Centaur card of the deck? */
-export function imposters(g: SkillGame): "mirror" | "other" | "none" {
+/** What the Werewolf team was dealt, at its most like a Centaur card of the deck: a mirror (the same night), a disguise (looks
+ * like one but has another night: the Pale Foal), neither, or nothing. */
+export function imposters(g: SkillGame): "mirror" | "disguise" | "other" | "none" {
   const dealt = g.seats.map(s => ROLE[idByName.get(s.dealt) ?? ""]).filter(r => r?.team === "werewolf"), deck = new Set(g.deck ?? []);
-  return !dealt.length ? "none" : dealt.some(r => mirrorsOf(r).some(c => deck.has(c))) ? "mirror" : "other";
+  return !dealt.length ? "none" : dealt.some(r => mirrorsOf(r).some(c => deck.has(c))) ? "mirror" : dealt.some(r => r.looksAs && deck.has(r.looksAs)) ? "disguise" : "other";
 }
 
 // ───────────── report ─────────────
@@ -187,9 +188,9 @@ if (process.argv[1]?.endsWith("skill.ts")) {
     "## Rosters", "", "Weight: 1 is the average roster; pulled towards 1 while games are few. Skewed counts: wins when strong, then wins when another team is.", "",
     "| roster | games | skewed | sway | 90% interval | weight | Centaur | Werewolf | Pyre |", "|---|---|---|---|---|---|---|---|---|",
     ...f.rosters.map(r => { const s = skewed(games.filter(g => canon(g.roster) === r.roster)); return `| ${r.roster} | ${r.games} | ${r.skewed} | ${pts(r.sway.x)} | ${pts(r.sway.lo)} to ${pts(r.sway.hi)} | ${r.weight.toFixed(2)} +- ${r.weightSd.toFixed(2)} | ${TEAMS.map(t => (r.teams[t] === undefined ? "" : `${pts(r.teams[t])}${s.teams[t] ? ` (${count(s.teams[t].strong)}, ${count(s.teams[t].weak)})` : ""}`)).join(" | ")} |`; }), "",
-    "## Finding the Werewolf team", "", `Share of Centaur votes that land on the Werewolf team, by tier (votes counted). Gap: ${pair[0]} less ${pair[1]}, one standard error. A mirror imposter is a Werewolf-team card that passes for a Centaur card of the deck or does the same thing at night.`, "",
+    "## Finding the Werewolf team", "", `Share of Centaur votes that land on the Werewolf team, by tier (votes counted). Gap: ${pair[0]} less ${pair[1]}, one standard error. A mirror is a Werewolf-team card that does just what a Centaur card of the deck does at night (Moonsage and Sage); a disguise only looks like one (Pale Foal and Foal).`, "",
     `| games | n | ${TIERS.join(" | ")} | random vote | gap |`, "|---|---|---|---|---|---|---|",
-    `| all | ${found(games)} |`, ...(["mirror", "other"] as const).map(k => `| ${k === "mirror" ? "with a mirror imposter" : "with imposters, none a mirror"} | ${found(games.filter(g => imposters(g) === k))} |`), "",
+    `| all | ${found(games)} |`, ...(["mirror", "disguise", "other"] as const).map(k => `| ${{ mirror: "a mirror among the imposters", disguise: "a disguise, no mirror", other: "imposters of neither kind" }[k]} | ${found(games.filter(g => imposters(g) === k))} |`), "",
   ].join("\n");
   console.log(md);
   if (argv.includes("--write")) writeFileSync(`${HOME}/skill.md`, md);

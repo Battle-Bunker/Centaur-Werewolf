@@ -67,9 +67,12 @@ describe("skill", () => {
   });
   it("knows which imposters mirror a Centaur card of the deck", () => {
     expect(mirrorsOf(ROLE.moonsage)).toContain("sage");
-    expect(mirrorsOf(ROLE.palefoal)).toContain("centaur");
+    expect(mirrorsOf(ROLE.palefoal)).toEqual([]);
+    expect(mirrorsOf(ROLE.duncentaur)).toContain("centaur");
     expect(mirrorsOf(ROLE.werewolf)).toEqual([]);
     expect(imposters(game("a", "centaur", strongC))).toBe("mirror");
     expect(imposters({ ...game("a", "centaur", strongC), deck: ["moonsage", "werewolf"] })).toBe("other");
+    const pale = game("a", "centaur", strongC); pale.seats[4].dealt = "Pale Foal";
+    expect(imposters(pale)).toBe("disguise");
   });
 });

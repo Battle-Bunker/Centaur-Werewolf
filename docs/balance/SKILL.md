@@ -48,8 +48,9 @@ In a campaign file (`gym/campaigns/skill1.json` is a complete one):
 - **Changed or same.** How often a night ends differently when the strong team changes, against when it does not. The extra
   is skill; the rest is how the talk happened to go.
 - **Finding the Werewolf team.** Centaur votes on it, by model. A game gives one result but several votes, so this shows a
-  difference first. It is split by whether an imposter **mirrors** a Centaur card of the deck (passes for it, or does the
-  same thing at night), the case in which skill might have nothing to go on.
+  difference first. It is split by what the imposters hold: a **mirror**, which does exactly what a Centaur
+  card of the deck does at night (Moonsage and Sage), the case in which skill might have nothing to go on; a **disguise**,
+  which only looks like one (Pale Foal and Foal); or neither.
 
 How exact it gets (simulated, three teams): the counted sway of one roster has a standard error of about 14 points after 24
 skewed games and 11 after 48. That tells a sway of 20 from one of 60, not 30 from 40.
@@ -71,7 +72,7 @@ From 1,146 games of 23 December (old talk, where everyone wrote at once, so a le
 - All-Opus against all-Sonnet: sway 24 points (90% interval 18 to 29).
 - The rosters cannot be told apart in it (chi-square 51 on 61 degrees of freedom).
 - Centaurs vote for the Werewolf team 63% of the time on Opus, 52% on Sonnet, 32% at random.
-- Mirrors have not been seen to blunt skill: Opus finds the Werewolf team 10 points more often than Sonnet both with a mirror
-  imposter in play (712 games) and with only others (372). These are different decks, so it is no proof. The clean test is
-  PF5 against LP5, which differ in one card (a Pale Foal for a second Werewolf); on the old games the deck **with** the
-  mirror had the greater sway, +32 against +12, within chance.
+- Mirrors have not been seen to blunt skill. Opus finds the Werewolf team more often than Sonnet by 12 +- 3 points with a
+  mirror among the imposters (485 games), 5 +- 4 with only a disguise (227), 10 +- 3 with neither (372). These are different
+  decks, so it is a lead. The clean tests are one-card swaps: AS6 against AM6 (Moonsage for Mirage) and PF5 against LP5
+  (Pale Foal for a second Werewolf).

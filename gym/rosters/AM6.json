@@ -1,0 +1,20 @@
+{
+ "id": "AM6",
+ "name": "Assayer Six with a Mirage",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "mirage",
+  "rustler",
+  "assayer",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "AS6 with the Moonsage, which mirrors the Sage, replaced by the Mirage, which mirrors nothing: does a mirror imposter blunt skill? (24 Dec 2026, docs/balance/SKILL.md)"
+}
