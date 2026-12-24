@@ -1,11 +1,11 @@
 /** The arithmetic of sim/balance/predict.ts: observed profiles with their noise, belief densities, scores. No I/O. */
-export const METRICS = ["centaur", "werewolf", "pyre", "flip", "accuracy", "pile"] as const;
+export const METRICS = ["centaur", "werewolf", "pyre", "flip", "accuracy", "pile", "sway"] as const;
 export type Metric = (typeof METRICS)[number];
 /** Best estimate and the interval holding `confidence` (default 0.8) of the belief. */
 export interface Guess { p: number; low: number; high: number; confidence?: number }
 export interface Measured { x: number; se: number }
 export interface Obs { games: number; draws: number; at: Partial<Record<Metric, Measured>> }
-interface Game { draw: string; seeds?: string; campaign: string; winningTeam: string | null; pyreWon: boolean | null; seats: { seat: number; team: string; votedFor?: unknown }[] }
+interface Game { arm?: { team: string }; draw: string; seeds?: string; campaign: string; winningTeam: string | null; pyreWon: boolean | null; seats: { seat: number; team: string; votedFor?: unknown }[] }
 
 const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
 const teamKey = (t: string) => (t ?? "").toLowerCase().split(" ")[0];
@@ -14,7 +14,7 @@ export const votedSeat = (v: unknown): number | null => { const m = String(v ?? 
 /** Correlation assumed between games of one draw when counting how much they tell about the roster. */
 const DRAW_ICC = 0.15;
 
-/** A roster's observed profile, each measure with a standard error that allows for games sharing a draw. */
+/** A roster's observed profile, each measure with a standard error that allows for games sharing a draw. Sway is added by predict.ts. */
 export function observe(games: Game[]): Obs {
   const draws = new Map<string, Game[]>();
   for (const g of games) { const k = `${g.seeds ?? g.campaign}/${g.draw}`; draws.set(k, [...(draws.get(k) ?? []), g]); }
@@ -26,9 +26,12 @@ export function observe(games: Game[]): Obs {
   at.centaur = share(mean(games.map(g => (g.winningTeam === "centaur" ? 1 : 0))), eff);
   at.werewolf = share(mean(games.map(g => (g.winningTeam === "werewolf" ? 1 : 0))), eff);
   at.pyre = share(mean(games.map(g => (g.pyreWon ? 1 : 0))), eff);
-  // Flip rate: all pairs inside a draw. A draw of m games carries about m - 1 independent comparisons.
+  // Flip rate: all pairs inside a draw. A draw of m games carries about m - 1 independent comparisons. In a skewed night
+  // (docs/balance/SKILL.md) only games with the same strong team compare, or the change of players would count as a flip.
+  const replays = new Map<string, Game[]>();
+  for (const [k, d] of draws) for (const g of d) { const r = `${k}/${g.arm?.team ?? ""}`; replays.set(r, [...(replays.get(r) ?? []), g]); }
   let weight = 0, diff = 0;
-  for (const d of draws.values()) {
+  for (const d of replays.values()) {
     const m = d.length; if (m < 2) continue;
     const o = d.map(g => `${g.winningTeam}/${!!g.pyreWon}`); let differ = 0;
     for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) if (o[i] !== o[j]) differ++;

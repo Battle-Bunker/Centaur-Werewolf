@@ -19,6 +19,11 @@ describe("observed profiles", () => {
     expect(one.at.centaur!.se).toBeGreaterThan(many.at.centaur!.se);
     expect(many.at.flip).toBeUndefined();
   });
+  it("does not call a change of the strong team a flip", () => {
+    const arms = ["a", "b", "c", "d", "e"].flatMap(d => [{ ...game(d, "centaur"), arm: { team: "centaur" } }, { ...game(d, "werewolf"), arm: { team: "werewolf" } }]);
+    expect(observe(arms).at.flip).toBeUndefined();
+    expect(observe(arms.map(({ arm: _, ...g }) => g)).at.flip!.x).toBe(1);
+  });
   it("reads the seat out of a vote", () => { expect(votedSeat("Heron (seat 11)")).toBe(11); expect(votedSeat(null)).toBeNull(); });
 });
 
