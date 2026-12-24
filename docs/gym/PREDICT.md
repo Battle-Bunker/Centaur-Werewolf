@@ -17,6 +17,7 @@ For each roster, a best estimate and an 80% range for:
 | `flip` | chance that two games on the same draw end differently (how much the day decides) |
 | `accuracy` | share of Centaur votes that land on the Werewolf team |
 | `pile` | share of votes on the most-voted player |
+| `sway` | how much more often a team wins as the all-strong side ([SKILL.md](../balance/SKILL.md)); scored in its own column from 6 skewed games, outside the overall skill |
 
 ## The round
 

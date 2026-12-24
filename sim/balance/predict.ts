@@ -26,7 +26,8 @@ import { describeRules, rulesOf } from "../../shared/settings.ts";
 import { describeOrder } from "../../shared/nightOrder.ts";
 import { playerPrompt } from "../../shared/aiPrompt.ts";
 import { canon, readLedger, type Row } from "../gym/joint.ts";
-import { intervalScore, observe, density, logScore, similarity, gp, calibrate, METRICS, type Metric, type Obs, type Guess } from "./predict-math.ts";
+import { skewed, type SkillGame } from "./skill.ts";
+import { intervalScore, observe as observeGames, density, logScore, similarity, gp, calibrate, METRICS, type Metric, type Obs, type Guess } from "./predict-math.ts";
 
 const REPO = resolve(new URL("../..", import.meta.url).pathname);
 const HOME = resolve(process.env.GYM_HOME ?? "/mnt/project-files/gym");
@@ -60,6 +61,14 @@ function principles(): Principle[] {
     const h = Object.fromEntries(head.split("\n").map(l => { const i = l.indexOf(":"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
     return { id: h.id, rev: Number(h.rev), name: h.name, evidence: h.evidence, control: h.control === "true", retired: h.retired === "true", text: text.trim() };
   }).filter(p => !p.retired);
+}
+/** Fewest skewed games before a roster's sway is read. */
+const MIN_SKEWED = 6;
+/** The observed profile, with sway from the skewed games once every team has been both strong and weak. */
+function observe(games: Row[]): Obs {
+  const o = observeGames(games), s = skewed(games as SkillGame[]), teams = Object.values(s.teams);
+  if (s.games >= MIN_SKEWED && teams.every(t => t.strong[1] && t.weak[1])) o.at.sway = { x: s.sway, se: s.se };
+  return o;
 }
 const hasPyre = (deck: string[]) => deck.some(r => ROLE[r]?.team === "pyre");
 const metricsFor = (deck: string[]): Metric[] => METRICS.filter(m => m !== "pyre" || hasPyre(deck));
@@ -124,7 +133,7 @@ function background(ids: string[]): string {
     "# The game", gameRules(),
     "\n# Default settings", ...describeRules(rulesOf({})).map(x => `- ${x.title}: ${x.means}`),
     "\n# How these games are played",
-    "Every seat is a language model (each seat Claude Opus, Claude Sonnet or Claude Haiku, mixed at one table), with its own style of play. The day is one live conversation of short messages: one seat speaks at a time, and whoever speaks has heard everything said before. Then everyone casts one vote. A night in most of these games is planned by the harness: every night target is drawn at random among the legal ones, and the players then see what their own action showed them. Each fixed deal and night (a draw) is replayed several times with a fresh day and other players.",
+    "Every seat is a language model (each seat Claude Opus, Claude Sonnet or Claude Haiku, mixed at one table), with its own style of play. In about a third of the nights the models are dealt by team instead, by the teams as they stand when the night ends: one team is all Opus and everyone else all Haiku or all Sonnet, and the night is replayed with each team in turn as the strong one. The day is one live conversation of short messages: one seat speaks at a time, and whoever speaks has heard everything said before. Then everyone casts one vote. The night is planned by the harness: every night target is drawn at random among the legal ones, and the players then see what their own action showed them. Each fixed deal and night (a draw) is replayed several times with a fresh day and other players.",
     "\n# The guide every player gets", playerPrompt().text,
     "\n# The roles in these decks", ...roles.map(x => `- ${ROLE[x].name} (${ROLE[x].team} team): ${ROLE[x].rules}`),
   ].join("\n");
@@ -136,6 +145,7 @@ const METRIC_TEXT: Record<Metric, string> = {
   flip: "chance that two games on the SAME draw end with different winners. 0: the deal decides everything. Two even teams with an open day give about 0.5, three about 0.65",
   accuracy: "share of the votes cast by Centaur-team players that land on a Werewolf-team player",
   pile: "share of all votes that go to the most-voted player, averaged over games",
+  sway: "how much the cleverer side gains: a team's win share when it is the all-Opus team, minus its win share when another team is, averaged over the teams (weak side Haiku in half of these games, Sonnet in the other half). 0: it does not matter who is cleverer. 1: the cleverer side always wins. Give 0 or more",
 };
 function historyText(exclude: Set<string>, epochs: Set<string>): string {
   const games = readLedger(HOME).filter(g => g.valid && epochs.has(g.epoch));
@@ -182,7 +192,7 @@ function brief() {
       `\n# What to predict, for each roster\n${(Object.keys(METRIC_TEXT) as Metric[]).map(k => `- ${k}: ${METRIC_TEXT[k]}`).join("\n")}`,
       "For each give p (your best estimate of the long-run value), low and high (an 80% interval for it: right four times in five, not wider). All are numbers from 0 to 1. Scores reward estimates near the truth and intervals as narrow as you can honestly make them. Rosters are chosen to be different: do not give them all the same numbers unless your principle says so.",
       `\n# Fair play\nRead only this file and ${dir}/background.md. Do not open, list or search anything else (no repository, no other answers, no results, no web). Think it through yourself, briefly.`,
-      `\n# Answer\nWrite this JSON with the Write tool to ${answer}, then reply with just "done":\n{"predictions": [{"roster": "<id>", "centaur": {"p": 0.0, "low": 0.0, "high": 0.0}, "werewolf": {...}, "pyre": {...}, "flip": {...}, "accuracy": {...}, "pile": {...}, "reason": "<one sentence: what your principle says decides this deck>"}]}\nOne entry per roster: ${ids.join(", ")}.`,
+      `\n# Answer\nWrite this JSON with the Write tool to ${answer}, then reply with just "done":\n{"predictions": [{"roster": "<id>", "centaur": {"p": 0.0, "low": 0.0, "high": 0.0}, "werewolf": {...}, "pyre": {...}, "flip": {...}, "accuracy": {...}, "pile": {...}, "sway": {...}, "reason": "<one sentence: what your principle says decides this deck>"}]}\nOne entry per roster: ${ids.join(", ")}.`,
       `\n${tables}`,
     ].join("\n"));
     m.seats.push({ principle: p.id, rev: p.rev, model, answer });
@@ -215,7 +225,7 @@ function known(exclude: Set<string>, epoch: string): { deck: string[]; pyre: boo
 /** base-rate: the average roster. similar-decks: a Gaussian process over deck overlap. Both leave the target roster out. */
 function statistical(id: string, epoch: string): Record<"base-rate" | "similar-decks", Partial<Record<Metric, Guess>>> {
   const deck = roster(id).deck, pyre = hasPyre(deck), past = known(new Set([id]), epoch).filter(k => k.pyre === pyre);
-  const flat: Record<Metric, number> = pyre ? { centaur: 0.33, werewolf: 0.33, pyre: 0.33, flip: 0.6, accuracy: 0.4, pile: 0.55 } : { centaur: 0.5, werewolf: 0.5, pyre: 0, flip: 0.45, accuracy: 0.45, pile: 0.6 };
+  const flat: Record<Metric, number> = pyre ? { centaur: 0.33, werewolf: 0.33, pyre: 0.33, flip: 0.6, accuracy: 0.4, pile: 0.55, sway: 0.35 } : { centaur: 0.5, werewolf: 0.5, pyre: 0, flip: 0.45, accuracy: 0.45, pile: 0.6, sway: 0.35 };
   const out = { "base-rate": {} as Partial<Record<Metric, Guess>>, "similar-decks": {} as Partial<Record<Metric, Guess>> };
   for (const m of metricsFor(deck)) {
     const xs = past.filter(k => k.o.at[m]);
@@ -292,10 +302,10 @@ function writeRank() {
 }
 function ranking(rows: Prediction[], ids: string[]): string {
   const best = ids.flatMap(id => rows.filter(r => r.roster === id && r.by.startsWith("ensemble-") && r.by !== "ensemble-equal").slice(-1)).sort((a, b) => balancedChance(b.metrics) - balancedChance(a.metrics));
-  return ["| rank | roster | chance balanced | Centaur | Werewolf | Pyre | skew | flip | vote accuracy | predictors disagree by |", "|---|---|---|---|---|---|---|---|---|---|", ...best.map((r, i) => {
+  return ["| rank | roster | chance balanced | Centaur | Werewolf | Pyre | skew | flip | vote accuracy | sway | predictors disagree by |", "|---|---|---|---|---|---|---|---|---|---|---|", ...best.map((r, i) => {
     const js = rows.filter(x => x.roster === r.roster && isJudge(x)), g = (k: Metric) => (r.metrics[k] ? `${pct(r.metrics[k]!.p)} (${pct(r.metrics[k]!.low)}-${pct(r.metrics[k]!.high)})` : "-");
     const sd = mean((["centaur", "werewolf", "pyre"] as Metric[]).filter(k => r.metrics[k]).map(k => { const xs = js.flatMap(j => (j.metrics[k] ? [j.metrics[k]!.p] : [])), mu = mean(xs); return Math.sqrt(mean(xs.map(x => (x - mu) ** 2))); }));
-    return `| ${i + 1} | ${r.roster} | ${pct(balancedChance(r.metrics))} | ${g("centaur")} | ${g("werewolf")} | ${g("pyre")} | ${pct(skew(r.metrics as never))} | ${pct(r.metrics.flip?.p ?? 0)} | ${pct(r.metrics.accuracy?.p ?? 0)} | ${pct(sd)} |`;
+    return `| ${i + 1} | ${r.roster} | ${pct(balancedChance(r.metrics))} | ${g("centaur")} | ${g("werewolf")} | ${g("pyre")} | ${pct(skew(r.metrics as never))} | ${pct(r.metrics.flip?.p ?? 0)} | ${pct(r.metrics.accuracy?.p ?? 0)} | ${r.metrics.sway ? pct(r.metrics.sway.p) : "-"} | ${pct(sd)} |`;
   })].join("\n");
 }
 
@@ -322,7 +332,8 @@ function scoreRow(p: Prediction, o: Obs, epoch: string): Scored[] {
     const x = o.at[k]; if (!x || !ref[k]) continue;
     perMetric[k] = { skill: logScore(density(g), x) - logScore(density(ref[k]!), x), err: g.p - x.x, se: x.se, inside: intervalScore(g, x) };
   }
-  const ks = Object.values(perMetric); return ks.length ? [{ p, o, epoch, skill: mean(ks.map(k => k.skill)), perMetric }] : [];
+  // Sway has a column of its own but stays out of the average: few games measure it, and older forecasts lack it.
+  const ks = Object.entries(perMetric).filter(([k]) => k !== "sway"); return ks.length ? [{ p, o, epoch, skill: mean(ks.map(([, c]) => c.skill)), perMetric }] : [];
 }
 /** Weights for the ensemble: exp(half the summed skill), so an author gains influence only with evidence. */
 const learnedWeights = (exclude: Set<string>) => weightsFrom(scoreAll().filter(s => isJudge(s.p) || s.p.by === "similar-decks" || s.p.by === "own-past"), exclude);
@@ -432,7 +443,7 @@ function changes(all: Scored[]): string[] {
 }
 function score() {
   const all = scoreAll(), out = [`# Predictor scoreboard (${new Date().toISOString().slice(0, 16)}Z)`, "",
-    "Skill: how much more probable the predictor made the observed result than the base rate did (mean log score per measure, in nats; 0 = no better than always predicting the average roster). The range resamples rosters. Win-share error has the sampling noise of the results taken out. Orders rosters: rank correlation of predicted and observed skew, +1 = perfect order. A roster counts once it has " + MIN_GAMES + " valid games after the prediction.", ""];
+    "Skill: how much more probable the predictor made the observed result than the base rate did (mean log score per measure except sway, in nats; 0 = no better than always predicting the average roster). The range resamples rosters. Win-share error has the sampling noise of the results taken out. Orders rosters: rank correlation of predicted and observed skew, +1 = perfect order. A roster counts once it has " + MIN_GAMES + " valid games after the prediction.", ""];
   for (const [title, rows] of [["Registered before the games", all.filter(r => !r.p.backtest)], ["Backtest: blind predictors, games already played", all.filter(r => r.p.backtest)]] as const) {
     if (!rows.length) { out.push(`## ${title}`, "", "Nothing to score yet.", ""); continue; }
     for (const epoch of [...new Set(rows.map(r => r.epoch))].sort()) {
