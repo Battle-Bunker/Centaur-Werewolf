@@ -74,5 +74,5 @@ From 1,146 games of 23 December (old talk, where everyone wrote at once, so a le
 - Centaurs vote for the Werewolf team 63% of the time on Opus, 52% on Sonnet, 32% at random.
 - Mirrors have not been seen to blunt skill. Opus finds the Werewolf team more often than Sonnet by 12 +- 3 points with a
   mirror among the imposters (485 games), 5 +- 4 with only a disguise (227), 10 +- 3 with neither (372). These are different
-  decks, so it is a lead. The clean tests are one-card swaps: AS6 against AM6 (Moonsage for Mirage) and PF5 against LP5
+  decks, so it is a lead. The clean tests are one-card swaps: AS6 against AM6 (Moonsage for Hush) and PF5 against LP5
   (Pale Foal for a second Werewolf).
