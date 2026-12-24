@@ -34,13 +34,13 @@ const LEGACY: Record<string, [number, ...string[]]> = {
   falsewitness: [5, "gather"], embercarrier: [5, "gather", "carry"], heavyhand: [5, "gather"], heir: [5, "gather"], cuckoo: [25, "peek", "egg"], oxpecker: [85, "bond"], gleaner: [2, "glean"], echo: [3, "echo"],
   moonsage: [30, "read"], duncentaur: [35, "glance"], paleherald: [40, "proclaim"], duskrustler: [45, "peek", "trade"], hollowsage: [30, "read"], strayherder: [80, "tally"], mirage: [18, "pack", "mirage"],
   greyherder: [80, "pack", "tally"], drover: [55, "stampede"], wrangler: [52, "wrangle"], horsethief: [52, "wrangle"], matchmaker: [53, "eye", "match"], gadfly: [35, "glance"], stablemate: [47, "jostle"], nomad: [49, "wander"], ostler: [51, "peek", "stable"], denkeeper: [82, "den"],
-  palefoal: [10, "pack", "scent"], assayer: [31, "compare"], firefly: [35, "glance"], brander: [5, "gather", "brand"], picket: [93, "picket"], stoker: [5, "gather", "stoke"],
+  palefoal: [10, "pack", "scent"], assayer: [31, "compare"], firefly: [35, "glance"], brander: [5, "gather", "brand"], picket: [93, "picket"], showpony: [97, "preen"], stoker: [5, "gather", "stoke"],
   yokemate: [9, "yoke"], sire: [19, "pack", "scent", "sire"], keeneye: [30, "pack", "scent", "pry"], stargazer: [30, "player", "centre"], brumby: [52, "bolt"],
   nightmare: [97, "wake"], groom: [97, "tend"], torchbearer: [97, "unmask"], dewreader: [97, "dew"],
   apprentice: [31, "sense", "read"], turncoat: [31, "look1", "look2"], outrider: [97, "flank"], strayoutrider: [97, "flank"],
 };
 /** The cards that learn something after the bite (their actions, in the last phase), which an overheard copy waits for. */
-const waitsForDawn = (r: string) => !!ROLE[r].night?.some(a => ["flank", "wake", "tend", "unmask", "dew"].includes(NIGHT_ACTION[a].mirrors ?? a));
+const waitsForDawn = (r: string) => !!ROLE[r].night?.some(a => ["flank", "wake", "tend", "unmask", "dew", "preen"].includes(NIGHT_ACTION[a].mirrors ?? a));
 const randomDeck = (seed: number) => { const r = seededRng(seed); return shuffle(ROLES.flatMap(x => [x.id, x.id]), r).slice(0, 6 + Math.floor(r() * 12)); };
 
 describe("night actions are entities of their own", () => {
@@ -144,7 +144,7 @@ describe("the default night order is derived", () => {
       "poach", "rustle", "rustle-duskrustler", "steal", "lift", "jostle", "drift", "wander", "shoe", "stable", "wrangle", "wrangle-horsethief", "bolt", "matchmake", "stampede", "stampede-drover",
       "count", "count-strayherder", "count-greyherder", "den", "bond",
       "lateswap",
-      "watch", "picket", "bite", "flank", "flank-strayoutrider", "wake", "tend", "unmask", "dew", "listen",
+      "watch", "picket", "bite", "flank", "flank-strayoutrider", "wake", "tend", "unmask", "dew", "preen", "listen",
     ]);
     // The tie-break: phase, then declaration; except that an overheard copy waits for the Outrider's count (declared after it).
     expect(defaultOrder(ALL)).toEqual([...NIGHT_ACTIONS.map(a => a.id).filter(a => a !== "listen"), "listen"]);

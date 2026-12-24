@@ -70,6 +70,8 @@ export type Effect =
   | { kind: "lookDealt"; roles: RoleId[]; label: string }
   /** The actor learns which other players have looked at or moved a card so far tonight: seats only. */
   | { kind: "learnActive"; label: string }
+  /** The actor learns how many other players have looked at the card in front of them so far tonight (a look at its team counts): a number, never who. */
+  | { kind: "countLookers"; label: string }
   /** If the card the actor was just shown at this step's pick is on the Centaur team, everyone is shown it at dawn: the seat and the role the actor saw. */
   | { kind: "reveal" }
   /** The actor learns whether their own and each neighbour's card has been moved tonight; with `count`, only how many of the three were. */
@@ -800,6 +802,24 @@ ROLES.push(
   });
 }
 
+/** The 24 Dec 2026 additions (docs/research/roster-candidates.md section 18): evidence for talk to find. */
+ROLES.push(
+  {
+    id: "blinkered", name: "Blinkered Sage", team: "werewolf", tags: [], max: 12, looksAs: "sage",
+    card: "Not a Werewolf. Blind, passes as Sage.",
+    library: "extended",
+    blurb: "A wolf ally who looks like a Sage but reads no card, so it must invent what it saw.",
+    rules: "You look like a Sage but read no card: every look at your card shows a Sage, except the Werewolf team's.",
+  },
+  {
+    id: "showpony", name: "Show Pony", team: "centaur", tags: ["seer"], max: 12, night: ["preen"],
+    card: "Counts the players who looked at it",
+    library: "extended",
+    blurb: "Learns how many other players looked at the card in front of it tonight.",
+    rules: "At the end of the night, you learn how many other players looked at the card in front of you tonight.",
+  },
+);
+
 /** The 23 Dec 2026 additions (docs/research/roster-candidates.md section 9): chosen for effect per word of rules. */
 ROLES.push(
   {
@@ -873,7 +893,7 @@ for (const r of ROLES) if (isWolfAlly(r)) r.rules = `${r.rules} ${ALLY_COUNT}`;
 // A role's script is derived from the actions it references, once, here: nothing above writes `steps`.
 for (const r of ROLES) if (r.night?.length) r.steps = r.night.flatMap(a => NIGHT_ACTION[a].steps);
 /** Effects by which a card learns something at night. */
-export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "lookDealt", "learnActive", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "compare", "census", "witness"];
+export const LEARNING_EFFECTS: Effect["kind"][] = ["look", "lookBelievers", "learnSeats", "lookDealt", "learnActive", "countLookers", "followSwaps", "learnMoved", "count", "countNeighbours", "learnDealt", "compare", "census", "witness"];
 // The derived tag "scout": a Centaur-team card that learns something at night (the Tracker's quarry). A copier is not
 // one: what it looks at is the card it becomes.
 for (const r of ROLES) {

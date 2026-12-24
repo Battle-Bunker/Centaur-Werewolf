@@ -97,3 +97,35 @@ describe("Stoker", () => {
     expect(s.cards[2]).toBe("phoenix");
   });
 });
+
+describe("Blinkered Sage", () => {
+  const deck = ["blinkered", "sage", "werewolf", "centaur", "rustler"], centre = ["phoenix", "sentry", "werewolf"];
+  it("knows the Werewolves, reads nothing, and looks like a Sage", () => {
+    const log = night(state(deck, centre), { 1: { read: pick([P(0)]) } });
+    expect(log.filter(e => e.seat === 0).map(e => e.ev)).toEqual([{ kind: "seats", label: "The Werewolves (as dealt)", seats: [2] }]);
+    expect(of(log, 1, "read")).toMatchObject({ kind: "look", roles: ["sage"] });
+  });
+  it("needs a Sage in the deck", () => {
+    expect(deckProblem([...deck, ...centre], 5, 3)).toBeNull();
+    expect(deckProblem([...deck, ...centre].map(r => (r === "sage" ? "centaur" : r)), 5, 3)).toMatch(/needs a Sage/);
+  });
+});
+
+describe("Show Pony", () => {
+  const count = (s: GameState, plans: Record<number, Plan>) => of(night(s, plans), 0, "preen");
+  const cards = ["showpony", "sage", "rustler", "centaur", "werewolf"], centre = ["phoenix", "sentry", "werewolf"];
+  const quiet: Plan = { scent: pick([P(1)]) };
+  it("counts the other players who looked at the card in front of it, not looks elsewhere", () => {
+    expect(count(state(cards, centre), { 1: { read: pick([P(0)]) }, 2: { peek: pick([P(0)]) }, 4: quiet })).toMatchObject({ kind: "count", n: 2 });
+    expect(count(state(cards, centre), { 1: { read: pick([P(2)]) }, 2: { peek: pick([P(1)]) }, 4: quiet })).toMatchObject({ kind: "count", n: 0 });
+  });
+  it("counts a lone wolf's scent, but not an Assayer's comparison", () => {
+    const s = state(["showpony", "assayer", "centaur", "sentry", "werewolf"], centre);
+    expect(count(s, { 1: { compare: pick([P(0), P(2)]) }, 4: { scent: pick([P(0)]) } })).toMatchObject({ kind: "count", n: 1 });
+  });
+  it("counts a look at whatever card lay in its place at the time", () => {
+    const s = state(["showpony", "wrangler", "nightmare", "centaur", "torchbearer"], centre);
+    expect(count(s, { 1: { wrangle: pick([P(0), P(3)]) }, 4: { unmask: pick([P(0)]) } })).toMatchObject({ kind: "count", n: 1 });
+    expect(s.cards[0]).toBe("centaur");
+  });
+});

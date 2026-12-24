@@ -848,3 +848,20 @@ Existing cards only, each next to a deck of campaign gbo2. Not played yet.
 
 Predictions: SP7, HD7 and AF7 have more sway than TS7, because their imposter has to state something that others can
 check, or that a second source contradicts. Wrong if they do not beat TS7 by 10 points of sway over 24 skewed games each.
+
+## 18. Two cards that give the talk something to find (24 Dec 2026, built, not played)
+
+- **Blinkered Sage** (wolf ally): looks like a Sage but reads no card. A Moonsage can simply tell the truth about its
+  night; this card has to invent one, so its story can be caught. It differs from the Moonsage in that alone.
+- **Show Pony** (Centaur): learns how many other players looked at the card in front of it. It checks claims of looks, a
+  mirror's included: three claims and a count of two means a liar; a count that nobody claims means a hidden look.
+
+| Roster | Change | Tests |
+| --- | --- | --- |
+| BL7 | TS7, Moonsage -> Blinkered Sage | whether a true mirror blunts skill |
+| BL6 | AS6, Moonsage -> Blinkered Sage | the same at six seats |
+| SH7 | TS7, Ostler -> Show Pony | whether checkable looks reward skill, the mirror still in play |
+| SB7 | both changes to TS7 | the two together |
+
+Predictions: Centaurs win 3 to 10 points more in BL7 and BL6 than in their parents, and sway is higher by 10 points or
+more. The mirror worry is wrong if BL7 and BL6 together show no more sway than TS7 and AS6 over 24 skewed games each.

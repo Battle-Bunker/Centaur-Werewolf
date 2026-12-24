@@ -88,7 +88,7 @@ function deeds(e: Effect, step: StepDef, steps: StepDef[]): NightDeed[] {
     case "swapIn": return at("move", [...refZones(e.with, step, steps), "centre"]);
     case "swap": return at("move", [...refZones(e.a, step, steps), ...refZones(e.b, step, steps)]);
     case "rotate": return at("move", picks(step));
-    case "learnSeats": case "followSwaps": case "learnActive": return at("learn", ["players"]);
+    case "learnSeats": case "followSwaps": case "learnActive": case "countLookers": return at("learn", ["players"]);
     case "learnMoved": return at("see", ["own", "players"]);
     case "lookBelievers": case "lookDealt": case "reveal": return at("see", ["players"]);
     case "announce": case "count": case "census": case "witness": return at("see", ["centre"]);

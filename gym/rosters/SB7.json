@@ -1,0 +1,21 @@
+{
+ "id": "SB7",
+ "name": "Two-Foal Seven with a Show Pony and a Blinkered Sage",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "blinkered",
+  "rustler",
+  "showpony",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "ostler -> showpony, moonsage -> blinkered. BL7 and SH7 together: an invented look, and a card that can catch it. (24 Dec 2026, from TS7)"
+}

@@ -44,6 +44,7 @@ export const ACCEPTED_NEAR: [string, string][] = [
   ["matchmaker", "turncoat"], ["matchmaker", "outrider"], ["cuckoo", "gadfly"],
   ["poacher", "keeneye"], ["hollowsage", "keeneye"], ["whisperer", "sleeper"],
   ["fogbank", "palefoal"], ["moonthief", "palefoal"], ["poacher", "palefoal"], ["drifter", "assayer"], ["drover", "scapegoat"], ["embercarrier", "firefly"], ["falsewitness", "firefly"],
+  ["pickpocket", "showpony"], ["picket", "showpony"], ["sentry", "showpony"], ["greyherder", "blinkered"], ["keeneye", "blinkered"], ["echo", "showpony"], ["stalkinghorse", "blinkered"], ["strayoutrider", "blinkered"],
   ["sentry", "picket"], ["nomad", "picket"], ["kindler", "brander"], ["phoenix", "stoker"], ["lure", "brander"], ["firefly", "brander"], ["embercarrier", "brander"],
 ];
 const accepted = (a: string, b: string) => ACCEPTED_NEAR.some(([x, y]) => (x === a && y === b) || (x === b && y === a));

@@ -109,6 +109,7 @@ function varsOfEffect(e: Effect, step: StepDef): NightVar[] {
     ];
     case "announce": return [v("role", "roles", "The role you proclaimed", evs => ({ roles: of(evs, "announce").flatMap(x => x.roles) }))];
     case "count":
+    case "countLookers":
     case "countNeighbours": return [v("count", "number", e.label, evs => ({ number: of(evs, "count")[0]?.n }))];
     case "learnDealt": return [v("dealt", "flag", `Another player was dealt ${ROLE[e.role]?.name ?? e.role}`, evs => ({ flag: of(evs, "dealt")[0]?.dealt }))];
     case "compare": return [v("same", "flag", "The two looked to be on one team", evs => ({ flag: of(evs, "compare")[0]?.same }))];

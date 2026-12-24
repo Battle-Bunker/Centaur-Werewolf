@@ -7694,6 +7694,181 @@
     "meanPyreHands": 2.182,
     "absentShare": 0.012
    }
+  },
+  {
+   "id": "BL7",
+   "name": "Two-Foal Seven with a Blinkered Sage",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "blinkered",
+    "rustler",
+    "ostler",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "TS7",
+   "priority": 1,
+   "thesis": "Same team, same disguise, no look: what is left is the lie it has to tell. The direct test of whether a true mirror blunts skill.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "BL6",
+   "name": "Assayer Six with a Blinkered Sage",
+   "players": 6,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "blinkered",
+    "rustler",
+    "assayer",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "AS6",
+   "priority": 1,
+   "thesis": "The same test as BL7 in the best six-seat deck.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.083,
+    "wolves1": 0.5,
+    "wolves2plus": 0.417,
+    "lonePack": 0.5,
+    "noWolfHeld": 0.083,
+    "wolfParity": 0.238,
+    "centaursOutvoted": 0.452,
+    "noInfoHeld": 0.012,
+    "pyreAbsent": 0.083,
+    "pyreWithoutPhoenix": 0.25,
+    "structuralFlag": 0.536,
+    "meanWolfTeamHands": 2,
+    "meanCentaurHands": 2.667,
+    "meanPyreHands": 1.333,
+    "absentShare": 0.167
+   }
+  },
+  {
+   "id": "SH7",
+   "name": "Two-Foal Seven with a Show Pony",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "moonsage",
+    "rustler",
+    "showpony",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "TS7",
+   "priority": 1,
+   "thesis": "Every claim to have looked at the Show Pony can be checked against its count, and a hidden look shows up.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
+  },
+  {
+   "id": "SB7",
+   "name": "Two-Foal Seven with a Show Pony and a Blinkered Sage",
+   "players": 7,
+   "center": 3,
+   "deck": [
+    "werewolf",
+    "werewolf",
+    "phoenix",
+    "lure",
+    "sage",
+    "blinkered",
+    "rustler",
+    "showpony",
+    "centaur",
+    "centaur"
+   ],
+   "rules": {
+    "bloodPriceCondemned": true
+   },
+   "status": "ready",
+   "control": false,
+   "basedOn": "TS7",
+   "priority": 1,
+   "thesis": "BL7 and SH7 together: an invented look, and a card that can catch it.",
+   "predictions": [],
+   "dealClasses": {
+    "wolves0": 0.067,
+    "wolves1": 0.467,
+    "wolves2plus": 0.467,
+    "lonePack": 0.467,
+    "noWolfHeld": 0.067,
+    "wolfParity": 0,
+    "centaursOutvoted": 0.25,
+    "noInfoHeld": 0.067,
+    "pyreAbsent": 0.067,
+    "pyreWithoutPhoenix": 0.233,
+    "structuralFlag": 0.342,
+    "meanWolfTeamHands": 2.1,
+    "meanCentaurHands": 3.5,
+    "meanPyreHands": 1.4,
+    "absentShare": 0.133
+   }
   }
  ]
 }

@@ -137,8 +137,10 @@ The table dates from the first split; later cards are not all listed. The primar
 | Warder | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Bodyguard (its holder's vote target cannot be eliminated); never tested |
 | Moonstruck | C | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Cursed (a Werewolf's vote turns it into a Werewolf); never tested |
 | Sire | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Alpha Wolf (swaps a player's card with a centre Werewolf); never tested |
+| Blinkered Sage | W | extended | added 24 Dec 2026 as the rival of the Moonsage: passes as a Sage but reads nothing, so it must invent; not yet played |
 | Keen-Eye | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Mystic Wolf (a Werewolf who may see a player's card); never tested |
 | Sleeper | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Dream Wolf (a Werewolf the pack knows, who learns nothing); never tested |
+| Show Pony | C | extended | added 24 Dec 2026: its count checks who really looked at it; not yet played |
 | Signet | C | extended | M3 coarse only (2 games); needs a seal forger |
 | Gleaner | C | extended | results contaminated by the Gleaner leak (before 13:00 UTC); Q4 copiers talk-dead (path 1.0); see question 2 |
 | Phoenix | P | **primary** | (a)(c) the Pyre's core; in two of the three top rosters |

@@ -1,0 +1,21 @@
+{
+ "id": "BL7",
+ "name": "Two-Foal Seven with a Blinkered Sage",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "blinkered",
+  "rustler",
+  "ostler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "moonsage -> blinkered. Same team, same disguise, no look: what is left is the lie it has to tell. The direct test of whether a true mirror blunts skill. (24 Dec 2026, from TS7)"
+}
