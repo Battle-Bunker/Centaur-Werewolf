@@ -100,6 +100,17 @@ this process itself.
   it is clearly more even than AS6, DF5 or P8 without it. It stays an option, off, and is not recommended.
 - 14:12, the rest of the quota goes to what Chris may want to decide: the presets (PY6 leans to the Werewolves, 57% of 23) against
   AS6, and TS7 as a seven-seat deck beside P7, each to 55 to 75 games.
+- 15:05, 983 games counted, 1,022 recorded: about 12.9 games per 1% of the meter if the quota ends about now. `maxSlots` lowered to 10
+  for the last batches. PY6: 23/57/20 over 60 games, the only preset that is lopsided. AS6 27/47/29 over 77, TS7 29/43/31 over 58.
+
+**Answers** (full results: ../research/results/gbo2.md)
+
+1. DF5, P7 and P8 stay balanced under live talk, PF5 and AS6 nearly so. PY6 does not. CA8 and CD8 got too few games.
+2. A good seven-seat deck: yes, TS7 (98% at 58 games), and P7 turned out fine too.
+3. A true mirror does not blunt skill; the designer's prediction is refuted.
+4. Methods: go deep, pull scores to the average, judge skill by *follows*; forecasts are not worth their tokens.
+
+**For Chris to decide:** AS6 in place of PY6 as the six-player preset.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
