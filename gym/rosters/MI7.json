@@ -1,0 +1,21 @@
+{
+ "id": "MI7",
+ "name": "Two-Foal Seven with a Mirage",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "ostler",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "werewolf -> mirage. A home for the Mirage. It dresses one card, so two honest looks can disagree, and the table can work out why. (24 Dec 2026, from TS7)"
+}

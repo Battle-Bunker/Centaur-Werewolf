@@ -831,3 +831,20 @@ decks flatter themselves, so confirm the leaders on fresh draws before making on
 
 Next run: play CA7, CD7, CP7 and TS7 first, since no seven-seat deck works; then ZD8, GS8 and MD8 for the primary cards;
 then confirm DF5, CA8 and CD8 on fresh draws.
+
+## 17. Seven rosters for run 3 (24 Dec 2026)
+
+Existing cards only, each next to a deck of campaign gbo2. Not played yet.
+
+| Roster | Change | Tests |
+| --- | --- | --- |
+| PA7 | CD7, Werewolf -> Pale Foal | whether the Pale Foal does at seven seats what it does at five |
+| MI7 | TS7, Werewolf -> Mirage | a home for the Mirage; honest looks that disagree |
+| SP7 | TS7, Moonsage -> Spooker | a home for the Spooker; an imposter that must invent its night (skill) |
+| HD7 | TS7, Moonsage -> Stray Herder, Ostler -> Herder (GS8 without the Echo) | homes for both Herders; one number that several players can check (skill) |
+| AF7 | TS7, Ostler -> Assayer (AS7, Sentry -> Foal) | whether the Assayer rewards reasoning at seven seats (skill) |
+| DR5 | DF5, Foal -> Drover (TW5, Wrangler -> Drover) | a home for the Drover |
+| KE8 | P8, Ember-Carrier -> Kindler | a home for the Kindler |
+
+Predictions: SP7, HD7 and AF7 have more sway than TS7, because their imposter has to state something that others can
+check, or that a second source contradicts. Wrong if they do not beat TS7 by 10 points of sway over 24 skewed games each.
