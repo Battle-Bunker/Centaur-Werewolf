@@ -66,6 +66,10 @@ this process itself.
   aside any gym-3 game with a seat that never voted, and its night is played again. The ledger itself is not edited.
 - 12:05, 317 games counted: the favoured team won 117 of 181 skewed games (65%, about 35% if skill did nothing): 71% against
   Haiku, 56% against Sonnet.
+- 12:12, quota: Chris's meter read 49% at 12:09 with 364 games recorded and about 28 batches in flight; some of the 49% was
+  earlier work, so 1% buys 7.5 games or more. That leaves about 400 to 700 games at 220 an hour.
+- 12:12, 353 games counted, 13 of XD5 (38/46/15; its parent DF5 21/48/31). Too few to read. With that much quota left, the
+  centre-rule rosters and their parents go to 45 to 55 games each: a team's share is then known to about 7 points instead of 10.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
