@@ -45,12 +45,14 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 
 ### 3. Size it
 
-- One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, two or three games at a time, and plays
-  about 24 games an hour. On 23 December 1% of the all-models meter bought about 13.6 games (90 seats) during double
+- One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, two or three games at a time. Under
+  live talk (since 24 December) a game takes 12 to 28 minutes and a worker plays about 8 an hour; 28 workers made 220 an hour.
+  The account runs only about 30 sessions at once: start at most 24 workers, or a waiting lead or designer loses its machine. On 23 December 1% of the all-models meter bought about 13.6 games (90 seats) during double
   usage, so expect about half that in a normal week. Nobody in a thread can read the meter: ask Chris for the percentage
   at the start and partway, and work out the games per 1% from two readings and the ledger.
 - Plan for less than you think you have, then ramp: test with one batch, start 8 workers, double once their games
   record clean, and keep adding while the pace would leave quota unused at the deadline.
+- Write the interim results (step 6) before the limit is near: it stops the lead too.
 - When the limit hits, every game in flight dies. Workers start at different moments, so a few games die, not all. Near
   the expected end lower `maxSlots` in `$GYM_HOME/live.json`, so that less is in flight.
 
@@ -81,6 +83,8 @@ This is the optimisation. Each time round:
    - *Confirm* the best on fresh draws. The best of many noisy rosters flatters itself.
    - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
      (follows, then sway). A deck that flips but has no sway is a coin toss, not a contest.
+   - *Mind the team sizes.* How many players each team holds at dawn moves a night by 30 to 60 points, a card by 5 to 10. Before
+     changing a card for a lean, look at how often the deck deals two Werewolves against two Centaurs, or a lone Centaur.
    - *Rework* the card behind a lean, or one with no balanced home. Ask the designer; new version, new count.
    - *Add* rosters that use neglected primary cards, or that answer the next question.
 4. **Exchange.** Send the designer what cards did, and the forecaster what is new. Ask each what it would play next.
