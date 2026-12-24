@@ -1,0 +1,15 @@
+{
+ "id": "skill1",
+ "rosters": ["PF5", "LP5", "DF5", "AS6", "CA8", "P8"],
+ "draws": 16,
+ "probe": 40,
+ "maxGames": 40,
+ "members": ["gambler", "ledger", "mouse", "prosecutor", "shepherd", "skeptic", "sphinx", "storyteller"],
+ "models": ["opus", "sonnet", "haiku"],
+ "seating": "distinct",
+ "order": "explore",
+ "perBatch": 2,
+ "skew": { "every": 2, "pairs": [["opus", "haiku"], ["opus", "sonnet"]] },
+ "night": "random",
+ "note": "Not run yet. How far skill sways the leading rosters (docs/balance/SKILL.md): 40 games each, about 24 of them skewed. PF5 and LP5 differ by one card, the mirror imposter. Also the first look at these rosters under the new talk."
+}

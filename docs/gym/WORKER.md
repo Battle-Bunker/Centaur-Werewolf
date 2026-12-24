@@ -22,7 +22,8 @@ sh sim/gym/worker.sh        # goes to the pinned commit, installs, starts the lo
    cd /home/user/Centaur-Werewolf && export GYM_SESSION=w1 && npx tsx sim/gym/cli.ts record; sh sim/gym/worker.sh && npx tsx sim/gym/cli.ts next --slots 20 --start
    ```
    It records the last batch, follows the pin if it moved, claims games that fit in 20 seats, starts them, and prints
-   one line per seat: `model<TAB>prompt`.
+   one line per seat: `model<TAB>prompt`. For skewed games it first waits a few seconds for dawn, because the models are
+   dealt by team then ([SKILL.md](../balance/SKILL.md)): use exactly the model each line names.
 2. At once launch ONE general-purpose subagent per printed line, **all in a single message**: `model` from the line, the
    prompt verbatim, description "seat". The day clock is running; a seat launched later is a dead seat.
 3. When all have returned, go to 1. Do not read transcripts, analyse, summarise or post between batches: other

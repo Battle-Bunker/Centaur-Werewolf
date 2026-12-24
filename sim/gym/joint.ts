@@ -80,7 +80,7 @@ function design(games: Row[], lam: Lambdas): Design {
 }
 
 /** Solve A x = b for symmetric positive definite A (dense Cholesky, in place on a copy). */
-function cholSolve(A: Float64Array, b: Float64Array, p: number): Float64Array {
+export function cholSolve(A: Float64Array, b: Float64Array, p: number): Float64Array {
   const L = new Float64Array(A);
   for (let j = 0; j < p; j++) {
     let s = L[j * p + j];
