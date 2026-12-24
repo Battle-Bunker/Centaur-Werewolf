@@ -73,6 +73,23 @@ this process itself.
 - 12:25: several seats copied their own turn to a file because their shell cut the long first turn (workers g2, g19, g30). Turns now
   come in parts of 24,000 characters (sim/seat.ts), so no seat needs to read any file, and the brief says that only GAME OVER
   ends a game. Same epoch: what a player is told is the same.
+- 12:55, 517 games counted (238 in the last hour). **The centre rule does what it says to the team sizes, but it helps the
+  Centaurs**, because everybody then knows how many of each team sit at the table. Shares as Centaurs/Werewolves/Pyre:
+
+  | rule | games | shares | parent | games | shares |
+  |---|---|---|---|---|---|
+  | XD5 | 47 | 55/28/17 | DF5 | 47 | 26/47/28 |
+  | XP5 | 28 | 46/32/21 | PF5 | 36 | 44/47/8 |
+  | XP7 | 22 | 68/5/27 | P7 | 37 | 22/38/41 |
+  | XP8 | 27 | 33/26/41 | P8 | 41 | 39/29/34 |
+  | XT6 | 12 | 50/33/25 | TD6 | 2 | too few |
+
+  My prediction for XD5 (40/28/32) missed: Centaurs 15 points higher. By the test set at 11:50 the rule helps PF5, leaves P8 as it
+  was, and makes DF5 and P7 worse. Skill counts as much with it (follows 62 to 64%).
+- 12:55, second round: decks built for the rule, with fewer Centaurs at the table. YE5 always 2-1-2, YE6 always 3-1-2, YE7 always 3-2-2,
+  sizes that were near even without the rule. Predicted: Centaurs about 12 points above, the Werewolves about 8 below, the shares
+  these sizes had without it, so YE5 45/27/28, YE6 42/28/30, YE7 40/28/32. If a Centaur share passes 50% in two of the three,
+  the rule cannot be balanced by counting cards and is dropped.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
