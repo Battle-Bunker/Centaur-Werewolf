@@ -22,12 +22,24 @@ Every team has a substantial win rate in most draws (deal and night events) when
 again. Reduce the share of draws that heavily favour one team. That is what "balanced (high dynamism)" means here: the
 teams are even, and the talk decides.
 
+The talk should reward skill too (24 December 2026, his words):
+
+> I want to develop a paradigm for detecting the impact of skill on game outcomes. I think we should systematically measure
+> how much the allocation of model intelligence level across teams influences the likelihood of a team-winning. Future
+> simulations should include haiku, sonnet and Opus models and we should optimise towards rosters that are both
+> statistically dynamic per scenario within a roster but also sensitive in outcome per scenario to which teams have more
+> intelligent players. There should be some amount of deliberate simulation of scenarios with highly skewed intelligence
+> allocation across teams (As assigned at the end of the night time, not the beginning).
+
+How that is measured: [SKILL.md](SKILL.md).
+
 ## Standing decisions
 
 - Everything runs in cloud threads, never on Chris's computer.
 - No cap on how much AI players may talk. Make them cheap by compact state and modest reasoning.
 - Every game counts for both goals, rosters and players: one queue, one ledger, no separate pipelines.
-- Keep the family of AI players diverse. Seats are Opus and Sonnet, the current versions.
+- Keep the family of AI players diverse. Seats are Opus, Sonnet and Haiku, the current versions (24 December;
+  before: no Haiku).
 - When he gives a quota to burn, the preferred ending is running out of quota, not stopping early. Ramp up fast.
 - No new game after the weekly reset (Thursday 1 AM Sydney) unless he says so. After it, only results and write-up.
 - Routine, low-consequence calls are yours, including merging tested work into develop. Ask him only about

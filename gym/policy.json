@@ -19,7 +19,8 @@
   "tokenCap": 2000000000,
   "tokensPerSeatGame": {
    "opus": 88000,
-   "sonnet": 90000
+   "sonnet": 90000,
+   "haiku": 90000
   }
  },
  "stopNewGamesAt": "2026-12-23T14:00:00Z",

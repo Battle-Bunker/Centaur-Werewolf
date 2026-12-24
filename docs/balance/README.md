@@ -11,6 +11,7 @@ that becomes the **lead** and follows this page.
 | --- | --- |
 | [INTENT.md](INTENT.md) | what Chris wants, in his words, and his standing decisions |
 | [JOURNAL.md](JOURNAL.md) | what earlier runs found, decided and left open |
+| [SKILL.md](SKILL.md) | how far skill decides a roster: the measure, the skewed games, what is known |
 | [../gym/WORKER.md](../gym/WORKER.md) | how a worker thread plays games |
 | [../gym/PREDICT.md](../gym/PREDICT.md) | how the rival predictors forecast and are scored |
 | [../design/gym.md](../design/gym.md) | the statistics and the ledger |
@@ -55,7 +56,8 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 
 ### 4. Start the parts
 
-1. Set `gym/policy.json` (campaign, `stopNewGamesAt`), write `gym/campaigns/<id>.json` with `order: "explore"`, merge,
+1. Set `gym/policy.json` (campaign, `stopNewGamesAt`), write `gym/campaigns/<id>.json` with `order: "explore"`, all three
+   models and `skew` ([SKILL.md](SKILL.md); `gym/campaigns/skill1.json` is an example), merge,
    write the merge commit to `$GYM_HOME/PIN`, run `npx tsx sim/gym/cli.ts resume`, and play one batch yourself.
 2. Give the role designer the questions and the scoreboard; give the forecaster the roster list. Forecasts are
    registered before a roster's games; nothing waits for them.
@@ -65,7 +67,7 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 
 This is the optimisation. Each time round:
 
-1. **Look.** `report.ts --write`, and read two or three full games of the most surprising roster (`$GYM_HOME/runs/`). The
+1. **Look.** `report.ts --write` and `skill.ts --write`, and read two or three full games of the most surprising roster (`$GYM_HOME/runs/`). The
    table says that a deck is lopsided; only the talk says why. `sim/gamedb/cli.ts sync`, then `find` picks the games
    to read by what happened in them ([GAMEDB.md](../gym/GAMEDB.md)).
 2. **Explain.** Write one sentence of cause for each surprise, and the change that would prove it wrong. Prefer
@@ -73,6 +75,8 @@ This is the optimisation. Each time round:
 3. **Decide**, and log it in the journal:
    - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 10% with 12 or more games.
    - *Deepen* the best ones to 24 games, then *confirm* on fresh draws. The best of many noisy rosters flatters itself.
+   - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
+     (sway). A deck that flips but has no sway is a coin toss, not a contest.
    - *Rework* the card behind a lean, or one with no balanced home. Ask the designer; new version, new count.
    - *Add* rosters that use neglected primary cards, or that answer the next question.
 4. **Exchange.** Send the designer what cards did, and the forecaster what is new. Ask each what it would play next.
@@ -81,7 +85,7 @@ This is the optimisation. Each time round:
 
 ### 6. Finish
 
-When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `report.ts --write`, `predict.ts score`, and the joint fit
+When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `report.ts --write`, `skill.ts --write`, `predict.ts score`, and the joint fit
 (`sim/gym/joint.ts --boot 10`; about 2.5 minutes for 1,100 games, and `--cv 5` did not finish in 9). Then:
 
 - Write the results to `docs/research/results/<campaign>.md` and copy the scoreboard beside it.

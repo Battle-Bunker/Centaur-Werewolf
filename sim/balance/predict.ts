@@ -124,7 +124,7 @@ function background(ids: string[]): string {
     "# The game", gameRules(),
     "\n# Default settings", ...describeRules(rulesOf({})).map(x => `- ${x.title}: ${x.means}`),
     "\n# How these games are played",
-    "Every seat is a language model (each seat Claude Opus or Claude Sonnet, mixed at one table), with its own style of play. The day is one live conversation of short messages: one seat speaks at a time, and whoever speaks has heard everything said before. Then everyone casts one vote. A night in most of these games is planned by the harness: every night target is drawn at random among the legal ones, and the players then see what their own action showed them. Each fixed deal and night (a draw) is replayed several times with a fresh day and other players.",
+    "Every seat is a language model (each seat Claude Opus, Claude Sonnet or Claude Haiku, mixed at one table), with its own style of play. The day is one live conversation of short messages: one seat speaks at a time, and whoever speaks has heard everything said before. Then everyone casts one vote. A night in most of these games is planned by the harness: every night target is drawn at random among the legal ones, and the players then see what their own action showed them. Each fixed deal and night (a draw) is replayed several times with a fresh day and other players.",
     "\n# The guide every player gets", playerPrompt().text,
     "\n# The roles in these decks", ...roles.map(x => `- ${ROLE[x].name} (${ROLE[x].team} team): ${ROLE[x].rules}`),
   ].join("\n");

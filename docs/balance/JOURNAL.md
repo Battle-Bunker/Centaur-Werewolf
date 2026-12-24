@@ -2,6 +2,21 @@
 
 Newest first. Each entry: the questions, the decisions with their reasons, the answers, what comes next.
 
+## Between runs: 24 December 2026, skill is measured (epoch gym-3)
+
+Chris asked that rosters also reward the cleverer side. New: [SKILL.md](SKILL.md), `sim/balance/skill.ts`, Haiku seats, and
+skewed draws, whose model tiers are dealt by team at dawn. The scoreboard's "good" now includes sway.
+
+- From run 2 (old talk, so a lead only): a team all on Opus against all Sonnet wins 24 points more often than the other way
+  round (90% interval 18 to 29). 1,146 games cannot tell rosters apart in this (chi-square 51 on 61). Centaurs on Opus vote
+  for the Werewolf team 63% of the time, on Sonnet 52%, at random 32%.
+- Chris worries that imposters who mirror a Centaur card exactly leave skill nothing to find. In run 2 the gap between Opus
+  and Sonnet Centaurs is 10 points with such an imposter and 10 without.
+- Five trial games of DF5 worked (5 games prove the machinery, nothing about DF5). One night, three times, with Opus on a
+  different team each time: Centaurs lost, Werewolves won, Pyre won. In the last, an Opus Phoenix changed its story twice
+  on purpose until an Opus Kindler could lead the Haiku seats to burn it.
+- Ready to run: campaign `skill1` (240 games).
+
 ## Between runs: 24 December 2026, the talk changed (epoch gym-3)
 
 Until now every AI seat wrote at once and a round's messages appeared together, with at most 4 messages each. Two matching
