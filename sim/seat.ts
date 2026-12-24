@@ -7,9 +7,10 @@
  * first time, only the turn's own message afterwards (the system prompt does not change within a game). Prints
  * GAME OVER once the runner has marked the room ended. Never prints anything of another seat.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 const [dir, codeOrLabel, seat] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const PART = 24_000;
 const until = Date.now() + 90_000;
 // A game label resolves to its room code once the runner has created the room (<label>.code).
 let code = /^[A-Z]{4}$/.test(codeOrLabel) ? codeOrLabel : "";
@@ -24,6 +25,14 @@ for (;;) {
   const mine = readdirSync(dir).filter(f => f.startsWith(`${code}-${seat}-`) && f.endsWith(".md")).map(f => f.slice(0, -3)).filter(id => !existsSync(`${dir}/${id}.answer`)).sort();
   if (mine.length) {
     const id = mine[0];
+    const rest = `${dir}/${id}.rest`;
+    if (existsSync(rest)) {
+      const text = readFileSync(rest, "utf8");
+      const cut = text.length > PART ? text.lastIndexOf("\n", PART) : text.length;
+      if (cut < text.length) writeFileSync(rest, text.slice(cut + 1)); else unlinkSync(rest);
+      console.log(`The next part of this turn:\n\n${text.slice(0, cut)}\n\n${cut < text.length ? "(Run the same command again for the next part.)" : `That was all of it. Now write your answer, ONE JSON object and nothing else, to ${dir}/${id}.answer`}`);
+      process.exit(0);
+    }
     const text = readFileSync(`${dir}/${id}.md`, "utf8");
     const first = !existsSync(seen);
     writeFileSync(seen, "1");
@@ -36,7 +45,14 @@ for (;;) {
     const system = text.slice(text.indexOf("# SYSTEM PROMPT"), text.indexOf("# USER MESSAGE"));
     const own = system.lastIndexOf("# Your own way of playing");
     const ordered = own > 0 ? `${system.slice(own).trim()}\n\n${system.slice(0, own)}` : system;
-    console.log(first ? `${head}\n\n${user}\n\n${ordered}` : `${head}\n(The system prompt is unchanged since your first turn.)\n\n${user}`);
+    const whole = first ? `${head}\n\n${user}\n\n${ordered}` : `${head}\n(The system prompt is unchanged since your first turn.)\n\n${user}`;
+    // An agent's shell cuts an output of about 30,000 characters, and seats then went looking for the rest in files.
+    // So a long turn comes in parts: the same command prints the next one while this turn has no answer.
+    if (whole.length > PART) {
+      const cut = whole.lastIndexOf("\n", PART);
+      writeFileSync(rest, whole.slice(cut + 1));
+      console.log(`THIS TURN COMES IN PARTS. Run the same command again to read the next part, before you answer.\n\n${whole.slice(0, cut)}\n\n(Run the same command again for the next part.)`);
+    } else console.log(whole);
     process.exit(0);
   }
   if (existsSync(`${dir}/${code}.ended`)) { console.log("GAME OVER: the game has ended. Stop now and reply with the word done."); process.exit(0); }
