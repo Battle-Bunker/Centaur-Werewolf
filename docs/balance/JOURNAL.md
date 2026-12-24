@@ -61,6 +61,11 @@ this process itself.
   XP7, XP8 are DF5, PF5, TD6, P7, P8 with the rule. Predicted from the team sizes alone: XD5 and XP5 about 40/28/32 (3-1-1), XT6 the
   same (4-1-1), XP7 42/24/33 (4-1-2), XP8 50/34/16 (4-2-2). It fails if no team's share comes nearer to even than
   in the parent, or if players who know the team sizes make nights less open (follows under the parent's).
+- 12:05, a leak in the count, found by worker g17: a seat that gave up mid-game (mostly Haiku) was still counted, because the
+  rule looked at the share of turns missed and a dead seat misses few. About 3% of games. `sound` in sim/gym/epoch.ts now sets
+  aside any gym-3 game with a seat that never voted, and its night is played again. The ledger itself is not edited.
+- 12:05, 317 games counted: the favoured team won 117 of 181 skewed games (65%, about 35% if skill did nothing): 71% against
+  Haiku, 56% against Sonnet.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 

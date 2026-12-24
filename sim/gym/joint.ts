@@ -19,7 +19,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { definition, isCurrent } from "./epoch.ts";
+import { definition, isCurrent, sound } from "./epoch.ts";
 
 export interface Seat { seat: number; player: string; model: string; team: string; won: boolean }
 export interface Row { label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: string; epoch: string; valid: boolean; winningTeam: string | null; pyreWon: boolean | null; seats: Seat[] }
@@ -35,7 +35,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 export function readLedger(home: string): Row[] {
   const dir = `${home}/ledger/games`;
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter(f => f.endsWith(".jsonl")).flatMap(f => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).flatMap(l => { try { return [JSON.parse(l) as Row]; } catch { return []; } }));
+  return readdirSync(dir).filter(f => f.endsWith(".jsonl")).flatMap(f => readFileSync(`${dir}/${f}`, "utf8").split("\n").filter(Boolean).flatMap(l => { try { return [sound(JSON.parse(l) as Row)]; } catch { return []; } }));
 }
 
 /** A roster's canonical id: gym/rosters/<id>.json may say `sameAs` (rec5 was the LP5 deck and rules on 9 Dec). */

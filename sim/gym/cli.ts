@@ -29,7 +29,7 @@ import { belief } from "../balance/prior.ts";
 import { nightKey, teamPriors, type Game as BoardGame } from "../balance/report.ts";
 import { follows, FOLLOW_WEIGHT, type Arm, type SkillGame, type Tier } from "../balance/skill.ts";
 import { armTeams, dawnTeams, isSkewed, nextArm, pairOf, tiersFor, type Skew } from "./dawn.ts";
-import { definition, HARNESS_EPOCH, HOME, isCurrent, REPO, roleKey, roster, type Roster } from "./epoch.ts";
+import { definition, HARNESS_EPOCH, HOME, isCurrent, sound, REPO, roleKey, roster, type Roster } from "./epoch.ts";
 
 const SESSION = process.env.GYM_SESSION ?? (process.env.CLAUDE_CODE_SESSION_ID ?? `s${process.pid}`).slice(-12);
 const RUNS = resolve(REPO, "sim/runs/gym");
@@ -106,7 +106,7 @@ const winnersOf = (g: { winningTeam: string | null; pyreWon: boolean | null }) =
 const teamsSeen = (rows: GameRow[]) => [...new Set(["centaur", "werewolf", ...rows.flatMap(r => r.seats.map(s => teamKey(s.team ?? "")).filter(t => t === "pyre"))])];
 function fold() {
   const p = policy();
-  const all = readJsonl<GameRow>(`${HOME}/ledger/games`);
+  const all = readJsonl<GameRow>(`${HOME}/ledger/games`).map(sound);
   const games = all.filter(isCurrent);
   const claims = readJsonl<Claim>(`${HOME}/ledger/claims`);
   const now = Date.now();
