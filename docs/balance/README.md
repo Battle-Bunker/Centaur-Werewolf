@@ -73,8 +73,12 @@ This is the optimisation. Each time round:
 2. **Explain.** Write one sentence of cause for each surprise, and the change that would prove it wrong. Prefer
    one-card changes: two decks that differ by one card say what the card does.
 3. **Decide**, and log it in the journal:
-   - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 10% with 12 or more games.
-   - *Deepen* the best ones to 24 games, then *confirm* on fresh draws. The best of many noisy rosters flatters itself.
+   - *Go deep, not wide.* Rosters differ by only about 4 to 8 points in a team's share, and 20 games of one cannot show that:
+     in run 2 a roster's first 20 games foretold the rest worse than "it is the average roster" did. So play 10 to 12 core
+     rosters 40 to 60 times, and give the others 10 games each as leads about their cards, read across all decks that hold them.
+   - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 60%. It is already pulled to the average roster
+     (`sim/balance/prior.ts`), so a low value means something.
+   - *Confirm* the best on fresh draws. The best of many noisy rosters flatters itself.
    - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
      (sway). A deck that flips but has no sway is a coin toss, not a contest.
    - *Rework* the card behind a lean, or one with no balanced home. Ask the designer; new version, new count.
@@ -106,6 +110,6 @@ When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `
 ## Rules for evidence
 
 - Random play is never evidence of balance. It only finds crashes.
-- Under 16 games a roster's row is a lead. Say how many games stand behind every claim.
+- Under 40 games a roster's row is a lead. Say how many games stand behind every claim.
 - Replays share a deal and a night, so a flip shows that the talk decided. Always play draws at least twice.
 - AI players are not people. A finding about them is a hypothesis about the table; play-tests by people outrank it.

@@ -25,6 +25,8 @@ import { spawn, execSync } from "node:child_process";
 import { resolve } from "node:path";
 import { ROLE } from "../../shared/roles.ts";
 import { canon, drawKey, joint, toMarkdown, type Row as JointRow } from "./joint.ts";
+import { belief } from "../balance/prior.ts";
+import { nightKey, teamPriors, type Game as BoardGame } from "../balance/report.ts";
 import { fitSkill, type Arm, type SkillGame, type Tier } from "../balance/skill.ts";
 import { armTeams, dawnTeams, isSkewed, nextArm, pairOf, tiersFor, type Skew } from "./dawn.ts";
 import { definition, HARNESS_EPOCH, HOME, isCurrent, REPO, roleKey, roster, type Roster } from "./epoch.ts";
@@ -234,9 +236,10 @@ function next() {
       return { rid, i, seats: seatsOf(r), n: rows.length + flying, played: rows.length, teams, wins: teams.map(t => rows.filter(g => winnersOf(g).includes(t)).length), later: !c.rosters.includes(rid), goal: c.target?.[rid] ?? probe, weight: c.weight?.[rid] ?? 1 };
     }).filter(x => x.weight > 0);
     /** How balanced one posterior sample of the roster's team shares is: the weakest team's share against an even one. */
-    const thompson = (x: typeof st[number]) => { const k = x.teams.length; const sh = x.wins.map(w => { const a = gammaSample(1 + w), b = gammaSample(k - 1 + x.played - w); return a / (a + b); }); return x.weight * Math.min(1, Math.min(...sh) * k) - Math.max(0, Math.max(...sh) - 1.5 / k); };
+    const priors = teamPriors(f.games.filter(g => g.valid) as unknown as BoardGame[]);
+    const thompson = (x: typeof st[number]) => { const k = x.teams.length, ps = priors(x.teams as Parameters<typeof priors>[0]), nights = new Set((f.byRoster.get(canon(x.rid)) ?? []).map(g => nightKey(g as unknown as BoardGame))).size; const sh = x.wins.map((w, i) => { const [a0, b0] = belief(ps[i], w, x.played, nights), a = gammaSample(a0), b = gammaSample(b0); return a / (a + b); }); return x.weight * Math.min(1, Math.min(...sh) * k) - Math.max(0, Math.max(...sh) - 1.5 / k); };
     /** How often the day decides: one posterior sample of the chance that two replays of a night end differently. */
-    const flipSample = (rid: string) => { const nights = new Map<string, string[]>(); for (const g of f.byRoster.get(canon(rid)) ?? []) { const k = `${drawKey(g)}/${g.fingerprint}`; (nights.get(k) ?? nights.set(k, []).get(k)!).push(winnersOf(g).join()); } let pairs = 0, flipped = 0; for (const o of nights.values()) for (let i = 1; i < o.length; i++) { pairs++; if (o[i] !== o[0]) flipped++; } const a = gammaSample(1.5 + flipped), b = gammaSample(2.5 + pairs - flipped); return a / (a + b); };
+    const flipSample = (rid: string) => { const nights = new Map<string, string[]>(); for (const g of f.byRoster.get(canon(rid)) ?? []) { const k = `${drawKey(g)}/${g.fingerprint}`; (nights.get(k) ?? nights.set(k, []).get(k)!).push(winnersOf(g).join()); } let pairs = 0, flipped = 0; for (const o of nights.values()) for (let i = 1; i < o.length; i++) { pairs++; if (o[i] !== o[0]) flipped++; } const a = gammaSample(18 + flipped), b = gammaSample(22 + pairs - flipped); return a / (a + b); }; // rosters differ little in this
     const drawFor = (x: { rid: string }) => { for (let i = 1; i <= c.draws; i++) { const draw = `${x.rid}/d${i}`, want = wanted(roster(x.rid), draw), have = (f.byDraw.get(`${ns}/${draw}`) ?? []).length + (busy.get(`${ns}/${draw}`) ?? 0) + (takenDraw.get(draw) ?? 0); if (have < want) return { draw, want, have, n: have - (takenDraw.get(draw) ?? 0) }; } return null; };
     const started = (x: { rid: string }) => Number((drawFor(x)?.have ?? 0) > 0);
     // How far skill sways each roster, as one posterior sample: rosters where the cleverer side wins more get more games.

@@ -11,7 +11,7 @@ this process itself.
 
 1. Do the leaders of run 2 (DF5, PF5, AS6, CA8, CD8, P8) and the presets (PY6, P7, P8) stay balanced under the live talk?
 2. Is there a good seven-seat deck? CA7, CD7, CP7, TS7 and the designer's PA7, MI7, SP7, HD7, AF7, SH7, BL7, SB7. Yes if one
-   keeps P(balanced) over 60% at 20 or more games.
+   keeps P(balanced) over 60% at 40 or more games.
 3. Does a true mirror (Moonsage) blunt skill against an imposter that must invent its look (Blinkered Sage)? TS7 against BL7,
    AS6 against BL6. The designer registered 10 or more points of sway; under 5 in both would refute it.
 4. Do the methods work: how large a probe, how much the scoreboard's order can be trusted, whether forecasts earn their tokens?
@@ -22,7 +22,14 @@ this process itself.
   turn 60 s, one voice at a time. Talk that is cut by the clock is not the talk we want to measure, so the day is now 1,500 s (it
   still ends when everyone is ready) and a seat keeps the floor for 120 s instead of 60. A seat played without its style because
   its first turn was cut short in its tool output: the style is now printed before the rules. No epoch change for 8 games.
-- Probe 7 games (2 mixed nights twice, 1 skewed night once per team) instead of 14: more decks, then more games for the good ones.
+- 10:06, a check of the method on run 2: each roster's nights were split in half, 200 times, and one half's shares used to
+  foretell the other's. The old scoreboard (prior worth 3 games) did worse (log loss 1.982) than calling every roster average
+  (1.881); best was the average roster mixed in as 60 to 100 games (1.881). The true spread between rosters is about 8 points
+  for the Centaurs, 4 for the Werewolves, 5 for the Pyre, and flip rates did not differ more than chance allows. So the order of run
+  2's table was mostly luck, and decks were dropped on it that are probably fine. New: `sim/balance/prior.ts` learns that weight
+  from the ledger; the scoreboard and the scheduler both use it.
+- 10:08: hence fewer rosters, deeper. Twelve core rosters go to 20 games and then on; ten others get 10. Every second night
+  is skewed (was every third): replays with mixed tiers mainly measure flip rate, which has not told rosters apart.
 
 ## Between runs: 24 December 2026, skill is measured (epoch gym-3)
 
