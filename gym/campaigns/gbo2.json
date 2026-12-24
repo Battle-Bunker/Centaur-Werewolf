@@ -1,0 +1,84 @@
+{
+ "id": "gbo2",
+ "rosters": [
+  "DF5",
+  "TS7",
+  "BL7",
+  "AS6",
+  "BL6",
+  "P8",
+  "CA7",
+  "CD7",
+  "CA8",
+  "PF5",
+  "HD7",
+  "SP7",
+  "AF7",
+  "SH7",
+  "P7",
+  "PY6",
+  "CD8",
+  "LP5",
+  "AM6",
+  "TD6",
+  "SB7",
+  "PA7",
+  "MI7",
+  "CA5",
+  "DR5",
+  "KE8"
+ ],
+ "later": [
+  "SD8",
+  "CP7",
+  "TW5"
+ ],
+ "draws": 40,
+ "probe": 7,
+ "maxGames": 56,
+ "members": [
+  "gambler",
+  "ledger",
+  "mouse",
+  "prosecutor",
+  "shepherd",
+  "skeptic",
+  "sphinx",
+  "storyteller"
+ ],
+ "models": [
+  "opus",
+  "sonnet",
+  "haiku"
+ ],
+ "seating": "distinct",
+ "order": "explore",
+ "perBatch": 2,
+ "skew": {
+  "every": 3,
+  "pairs": [
+   [
+    "opus",
+    "haiku"
+   ],
+   [
+    "opus",
+    "sonnet"
+   ]
+  ]
+ },
+ "night": "random",
+ "target": {
+  "DF5": 21,
+  "TS7": 21,
+  "BL7": 21,
+  "AS6": 21,
+  "BL6": 21,
+  "P8": 14,
+  "CA8": 14,
+  "P7": 14,
+  "PY6": 14
+ },
+ "weight": {},
+ "note": "24 Dec, balance run 3 (docs/balance/JOURNAL.md): leaders, presets and seven-seat decks under the live talk. Every third night is skewed by team at dawn; 7 games = 2 mixed nights x 2 + 1 skewed night x 3, then half and more follow balance x flips x sway. TS7/BL7 and AS6/BL6 test whether a true mirror blunts skill."
+}

@@ -32,8 +32,11 @@ for (;;) {
     const at = full.lastIndexOf("# Now:");
     const user = at > 0 ? `# USER MESSAGE (the question of this turn first, its context after it)\n\n${full.slice(at)}\n\n## Context for this turn\n\n${full.slice("# USER MESSAGE".length, at).trim()}` : full;
     const head = `Write your answer for this turn, ONE JSON object and nothing else, to ${dir}/${id}.answer`;
-    // The turn first, the long system prompt last: if the output is cut, what is cut is the part already seen.
-    console.log(first ? `${head}\n\n${user}\n\n${text.slice(text.indexOf("# SYSTEM PROMPT"), text.indexOf("# USER MESSAGE"))}` : `${head}\n(The system prompt is unchanged since your first turn.)\n\n${user}`);
+    // First turn: the question, then this seat's own style, then the rules. If the output is cut, what is cut is the rules' tail.
+    const system = text.slice(text.indexOf("# SYSTEM PROMPT"), text.indexOf("# USER MESSAGE"));
+    const own = system.lastIndexOf("# Your own way of playing");
+    const ordered = own > 0 ? `${system.slice(own).trim()}\n\n${system.slice(0, own)}` : system;
+    console.log(first ? `${head}\n\n${user}\n\n${ordered}` : `${head}\n(The system prompt is unchanged since your first turn.)\n\n${user}`);
     process.exit(0);
   }
   if (existsSync(`${dir}/${code}.ended`)) { console.log("GAME OVER: the game has ended. Stop now and reply with the word done."); process.exit(0); }

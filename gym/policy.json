@@ -1,8 +1,8 @@
 {
- "campaign": "gbo1",
+ "campaign": "gbo2",
  "timers": {
   "dusk": 150,
-  "day": 900,
+  "day": 1500,
   "vote": 150
  },
  "claimTtlMin": 45,
@@ -23,6 +23,6 @@
    "haiku": 90000
   }
  },
- "stopNewGamesAt": "2026-12-23T14:00:00Z",
+ "stopNewGamesAt": "2026-12-30T13:00:00Z",
  "maxSlots": 20
 }
