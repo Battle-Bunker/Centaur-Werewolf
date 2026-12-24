@@ -32,6 +32,15 @@ export function roleKey(deck: string[]): string {
   versions ??= existsSync(`${REPO}/gym/role-versions.json`) ? JSON.parse(readFileSync(`${REPO}/gym/role-versions.json`, "utf8")) as Record<string, number> : {};
   return [...new Set(deck)].filter(r => (versions![r] ?? 1) > 1).sort().map(r => `${r}@${versions![r]}`).join(",");
 }
+/**
+ * A row as the statistics should read it: a game in which a player left before voting is no fair result, whatever the
+ * runner recorded (3% of the games on 24 December, mostly Haiku seats that gave up). Ledger rows are never edited, so this
+ * is decided on reading. From gym-3 on: earlier results were written up without it.
+ */
+export function sound<T extends { epoch: string; valid: boolean; errors?: string[]; why?: string }>(row: T): T {
+  const [era, n] = row.epoch.split("-");
+  return row.valid && era === "gym" && Number(n) >= 3 && row.errors?.some(e => /^vote@.*no answer/.test(e)) ? { ...row, valid: false, why: "a player left before the vote" } : row;
+}
 /** Does this row still describe today's game? Same epoch, and the same version of every card in its deck. */
 export function isCurrent(row: { epoch: string; roster: string; roleKey?: string; deck?: string[] }): boolean {
   if (row.epoch !== HARNESS_EPOCH) return false;
