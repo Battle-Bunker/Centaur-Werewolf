@@ -102,6 +102,10 @@ this process itself.
   AS6, and TS7 as a seven-seat deck beside P7, each to 55 to 75 games.
 - 15:05, 983 games counted, 1,022 recorded: about 12.9 games per 1% of the meter if the quota ends about now. `maxSlots` lowered to 10
   for the last batches. PY6: 23/57/20 over 60 games, the only preset that is lopsided. AS6 27/47/29 over 77, TS7 29/43/31 over 58.
+- 15:32: my quota estimate was too low: 1,125 games recorded and no limit in sight, so at least 15 games per 1%. The queue ran dry
+  (every roster at `maxGames` 60) and one worker stopped. Refilled with about 550 games on the open questions: a more even six-seat deck
+  (TS6, MF6, DF6 beside AS6 and PY6), eight seats (CA8, CD8, DF8), seven (TS7, CD7, CA7), and homes for the Kindler and the Mirage (KF5, MP6).
+  Next time keep `maxGames` well above the plan while quota is unknown.
 
 **Answers** (full results: ../research/results/gbo2.md)
 
