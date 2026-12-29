@@ -42,6 +42,8 @@ How that is measured: [SKILL.md](SKILL.md).
   before: no Haiku).
 - When he gives a quota to burn, the preferred ending is running out of quota, not stopping early. Ramp up fast.
 - No new game after the weekly reset (Thursday 1 AM Sydney) unless he says so. After it, only results and write-up.
+- A run every Wednesday evening, Sydney time (29 December): "I want werewolf Balance optimisation work to be scheduled every
+  Wednesday evening (not Thursday morning) and use whatever weekly quota I have left." How: README, "The weekly run".
 - Routine, low-consequence calls are yours, including merging tested work into develop. Ask him only about
   high-consequence ones: changing what players get by default (the recommended presets), or removing a card.
 - A room setting must not reach into individual roles and change them in ways a player can't predict. If a role should
