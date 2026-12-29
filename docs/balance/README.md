@@ -102,6 +102,16 @@ When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `
 - Tell Chris in one short message: the best rosters, the cards changed and why, what principle predicted best, and any
   decision that is his (usually whether a roster becomes a recommended preset).
 
+## The weekly run
+
+A scheduled task in the project, "Weekly werewolf balance run", starts a lead every Wednesday at 7:11 PM Sydney time, on the
+quota left that week. Its prompt holds the times and the hand-over to workers. What differs from a run Chris asks for:
+
+- `stopNewGamesAt` is Thursday 12:15 AM Sydney or 13:15 UTC on Wednesday, whichever is earlier, so the last batches end before
+  the 1 AM reset. Set it before `resume`, in `gym/policy.json` and in `$GYM_HOME/live.json`, which overrides it.
+- A worker that hits the usage limit is restarted automatically just after the reset, and only its own session can cancel that.
+  So slow down near the expected end, and leave the gym paused and past its cutoff: a restarted worker then stops at once.
+
 ## Rules for cards
 
 - A card's text is a budget. A new or changed card should be explained in one or two short sentences that a new player
