@@ -1,0 +1,20 @@
+{
+ "id": "AW6",
+ "name": "Assayer Six with a second Foal for a Werewolf",
+ "deck": [
+  "centaur",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "moonsage",
+  "rustler",
+  "assayer",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "One Werewolf -> Foal: a lone Werewolf and the Moonsage. (30 Dec 2026, from AS6)"
+}

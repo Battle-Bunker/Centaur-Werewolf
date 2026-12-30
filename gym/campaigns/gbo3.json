@@ -4,6 +4,8 @@
   "TS6",
   "MF6",
   "DF6",
+  "AF6",
+  "AW6",
   "AM6",
   "CD8",
   "DF8",
@@ -62,8 +64,12 @@
   "KF5": 40,
   "MP6": 40,
   "CD7": 35,
-  "CA7": 20
+  "CA7": 20,
+  "AF6": 50,
+  "AW6": 50
  },
- "weight": {},
+ "weight": {
+  "MF6": 0
+ },
  "note": "30 Dec, balance run 4, the first weekly run (docs/balance/JOURNAL.md): an even six-seat deck; eight seats beyond P8 and CA8; seven beyond P7 and TS7; homes for Hush (AM6), Mirage (MP6) and Kindler (KF5, KE8). New draws. maxGames is far above the plan so that the queue cannot run dry."
 }

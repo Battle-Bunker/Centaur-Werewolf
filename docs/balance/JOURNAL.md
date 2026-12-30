@@ -20,6 +20,16 @@ still count; the nights are new.
 5. Seven seats: CD7 and CA7, only as leads, since P7 and TS7 are good.
 
 **Decisions**
+- 09:01: 32 games, all clean. Workers went from 8 to 16 (about 120 games an hour), which should use up the week's rest by the cutoff.
+- 09:48, 139 games, none invalid. **At six seats the lean follows the number of Werewolf-team cards in the nine**, over runs 3 and 4,
+  Centaurs/Werewolves/Pyre: three such cards PY6 23/57/20, MF6 8/55/35, TS6 21/52/29, BL6 23/52/27, AS6 28/46/28; two, TD6 45/32/22.
+  Team sizes do not explain it all: 3-2-1 at dawn goes 22/59/19 with three (77 games), 45/40/15 with two (20).
+- 09:48: MF6 dropped: the Centaurs won 3 of 34. In the game read (gbo3-MF6-d4-r3-o3-8) both looks in play were worthless: the Foal
+  that was read might be the Pale Foal, the Sage's claim was matched by the Moonsage's. Three Centaurs reasoned well and still
+  got only a 3-3 tie. With the Pale Foal *and* the Moonsage in one small deck nothing the Centaurs learn can be believed.
+  Refuted if another small deck with both is even.
+- 09:48: two new decks between the camps, each one card from AS6: AF6 (Moonsage -> second Foal) and AW6 (a Werewolf -> second Foal).
+  Predicted: Werewolves 32 to 42% in both. Outside 25 to 45% refutes it. TS6 is no improvement on AS6.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
