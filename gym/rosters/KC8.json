@@ -1,0 +1,22 @@
+{
+ "id": "KC8",
+ "name": "Cutpurse Eight with a Kindler",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "kindler",
+  "sage",
+  "hollowsage",
+  "echo",
+  "centaur",
+  "cutpurse",
+  "pickpocket"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Foal -> Kindler: 5 Centaur, 3 Werewolf-team, 3 Pyre cards instead of 6-3-2. Predicted from team sizes alone: 37/36/28 (CD8: 48/35/17). (30 Dec 2026, from CD8)"
+}

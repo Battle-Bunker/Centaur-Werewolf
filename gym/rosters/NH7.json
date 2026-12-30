@@ -1,0 +1,21 @@
+{
+ "id": "NH7",
+ "name": "Seven of the overlooked",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "hush",
+  "phoenix",
+  "kindler",
+  "sage",
+  "echo",
+  "herder",
+  "cutpurse",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The team counts of TS7 (5-3-2) with six other cards, five of them without a balanced home: Mirage, Hush, Kindler, Herder, Cutpurse. If only the counts matter it plays like TS7. Predicted 35/39/26. (30 Dec 2026)"
+}

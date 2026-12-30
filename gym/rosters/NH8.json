@@ -1,0 +1,22 @@
+{
+ "id": "NH8",
+ "name": "Eight of the overlooked",
+ "deck": [
+  "werewolf",
+  "mirage",
+  "spooker",
+  "phoenix",
+  "lure",
+  "kindler",
+  "sage",
+  "sentry",
+  "drover",
+  "cutpurse",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The team counts of P8 (5-3-3) with other cards, among them Mirage, Spooker, Drover, Kindler and Cutpurse. If only the counts matter it plays like P8. Predicted 34/36/30. (30 Dec 2026)"
+}
