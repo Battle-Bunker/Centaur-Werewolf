@@ -11,7 +11,7 @@ All errors count one night's replays as one night, not as separate games.
   (Centaurs/Werewolves/Pyre). After subtracting what the team sizes at dawn predict, 4/0/0 is left, and 3/0/0 in gym-2. What is left does not
   repeat either: over the nine rosters played in both epochs, the leftovers correlate -0.3, -0.5 and -0.4. So "this card makes the deck lean" is, for AI
   players, nearly always chance or a team count in disguise.
-- **No single card shows an effect**: all 20 cards dealt in 12 or more games sit within about 2 standard errors of 0, and the two that come nearest
+- **No single card shows an effect**: all 21 cards dealt in 12 or more games sit within about 2 standard errors of 0, and the largest leftovers
   (Pickpocket -6 for the Centaurs, Stoker +9 for the Werewolves) did not come back as anything clear in gym-2.
 - **A warning example**: nights with three swapping cards dealt went 13 points against the Centaurs (16 nights, 3 standard errors). In gym-2 the
   same nights went 17 points *for* them. With 60 groups compared, 3 standard errors happens. Ask the other epoch before believing a lead.
@@ -25,7 +25,7 @@ All errors count one night's replays as one night, not as separate games.
 
 **Talk.** Measured per game: how late the final suspect took the lead for good, how often the lead changed, minds changed per seat, spread of the vote,
 share of false role claims, share of quiet seats. None tells rosters apart (the roster explains 0 to 8% of the variation), so none belongs in
-the scoreboard's order. What is steady: Centaurs claim falsely only 5 to 15% of the time, the vote settles about a third of the way in.
+the scoreboard's order. What is steady: Centaurs claim falsely only about one time in ten (2 to 22% by deck), the vote settles about a third of the way in.
 
 **The Hush (AM6).** Its 7 holders used the cut twice. They play as an ally who draws votes ("being voted out myself is a win for us"), which costs nobody a turn
 but leaves the card's own power mostly unused in typed talk. No reason to change it on AI games alone: the cut is a video-call card.
