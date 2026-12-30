@@ -114,6 +114,21 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
   so the counts have to be tuned again whenever the players change.
 - 13:22, **the clock result is confirmed** on 185 fresh games with the bar set beforehand (at least 0.5): 7 and 10 minutes together +0.80 (give or take 0.24) over 5. All 343 games: 7 minutes +0.88
   (0.20), 10 minutes +1.11 (0.22). Partners and a third Pyre card stay refuted on 343 games.
+- 13:24, **the week's quota ran out** and stopped every thread at once, 36 minutes before the reset. 888 valid games in the run: 507 on the old tables, 381 on the new. About 60 games in play were
+  lost. From 68% at 10:56 UTC to 100% about 500 games were played with the designer's readings and the authors' work beside them, so 15 or more games per 1% (double usage).
+  Workers resumed by themselves at 14:00, recorded what they had and found the gym closed. Nothing new was played on the new week's quota.
+
+**Answers**
+
+1. Six seats: DF6 is in range on both kinds of table (35/35/30 over 91 games, 41/30/27 over 36). TS6 and MF6 lean to the Werewolves.
+2. Eight seats: CD8 41/29/29 over 24 games, a lead only. DF8 has too few games. CA8 got none.
+3. Homes: AM6 and KE8 have too few games to say. Not a question to go on with, because one card can't be seen in under about 1,000 games.
+4. A mirror of the Sage: dropped, because decks do not differ in how far skill decides.
+5. Do Pyre Six and Assayer Six still lean on the new tables (over 45% Werewolves)? Assayer Six yes, 57% of 35. Pyre Six no, 40% of 44.
+
+**Process, looking back.** The best result came from a thing set by chance in every game, the clock. The worst use of quota was the first 390 games: win shares of decks whose balance could have been
+forecast from their counts. Next time start with the readers and a few such settings, and play only decks that pass `deals.ts`. Save results early: the end came without warning, and nothing was lost
+only because the interim results were already merged. What the next run asks first: [gbo5.md](../research/results/gbo5.md), "Next run, first".
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
