@@ -2,6 +2,45 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 11:07 UTC: a partner, not a Pyre partner; and what makes a late Centaur win
+
+**A partner for either small team is what lifts a night.** With the share of Haiku seats allowed for, 3-2-1 and 3-1-2 nights are marked alike (difference 0.01 ± 0.30; 47 and 50 nights). Either beats 3-1-1 by
+1.06 ± 0.30 and 4-1-1 by 0.97 ± 0.37. Both small teams doubled beats one doubled by 0.37 ± 0.18. The third Pyre card stays the better way to give company only because a third Werewolf breaks the balance.
+
+**Late, earned Centaur wins** (mark 7 or more): 47 of 474 games, none on the 39 nights of 3-1-1. Their deciding clue came from the talk (who knew something before it was said), from counting copies of a card, from
+joining scraps about a moved card, or from a bargain with the third team that somebody broke. They go with longer talks and with fewer players who simply looked at a card. All of this was found by searching, so
+it may be luck. One such find, the Herder (4 of 10), was checked on fresh HD7 games and failed: 1 of 12 with the Herder dealt, 3 of 10 without.
+
+**Registered before reading any gbo4 game**, by night, Haiku share allowed for:
+
+| nights at dawn | gap found on old games | my forecast on fresh ones | refuted if |
+|---|---|---|---|
+| one small team doubled over x-1-1 | 1.1 | 0.8 | under 0.4 |
+| both doubled over one doubled | 0.4 | 0.2 | under 0 |
+
+My forecast is lower because a gap picked for its size usually shrinks.
+
+**A card to test the timing of information: the Day Mare** (Centaur, draft pull request). "Once during the discussion, choose two other players. You learn whether their cards are on the same team, but not which."
+It is the Assayer's question, asked when the talk has shown which two to ask about. A first version looked at a card; the lead pointed out that this goes against the finding above, since a look ends reasoning.
+
+- The test: DM6 against NA6 (4-2-3), the same deck but for Day Mare or Assayer, so only the moment of the question differs.
+- Drop the card if, in the first 20 games where it is dealt to a player, it goes unused in more than 5, or is used in the first third of the talk in more than half: then the timing is not a choice.
+  Drop it also if DM6 is marked 0.3 or more below NA6 at 40 games a side (one standard error is about 0.36, so a small gain or loss cannot be seen).
+
+## 30 December, 10:57 UTC: designing for interesting games, with a wide range for balance
+
+Chris, 10:37 UTC: win rates may lie anywhere between a team's share of the cards and an even third; what counts is how often a deck makes an interesting game. Method and evidence: INTERESTING.md.
+
+- **Against the range** (played games, points outside it): in or nearly in are TD6, CD8, P8, HD7, BL7, AF6, WP6, PF5 and DF6 (Werewolves +5). Out: the 4-3-2 decks at six seats (Werewolves +13 to +23: AS6, TS6, PY6,
+  MF6, BL6), CA8 (+10), DF5 and TS7 (+8), P7 (Pyre +10).
+- **The ladder of 10:35 changes at one point: three Pyre cards, not two.** Forecast C/W/P and largest breach: five seats 4-1-3 37/28/35 (0), six 4-2-3 30/37/33 (+3), seven 5-2-3 35/29/36 (+3), eight 5-3-3
+  36/36/28 (+3). Nights with at least two Pyre players are the more interesting ones, and with three cards they are 71 to 85% of nights instead of 36 to 50%.
+- **Four new decks, IN5 to IN8**: those counts; Rustler and Cutpurse as the eyes, so that looking and stealing go together and a true look can be out of date by dawn; two Foals as a common
+  claim for liars; a Lure, and an Ember-Carrier or Stoker as the Phoenix's second partner. No Sentry. Sage only where a Hollow Sage needs one (IN7, IN8).
+- **Registered:** win rates as forecast above, each within 10 points. Interest: the four together 0.4 marks above the decks with two Pyre cards at the same table sizes and the same mix of models, and fewer dull
+  games (4 or less). To judge that, read at least 100 games of each kind. If they come out level, the Pyre count works by luck of the deal only, and cards are not worth more design effort.
+- **Mistakes on the way:** the movers that know what they move looked worth a full mark in the first 186 games and minus half in the next 216; TS7 went from best to nearly worst. A deck praised on ten readings is noise.
+
 ## 30 December, 10:45 UTC: which rules earn their words, and DF6 again
 
 Every vote of gym-2 and gym-3 (2,569 games) counted again under another rule, votes unchanged. It shows how often a rule decides the winner, not how play would adapt.

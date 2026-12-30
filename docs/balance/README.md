@@ -48,7 +48,8 @@ does this fix work, which primary card has no balanced home. Do not simply conti
 - One seat costs about 88k tokens; a game about 590k. A worker fills 20 seats, two or three games at a time. Under
   live talk (since 24 December) a game takes 12 to 28 minutes and a worker plays about 8 an hour; 28 workers made 220 an hour.
   The account runs only about 30 sessions at once: start at most 24 workers, or a waiting lead or designer loses its machine. On 23 December 1% of the all-models meter bought about 13.6 games (90 seats) during double
-  usage, and about 15 on 24 December, so expect about half that in a normal week. Nobody in a thread can read the meter: ask Chris for the percentage
+  usage, and about 15 on 24 December, so expect about half that in a normal week. On 30 December (double usage
+  again) 33% to 68% covered 392 games and some other work, so at least 11 games per 1%. Nobody in a thread can read the meter: ask Chris for the percentage
   at the start and partway, and work out the games per 1% from two readings and the ledger.
 - Plan for less than you think you have, then ramp: test with one batch, start 8 workers, double once their games
   record clean, and keep adding while the pace would leave quota unused at the deadline.
@@ -80,6 +81,7 @@ This is the optimisation. Each time round:
      rosters 40 to 60 times, and give the others 10 games each as leads about their cards, read across all decks that hold them.
    - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 60%. It is already pulled to the average roster
      (`sim/balance/prior.ts`), so a low value means something.
+   - *Read* before you praise or drop: a deck's place comes from its games, see "What we look for".
    - *Confirm* the best on fresh draws. The best of many noisy rosters flatters itself.
    - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
      (follows, then sway). A deck that flips but has no sway is a coin toss, not a contest.
@@ -109,17 +111,26 @@ and forecast from the games of the others it comes closer to a roster (8.3 point
 6). So ask it before queueing a deck, and look at **lopsided deals**: Chris wants fewer nights that favour one team, and this is their share. What a
 roster does beyond the forecast is the work of its cards. It knows only three-team decks, without "one of each in the centre".
 
-## What we measure
+## What we look for
+
+Chris, 30 December 2026 ([INTENT.md](INTENT.md)): **a good roster is one that often makes interesting games.** Skill matters in them, and deceptions come off or fail
+at the last minute to a clever deduction or gambit. Numbers are a check on that, not the aim, and none of them is to be pushed to its best value.
+
+1. **Read games.** What interesting means, who reads and how far the readers can be trusted: [INTERESTING.md](INTERESTING.md). A deck is called good only after its games
+   were read. No number alone promotes one.
+2. **Balance is a gate, and a wide one.** Each team wins somewhere between its share of the players and an even share, give or take 8 points
+   (`fairRange` in `report.ts`). Inside the range no split is better than another.
+3. **The rest are hints:**
 
 | Question | Measure | Where |
 | --- | --- | --- |
-| Can every team win? | shares, P(balanced) | `report.ts` |
 | Does the deal decide too often? | lopsided deals | `deals.ts` |
 | Does the talk decide? | flips | `report.ts` |
 | Does the cleverer side win? | follows, sway | `report.ts`, `skill.ts` |
 | Is the second half of the talk worth having? | escaped: the front suspect at half-time was not eliminated | `suspense.ts` |
 
-Drop a measure that no decision used in two runs, and add one when a finding came from reading that a number could have shown.
+Drop a measure that no decision used in two runs, and add one when a finding came from reading that a number could have shown. A run with only AI players
+judges AI players' games: whether they are like people's is a question of its own, kept by the thread that builds the players.
 
 ## A run has no last step
 

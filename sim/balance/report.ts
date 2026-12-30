@@ -4,8 +4,8 @@
  *   npx tsx sim/balance/report.ts [--campaign gbo1] [--epoch gym-2] [--write]    --write: $GYM_HOME/balance.md and .json
  *
  * Counts current games only (sim/gym/epoch.ts: same epoch, same version of every card), any campaign unless one is named.
- *  - Balanced: every team the deck can seat wins between 0.5 and 1.6 times an even share. P(balanced) is the posterior
- *    chance of that (Beta per team, its prior the average roster's share, weighed as the ledger asks: prior.ts).
+ *  - Balanced: every team the deck can seat wins somewhere between its share of the players and an even share, give or
+ *    take 8 points (Chris, 30 December 2026: a relaxed range, not a target). P(balanced) is the posterior chance of that (Beta per team, its prior the average roster's share, weighed as the ledger asks: prior.ts).
  *  - Flip: two replays of one draw (same deal, same night) ended with different winners. It is the direct measure of
  *    "the day decides": 0 means the deal decides, and an evenly balanced three-team deck decided by talk gives about 2/3.
  *  - Sway: how much more often a team wins with all the strong players than against them (sim/balance/skill.ts).
@@ -34,10 +34,18 @@ const normal = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rn
 function gamma(a: number): number { if (a < 1) return gamma(a + 1) * rnd() ** (1 / a); const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;) { const x = normal(), v = (1 + c * x) ** 3; if (v > 0 && Math.log(rnd()) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v; } }
 const beta = (a: number, b: number) => { const x = gamma(a); return x / (x + gamma(b)); };
 
-/** Chance that every team's true share lies between half and 1.6 times an even one. */
-export function pBalanced(wins: number[], n: number, priors: Prior[] = wins.map(() => ({ mean: 1 / wins.length, weight: wins.length })), nights = n, samples = 3000): number {
-  const k = wins.length, ab = wins.map((w, i) => belief(priors[i], w, n, nights)); state = 1; let ok = 0;
-  for (let i = 0; i < samples; i++) if (ab.every(([a, b]) => { const s = beta(a, b); return s >= 0.5 / k && s <= 1.6 / k; })) ok++;
+/** Points a team may win beyond the range from its share of the players to an even share. */
+export const SLACK = 0.08;
+/** The win shares that count as balanced for each team of a deck (Chris, 30 December 2026: "somewhere between" shares in proportion to
+ * the team's players and even ones, "a relaxed range"). A team's share of the players is, on average, its share of the cards. */
+export function fairRange(deck: string[], teams: Team[] = deckTeams(deck)): [number, number][] {
+  const even = 1 / teams.length;
+  return teams.map(t => { const own = deck.filter(id => ROLE[id as RoleId]?.team === t).length / deck.length; return [Math.max(0, Math.min(own, even) - SLACK), Math.max(own, even) + SLACK]; });
+}
+/** Chance that every team's true share lies in its range. */
+export function pBalanced(wins: number[], n: number, ranges: [number, number][], priors: Prior[] = wins.map(() => ({ mean: 1 / wins.length, weight: wins.length })), nights = n, samples = 3000): number {
+  const ab = wins.map((w, i) => belief(priors[i], w, n, nights)); state = 1; let ok = 0;
+  for (let i = 0; i < samples; i++) if (ab.every(([a, b], t) => { const s = beta(a, b); return s >= ranges[t][0] && s <= ranges[t][1]; })) ok++;
   return ok / samples;
 }
 
@@ -74,7 +82,7 @@ export function scoreRosters(games: Game[]): RosterScore[] {
     const fo = follows(gs as SkillGame[]), follow = fa.games ? (fo.won + FOLLOW_WEIGHT * usualFollow) / (fo.games + FOLLOW_WEIGHT) : NaN;
     const deck = gs[0].deck ?? roster(id).deck ?? [], teams = deckTeams(deck), f = flips(gs);
     const wins = Object.fromEntries(teams.map(t => [t, gs.filter(g => winners(g).includes(t)).length]));
-    const p = pBalanced(teams.map(t => wins[t]), gs.length, priors(teams), new Set(gs.map(nightKey)).size), flip = (f.flipped + FLIP_WEIGHT * base) / (f.pairs + FLIP_WEIGHT), sway = usual > 0.02 ? sways.get(id) ?? NaN : NaN;
+    const p = pBalanced(teams.map(t => wins[t]), gs.length, fairRange(deck, teams), priors(teams), new Set(gs.map(nightKey)).size), flip = (f.flipped + FLIP_WEIGHT * base) / (f.pairs + FLIP_WEIGHT), sway = usual > 0.02 ? sways.get(id) ?? NaN : NaN;
     let name = id; try { name = roster(id).name ?? id; } catch { /* imported roster */ }
     return { id, name, seats: gs[0].seats.length, deck, teams, n: gs.length, wins, pBalanced: p, ...f, flip, sway, skewed: fo.games, followed: fo.won, follow, good: p * (fa.games ? follow : flip * (Number.isFinite(sway) ? Math.max(0, sway) / usual : 1)) };
   }).sort((a, b) => b.good - a.good);
@@ -124,9 +132,9 @@ if (process.argv[1]?.endsWith("report.ts")) {
     `# Balance scoreboard, ${new Date().toISOString().slice(0, 16)}Z (epoch ${epoch ?? HARNESS_EPOCH})`, "",
     `${games.length} valid games (${rows.length - games.length} invalid) of ${rosters.length} rosters, ${hour} in the last hour, about ${Math.round(seatGames * 0.089)}M seat tokens. Overall: Centaurs ${pct(share("centaur"))}, Werewolves ${pct(share("werewolf"))}, Pyre ${pct(share("pyre"))} of the games of decks that hold them; replays of the same night ended differently ${pct(all.flipped / Math.max(1, all.pairs))} of the time (${all.pairs} replays).`,
     `Seats: ${Object.entries(models).map(([m, n]) => `${m} ${n}`).join(", ")}.`, "",
-    "## Rosters", "", "Best first. Good = P(balanced) x follows. Follows: skewed games that the favoured team won, which takes both an open night and a skilful win. Sway: points by which a team wins more often with all the strong players than against them, pulled to the average while games are few (details and intervals: sim/balance/skill.ts). P(balanced) and flips are pulled to the average roster as strongly as the ledger asks (sim/balance/prior.ts), so rows differ less than their raw shares.", "",
+    "## Rosters", "", "Best first, but by numbers only: which decks make interesting games is judged by reading them (docs/balance/README.md). Low and high: outside the range from the team's share of the players to an even share, give or take 8 points. Good = P(balanced) x follows. Follows: skewed games that the favoured team won, which takes both an open night and a skilful win. Sway: points by which a team wins more often with all the strong players than against them, pulled to the average while games are few (details and intervals: sim/balance/skill.ts). P(balanced) and flips are pulled to the average roster as strongly as the ledger asks (sim/balance/prior.ts), so rows differ less than their raw shares.", "",
     "| roster | name | seats | games | Centaur | Werewolf | Pyre | P(balanced) | flips | follows | sway | good |", "|---|---|---|---|---|---|---|---|---|---|---|---|",
-    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => (r.teams.includes(t) ? pct(r.wins[t] / r.n) : "")).join(" | ")} | ${pct(r.pBalanced)} | ${+r.flipped.toFixed(1)}/${r.pairs} | ${r.followed}/${r.skewed} | ${pts(r.sway)} | ${r.good.toFixed(2)} |`), "",
+    ...rosters.map(r => `| ${r.id} | ${r.name} | ${r.seats} | ${r.n} | ${TEAMS.map(t => { const i = r.teams.indexOf(t); if (i < 0) return ""; const x = r.wins[t] / r.n, [lo, hi] = fairRange(r.deck, r.teams)[i]; return `${pct(x)}${x < lo ? " low" : x > hi ? " high" : ""}`; }).join(" | ")} | ${pct(r.pBalanced)} | ${+r.flipped.toFixed(1)}/${r.pairs} | ${r.followed}/${r.skewed} | ${pts(r.sway)} | ${r.good.toFixed(2)} |`), "",
     "## Cards", "", "Shift: how many points each team's win share moves when the card is dealt to a player instead of lying in the centre (same roster). Holder: points by which the player dealt it wins more or less often than an average seat. Both with one standard error; under two standard errors is noise.", "",
     "| card | team | in rosters | of them balanced | dealt / centre | Centaur | Werewolf | Pyre | +- | holder | +- |", "|---|---|---|---|---|---|---|---|---|---|---|",
     ...cards.map(c => `| ${c.name}${c.primary ? "" : " (extended)"} | ${c.team} | ${c.rosters} | ${c.good} | ${c.dealt} / ${c.centre} | ${TEAMS.map(t => pts(c.shift[t])).join(" | ")} | ${pts(c.se).replace("+", "")} | ${pts(c.holder)} | ${pts(c.holderSe).replace("+", "")} |`), "",

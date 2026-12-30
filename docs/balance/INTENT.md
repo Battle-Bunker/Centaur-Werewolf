@@ -33,6 +33,11 @@ The talk should reward skill too (24 December 2026, his words):
 
 How that is measured: [SKILL.md](SKILL.md).
 
+### What a good roster is now (30 December 2026, his words; where it differs from the above, this wins)
+
+> Balance doesn't necessarily mean 33% per team. It could be more appropriate to target win rates proportional to player count with respect to team such that, with 1 pyre player out of 5 total we get around 20% pyre team wins. I guess my inclination at this point is that a good balance will be somewhere between that distribution and even win rates per team. We don't want to optimise too strongly for precise win rate distributions though so using a relaxed range like that is probably healthy. Good rosters will be defined more by how often they generate interesting games, where skill plays a large role and interesting deceptions occur and either succeed or nearly do because clever deductions or gambits by Centaur players save the day at the last minute. Your natural inclinations will lead you towards optimising towards shallow criteria for quality but I actually really care about holistic quality here and I want you to invoke personas and theoretical work and whatever metacognitive approaches you can think of to get yourself to be better at designing towards interestingness of rosters. Treat my above heuristics for interesting games as a starting point for brainstorming more. Also look for useful quantitative measures of quality but don't anchor too hard on them. Finding good games should involve some qualitative evaluation of individual game interestingness and aggregate propensity for interestingness as well.
+> Put serious thought into ensuring the scaffold for game simulations realistically mirrors the nature of real werewolf games with humans and also give care to the implementation of the AI players to be diverse, interesting players and not wasteful of tokens. You should design a mechanism by which metagame learning can accrue somewhat, such as by challenging multiple player agent designers to optimise their agent prompts with reference to past games, maybe with different visibility across games so different agent authors explore divergent paths and keep diversity of the pool of players.
+
 ## Standing decisions
 
 - Everything runs in cloud threads, never on Chris's computer.
@@ -53,6 +58,7 @@ How that is measured: [SKILL.md](SKILL.md).
   settled before hearing the others (24 December). Never mix results from before this (epoch gym-2 and older) with newer ones.
 - Kindlers are the Centaurs' second priority when they face no Werewolf. Never write that they become or count as Werewolves.
 
+- Stop when the week's quota is used up, and never eat significantly into the next week's (30 December, relayed).
 - The run never finishes by itself (30 December): "It should be a continuous process that includes reasoning about roster design and
   the meta level process of this process itself including thinking about what measures would be useful to track to optimise towards a better
   game etc. it should not have a finite stopping point but should always run until quota exhaustion." The week's quota is meant: nothing is played after

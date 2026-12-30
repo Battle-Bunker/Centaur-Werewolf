@@ -48,6 +48,38 @@ still count; the nights are new.
   (NH7, NH8, KC8, KE8)?
 - 10:35, 329 games, none invalid, 24 workers. **Question 1: yes.** DF6 (5-2-2) stands at 31/39/29 over 79 games, inside the 25 to 42% asked for. The three
   5-2-2 decks together: 37/36/26 over 139 games, forecast 34/40/25.
+- 10:39, 341 games, from Chris (INTENT, "What a good roster is now"): the even split is no longer the aim. Balance is a relaxed range from a team's share of the players to an
+  even share, and good rosters are those that often make interesting games, judged also by reading them. `report.ts` and the scheduler now use the range. By it
+  the 4-3-2 decks still fall out (Werewolves 46 to 57% with two or three players of six), and decks that were called Centaur-heavy are fine: TD6 45/32/22, AF6, P8, PF5.
+  My bar for question 1 (25 to 42% each) is void; DF6 is inside the new range too.
+- 10:41, **quota**: perhaps 75 to 85% of the week is gone, and what is left buys more by reading games and building better players than by playing more with today's. Workers cut from 24 to 6;
+  they spread over 10 decks at 25 games each, for variety to read. The designer builds the reading panel, a new thread ("Make AI werewolf games feel human") the players.
+- 10:57, **quota**, Chris's reading: 68% at 10:56 UTC with 392 games of this run recorded. It was 33% at 21:39 UTC the day before, so at least 11 games per 1% (double usage). My guess of
+  75 to 85% was wrong because memory gives the figure of a normal week. 32% left: 12 workers now, 24 again once the new tables are ready.
+- 10:58, the readers work ([INTERESTING.md](INTERESTING.md)): 690 blind readings of 474 games. Marks agree between readers (order of a pair 80%), but a deck explains no more of them than chance.
+  Evenly mixed teams, a second Pyre player and a Werewolf card that changes hands do. Good Centaur deductions are rare: 29 brilliant ones in 582 full readings, against 113 deceptions.
+- 10:58, campaign gbo4: the designer's three-Pyre decks IN5 to IN8, 50 games each, against two-Pyre DF5, DF6, HD7 and CD8. Registered: pooled, the three-Pyre decks get half a mark more and
+  more games of 8 or above. Refuted if the difference is under 0.2 at about 160 games a side. One replay a night, because replays are as different as two nights; Haiku in one seat of
+  five and only every fifth night skewed, because Haiku tables are dull and 823 skewed games have answered whether skill counts.
+
+**What makes a night interesting (designer, 474 marked games, not yet tested on fresh ones).** At least one small team
+needs a partner. Nights of 3-2-1 and 3-1-2 are marked the same (0.01 apart, give or take 0.30), about 1.1 above 3-1-1.
+Doubling both small teams adds 0.4 (give or take 0.2). Late Centaur wins that were earned (47 games) came from the talk:
+who knew a thing too early, counting copies, joining scraps about a moved card, a broken bargain. None came from the 39
+nights of 3-1-1. So the three-Pyre test should compare nights by team counts as well as decks. The Herder looked good
+(4 of 10) and then gave 1 of 12 on fresh games.
+
+**Two more flagged games, both count.** In gbo3-DF6-d18-r1-3-24 a Haiku seat opened a documentation page and reports
+seeing no game data. In gbo3-WP7-d5-r2-3-24 a Haiku Hollow Sage posted a draft that hinted at its own team ("I've seen a
+Werewolf-team card"). Two players worked out what that meant and it lost the game for the Werewolves. A slip of the
+tongue is part of a real table, so the result stands, but a draft posted by accident is a fault in the seat's tools.
+
+**11:15, third look.** 413 games of the run, none invalid. The first IN decks are being played; no results yet. Twelve workers, about 30 games in play.
+- Workers that ask at the same moment are given the same night: five played gbo3 KF5 d1 r2 at once. They count, as replays, but gbo4 wants new nights. A worker
+  should wait a few random seconds before its first `next`, or `next` should lock. For the next run.
+- *About the process*: win shares have told us what they can tonight (team counts decide, one card does not show). What is still unknown is which nights are worth playing, and only the
+  readers answer that. So each new deck gets no more games than its readers' test needs, and a new card gets a test of its use (is it used, and when) before any test of its effect. The
+  Day Mare's planned comparison, 40 games a side for a difference it could not have seen, was cut to 25 games of one deck for that reason.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
