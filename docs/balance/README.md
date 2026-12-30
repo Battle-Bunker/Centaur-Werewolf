@@ -80,6 +80,7 @@ This is the optimisation. Each time round:
      rosters 40 to 60 times, and give the others 10 games each as leads about their cards, read across all decks that hold them.
    - *Drop* a roster (campaign `weight: 0`) once P(balanced) is under 60%. It is already pulled to the average roster
      (`sim/balance/prior.ts`), so a low value means something.
+   - *Read* before you praise or drop: a deck's place comes from its games, see "What we look for".
    - *Confirm* the best on fresh draws. The best of many noisy rosters flatters itself.
    - *Prefer*, between rosters that are equally balanced and flip as often, the one the cleverer team wins more often
      (follows, then sway). A deck that flips but has no sway is a coin toss, not a contest.
@@ -109,17 +110,26 @@ and forecast from the games of the others it comes closer to a roster (8.3 point
 6). So ask it before queueing a deck, and look at **lopsided deals**: Chris wants fewer nights that favour one team, and this is their share. What a
 roster does beyond the forecast is the work of its cards. It knows only three-team decks, without "one of each in the centre".
 
-## What we measure
+## What we look for
+
+Chris, 30 December 2026 ([INTENT.md](INTENT.md)): **a good roster is one that often makes interesting games.** Skill matters in them, and deceptions come off or fail
+at the last minute to a clever deduction or gambit. Numbers are a check on that, not the aim, and none of them is to be pushed to its best value.
+
+1. **Read games.** What interesting means, who reads and how far the readers can be trusted: [INTERESTING.md](INTERESTING.md). A deck is called good only after its games
+   were read. No number alone promotes one.
+2. **Balance is a gate, and a wide one.** Each team wins somewhere between its share of the players and an even share, give or take 8 points
+   (`fairRange` in `report.ts`). Inside the range no split is better than another.
+3. **The rest are hints:**
 
 | Question | Measure | Where |
 | --- | --- | --- |
-| Can every team win? | shares, P(balanced) | `report.ts` |
 | Does the deal decide too often? | lopsided deals | `deals.ts` |
 | Does the talk decide? | flips | `report.ts` |
 | Does the cleverer side win? | follows, sway | `report.ts`, `skill.ts` |
 | Is the second half of the talk worth having? | escaped: the front suspect at half-time was not eliminated | `suspense.ts` |
 
-Drop a measure that no decision used in two runs, and add one when a finding came from reading that a number could have shown.
+Drop a measure that no decision used in two runs, and add one when a finding came from reading that a number could have shown. A run with only AI players
+judges AI players' games: whether they are like people's is a question of its own, kept by the thread that builds the players.
 
 ## A run has no last step
 
