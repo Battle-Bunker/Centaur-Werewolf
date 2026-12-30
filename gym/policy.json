@@ -1,5 +1,5 @@
 {
- "campaign": "gbo2",
+ "campaign": "gbo3",
  "timers": {
   "dusk": 150,
   "day": 1500,
@@ -23,6 +23,6 @@
    "haiku": 90000
   }
  },
- "stopNewGamesAt": "2026-12-30T13:00:00Z",
+ "stopNewGamesAt": "2026-12-30T13:15:00Z",
  "maxSlots": 20
 }

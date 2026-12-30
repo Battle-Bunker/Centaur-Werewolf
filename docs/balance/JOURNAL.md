@@ -2,6 +2,25 @@
 
 Newest first. Each entry: the questions, the decisions with their reasons, the answers, what comes next.
 
+## Run 4: 30 December 2026, campaign gbo3 (epoch gym-3), the first weekly run
+
+Budget: the quota left this week. Last reading 33% used at 21:39 UTC on 29 December, passed on from another project; at about 7 games per
+1% that is roughly 400 games with a tenth kept back. No new game after 13:15 UTC. No card or rule has changed since run 3, so its games
+still count; the nights are new.
+
+**Questions**
+
+1. Is there a six-seat deck more even than Assayer Six (46% Werewolves) and Two-Foal Six with a Wrangler (45% Centaurs)? TS6, MF6, DF6.
+   Yes if one keeps every team between 25% and 42% over 50 games.
+2. Eight seats: do CD8 and DF8 hold up beside Pyre Eight, and does CA8 stay even at 70 games?
+3. Homes for the three primary cards that no deck of run 3 held, each one card away from a known deck: Hush in AM6 (from AS6), Kindler in
+   KE8 (from P8) and KF5 (from PF5), Mirage in MP6 (from PY6). A home is P(balanced) over 60% at 40 games, no team under 20% raw. A
+   card that fails in all its decks goes to a role designer.
+4. AM6 against AS6 is also the clean test whether a mirror of the Sage blunts skill: *follows* with the Hush against 65% with the Moonsage.
+5. Seven seats: CD7 and CA7, only as leads, since P7 and TS7 are good.
+
+**Decisions**
+
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
 Budget: the rest of a normal weekly limit (roughly 650 games). Chris: exhaust it, with moderate emphasis on skill, and improve
