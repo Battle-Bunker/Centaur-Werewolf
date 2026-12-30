@@ -2,6 +2,28 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 12:44 UTC: a longer talk clock makes better games
+
+158 games of gbo5, 116 nights, clock drawn by chance for each night; deck, Haiku share and skew allowed for; errors by night.
+
+| talk clock | games | messages per player (5 seats) | mark | very good (8+) | dull (4 or less) | earned or brilliant deduction | decided at the end |
+|---|---|---|---|---|---|---|---|
+| 5 minutes | 54 | 3.8 | 5.76 | 17% | 19% | 37% | 39% |
+| 7 minutes | 57 | 5.0 | 6.61 | 32% | 7% | 66% | 60% |
+| 10 minutes | 47 | 6.2 | 6.77 | 30% | 6% | 77% | 70% |
+
+- **7 over 5: +1.06 ± 0.31. 10 over 5: +1.06 ± 0.35.** Forecast +0.3, bar for telling Chris +0.5. This is the largest effect of anything a host can set, and the first that was assigned by chance and not found afterwards.
+  Nearly all of it comes between 5 and 7 minutes.
+- Late, earned Centaur wins, the story Chris most wants: 1 of 54 at 5 minutes, 12 of 104 above it.
+- Looked at first with 137 games (+0.88 and +0.87), then again with 21 more; it was not one look at a fixed number.
+- Not shown: that people gain the same. The clock counts AI speech at a speaking pace; people pause, interrupt and hesitate, so they may need more time, not less. The readers are told not to reward length, but they
+  may still do so a little. The tags (more earned deduction, fewer early endings) say that it is not only length.
+- **Proposal for Chris** (a preset change): the usual discussion time from 5 to 7 minutes.
+- Skewed over unskewed nights: 0.00 ± 0.30, no effect shown (forecast -0.2).
+
+**The check, registered 12:48 UTC before any of these games was read:** on gbo5 games read after the first 158, 7 and 10 minutes together at least 0.5 above 5, with the same allowances, counts as confirmed; under 0.2
+as not confirmed; between, as unclear. Forecast +0.8 (a first estimate usually shrinks). Read until about 13:30 UTC.
+
 ## 30 December, 12:30 UTC: two of my ideas fail on the new tables
 
 116 games of gbo5 read blind (DF5, DF6, IN5, IN6, a few IN7 and TD6). Haiku share allowed for.
@@ -30,7 +52,7 @@ under 0.25; otherwise not shown. For skewed over unskewed nights: forecast -0.2 
 
 - 6.19 on the new tables against 6.07 on the old: +0.12 ± 0.36. By the registered rule: **no difference shown**, neither better nor worse. My forecast was +0.4.
 - The narrower spread did not hold up. In the last 14 pairs dull games were 4 (new) against 3 (old) and very good ones 4 against 4. Over all pairs: dull 5 against 11, very good 9 against 14.
-- Decks: DF5, IN5, IN6, IN7. Players, clock and night choices changed together. New games take about 4 minutes instead of 12 to 28 (the lead's figure), so level marks are still worth having.
+- Decks: DF5, IN5, IN6, IN7. Players, clock and night choices changed together. New games take about 13 minutes under full load (the lead first said 4) instead of 12 to 28.
 
 ## 30 December, 12:12 UTC: are the new tables better? 28 of 40 pairs
 

@@ -11,6 +11,8 @@ from the new tables (epoch gym-4, 116 games of campaign gbo5). Marks run from 1 
    Haiku only would score 2.4 marks below one without any.
 3. **No way of building a deck has yet been shown to raise interest.** On the old tables, nights that gave a small team a partner were marked about 1 higher, and we advised three Pyre cards. On the
    new tables, with a forecast written down first, neither held: partner -0.27 ± 0.36, three-Pyre decks -0.48 ± 0.26. Choose the counts for balance.
+   **Time to talk does.** The clock was drawn by chance on the new tables: 7 or 10 minutes are marked 1.1 ± 0.3 above 5, with fewer dull games (7% against 19%) and twice as many earned deductions. Most
+   of the gain comes by 7 minutes, about five messages a player at a table of five (design-notes.md, 30 December, 12:44 UTC).
 4. **A true look that has gone stale beats a true look**, perhaps: when the Werewolf card changed hands in the night, marks were 0.6 higher. Old tables only.
 5. **Do not do what readers wish for without testing it.** They asked again and again for a Sentry, to test the thief's story. Games with a Sentry dealt were not better; if anything a little worse.
 
@@ -44,7 +46,7 @@ Brief, characters and the script that prepares a batch and collects the answers:
 So one reader per game is enough to compare many games; use two or more when one game matters. Because the four characters agree so much, they are closer to one taste than to four.
 
 **What this does not show.** Readers and players are the same family of model and may share blind spots. No person has yet marked these games. Longer talks score higher (0.47), and we cannot tell whether
-long talk makes a game good or good games run long. So a deck must not be praised for long games.
+long talk makes a game good or good games run long. So a deck must not be praised for long games. The clock experiment settles it in part: a longer clock *given* does raise the marks.
 
 ## What was checked
 
