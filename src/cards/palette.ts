@@ -131,6 +131,7 @@ export const ROLE_ART: Record<RoleId, RoleArt> = {
   dewreader: { a: "#adcbf3", b: "#6c6484", dir: "right" },
   brumby: { a: "#9154d9", b: "#60109e", dir: "anti" },
   nightmare: { a: "#2c3193", b: "#5e0fa1", dir: "radial" },
+  daymare: { a: "#1143b3", b: "#9bb9f4", dir: "down" },
   groom: { a: "#c2b1f6", b: "#5c5373", dir: "radial" },
   yearling: { a: "#51436d", b: "#b3a6c8", dir: "radial" },
   warder: { a: "#bda4ff", b: "#8c66f5", dir: "radial" },

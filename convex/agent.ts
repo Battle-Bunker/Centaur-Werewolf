@@ -169,6 +169,7 @@ export function caveats(deck: RoleId[], rules?: Pick<Rules, "nightNoise">): stri
   if (any("picket")) out.push("A Picket is in this deck: it learned how many cards moved among its own and its two neighbours', never which. A count of 0 clears swaps from those three seats; any other count leaves them open.");
   if (any("blinkered")) out.push("A Blinkered Sage is in this deck: a wolf ally that shows as a Sage to every look but read no card tonight. If it claims to be a Sage, the card it says it saw is invented (or repeats what others said), so check that claim.");
   if (any("showpony")) out.push("A Show Pony is in this deck: it learned how many other players looked tonight at the card in front of it, never who. If more players claim such a look than it counted, one of them (or the Show Pony) is lying; if fewer, somebody is hiding a look.");
+  if (any("daymare")) out.push("A Day Mare is in this deck: once during the discussion it may learn whether two other players' cards are on the same team (yes or no, never which team), and nobody is told. So new evidence may appear at any moment, and a late claim to have it may be true or a lie.");
   if (any("stoker")) out.push("A Stoker is in this deck: a Kindler who, if a Phoenix lay in the centre, swapped it with another player's card. That player holds the Phoenix without knowing it, and their own card lies in the centre.");
   if (any("firefly")) out.push("A Firefly is in this deck: a Pyre card that saw one centre card, as the Foal does. It wants the Phoenix eliminated but does not know who holds it, and the Kindlers do not know the Firefly.");
   if (any("cuckoo")) out.push("A Cuckoo is in this deck: whoever holds it wins if the egged seat is eliminated and they are not. Pressure on the egged seat may come from them.");
@@ -360,6 +361,7 @@ export const view = internalQuery({
         youAreReady: seat >= 0 ? !!game.ready?.[seat] : null,
         yourSwap: swapInfo,
         yourCut: dayPower === "cut" ? `You may cut one player off for ${rules.cutSeconds} s with day_cutLine { "seat": n } (once).` : null,
+        yourQuestion: dayPower === "compare" ? `You may learn whether two other players' cards are on the same team now, with day_compare { "a": n, "b": n } (once, during the discussion). Only you are told: ask while there is still time to use the answer.` : null,
         warning: deckIds.includes("sporeling") ? "If you vote for whoever holds the Sporeling and they are eliminated, you lose." : null,
         note: `Discussion. Voting is NOT open yet. The vote phase (${room.settings.voteSeconds ?? 20} s) starts when this timer runs out, when the host ends the discussion, or as soon as every seated human is ready (day_ready { "ready": true }).`,
       };
@@ -473,7 +475,7 @@ Day
 - chat_send posts to the whole table. Claims can be lies. Name players with seat numbers ("Bo (seat 1)").
 - day_ready { "ready": true } says you are done talking. The vote opens when everyone is ready, or on the timer.
 - day_vote { "seat": <number> } during the VOTE phase only.
-- The player dealt the Moon-Thief may queue a swap during discussion or the vote: day_queueSwap { "a": <seat>, "b": <seat> }. The player dealt Hush may cut a player off once: day_cutLine { "seat": <seat> }. Signet, Notary and Counterfeiter post sealed messages (chat_sendSigned, chat_sendReport, chat_forgeSeal).
+- The player dealt the Moon-Thief may queue a swap during discussion or the vote: day_queueSwap { "a": <seat>, "b": <seat> }. The player dealt Hush may cut a player off once: day_cutLine { "seat": <seat> }. The player dealt the Day Mare may learn once, during discussion, whether two other players' cards are on the same team: day_compare { "a": <seat>, "b": <seat> }. Signet, Notary and Counterfeiter post sealed messages (chat_sendSigned, chat_sendReport, chat_forgeSeal).
 - Private notes: notes_token { "seat": <seat> or "center": <centre card index>, "token": "werewolf" | "team:werewolf" | …, "on": true | false } puts your own suspicion token on a seat or a centre card (only you ever see it; room_view yourTokens shows them back). Optional: use it if it helps you keep track.
 
 Setting the table up (lobby; host permission)

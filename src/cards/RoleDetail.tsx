@@ -23,6 +23,7 @@ const CHAT_WORDS: Record<string, string> = {
 };
 const DAY_WORDS: Record<string, string> = {
   cut: "Once, cuts a player off for a while, exactly as if their connection dropped. Only the results reveal it.",
+  compare: "Once during the discussion, learns whether two other players' cards are on the same team. Nobody is told.",
   swap: "Under the day-swap rule: queues a secret swap of two other players' cards, made as the vote ends.",
 };
 const phaseName = (id: string) => NIGHT_PHASES.find(p => p.id === id)?.name ?? id;

@@ -13,7 +13,7 @@ import { because, internalMutation, mutation } from "./recorded";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { availability, COMMAND, isAccountCommand, type CommandId } from "../shared/commands";
-import { advance, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, shuffleDeck, validPlan, type StepPlan } from "../shared/engine";
+import { advance, dayCompare, deckProblem, dealFixed, freshProgress, orderOf, secureRng, seededRng, shapeOf, shuffle, shuffleDeck, validPlan, type StepPlan } from "../shared/engine";
 import { isCopy, NIGHT_ACTION } from "../shared/nightActions";
 import { withRequired } from "../shared/mustDeal";
 import { defaultOrder, entryAction, moveInOrder, nightOrderProblem, nightSchedule, orderIssues, sameOrder, stepTurns, unpackInOrder } from "../shared/nightOrder";
@@ -21,7 +21,7 @@ import { defaultSettings } from "../shared/presets";
 import { aRole, ROLE, type RoleId } from "../shared/roles";
 import { rulesOf } from "../shared/settings";
 import { seatName } from "../shared/text";
-import { endNight, endVote, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
+import { endNight, endVote, nightLength, rngFor, seatedHumans, startVote, VOTE_SECONDS_DEFAULT, type Game } from "./game";
 import { gateOf, LATE_SEND_MS, UNREACHABLE } from "./presence";
 import { contextOf, loadScope, talkGame, type Scope } from "./scope";
 import { accountName, isAccountNameOf, SIGNED_OUT, userOf, type User } from "./identity";
@@ -347,6 +347,18 @@ const HANDLERS: Record<ServerId, Handler> = {
     await ctx.db.patch(room._id, { game });
     // Video and audio obey the cut: the seat is put out of the call now, and kept out while the cut lasts.
     await syncMedia(ctx, room, { sweep: true });
+  },
+  "day.compare": async (ctx, s, a) => {
+    const { room, seat } = s!;
+    const game = room.game as Game;
+    if (a.a >= game.seats.length || a.b >= game.seats.length) return fail("There is no such seat.");
+    if (a.a === seat || a.b === seat || a.a === a.b) return fail("Choose two different players, not yourself.");
+    if (game.powerUsed?.[seat]) return fail("You have already used it.");
+    (game.powerUsed ??= game.seats.map(() => false))[seat] = true;
+    const ev = dayCompare(game.state, seat, a.a, a.b);
+    game.log.push({ turn: nightLength(game) + 2, seat, role: game.state.dealt[seat], step: "day", via: "live", ev });
+    await ctx.db.patch(room._id, { game });
+    return { sameTeam: ev.kind === "compare" && ev.same };
   },
   "notes.token": async (ctx, s, a) => {
     const { room, me } = s!;

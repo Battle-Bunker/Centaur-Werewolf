@@ -233,7 +233,7 @@ export interface RoleDef {
    * A day power of the player DEALT this card. swap: queue a swap of two other players' cards, made when the vote
    * phase ends. cut: once, cut one player off the table for a while, exactly as if their connection dropped.
    */
-  dayPower?: "swap" | "cut";
+  dayPower?: "swap" | "cut" | "compare";
   /** A twin: does what the named role does at night, on another team, in a turn of its own. */
   twinOf?: RoleId;
   /** What a look at this card shows instead of the card itself (a twin that passes for its original). */
@@ -743,6 +743,13 @@ ROLES.push(
     library: "extended",
     blurb: "At the end of the night, looks at their own card.",
     rules: "At the end of the night, you look at your own card, which may have changed. You are on its team.",
+  },
+  {
+    id: "daymare", name: "Day Mare", team: "centaur", tags: ["seer"], max: 12, dayPower: "compare",
+    card: "By day, compares two players' teams",
+    library: "extended",
+    blurb: "Once during the discussion, learns whether two other players' cards are on the same team.",
+    rules: "Once during the discussion, choose two other players. You learn whether their cards are on the same team, but not which.",
   },
   {
     id: "groom", name: "Groom", team: "centaur", tags: [], max: 12, night: ["tend"],

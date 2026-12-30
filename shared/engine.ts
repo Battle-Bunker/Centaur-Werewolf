@@ -1029,6 +1029,13 @@ export function daySwap(state: GameState, a: number, b: number): LogEvent {
   return { kind: "daySwap", a, b };
 }
 
+/** The Day Mare's question, in the discussion: do two seats' cards look to be on one team now? The Assayer's rule, but the night's distortions ended at dawn, so only a card that passes for another misleads it. */
+export function dayCompare(state: GameState, seat: number, a: number, b: number): LogEvent {
+  const slots: Slot[] = [{ k: "p", i: a }, { k: "p", i: b }];
+  const team = (s: Slot) => { const r = cardAt(state, s); return ROLE[ROLE[state.dealt[seat]].team === "werewolf" ? r : ROLE[r].looksAs ?? r].team; };
+  return { kind: "compare", slots, same: team(slots[0]) === team(slots[1]) };
+}
+
 // ───────────────────────────── day ─────────────────────────────
 
 export interface Outcome {

@@ -79,8 +79,8 @@ export interface CommandContext {
   voted: boolean;
   /** The unused once-per-game chat power of the card the viewer was dealt, if any. */
   chatPower: "signed" | "unsigned" | "report" | "forge" | null;
-  /** The unused day power of the card the viewer was dealt, if any (the Moon-Thief's swap, the Hush's cut). */
-  dayPower: "swap" | "cut" | null;
+  /** The unused day power of the card the viewer was dealt, if any (the Moon-Thief's swap, the Hush's cut, the Day Mare's question). */
+  dayPower: "swap" | "cut" | "compare" | null;
   /** Day: the viewer has said they are ready to vote. */
   ready: boolean;
   /** The viewer has a day swap queued. */
@@ -647,6 +647,13 @@ export const COMMANDS = [
     tooltip: "Silently cut one player off for a minute, as if their connection dropped.", keywords: ["hush", "silence", "cut", "disconnect", "mute"],
     params: z.object({ seat: seatNo("The player to cut off") }).strict(), seatArgs: ["seat"],
     available: ctx => (ctx.dayPower !== "cut" ? no("Only the player dealt Hush can do this, once.", true) : ctx.phase === "vote" && !ctx.rules.cutDuringVote ? no("At this table the Hush may cut only during the discussion.") : OK),
+  }),
+  define({
+    id: "day.compare", perceivable: false, title: "Compare two players' teams", group: "play", runs: "server", effect: "write", confirm: "inline", caller: "seated", contexts: ["day"],
+    description: "Only for the player DEALT the Day Mare, once per game, during discussion: learns whether the cards two other players hold now are on the same team (yes or no, never which team). The answer is yours alone (room_view, what you learned); nobody is told that you asked. Arguments: { \"a\": <seat>, \"b\": <seat> }, two different seats, neither your own.",
+    tooltip: "Learn whether two players' cards are on the same team. You can do this once.", keywords: ["day mare", "compare", "same", "team", "weigh", "two"],
+    params: z.object({ a: seatNo("One of the two players"), b: seatNo("The other player") }).strict(), seatArgs: ["a", "b"],
+    available: ctx => (ctx.dayPower === "compare" ? OK : no("Only the player dealt the Day Mare can do this, once.", true)),
   }),
   define({
     id: "notes.token", perceivable: false, title: "Place a suspicion token", group: "play", runs: "server", effect: "write", confirm: "none", caller: "seated", contexts: ["night", "day", "vote"],
