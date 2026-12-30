@@ -105,6 +105,13 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
   test uses the talk clock, which gbo5 draws by chance (5, 7 or 10 minutes): marks by the clock given, not by the length played.
 - 12:30, gbo5 changes course: 139 games in, 300 an hour now with 24 workers. The rest go to what Chris can use: the built-in decks (Pyre Six, Assayer Six, Pyre Seven, Pyre Eight) and the best
   alternatives (DF6, TD6, AF6, WP6, TS7) on the more human tables. Question: do Pyre Six and Assayer Six still lean to the Werewolves (57% and 46% on the old ones)? Yes if above 45% over 30 games.
+- 12:42, **the clearest answer of the night: a longer clock makes better games.** Marks by the clock given at random, 158 games on 116 nights, blind: 7 minutes over 5 is +1.06 (give or take 0.31), 10
+  over 5 is +1.06 (0.35). Dull games fall from 19% to 7% and 6%; readings with an earned deduction rise from 37% to 66% and 77%. Forecast beforehand: +0.3. The draw stays as it is, so tonight's
+  remaining games are a fresh check. Whether to raise the default from 5 to 7 minutes is Chris's choice, asked by the designer.
+- *About the process*: this came from a factor set by chance inside every campaign, at no extra cost. Each campaign should carry one or two such factors that a host can really change.
+- 12:56, 262 games on the new tables, 769 in the run, all recorded games valid. Interim results in [gbo5.md](../research/results/gbo5.md), written now because the quota may run out at any moment.
+  Assayer Six gives the Pyre 0 of 20 games here, against 28% before; Pyre Six again leans to the Werewolves (52% of 21). Two Pyre cards are too few and three too many at some sizes,
+  so the counts have to be tuned again whenever the players change.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
