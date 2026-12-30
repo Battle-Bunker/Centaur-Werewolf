@@ -1,0 +1,69 @@
+{
+ "id": "gbo3",
+ "rosters": [
+  "TS6",
+  "MF6",
+  "DF6",
+  "AM6",
+  "CD8",
+  "DF8",
+  "CA8",
+  "KE8",
+  "KF5",
+  "MP6",
+  "CD7",
+  "CA7"
+ ],
+ "later": [],
+ "draws": 200,
+ "probe": 12,
+ "maxGames": 200,
+ "members": [
+  "gambler",
+  "ledger",
+  "mouse",
+  "prosecutor",
+  "shepherd",
+  "skeptic",
+  "sphinx",
+  "storyteller"
+ ],
+ "models": [
+  "opus",
+  "sonnet",
+  "haiku"
+ ],
+ "seating": "distinct",
+ "order": "explore",
+ "perBatch": 2,
+ "skew": {
+  "every": 2,
+  "pairs": [
+   [
+    "opus",
+    "haiku"
+   ],
+   [
+    "opus",
+    "sonnet"
+   ]
+  ]
+ },
+ "night": "random",
+ "target": {
+  "TS6": 60,
+  "MF6": 50,
+  "DF6": 50,
+  "AM6": 50,
+  "CD8": 50,
+  "DF8": 50,
+  "CA8": 70,
+  "KE8": 40,
+  "KF5": 40,
+  "MP6": 40,
+  "CD7": 35,
+  "CA7": 20
+ },
+ "weight": {},
+ "note": "30 Dec, balance run 4, the first weekly run (docs/balance/JOURNAL.md): an even six-seat deck; eight seats beyond P8 and CA8; seven beyond P7 and TS7; homes for Hush (AM6), Mirage (MP6) and Kindler (KF5, KE8). New draws. maxGames is far above the plan so that the queue cannot run dry."
+}
