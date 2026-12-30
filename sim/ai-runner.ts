@@ -35,7 +35,7 @@ const BUDGET_FILE = resolve(flag("budget", "docs/research/ai-players/budget.json
 /** --brain files: where the seats' request and answer files live (one game per runner process). */
 const SEAT_DIR = resolve(flag("seat-dir", resolve(tmpdir(), "cw-seats"))!);
 /** Request format: "conversation" (each turn only what is new; the seat keeps its own context) or "oneshot". The
- * "agent" format is a conversation whose answers keep a short private thought for the records. The
+ * "agent" format is a conversation whose answers keep a one-line score card for the records. The
  * `claude -p` brain is one-shot by nature; the files brain's seats are long-lived sessions, so they default to it. */
 const FORMAT = flag("format", BRAIN === "files" ? "conversation" : BRAIN === "agent" ? "agent" : "oneshot")!;
 const PER_CALL_MAX = Number(flag("per-call-max", "0.6"));

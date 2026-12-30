@@ -96,9 +96,9 @@ export interface TurnInput {
   conversation?: PriorTurn[];
   /**
    * Conversation format for a seat that is one long agent session (sim/seat.ts): as `conversation`, but each answer still
-   * carries a short private thought in "notes", which the game records keep.
+   * carries a one-line score card in "notes", which the game records keep.
    */
-  thoughts?: boolean;
+  scoreCard?: boolean;
   /** Seconds of talk left on the table clock (spokenSeconds), where the table has one. */
   talkLeft?: number;
   /** Deduction aids to add to SPEAK and VOTE requests (AI_AIDS ids; default none). */
@@ -217,7 +217,7 @@ function talk(view: SeatView, chatSeen: number, onlyNew = false): string {
 }
 
 const NOTES_FIELD = `"notes": "<your private notes>", `;
-const THOUGHT_FIELD = `"notes": "<what you privately think right now, one or two sentences>", `;
+const SCORE_FIELD = `"notes": "<your score card, one line: what you have claimed, whom you suspect>", `;
 
 /** What anybody at a real table notices without counting: who has said how much, and who was asked something and has not answered. */
 export function tableSense(view: SeatView): string {
@@ -338,7 +338,7 @@ function buildConversationTurn(input: TurnInput, prior: PriorTurn[]): AiRequest 
   const seat = seatBlock(view);
   const last = prior[prior.length - 1];
   const asked = kind === "plan" ? planAsk(view) : kind === "speak" ? speakAsk(view, input) : voteAsk(view);
-  const ask = input.thoughts ? asked.replace(NOTES_FIELD, THOUGHT_FIELD) : asked.replace(NOTES_FIELD, "").replace('"notes": "...", ', "");
+  const ask = input.scoreCard ? asked.replace(NOTES_FIELD, SCORE_FIELD) : asked.replace(NOTES_FIELD, "").replace('"notes": "...", ', "");
   const user = !last
     ? lines([seat, "", kind === "plan" ? null : talk(view, 0), kind === "plan" ? null : "", ask])
     : lines([

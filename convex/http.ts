@@ -92,7 +92,7 @@ http.route({ path: "/ai/turns", method: "POST", handler: httpAction(async (ctx, 
   for (const c of claimed) {
     const view = await ctx.runQuery(internal.agent.view, { player: c.player, code: c.code, now: Date.now() });
     if (!view) continue;
-    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers, ...(c.talkSeconds ? { table: { ...(view.table as object | undefined), timersSeconds: { ...((view.table as { timersSeconds?: object } | undefined)?.timersSeconds ?? {}), discussion: c.talkSeconds } } } : {}) }, ...(c.talkLeft !== undefined ? { talkLeft: c.talkLeft } : {}), rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, quiet: c.quiet, draft: c.draft, heuristics: body.heuristics, aids: body.aids, ...(body.format === "conversation" || body.format === "agent" ? { conversation: c.prior, thoughts: body.format === "agent" } : {}) });
+    const request = buildRequest({ kind: c.kind as AiTurnKind, view: { ...view, powers: c.powers, ...(c.talkSeconds ? { table: { ...(view.table as object | undefined), timersSeconds: { ...((view.table as { timersSeconds?: object } | undefined)?.timersSeconds ?? {}), discussion: c.talkSeconds } } } : {}) }, ...(c.talkLeft !== undefined ? { talkLeft: c.talkLeft } : {}), rulesText: GAME_RULES, notes: c.notes, chatSeen: c.chatSeen, quiet: c.quiet, draft: c.draft, heuristics: body.heuristics, aids: body.aids, ...(body.format === "conversation" || body.format === "agent" ? { conversation: c.prior, scoreCard: body.format === "agent" } : {}) });
     out.push({ turn: c.turn, kind: c.kind, code: c.code, seat: c.seat, deadline: c.deadline, tier: c.tier, request });
   }
   return json({ turns: out });

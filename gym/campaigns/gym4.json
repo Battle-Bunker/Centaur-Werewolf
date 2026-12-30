@@ -1,0 +1,12 @@
+{
+ "id": "gym4",
+ "rosters": ["DF5", "TD6", "WP6", "P7", "TS7"],
+ "draws": 200, "probe": 25, "maxGames": 200,
+ "members": ["odette", "bastian", "marlowe", "winifred", "casimir", "philippa", "dragan", "isolde", "fergus", "tallulah", "ledger", "sphinx", "prosecutor"],
+ "models": ["opus", "sonnet", "haiku"],
+ "seating": "distinct", "order": "explore", "perBatch": 2,
+ "skew": { "every": 2, "pairs": [["opus", "haiku"], ["opus", "sonnet"]] },
+ "night": "played",
+ "talkSeconds": [300, 420, 600],
+ "note": "30 Dec 2026: first games of epoch gym-4 (docs/gym/PLAYERS.md). Ten players by five rival authors, with three of the first family as a yardstick. Unskewed draws: the players choose their nights."
+}

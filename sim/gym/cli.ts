@@ -332,7 +332,7 @@ It waits for your turn and prints it. To answer a turn, run the same command wit
   JSON
 
 Before the first turn, once: echo <your exact model id, as your environment notes name it> > ${QUEUE}/briefs/${label}-${seat}.model
-"Run the same command again" or a turn that comes in parts: run it again without an answer. "GAME OVER": stop and reply with just "done". Only GAME OVER ends the game, often after 20 minutes or more. Never stop before it, however quiet it is: a game that one player leaves is thrown away. Answer quickly, without text between commands: think in proportion to the decision, a remark at a table is not an essay.
+"Run the same command again" or a turn that comes in parts: run it again without an answer. "GAME OVER": stop and reply with just "done". Only GAME OVER ends the game, often after 20 minutes or more. Never stop before it, however quiet it is: a game that one player leaves is thrown away. Answer promptly and write nothing between commands.
 
 Fair play, strict: know only what that command prints for you. Never list, open, search or write any file, and use no other command and no other tool. Never message anyone, even after the game. Play to win for the team of the card you hold.
 
