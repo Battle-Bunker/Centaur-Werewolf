@@ -62,6 +62,25 @@ still count; the nights are new.
   more games of 8 or above. Refuted if the difference is under 0.2 at about 160 games a side. One replay a night, because replays are as different as two nights; Haiku in one seat of
   five and only every fifth night skewed, because Haiku tables are dull and 823 skewed games have answered whether skill counts.
 
+**What makes a night interesting (designer, 474 marked games, not yet tested on fresh ones).** At least one small team
+needs a partner. Nights of 3-2-1 and 3-1-2 are marked the same (0.01 apart, give or take 0.30), about 1.1 above 3-1-1.
+Doubling both small teams adds 0.4 (give or take 0.2). Late Centaur wins that were earned (47 games) came from the talk:
+who knew a thing too early, counting copies, joining scraps about a moved card, a broken bargain. None came from the 39
+nights of 3-1-1. So the three-Pyre test should compare nights by team counts as well as decks. The Herder looked good
+(4 of 10) and then gave 1 of 12 on fresh games.
+
+**Two more flagged games, both count.** In gbo3-DF6-d18-r1-3-24 a Haiku seat opened a documentation page and reports
+seeing no game data. In gbo3-WP7-d5-r2-3-24 a Haiku Hollow Sage posted a draft that hinted at its own team ("I've seen a
+Werewolf-team card"). Two players worked out what that meant and it lost the game for the Werewolves. A slip of the
+tongue is part of a real table, so the result stands, but a draft posted by accident is a fault in the seat's tools.
+
+**11:15, third look.** 413 games of the run, none invalid. The first IN decks are being played; no results yet. Twelve workers, about 30 games in play.
+- Workers that ask at the same moment are given the same night: five played gbo3 KF5 d1 r2 at once. They count, as replays, but gbo4 wants new nights. A worker
+  should wait a few random seconds before its first `next`, or `next` should lock. For the next run.
+- *About the process*: win shares have told us what they can tonight (team counts decide, one card does not show). What is still unknown is which nights are worth playing, and only the
+  readers answer that. So each new deck gets no more games than its readers' test needs, and a new card gets a test of its use (is it used, and when) before any test of its effect. The
+  Day Mare's planned comparison, 40 games a side for a difference it could not have seen, was cut to 25 games of one deck for that reason.
+
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
 Budget: the rest of a normal weekly limit (roughly 650 games). Chris: exhaust it, with moderate emphasis on skill, and improve
