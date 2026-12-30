@@ -2,6 +2,24 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 12:12 UTC: are the new tables better? 28 of 40 pairs
+
+Registered at 11:45 UTC, before any gym-4 game was read: +0.4 marks for the new tables; better if above +0.7 at 40 pairs, worse if below -0.3, otherwise not shown. Each pair is one gym-3 and one gym-4 game of
+the same deck (DF5, IN5, IN7) with similar shares of Haiku and Opus, mixed blind into one reader's stack.
+
+- So far 6.29 against 6.11: +0.18 ± 0.44. No difference in the average can be claimed.
+- **The spread has narrowed.** Dull games (4 or less): 1 of 28, against 8 of 28. Very good ones (8 or more): 5 against 10. Settled early: 1 against 5. Only the dull games were forecast; the fall in very good ones was found by looking.
+- What the readers say against the new games: too many seats invent at once, so nobody can earn the answer ("too crowded"); and a last vote that contradicts what the player just said.
+- The registered gaps by night (0.8 and 0.2) were set for the old tables. They will be scored on gbo5 too, but a miss there could mean the tables and not the idea.
+
+## 30 December, 11:25 UTC: the Day Mare works, and waits
+
+- The card works in the running app (`e2e/day-mare.cjs`, pull request 150, a draft) and in one AI game of DM6 in the old seat layout: the player asked about two players whose stories had just clashed, had
+  the answer at its next turn, and the talk turned on it. One game says that the card works, not that it is good. The question came in the first third of the talk, which the first drop rule watches for.
+- It waits for the next run: in the new seat layout an answer learned in mid-talk may not reach the player.
+- **Changed test, before any counted game of DM6:** only DM6 plays, up to 25 games, against the first rule (drop if unused in more than 5 of the first 20 games where a player is dealt it, or used in the
+  first third of the talk in more than half). NA6 is kept for the week after, if the card passes. Reason: 40 games a side could not confirm a gain, only catch a clear failure.
+
 ## 30 December, 11:07 UTC: a partner, not a Pyre partner; and what makes a late Centaur win
 
 **A partner for either small team is what lifts a night.** With the share of Haiku seats allowed for, 3-2-1 and 3-1-2 nights are marked alike (difference 0.01 ± 0.30; 47 and 50 nights). Either beats 3-1-1 by
