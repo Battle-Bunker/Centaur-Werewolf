@@ -2,6 +2,98 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 13:22 UTC: the clock result holds on fresh games
+
+185 games recorded after the first 158, read blind, scored by the rule registered at 12:48.
+
+| talk clock (fresh games only) | games | mark | very good (8+) | dull (4 or less) | late earned Centaur wins |
+|---|---|---|---|---|---|
+| 5 minutes | 63 | 5.81 | 6% | 16% | 10% |
+| 7 minutes | 66 | 6.61 | 35% | 14% | 14% |
+| 10 minutes | 56 | 7.07 | 43% | 0% | 20% |
+
+- **7 and 10 together over 5: +0.80 ± 0.24. Confirmed** (bar 0.5, forecast +0.8). Looked at four times on the way (+1.77, +0.93, +0.39, +0.70); the stopping time was fixed beforehand.
+- All 343 games, 240 nights: 7 over 5 +0.88 ± 0.20; 10 over 5 +1.11 ± 0.22. The gap between 7 and 10 (0.2) is not settled.
+- The first set made late Centaur wins look rarer at 5 minutes than they are (1 of 54). All read games: 7 of 117 (6%) at 5 minutes, 32 of 226 (14%) above it.
+- Partly length: with the number of messages allowed for, 7 and 10 minutes still gain 0.7 to 0.8.
+- No steady lean to one team by clock: Werewolves won 44%, 28% and 42% of all recorded games at 5, 7 and 10 minutes. Watch it.
+- The other ideas on all 343: a partner for a small team over none +0.26 ± 0.24 (forecast +0.8: still refuted); both doubled over one +0.15 ± 0.22 (open); three-Pyre over two-Pyre decks -0.27 ± 0.16 (still
+  refuted); skewed over unskewed nights -0.23 ± 0.19 (matches the forecast of -0.2, not shown).
+- TD6 against WP6: 6.61 (18 games) against 6.20 (10), too few to say; the prediction stays open. Best averages: AS6 7.14 (29 games), DF6 6.92 (36). AS6 leans to the Werewolves: 19 of 33 wins.
+- Two readers took a rule for a scoring fault: in some decks a Centaur whom only the Werewolf team voted for does not count. One case was checked and the engine was right. The readers' BRIEF.md now says so.
+
+**Next Wednesday, in this order:** the Day Mare (DM6, up to 25 games, conditions in PR 150); TD6 against WP6 up to 20 each; 7 against 10 minutes, dropping 5. Read each game blind as before.
+
+## 30 December, 12:44 UTC: a longer talk clock makes better games
+
+158 games of gbo5, 116 nights, clock drawn by chance for each night; deck, Haiku share and skew allowed for; errors by night.
+
+| talk clock | games | messages per player (5 seats) | mark | very good (8+) | dull (4 or less) | earned or brilliant deduction | decided at the end |
+|---|---|---|---|---|---|---|---|
+| 5 minutes | 54 | 3.8 | 5.76 | 17% | 19% | 37% | 39% |
+| 7 minutes | 57 | 5.0 | 6.61 | 32% | 7% | 66% | 60% |
+| 10 minutes | 47 | 6.2 | 6.77 | 30% | 6% | 77% | 70% |
+
+- **7 over 5: +1.06 ± 0.31. 10 over 5: +1.06 ± 0.35.** Forecast +0.3, bar for telling Chris +0.5. This is the largest effect of anything a host can set, and the first that was assigned by chance and not found afterwards.
+  Nearly all of it comes between 5 and 7 minutes.
+- Late, earned Centaur wins, the story Chris most wants: 1 of 54 at 5 minutes, 12 of 104 above it.
+- Looked at first with 137 games (+0.88 and +0.87), then again with 21 more; it was not one look at a fixed number.
+- Not shown: that people gain the same. The clock counts AI speech at a speaking pace; people pause, interrupt and hesitate, so they may need more time, not less. The readers are told not to reward length, but they
+  may still do so a little. The tags (more earned deduction, fewer early endings) say that it is not only length.
+- **Proposal for Chris** (a preset change): the usual discussion time from 5 to 7 minutes.
+- Skewed over unskewed nights: 0.00 ± 0.30, no effect shown (forecast -0.2).
+
+**The check, registered 12:48 UTC before any of these games was read:** on gbo5 games read after the first 158, 7 and 10 minutes together at least 0.5 above 5, with the same allowances, counts as confirmed; under 0.2
+as not confirmed; between, as unclear. Forecast +0.8 (a first estimate usually shrinks). Read until about 13:30 UTC.
+
+## 30 December, 12:30 UTC: two of my ideas fail on the new tables
+
+116 games of gbo5 read blind (DF5, DF6, IN5, IN6, a few IN7 and TD6). Haiku share allowed for.
+
+| registered idea | forecast | found | verdict |
+|---|---|---|---|
+| a night where a small team has a partner, over x-1-1 (84 games with all three teams) | +0.8, refuted under 0.4 | -0.27 ± 0.36 | **refuted here** |
+| both small teams doubled, over one | +0.2, refuted under 0 | +0.93 ± 0.52 (only 7 such nights) | open |
+| three-Pyre decks over two-Pyre decks | +0.4 | -0.48 ± 0.26 | **refuted here** |
+
+- On the old tables the first gap was 0.85 to 1.06. Two readings: it was picked for its size out of many ideas; or livelier players fill a 3-1-1 night with a story of their own, so the partner is no longer needed.
+  The old and new tables differ in too much to tell which.
+- So a third Pyre card is **not** a way to more interest. Judge IN5 to IN7 by balance alone, like any deck.
+- What holds in every set: weaker players cost marks (Haiku share from none to all: -3.2 ± 0.8 here, -2.2 before), and longer talks score higher (+0.5 ± 0.2 for ten more messages here).
+- DF6 has the best average (7.40 in 15 games). Decks topped tables before and fell back (TS7), so this is a question for fresh games and not a finding.
+
+**A guess to test, registered 12:33 UTC before reading more than two games of TD6 or any of WP6.** In the DF6 stories the lone Werewolf often sees that the suspect is the Phoenix and must save them by telling the
+truth, which nobody believes. New players grasp the Pyre's rule, so even a 3-1-1 night has this three-way bind. DF6 and TD6 also hide one of their two Werewolves behind a Foal's face. If that helps, TD6
+should be marked about 0.4 above WP6, which has two plain Werewolves. Refuted at 0 or below, with about 20 games of each. The standard error will be about 0.5, so only a clear failure or a clear success would show.
+
+**The talk clock, forecast written 12:36 UTC before any mark was compared by clock.** gbo5 draws 5, 7 or 10 minutes by chance for each night, so the clock given is an experiment; how long a game ran is not.
+Allowing for deck and Haiku share, 10 minutes over 5: forecast +0.3. Worth telling Chris at +0.5 or more with the standard error under half the gap; no effect if within 0.2 of zero with a standard error
+under 0.25; otherwise not shown. For skewed over unskewed nights: forecast -0.2 (one side has less to say), with the caution that unskewed nights were chosen by the players and skewed ones drawn at random.
+
+## 30 December, 12:17 UTC: the new tables, all 42 pairs
+
+- 6.19 on the new tables against 6.07 on the old: +0.12 ± 0.36. By the registered rule: **no difference shown**, neither better nor worse. My forecast was +0.4.
+- The narrower spread did not hold up. In the last 14 pairs dull games were 4 (new) against 3 (old) and very good ones 4 against 4. Over all pairs: dull 5 against 11, very good 9 against 14.
+- Decks: DF5, IN5, IN6, IN7. Players, clock and night choices changed together. New games take about 13 minutes under full load (the lead first said 4) instead of 12 to 28.
+
+## 30 December, 12:12 UTC: are the new tables better? 28 of 40 pairs
+
+Registered at 11:45 UTC, before any gym-4 game was read: +0.4 marks for the new tables; better if above +0.7 at 40 pairs, worse if below -0.3, otherwise not shown. Each pair is one gym-3 and one gym-4 game of
+the same deck (DF5, IN5, IN7) with similar shares of Haiku and Opus, mixed blind into one reader's stack.
+
+- So far 6.29 against 6.11: +0.18 ± 0.44. No difference in the average can be claimed.
+- **The spread has narrowed.** Dull games (4 or less): 1 of 28, against 8 of 28. Very good ones (8 or more): 5 against 10. Settled early: 1 against 5. Only the dull games were forecast; the fall in very good ones was found by looking.
+- What the readers say against the new games: too many seats invent at once, so nobody can earn the answer ("too crowded"); and a last vote that contradicts what the player just said.
+- The registered gaps by night (0.8 and 0.2) were set for the old tables. They will be scored on gbo5 too, but a miss there could mean the tables and not the idea.
+
+## 30 December, 11:25 UTC: the Day Mare works, and waits
+
+- The card works in the running app (`e2e/day-mare.cjs`, pull request 150, a draft) and in one AI game of DM6 in the old seat layout: the player asked about two players whose stories had just clashed, had
+  the answer at its next turn, and the talk turned on it. One game says that the card works, not that it is good. The question came in the first third of the talk, which the first drop rule watches for.
+- It waits for the next run: in the new seat layout an answer learned in mid-talk may not reach the player.
+- **Changed test, before any counted game of DM6:** only DM6 plays, up to 25 games, against the first rule (drop if unused in more than 5 of the first 20 games where a player is dealt it, or used in the
+  first third of the talk in more than half). NA6 is kept for the week after, if the card passes. Reason: 40 games a side could not confirm a gain, only catch a clear failure.
+
 ## 30 December, 11:07 UTC: a partner, not a Pyre partner; and what makes a late Centaur win
 
 **A partner for either small team is what lifts a night.** With the share of Haiku seats allowed for, 3-2-1 and 3-1-2 nights are marked alike (difference 0.01 ± 0.30; 47 and 50 nights). Either beats 3-1-1 by

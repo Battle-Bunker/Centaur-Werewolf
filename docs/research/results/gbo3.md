@@ -1,4 +1,4 @@
-# Campaign gbo3, 30 December 2026 (interim, 11:15 UTC)
+# Campaign gbo3, 30 December 2026
 
 > The first weekly run. 413 games recorded, none set aside. Same talk as gbo2 (epoch gym-3) and no card changed, so the two runs are
 > pooled: 1,500 games of 40 decks. Campaign gbo4 (three-Pyre decks) follows and will have its own results.

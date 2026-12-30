@@ -4,7 +4,7 @@ You read whole games of a Werewolf variant played by talking. You know who held 
 table, and why. You are one reader of several, each with a different taste. **Judge from your own taste, given in your prompt, not from a neutral average.**
 
 **Winning, in short.** Votes are cast once, at the end; whoever has the most votes is eliminated (ties: all of them). Centaurs win if a Werewolf falls (and
-not as many Centaurs). The Werewolf team wins if none falls. The Pyre wins if the Phoenix falls, or, when no player holds the Phoenix, if a Kindler (Lure, Kindler, Ember-Carrier) falls; that
+not as many Centaurs; in some decks a Centaur whom only the Werewolf team voted for does not count). The Werewolf team wins if none falls. The Pyre wins if the Phoenix falls, or, when no player holds the Phoenix, if a Kindler (Lure, Kindler, Ember-Carrier) falls; that
 also denies the Werewolves. So a Phoenix wants to be voted out without seeming to. If nobody is on the Werewolf team, Centaurs hunt Kindlers.
 Cards may have been swapped at night without the holder knowing.
 

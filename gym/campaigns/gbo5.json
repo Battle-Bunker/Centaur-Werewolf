@@ -1,19 +1,23 @@
 {
  "id": "gbo5",
  "rosters": [
-  "IN5",
-  "DF5",
-  "IN6",
-  "DF6",
-  "IN7",
-  "HD7",
-  "WP6",
-  "TD6",
+  "PY6",
+  "AS6",
   "P7",
-  "TS7"
+  "P8",
+  "TD6",
+  "DF6",
+  "AF6",
+  "WP6",
+  "TS7",
+  "HD7",
+  "IN7",
+  "DF5",
+  "IN5",
+  "IN6"
  ],
  "draws": 300,
- "probe": 60,
+ "probe": 24,
  "maxGames": 650,
  "members": [
   "odette",
@@ -55,17 +59,21 @@
   420,
   600
  ],
- "note": "30 Dec 2026, epoch gym-4 (docs/gym/PLAYERS.md). Three-Pyre decks (IN5 IN6 IN7 WP6 P7) against two-Pyre decks (DF5 DF6 HD7 TD6 TS7), one replay a night, on the more human tables. Also the first games of the ten new players, for their authors' second round. Follows gbo4, which stopped early because its tables were replaced.",
+ "note": "30 Dec 2026, epoch gym-4 (docs/gym/PLAYERS.md). Three-Pyre decks (IN5 IN6 IN7 WP6 P7) against two-Pyre decks (DF5 DF6 HD7 TD6 TS7), one replay a night, on the more human tables. Also the first games of the ten new players, for their authors' second round. Follows gbo4, which stopped early because its tables were replaced. Changed 12:30 UTC: the three-Pyre question was refuted, so the rest of the games go to the built-in decks (PY6 AS6 P7 P8) and the best alternatives (TD6 DF6 AF6 WP6 TS7) on the new tables.",
  "target": {
-  "IN5": 60,
-  "IN6": 60,
-  "IN7": 60,
-  "WP6": 60,
-  "P7": 60,
-  "DF5": 60,
-  "DF6": 60,
-  "HD7": 60,
-  "TD6": 60,
-  "TS7": 60
+  "PY6": 32,
+  "AS6": 32,
+  "P7": 32,
+  "P8": 24,
+  "TD6": 32,
+  "DF6": 36,
+  "AF6": 24,
+  "WP6": 24,
+  "TS7": 24,
+  "HD7": 12,
+  "IN7": 12,
+  "DF5": 41,
+  "IN5": 41,
+  "IN6": 27
  }
 }

@@ -93,6 +93,42 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 - To try a commit with a few workers: move PIN and live.json, wait until enough workers have claimed (`ledger/claims`), move both back. It took four minutes for two workers.
 - 11:38, **the trial is clean**: six games, two skewed at seven seats among them, all valid, no missed turn, no seat stopped. A game now takes 3.5 to 6 minutes instead of 10 to 20, with 19 to 31
   messages. All workers move to gbo5. Twelve workers now play about as fast as 48 did, so there is no need for 24; targets go up to 60 games a deck.
+- 12:10, 33 games on the new tables, all valid. **Correction: they take about 15 minutes, not 4.** The six trial games ran at 7 seconds a turn; with every worker on the new tables a turn takes about
+  25. The cause is not known. So 12 workers would have left quota over, and 12 more were asked for. Judge pace by a full load, not by a trial.
+- 12:10, are the new tables better? The designer's blind pairs, 28 of 40: 6.29 against 6.11, not shown. Fewer dull games (1 against 8) and fewer very good ones (5 against 10): too many players
+  invent stories at once. I read two whole games: the talk is the most natural so far, but honest Centaurs lie as a habit, and six of the players share one dialect. Both went to the authors.
+- 12:10, targets cut to 24 a deck, because the queue had filled DF5 and IN5 first and the quota allows about 200 more games.
+- 12:28, **two registered ideas refuted** on the new tables (116 gbo5 games read blind). A small team with a partner: forecast +0.8, refuted under 0.4, found -0.27 (give or take 0.36). Three-Pyre over
+  two-Pyre decks: forecast +0.4, found -0.48 (0.26). Judge IN5 to IN7 on balance alone. Old against new tables, all 42 pairs: +0.12 (0.36), not shown; the narrower spread did not hold up either.
+  What holds in both sets: Haiku seats cost marks, and longer talks are marked higher.
+- 12:30, *about the process*: across 40 decks and two kinds of table, no deck has been shown to be more interesting than another. What moves the marks is who plays and how long they talk. The next
+  test uses the talk clock, which gbo5 draws by chance (5, 7 or 10 minutes): marks by the clock given, not by the length played.
+- 12:30, gbo5 changes course: 139 games in, 300 an hour now with 24 workers. The rest go to what Chris can use: the built-in decks (Pyre Six, Assayer Six, Pyre Seven, Pyre Eight) and the best
+  alternatives (DF6, TD6, AF6, WP6, TS7) on the more human tables. Question: do Pyre Six and Assayer Six still lean to the Werewolves (57% and 46% on the old ones)? Yes if above 45% over 30 games.
+- 12:42, **the clearest answer of the night: a longer clock makes better games.** Marks by the clock given at random, 158 games on 116 nights, blind: 7 minutes over 5 is +1.06 (give or take 0.31), 10
+  over 5 is +1.06 (0.35). Dull games fall from 19% to 7% and 6%; readings with an earned deduction rise from 37% to 66% and 77%. Forecast beforehand: +0.3. The draw stays as it is, so tonight's
+  remaining games are a fresh check. Whether to raise the default from 5 to 7 minutes is Chris's choice, asked by the designer.
+- *About the process*: this came from a factor set by chance inside every campaign, at no extra cost. Each campaign should carry one or two such factors that a host can really change.
+- 12:56, 262 games on the new tables, 769 in the run, all recorded games valid. Interim results in [gbo5.md](../research/results/gbo5.md), written now because the quota may run out at any moment.
+  Assayer Six gives the Pyre 0 of 20 games here, against 28% before; Pyre Six again leans to the Werewolves (52% of 21). Two Pyre cards are too few and three too many at some sizes,
+  so the counts have to be tuned again whenever the players change.
+- 13:22, **the clock result is confirmed** on 185 fresh games with the bar set beforehand (at least 0.5): 7 and 10 minutes together +0.80 (give or take 0.24) over 5. All 343 games: 7 minutes +0.88
+  (0.20), 10 minutes +1.11 (0.22). Partners and a third Pyre card stay refuted on 343 games.
+- 13:24, **the week's quota ran out** and stopped every thread at once, 36 minutes before the reset. 888 valid games in the run: 507 on the old tables, 381 on the new. About 60 games in play were
+  lost. From 68% at 10:56 UTC to 100% about 500 games were played with the designer's readings and the authors' work beside them, so 15 or more games per 1% (double usage).
+  Workers resumed by themselves at 14:00, recorded what they had and found the gym closed. Nothing new was played on the new week's quota.
+
+**Answers**
+
+1. Six seats: DF6 is in range on both kinds of table (35/35/30 over 91 games, 41/30/27 over 36). TS6 and MF6 lean to the Werewolves.
+2. Eight seats: CD8 41/29/29 over 24 games, a lead only. DF8 has too few games. CA8 got none.
+3. Homes: AM6 and KE8 have too few games to say. Not a question to go on with, because one card can't be seen in under about 1,000 games.
+4. A mirror of the Sage: dropped, because decks do not differ in how far skill decides.
+5. Do Pyre Six and Assayer Six still lean on the new tables (over 45% Werewolves)? Assayer Six yes, 57% of 35. Pyre Six no, 40% of 44.
+
+**Process, looking back.** The best result came from a thing set by chance in every game, the clock. The worst use of quota was the first 390 games: win shares of decks whose balance could have been
+forecast from their counts. Next time start with the readers and a few such settings, and play only decks that pass `deals.ts`. Save results early: the end came without warning, and nothing was lost
+only because the interim results were already merged. What the next run asks first: [gbo5.md](../research/results/gbo5.md), "Next run, first".
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
