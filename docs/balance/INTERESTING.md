@@ -1,16 +1,17 @@
 # What makes a game interesting
 
 Written by the designer in the run of 30 December 2026, for Chris's words of that day (INTENT.md): a good roster is one that often makes an interesting game. Theory first, then who judges and
-how far to trust them, then what they said and what held up when checked. Numbers come from 690 readings of 474 games, epoch gym-3. Marks run from 1 to 10.
+how far to trust them, then what they said and what held up when checked. Numbers come from 690 readings of 474 games, epoch gym-3, unless they are said to come
+from the new tables (epoch gym-4, 116 games of campaign gbo5). Marks run from 1 to 10.
 
 ## In short
 
 1. **AI readers can judge a game.** Two readers with different tastes put a pair of games in the same order 8 times in 10. It costs about 15,000 tokens a game, against 600,000 to play one.
 2. **Most of the interest is made at the table, not by the deck.** Two replays of the same night are no more alike than two random games. Better players matter more than any card: a table of
    Haiku only would score 2.4 marks below one without any.
-3. **What a deck can do is give every side company.** The dullest nights leave one lone Werewolf and one lone Pyre player against three or four Centaurs (5.1). The best are the evenly mixed ones (6.6
-   for 2-2-2). In practice: **three Pyre cards instead of two**. This also suits the wide win-rate range.
-4. **A true look that has gone stale beats a true look.** When the Werewolf card changes hands in the night, marks rise by 0.6.
+3. **No way of building a deck has yet been shown to raise interest.** On the old tables, nights that gave a small team a partner were marked about 1 higher, and we advised three Pyre cards. On the
+   new tables, with a forecast written down first, neither held: partner -0.27 ± 0.36, three-Pyre decks -0.48 ± 0.26. Choose the counts for balance.
+4. **A true look that has gone stale beats a true look**, perhaps: when the Werewolf card changed hands in the night, marks were 0.6 higher. Old tables only.
 5. **Do not do what readers wish for without testing it.** They asked again and again for a Sentry, to test the thief's story. Games with a Sentry dealt were not better; if anything a little worse.
 
 ## Theory: ways a game can be good
@@ -69,7 +70,7 @@ Found in the second set, so checked on the 72 replays (same kind of night, new t
 
 (Evenness is 1 minus the sum of the squared team shares: 0.50 for 4-1-1, 0.67 for 2-2-2.)
 
-- **It is having a partner, not being Pyre.** 3-2-1 and 3-1-2 nights are marked alike, about 1 mark above 3-1-1 and 4-1-1; with both small teams doubled about 0.4 more (design-notes.md, 11:07 UTC).
+- **Failed on the new tables** (see 3 above). On the old ones it was having a partner, not being Pyre: 3-2-1 and 3-1-2 nights are marked alike, about 1 mark above 3-1-1 and 4-1-1; with both small teams doubled about 0.4 more (design-notes.md, 11:07 UTC).
 - **Decks can hardly be told apart by marks.** Over 34 decks they explain no more than chance, and a deck's marks in the first set say nothing about its marks in the second. PF5 and XD5 were dull both times.
 - **Same night, other talk:** 0.01 between 72 pairs of replays (-0.23 to 0.23).
 
@@ -94,6 +95,6 @@ The dull ones: a true look names the only wolf, others confirm it, and the wolf 
 
 - **Measure** each deck by its share of very good games (8 or more) and dull ones (4 or less), always at a fixed mix of player models. Differences between decks are about half a mark, and one
   game varies by 1.6: it takes about 160 games on each side to see half a mark safely. Compare *kinds* of deck, pooled, not single decks.
-- **Choose counts first.** Decks that do well on both the win range and evenness: 4-1-3 at five seats, 4-2-3 at six, 5-2-3 at seven, 5-3-3 at eight (three centre cards).
+- **Choose counts for balance.** Counts forecast to stay in the wide win range: 4-1-3 at five seats, 4-2-3 at six, 5-2-3 at seven, 5-3-3 at eight (three centre cards).
 - **Expect more from the players than from the cards.** The three habits that kill most games are above; the thread on AI players can work on them.
 - Next: have a person mark a dozen of the same games, to see whether these readers like what people like.
