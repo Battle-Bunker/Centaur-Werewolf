@@ -1,0 +1,18 @@
+{
+ "id": "DM6",
+ "name": "Six Thieves and a Day Mare",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "daymare",
+  "cutpurse",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Rustler -> Day Mare. Differs from NA6 only in WHEN the same question is asked: in the talk, or at night. (30 Dec 2026, from IN6)"
+}

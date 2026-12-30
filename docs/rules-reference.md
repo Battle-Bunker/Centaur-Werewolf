@@ -22,7 +22,7 @@ It states the game exactly as built. Design history: docs/design/synthesis.md an
 | Night: planning | Everyone reads their card and writes the rules for their night action(s): one rule per step, conditional where a step may depend on a card seen at an earlier step. A copier makes its copy now (see section 8). Nobody sees who is ready. Nothing is decided live. | The planning timer (10-600 s, default 60), or every seated human ready |
 | Night: resolution | The whole night resolves at once, in the table's night order (section 8), from everyone's rules, **whether or not anyone holds a card that performs an action**. Each player acts by the card they were DEALT (a copier: also by the card it copied). A step left without a rule gets a uniformly random legal decision (declining an optional step is one of the equally likely choices). There are no turns and no per-role timers: the night's length does not depend on the number of roles. Afterwards each player sees a personal timeline: the public sequence of the night's entries with their own events placed in it. | Immediately |
 | Dawn | Proclamations are published (in random order under the dawn rule); a public mark nobody made (an unheld Cuckoo's egg) is laid on a random seat; if the deck's Phoenix is held by no player, every held Heir card becomes a Phoenix; bitten players and Heirs so turned are told privately. | Immediately |
-| Discussion | Chat. Players mark themselves ready. A Hush may cut; a Moon-Thief may queue its swap (only under the day-swap rule, off by default). No voting. | Its timer (30-1800 s, default 300), the host, or every seated human ready |
+| Discussion | Chat. Players mark themselves ready. A Hush may cut; a Day Mare may compare two players; a Moon-Thief may queue its swap (only under the day-swap rule, off by default). No voting. | Its timer (30-1800 s, default 300), the host, or every seated human ready |
 | Vote | Each seated player votes for one other player and may change it. Votes are secret until the end; only "has voted" is public. Chat closed unless the rule opens it. | Its timer (5-120 s, default 20) or every seated human has voted |
 | Count | Missing votes are cast uniformly at random (marked "did not vote in time"). The Moon-Thief's swap happens (day-swap rule only). Then the resolution order below. | |
 
@@ -504,7 +504,7 @@ How the special cases map onto actions:
 | Stoker | The brood gathers (3); Stoke the fire (7) |
 | Firefly | Look at the centre (Firefly) (34) |
 
-Roles with no night action: Stalwart, Bellwether, Chiron, Signet, Old Nag, Sleeper, Yearling, Mule, Warder, Moonstruck, Scapegoat.
+Roles with no night action: Stalwart, Bellwether, Chiron, Signet, Old Nag, Sleeper, Day Mare, Yearling, Mule, Warder, Moonstruck, Scapegoat.
 
 ## 9. Every card
 
@@ -1268,6 +1268,16 @@ library: fully playable, one click away in the deck builder and the roles galler
 - **Win:** with the Centaur team.
 - **One Night Ultimate Werewolf name:** Insomniac.
 - **Card text:** At the end of the night, you look at your own card, which may have changed. You are on its team.
+
+### Day Mare (`daymare`)
+
+- **Library:** extended (the archive: fully playable, shown on request). **In one line:** By day, compares two players' teams.
+- **Team:** Centaur team. **Counts as a Werewolf:** no. Tags: seer, scout. Copies allowed: up to 12.
+- **Night:** no night action.
+- **A look at this card shows:** this card, unless distorted.
+- **Day / vote / chat powers:** once, during discussion, the player DEALT it may learn whether two other players' cards are on the same team at that moment; nobody is told (day_compare). A card that passes for another counts as what it looks like.
+- **Win:** with the Centaur team.
+- **Card text:** Once during the discussion, choose two other players. You learn whether their cards are on the same team, but not which.
 
 ### Groom (`groom`)
 

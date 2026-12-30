@@ -1,0 +1,18 @@
+{
+ "id": "NA6",
+ "name": "Six Thieves and an Assayer",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "assayer",
+  "cutpurse",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Rustler -> Assayer. The control for DM6: the same question, asked at night. (30 Dec 2026, from IN6)"
+}

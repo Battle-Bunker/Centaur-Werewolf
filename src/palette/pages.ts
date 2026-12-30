@@ -255,6 +255,10 @@ export const PAGES: Partial<Record<CommandId, (env: PageEnv) => Page>> = {
     kind: "pick", title: "Cut a player off", options: seatOptions(env.view).map(o => ({ ...o, confirm: `Press ↵ again to cut ${o.label} off. You can only do this once.` })),
     onPick: async seat => { await env.exec("day.cutLine", { seat: Number(seat) }); },
   }),
+  "day.compare": env => ({
+    kind: "pick", title: "Compare: the first player", options: seatOptions(env.view),
+    onPick: a => ({ kind: "pick", title: "Compare: the second player", options: seatOptions(env.view).filter(o => o.id !== a).map(o => ({ ...o, confirm: "Press ↵ again to ask. You can only do this once." })), onPick: async b => { await env.exec("day.compare", { a: Number(a), b: Number(b) }); } }),
+  }),
   "day.queueSwap": env => ({
     kind: "pick", title: "Swap: the first player", options: seatOptions(env.view),
     onPick: a => ({ kind: "pick", title: "Swap: the second player", options: seatOptions(env.view).filter(o => o.id !== a), onPick: async b => { await env.exec("day.queueSwap", { a: Number(a), b: Number(b) }); } }),

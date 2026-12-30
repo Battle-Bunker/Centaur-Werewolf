@@ -279,6 +279,13 @@ function Powers({ v }: { v: View }) {
           <div className="power-row">{seatSelect(seat, setSeat, "Who")}<CommandButton id="day.cutLine" args={{ seat: seat ?? -1 }} variant="danger" disabled={seat === null}>Cut them off</CommandButton></div>
         </div>
       )}
+      {day === "compare" && (
+        <div className="power-card is-secret">
+          <p><IconEye size={16} /> Learn whether two other players' cards are on the same team now. Nobody is told that you asked.</p>
+          <div className="power-row">{seatSelect(seat, setSeat, "One player", seat2)}{seatSelect(seat2, setSeat2, "The other", seat)}</div>
+          <CommandButton id="day.compare" args={{ a: seat ?? -1, b: seat2 ?? -1 }} variant="secondary" disabled={seat === null || seat2 === null}>Compare them</CommandButton>
+        </div>
+      )}
       {swapOn && (
         <div className="power-card is-secret">
           <p><IconSwap size={16} /> Queue a secret swap of two other players' cards, made the instant the vote ends.{mine.daySwap ? <> Queued: <b>{v.players[mine.daySwap.a]?.name}</b> ⇄ <b>{v.players[mine.daySwap.b]?.name}</b>.</> : ""}</p>

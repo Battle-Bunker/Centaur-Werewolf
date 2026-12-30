@@ -1,6 +1,6 @@
 /** The 23 Dec 2026 additions: Pale Foal, Assayer, Scapegoat, Firefly, Brander, Picket, Stoker. */
 import { describe, expect, it } from "vitest";
-import { dealFixed, deckProblem, freshProgress, orderOf, resolveVote, runTurn, type GameState, type LogEntry, type NightSeat, type Plan } from "./engine";
+import { dayCompare, dealFixed, deckProblem, freshProgress, orderOf, resolveVote, runTurn, type GameState, type LogEntry, type NightSeat, type Plan } from "./engine";
 import { ROLE, type RoleId, type Slot } from "./roles";
 
 const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -127,5 +127,20 @@ describe("Show Pony", () => {
     const s = state(["showpony", "wrangler", "nightmare", "centaur", "torchbearer"], centre);
     expect(count(s, { 1: { wrangle: pick([P(0), P(3)]) }, 4: { unmask: pick([P(0)]) } })).toMatchObject({ kind: "count", n: 1 });
     expect(s.cards[0]).toBe("centaur");
+  });
+});
+
+describe("Day Mare", () => {
+  const centre: RoleId[] = ["phoenix", "sentry", "centaur"];
+  it("compares the cards two players hold after the night's moves, not the ones they were dealt", () => {
+    const s = state(["daymare", "wrangler", "werewolf", "sage", "werewolf"], centre);
+    expect(dayCompare(s, 0, 2, 4)).toEqual({ kind: "compare", slots: [P(2), P(4)], same: true });
+    night(s, { 1: { wrangle: pick([P(2), P(3)]) } });
+    expect(dayCompare(s, 0, 2, 4)).toMatchObject({ same: false });
+    expect(dayCompare(s, 0, 3, 4)).toMatchObject({ same: true });
+  });
+  it("is fooled by a card that passes for another", () => {
+    const s = state(["daymare", "palefoal", "werewolf", "sage", "rustler"], centre);
+    expect(dayCompare(s, 0, 1, 3)).toMatchObject({ same: true });
   });
 });

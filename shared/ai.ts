@@ -256,6 +256,7 @@ export function powerOptions(view: SeatView): string[] {
   const day = view.day ?? {};
   const powers = (view.you?.powers ?? view.powers ?? null) as string[] | null;
   if (day.yourCut) out.push(`{"command":"day.cutLine","args":{"seat":<n>}}: ${day.yourCut}`);
+  if (day.yourQuestion) out.push(`{"command":"day.compare","args":{"a":<seat>,"b":<seat>}}: ${day.yourQuestion}`);
   if (day.yourSwap?.none) out.push(`{"command":"day.queueSwap","args":{"a":<seat>,"b":<seat>}}: ${day.yourSwap.none}`);
   for (const p of powers ?? []) out.push(p);
   return out;
@@ -354,7 +355,7 @@ export function parseDecision(kind: AiTurnKind, answer: unknown): AiDecision {
 }
 
 /** Day powers an AI may use through a SPEAK answer (each still checked by the registry and the dispatcher). */
-export const AI_POWER_COMMANDS = ["day.cutLine", "day.queueSwap", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal"] as const;
+export const AI_POWER_COMMANDS = ["day.cutLine", "day.compare", "day.queueSwap", "chat.sendSigned", "chat.sendReport", "chat.forgeSeal"] as const;
 
 export interface Command { id: string; args: Record<string, unknown> }
 /**

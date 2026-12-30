@@ -235,3 +235,20 @@ test("a difference applied gives the new document, whatever changed", () => {
   expect(apply(undefined, changeOf("rooms", undefined, b))).toEqual(b);
   expect(apply(a, changeOf("rooms", a, undefined))).toBeUndefined();
 });
+
+describe("the Day Mare's question", () => {
+  test("is asked once, in the discussion, and only its player learns the answer", async () => {
+    const { t, code, run, timer } = await table(["daymare", "werewolf", "sage", "rustler", "centaur", "sentry", "werewolf", "phoenix"]);
+    const journal = async (who: typeof ada) => JSON.stringify(((await t.withIdentity(who).query(api.rooms.view, { code })) as Json).game.mine.journal);
+    await run(ada, "game.start");
+    await expect(run(ada, "day.compare", { a: 1, b: 2 })).rejects.toThrow();
+    await timer("nightEnds");
+    await expect(run(bo, "day.compare", { a: 0, b: 2 })).rejects.toThrow();
+    await expect(run(ada, "day.compare", { a: 0, b: 1 })).rejects.toThrow();
+    const before = await journal(bo);
+    expect(await run(ada, "day.compare", { a: 1, b: 2 })).toMatchObject({ sameTeam: false });
+    expect(await journal(ada)).toContain("compare");
+    expect(await journal(bo)).toBe(before);
+    await expect(run(ada, "day.compare", { a: 2, b: 3 })).rejects.toThrow();
+  });
+});

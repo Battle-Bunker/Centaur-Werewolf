@@ -142,6 +142,7 @@ The table dates from the first split; later cards are not all listed. The primar
 | Keen-Eye | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Mystic Wolf (a Werewolf who may see a player's card); never tested |
 | Sleeper | W | extended | added 23 Dec 2026 to match One Night Ultimate Werewolf's Dream Wolf (a Werewolf the pack knows, who learns nothing); never tested |
 | Show Pony | C | extended | added 24 Dec 2026: its count checks who really looked at it; not yet played |
+| Day Mare | C | extended | added 30 Dec 2026: the Assayer's question asked in the discussion, once the talk has shown which two players to ask about; not yet played |
 | Signet | C | extended | M3 coarse only (2 games); needs a seal forger |
 | Gleaner | C | extended | results contaminated by the Gleaner leak (before 13:00 UTC); Q4 copiers talk-dead (path 1.0); see question 2 |
 | Phoenix | P | **primary** | (a)(c) the Pyre's core; in two of the three top rosters |
