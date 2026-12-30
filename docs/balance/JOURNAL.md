@@ -33,6 +33,13 @@ still count; the nights are new.
 - 10:06, from Chris: the run is a continuous process, with no stopping point but the end of the quota, and it should also reason about roster design,
   the process and what to measure. So the 13:15 cutoff became 13:45 (only to keep out of the new week), 8 more workers make 24, and a designer
   works beside the games ([DESIGNER.md](DESIGNER.md)).
+- 10:10, **Process.** New `deals.ts` forecasts a deck from its make-up (Centaur-Werewolf-Pyre cards), from 913 games. It explains the six-seat problem:
+  PY6, AS6, TS6, BL6, MF6 and AM6 are all 4-3-2, forecast 28/49/24 with 19% lopsided deals. The most even six-seat make-up is 4-2-3 (29/40/32, 5%),
+  which nobody has played under the usual rules; then 5-2-2 (34/40/25, none), which DF6 is: 29/34/37 after 35 games. At seven seats it is 5-2-3, which P7 is.
+- 10:10: KA6, 4-2-3, queued first: AS6 with one Werewolf changed to a Kindler. It is also the Kindler's home. Predicted 29/40/32; refuted if the Werewolves
+  stay over 46% at 50 games. DF6 goes on to 80 games.
+- 10:10, **Process.** New `suspense.ts` asks whether the talk's second half matters. In 77% of 1,293 games the front suspect at half-time is the one
+  eliminated. Rosters differ no more than chance in it (F 1.2), so it is a trait of the talk, not of decks. What the 23% have in common is the question.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

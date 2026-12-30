@@ -102,6 +102,25 @@ When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `
 - Tell Chris in one short message: the best rosters, the cards changed and why, what principle predicted best, and any
   decision that is his (usually whether a roster becomes a recommended preset).
 
+## Screen decks first
+
+`npx tsx sim/balance/deals.ts` forecasts a deck from its make-up alone: how many Centaur, Werewolf-team and Pyre cards it holds. It costs nothing,
+and forecast from the games of the others it comes closer to a roster (8.3 points off) than calling it average does (9.3; chance alone gives about
+6). So ask it before queueing a deck, and look at **lopsided deals**: Chris wants fewer nights that favour one team, and this is their share. What a
+roster does beyond the forecast is the work of its cards. It knows only three-team decks, without "one of each in the centre".
+
+## What we measure
+
+| Question | Measure | Where |
+| --- | --- | --- |
+| Can every team win? | shares, P(balanced) | `report.ts` |
+| Does the deal decide too often? | lopsided deals | `deals.ts` |
+| Does the talk decide? | flips | `report.ts` |
+| Does the cleverer side win? | follows, sway | `report.ts`, `skill.ts` |
+| Is the second half of the talk worth having? | escaped: the front suspect at half-time was not eliminated | `suspense.ts` |
+
+Drop a measure that no decision used in two runs, and add one when a finding came from reading that a number could have shown.
+
 ## A run has no last step
 
 Chris, 30 December 2026: a run is a continuous process that also reasons about roster design, about this process, and about
