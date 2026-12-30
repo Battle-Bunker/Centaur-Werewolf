@@ -69,6 +69,7 @@ Found in the second set, so checked on the 72 replays (same kind of night, new t
 
 (Evenness is 1 minus the sum of the squared team shares: 0.50 for 4-1-1, 0.67 for 2-2-2.)
 
+- **It is having a partner, not being Pyre.** 3-2-1 and 3-1-2 nights are marked alike, about 1 mark above 3-1-1 and 4-1-1; with both small teams doubled about 0.4 more (design-notes.md, 11:07 UTC).
 - **Decks can hardly be told apart by marks.** Over 34 decks they explain no more than chance, and a deck's marks in the first set say nothing about its marks in the second. PF5 and XD5 were dull both times.
 - **Same night, other talk:** 0.01 between 72 pairs of replays (-0.23 to 0.23).
 

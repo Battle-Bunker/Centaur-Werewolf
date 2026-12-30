@@ -2,6 +2,31 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 11:07 UTC: a partner, not a Pyre partner; and what makes a late Centaur win
+
+**A partner for either small team is what lifts a night.** With the share of Haiku seats allowed for, 3-2-1 and 3-1-2 nights are marked alike (difference 0.01 ± 0.30; 47 and 50 nights). Either beats 3-1-1 by
+1.06 ± 0.30 and 4-1-1 by 0.97 ± 0.37. Both small teams doubled beats one doubled by 0.37 ± 0.18. The third Pyre card stays the better way to give company only because a third Werewolf breaks the balance.
+
+**Late, earned Centaur wins** (mark 7 or more): 47 of 474 games, none on the 39 nights of 3-1-1. Their deciding clue came from the talk (who knew something before it was said), from counting copies of a card, from
+joining scraps about a moved card, or from a bargain with the third team that somebody broke. They go with longer talks and with fewer players who simply looked at a card. All of this was found by searching, so
+it may be luck. One such find, the Herder (4 of 10), was checked on fresh HD7 games and failed: 1 of 12 with the Herder dealt, 3 of 10 without.
+
+**Registered before reading any gbo4 game**, by night, Haiku share allowed for:
+
+| nights at dawn | gap found on old games | my forecast on fresh ones | refuted if |
+|---|---|---|---|
+| one small team doubled over x-1-1 | 1.1 | 0.8 | under 0.4 |
+| both doubled over one doubled | 0.4 | 0.2 | under 0 |
+
+My forecast is lower because a gap picked for its size usually shrinks.
+
+**A card to test the timing of information: the Day Mare** (Centaur, draft pull request). "Once during the discussion, choose two other players. You learn whether their cards are on the same team, but not which."
+It is the Assayer's question, asked when the talk has shown which two to ask about. A first version looked at a card; the lead pointed out that this goes against the finding above, since a look ends reasoning.
+
+- The test: DM6 against NA6 (4-2-3), the same deck but for Day Mare or Assayer, so only the moment of the question differs.
+- Drop the card if, in the first 20 games where it is dealt to a player, it goes unused in more than 5, or is used in the first third of the talk in more than half: then the timing is not a choice.
+  Drop it also if DM6 is marked 0.3 or more below NA6 at 40 games a side (one standard error is about 0.36, so a small gain or loss cannot be seen).
+
 ## 30 December, 10:57 UTC: designing for interesting games, with a wide range for balance
 
 Chris, 10:37 UTC: win rates may lie anywhere between a team's share of the cards and an even third; what counts is how often a deck makes an interesting game. Method and evidence: INTERESTING.md.
