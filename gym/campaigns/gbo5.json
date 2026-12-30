@@ -13,8 +13,8 @@
   "TS7"
  ],
  "draws": 300,
- "probe": 30,
- "maxGames": 340,
+ "probe": 60,
+ "maxGames": 650,
  "members": [
   "odette",
   "bastian",
@@ -57,15 +57,15 @@
  ],
  "note": "30 Dec 2026, epoch gym-4 (docs/gym/PLAYERS.md). Three-Pyre decks (IN5 IN6 IN7 WP6 P7) against two-Pyre decks (DF5 DF6 HD7 TD6 TS7), one replay a night, on the more human tables. Also the first games of the ten new players, for their authors' second round. Follows gbo4, which stopped early because its tables were replaced.",
  "target": {
-  "IN5": 34,
-  "IN6": 34,
-  "IN7": 34,
-  "WP6": 34,
-  "P7": 34,
-  "DF5": 34,
-  "DF6": 34,
-  "HD7": 34,
-  "TD6": 34,
-  "TS7": 34
+  "IN5": 60,
+  "IN6": 60,
+  "IN7": 60,
+  "WP6": 60,
+  "P7": 60,
+  "DF5": 60,
+  "DF6": 60,
+  "HD7": 60,
+  "TD6": 60,
+  "TS7": 60
  }
 }
