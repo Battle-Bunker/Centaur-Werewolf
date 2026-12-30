@@ -30,6 +30,9 @@ still count; the nights are new.
   Refuted if another small deck with both is even.
 - 09:48: two new decks between the camps, each one card from AS6: AF6 (Moonsage -> second Foal) and AW6 (a Werewolf -> second Foal).
   Predicted: Werewolves 32 to 42% in both. Outside 25 to 45% refutes it. TS6 is no improvement on AS6.
+- 10:06, from Chris: the run is a continuous process, with no stopping point but the end of the quota, and it should also reason about roster design,
+  the process and what to measure. So the 13:15 cutoff became 13:45 (only to keep out of the new week), 8 more workers make 24, and a designer
+  works beside the games ([DESIGNER.md](DESIGNER.md)).
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

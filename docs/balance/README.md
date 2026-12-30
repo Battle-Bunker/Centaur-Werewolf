@@ -22,7 +22,7 @@ that becomes the **lead** and follows this page.
 | Part | Who | Owns |
 | --- | --- | --- |
 | Lead | one thread, Opus | the question, the quota, the queue, the pin, the decisions, the journal |
-| Role designer | one thread, Opus | new cards, reworked cards, shorter texts, roster proposals |
+| Role designer | one thread, Opus, all run long ([DESIGNER.md](DESIGNER.md)) | why decks play as they do, roster proposals, new and reworked cards, shorter texts |
 | Forecaster (only when PREDICT.md says so) | one thread launching blind predictors | forecasts before play, scores after, better principles |
 | Workers | many threads | playing and recording games, nothing else |
 
@@ -102,15 +102,28 @@ When quota or time is out: `cli.ts pause`, `record`, `sim/gamedb/cli.ts sync`, `
 - Tell Chris in one short message: the best rosters, the cards changed and why, what principle predicted best, and any
   decision that is his (usually whether a roster becomes a recommended preset).
 
+## A run has no last step
+
+Chris, 30 December 2026: a run is a continuous process that also reasons about roster design, about this process, and about
+what is worth measuring, and it goes on until the quota is gone. So:
+
+- The cycle in step 5 repeats until the usage limit stops it. Answering the questions is no reason to stop: choose the next ones, and
+  keep the queue longer than the quota (`maxGames` high).
+- The designer works beside the games, and what it finds decides what the workers play next.
+- About every third cycle the lead looks at the process instead of the decks: which rule of this page wasted games, which measure would
+  have shown the finding sooner, which number no decision ever used. Change the page or the tool there and then, and log it under **Process**.
+- Any minute can be the last. Merge findings after every cycle; there may be no step 6. The next run finishes what is missing.
+
 ## The weekly run
 
 A scheduled task in the project, "Weekly werewolf balance run", starts a lead every Wednesday at 7:11 PM Sydney time, on the
-quota left that week. Its prompt holds the times and the hand-over to workers. What differs from a run Chris asks for:
+quota left that week. What differs from a run Chris asks for:
 
-- `stopNewGamesAt` is Thursday 12:15 AM Sydney or 13:15 UTC on Wednesday, whichever is earlier, so the last batches end before
-  the 1 AM reset. Set it before `resume`, in `gym/policy.json` and in `$GYM_HOME/live.json`, which overrides it.
+- It ends when that week's quota does. The limit resets on Thursday at 1:00 AM Sydney time and the run must not eat into the new week, so
+  `stopNewGamesAt` is 15 minutes before the reset (a game takes about 13). It is a guard, not a plan: use enough workers to run out before it. Set it before
+  `resume`, in `gym/policy.json` and in `$GYM_HOME/live.json`, which overrides it.
 - A worker that hits the usage limit is restarted automatically just after the reset, and only its own session can cancel that.
-  So slow down near the expected end, and leave the gym paused and past its cutoff: a restarted worker then stops at once.
+  Being cut off is expected. Past its cutoff the gym starts nothing, so a restarted worker stops at once.
 
 ## Rules for cards
 
