@@ -115,14 +115,14 @@ const HANDLERS: Record<ServerId, Handler> = {
     return startCheck(ctx, s!.room._id);
   },
   "room.addAI": async (ctx, s) => {
-    await ctx.db.insert("players", { room: s!.room._id, name: aiName(s!.players.map(p => p.name)), bot: false, ai: { addedBy: s!.me!._id } });
+    await ctx.db.insert("players", { room: s!.room._id, name: s!.room.ai?.names?.find(n => !s!.players.some(p => p.name === n)) ?? aiName(s!.players.map(p => p.name)), bot: false, ai: { addedBy: s!.me!._id } });
   },
   "room.setAITier": async (ctx, s, a) => {
     await ctx.db.patch(s!.room._id, { ai: { ...(s!.room.ai ?? { driver: "server" }), tier: a.tier } });
   },
-  "ai.connectRunner": async (ctx, s) => {
+  "ai.connectRunner": async (ctx, s, a) => {
     const key = secret("cwr");
-    await ctx.db.patch(s!.room._id, { ai: { tier: s!.room.ai?.tier ?? "strong", driver: "external", runnerKeyHash: await sha256(key) } });
+    await ctx.db.patch(s!.room._id, { ai: { tier: s!.room.ai?.tier ?? "strong", driver: "external", runnerKeyHash: await sha256(key), ...(a.talkSeconds ? { talkSeconds: a.talkSeconds } : {}), ...(a.names?.length ? { names: a.names } : {}) } });
     return { key };
   },
   "room.sitOut": async (ctx, s, a) => {

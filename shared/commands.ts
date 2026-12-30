@@ -254,7 +254,11 @@ export const COMMANDS = [
   define({
     id: "ai.connectRunner", perceivable: false, title: "Connect an AI runner", group: "room", runs: "server", effect: "write", confirm: "none", caller: "host", contexts: ["lobby"],
     description: "Creates a secret key with which a runner process on your own machine (sim/ai-runner.ts) answers this table's AI turns, instead of the server. Returns the key once. Creating a new one replaces the old.",
-    tooltip: "Play this table's AI players from your own machine.", keywords: ["ai", "runner", "local", "key"], params: none,
+    tooltip: "Play this table's AI players from your own machine.", keywords: ["ai", "runner", "local", "key"],
+    params: z.object({
+      talkSeconds: z.number().int().min(30).max(3600).optional().describe("With only AI players seated: end the discussion after this much talk, counted as if it were spoken aloud."),
+      names: z.array(z.string().trim().min(1).max(24)).max(AI_MAX_SEATS).optional().describe("Names for the AI players added after this, in order."),
+    }).strict(),
     surfaces: { except: ["mcp"], because: "consent" },
   }),
   define({

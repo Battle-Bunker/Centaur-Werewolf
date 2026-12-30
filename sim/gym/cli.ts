@@ -46,8 +46,11 @@ interface Policy { campaign: string; timers: { dusk: number; day: number; vote: 
 interface Player { member?: string; id: string; model: "opus" | "sonnet" | "haiku"; style: string; strategy: string; parent?: string; retired?: boolean }
 interface Campaign { id: string; rosters: string[]; /** Played only once every draw of `rosters` is settled or claimed. */ later?: string[]; draws: number; /** Old style (c1): seat-prompt players in gym/family/<id>.json. */ players?: string[]; /** New style: family members (gym/family/players/<id>.json, docs/design/ai-family.md) crossed with models. */ members?: string[]; models?: Tier[]; mix?: "random" | "single"; weight?: Record<string, number>;
   /** "random" (default): random-target night, so a draw is deal + night and only the day is replayed.
-   * "played": seats choose their night actions, so a draw is the deal only and night play counts toward skill. */
+   * "played": seats choose their night actions, so a draw is the deal only and night play counts toward skill. Skewed
+   * draws stay random even then: their models are dealt by team at dawn. */
   night?: "random" | "played";
+  /** Lengths of the discussion in seconds of talk, counted as if spoken aloud (shared/ai.ts spokenSeconds); each draw has one of them. */
+  talkSeconds?: number[];
   /** Seed namespace of the draws (default: the campaign id). Set it to an earlier campaign's id to keep replaying its draws. */
   seeds?: string;
   /** "depth" (default): finish draws that are already started before opening new ones; "breadth": fewest replays first. */
@@ -78,7 +81,7 @@ const seatsOf = (r: Roster) => r.recommended ?? (r.deck!.length - (r.center ?? 3
 
 // ───────────── ledger rows ─────────────
 interface Claim { at: string; session: string; unit: string; label: string; seats: number; players: string[]; release?: boolean }
-interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; /** A skewed game: which team was dealt the strong tier. */ arm?: Arm; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; sha?: string; roleKey?: string; deck?: string[]; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; /** Exact model id the seat ran on. */ servedModel?: string; dealt: string; held: string; team: string; /** Skewed games: the team when the night ended. */ dawn?: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
+interface GameRow { at: string; session: string; unit: string; label: string; campaign: string; roster: string; draw: string; seeds?: string; night?: "random" | "played"; /** The table clock this game had. */ talkSeconds?: number; /** A skewed game: which team was dealt the strong tier. */ arm?: Arm; rosterKey?: string; dealSeed?: number | null; nightSeed?: number | null; raw?: string; epoch: string; sha?: string; roleKey?: string; deck?: string[]; fingerprint: string | null; valid: boolean; why?: string; winner: string; winningTeam: string | null; pyreWon: boolean | null; teams: string[]; outcome: string; seats: { seat: number; player: string; model: string; /** Exact model id the seat ran on. */ servedModel?: string; dealt: string; held: string; team: string; /** Skewed games: the team when the night ended. */ dawn?: string; won: boolean; votedFor?: unknown; randomVote?: boolean }[]; turns: number; errors: string[]; seconds: number; messages: number }
 
 // ───────────── fold: everything derived ─────────────
 /** Outcome of a game as one label: the main winning team, plus "+pyre" when the Pyre also won. */
@@ -220,7 +223,7 @@ function next() {
     takenDraw.set(cd.draw, k + 1); slots -= cd.seats;
     return true;
   };
-  if (c.skew && (c.order !== "explore" || !has("start") || (c.night ?? "random") !== "random")) { console.error("A campaign with `skew` needs order \"explore\", random nights and --start: tiers are dealt when the game reaches dawn."); process.exit(2); }
+  if (c.skew && (c.order !== "explore" || !has("start"))) { console.error("A campaign with `skew` needs order \"explore\" and --start: tiers are dealt when the game reaches dawn."); process.exit(2); }
   /** Games a draw should get: perBatch replays, or once (or `blocks` times) round the teams of a skewed one. */
   const wanted = (r: Roster, draw: string) => {
     if (!isSkewed(c.skew, dnum(draw))) return perBatch;
@@ -269,8 +272,8 @@ function next() {
   for (const u of picked) {
     const r = roster(u.rid); const d = Number(u.draw.split("/d")[1]);
     const seed = hash(`${ns}/${u.draw}`);
-    const night = c.night ?? "random";
-    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, ...(r.mustDeal ? { mustDeal: r.mustDeal } : {}), playtest: true, timers: p.timers, scenario: { dealSeed: seed, seed: seed + d, ...(night === "random" ? { night: "random" } : {}) }, note: `gym ${u.unit}`, ...(u.seats[0].player.member ? { players: u.seats.map(s => s.player.member!) } : {}) };
+    const night = isSkewed(c.skew, d) ? "random" : c.night ?? "random", talkSeconds = c.talkSeconds?.[hash(`talk/${u.draw}`) % c.talkSeconds.length];
+    const game = { label: u.label, ...(r.recommended ? { recommended: r.recommended } : { deck: r.deck, center: r.center ?? 3 }), rules: r.rules ?? {}, ...(r.mustDeal ? { mustDeal: r.mustDeal } : {}), playtest: true, timers: p.timers, ...(talkSeconds ? { talkSeconds } : {}), scenario: { dealSeed: seed, seed: seed + d, ...(night === "random" ? { night: "random" } : {}) }, note: `gym ${u.unit}`, ...(u.seats[0].player.member ? { players: u.seats.map(s => s.player.member!) } : {}) };
     const spec = `${HOME}/specs/${u.label}.json`;
     writeFileSync(spec, JSON.stringify({ games: [game] }, null, 1));
     append("claims", { unit: u.unit, label: u.label, seats: u.seats.length, players: u.seats.map(s => (isSkewed(c.skew, d) ? s.player.member! : s.player.id)) });
@@ -317,23 +320,23 @@ const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.i
 
 /** What one seat subagent is told: the loop, fair-play rules, and its player's strategy (the family member). */
 function seatPrompt(label: string, seat: number, pl: Player) {
-  return `You are one AI player in a test game of Centaur Werewolf, a one-night hidden-role social deduction game. You play seat ${seat} of game ${label}, through files.
+  const me = `npx tsx sim/seat.ts ${QUEUE} ${label} ${seat}`;
+  return `You are one player in a game of Centaur Werewolf, a one-night hidden-role game. You play seat ${seat} of game ${label} through ONE command, always run from /home/user/Centaur-Werewolf with Bash (timeout 120000):
 
-First, once: write your own exact model id (your environment notes name it, like claude-xxx-0-0) with: echo <model id> > ${QUEUE}/briefs/${label}-${seat}.model
+  ${me}
 
-Loop:
-1. Run (Bash, from /home/user/Centaur-Werewolf): npx tsx sim/seat.ts ${QUEUE} ${label} ${seat}
-   - "has not started yet" or "No turn for you yet": run the same command again.
-   - "GAME OVER": stop and reply with just "done".
-   - Otherwise it printed your turn: a request and the file to write your answer to.
-     A long turn, like your first, comes in parts: run the same command again to read the next part, before you answer.
-2. Decide, then write exactly the ONE JSON object the turn asks for, nothing else, with the Write tool to that file. Be quick: a late answer is lost.
-3. Go to 1. Only "GAME OVER" ends the game, often after 20 minutes or more. Never stop before it, however long it is quiet: a game that one player leaves is thrown away.
+It waits for your turn and prints it. To answer a turn, run the same command with your ONE JSON object on its standard input; it sends the answer, waits for your next turn and prints that:
 
-Fair play, strict: read only what that command prints for your seat. Never list, open or search any other file or directory (not other seats' turns, not the repository, not the server or its logs). Never redirect or copy output to a file of your own: other seats share /tmp and you could read theirs. Use no tools except those Bash commands and the Write tool for your answer. Never post, message or notify anyone, and call no MCP or messaging tool, even after the game is over. Play to win for the team of the card you hold, as the instructions say.
+  ${me} <<'JSON'
+  {"notes": "...", ...}
+  JSON
 
-${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}
-Your final reply is just "done".`;
+Before the first turn, once: echo <your exact model id, as your environment notes name it> > ${QUEUE}/briefs/${label}-${seat}.model
+"Run the same command again" or a turn that comes in parts: run it again without an answer. "GAME OVER": stop and reply with just "done". Only GAME OVER ends the game, often after 20 minutes or more. Never stop before it, however quiet it is: a game that one player leaves is thrown away. Answer quickly, without text between commands: think in proportion to the decision, a remark at a table is not an essay.
+
+Fair play, strict: know only what that command prints for you. Never list, open, search or write any file, and use no other command and no other tool. Never message anyone, even after the game. Play to win for the team of the card you hold.
+
+${pl.member ? "" : `Your playing style (player "${pl.id}"): ${pl.style}\n${pl.strategy}\n`}`;
 }
 
 /** The exact model id a seat ran on, as the seat itself wrote it down (its brief asks; the Agent tool only knows
@@ -366,7 +369,7 @@ function record() {
     else if (missing > Math.max(2, answered * 0.15)) why = `${missing} turns unanswered`;
     const teams = [...new Set(g.seatsResult.map((s: any) => s.team).filter(Boolean))] as string[];
     const row: Omit<GameRow, "at" | "session"> = {
-      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", ...(meta.arm ? { arm: meta.arm } : {}), rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, sha, roleKey: roleKey(g.deck), deck: g.deck, fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
+      unit: meta.unit, label, campaign: meta.campaign, roster: meta.roster, draw: meta.draw, seeds: meta.seeds ?? meta.campaign, night: meta.night ?? "random", ...(g.talkSeconds ? { talkSeconds: g.talkSeconds } : {}), ...(meta.arm ? { arm: meta.arm } : {}), rosterKey: rosterKeyOf(g), dealSeed: g.dealSeed, nightSeed: g.nightSeed, raw: `runs/${SESSION}/${label}`, epoch: HARNESS_EPOCH, sha, roleKey: roleKey(g.deck), deck: g.deck, fingerprint: g.fingerprint, valid: !why, ...(why ? { why } : {}),
       winner: g.winner, winningTeam: g.winningTeam, pyreWon: g.pyreWon, teams: g.pyreWon || teams.includes("pyre") ? [...new Set([...teams.filter(t => t !== "nobody"), "pyre"])] : teams.filter(t => t !== "nobody"), outcome: outcomeOf(g),
       seats: g.seatsResult.map((s: any) => { const pm = meta.players.find(x => x.seat === s.seat) ?? { player: "?", model: "?" }; return { seat: s.seat, player: pm.player, model: pm.model, servedModel: servedModel(label, s.seat), dealt: s.dealt, held: s.held, team: s.team, ...(meta.dawn ? { dawn: meta.dawn[s.seat] } : {}), won: !!s.won, votedFor: s.votedFor, randomVote: s.randomVote }; }),
       turns: g.turns, errors: g.errors, seconds: g.seconds, messages: g.messages,

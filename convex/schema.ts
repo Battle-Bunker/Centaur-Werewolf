@@ -43,7 +43,11 @@ export default defineSchema({
      * Anthropic API, only where ANTHROPIC_API_KEY is set; "external": a runner process holding this room's runner key,
      * stored as a hash), and the model tier the server driver uses.
      */
-    ai: v.optional(v.object({ driver: v.union(v.literal("server"), v.literal("external")), tier: v.union(v.literal("strong"), v.literal("fast")), runnerKeyHash: v.optional(v.string()) })),
+    ai: v.optional(v.object({ driver: v.union(v.literal("server"), v.literal("external")), tier: v.union(v.literal("strong"), v.literal("fast")), runnerKeyHash: v.optional(v.string()),
+      /** Simulations: the discussion ends after this much talk, measured as if spoken aloud (shared/ai.ts spokenSeconds). */
+      talkSeconds: v.optional(v.number()),
+      /** Simulations: names for the AI players, in the order they are added. */
+      names: v.optional(v.array(v.string())) })),
   }).index("code", ["code"]).index("runner", ["ai.runnerKeyHash"]),
 
   players: defineTable({
