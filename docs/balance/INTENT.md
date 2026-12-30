@@ -53,4 +53,9 @@ How that is measured: [SKILL.md](SKILL.md).
   settled before hearing the others (24 December). Never mix results from before this (epoch gym-2 and older) with newer ones.
 - Kindlers are the Centaurs' second priority when they face no Werewolf. Never write that they become or count as Werewolves.
 
+- The run never finishes by itself (30 December): "It should be a continuous process that includes reasoning about roster design and
+  the meta level process of this process itself including thinking about what measures would be useful to track to optimise towards a better
+  game etc. it should not have a finite stopping point but should always run until quota exhaustion." The week's quota is meant: nothing is played after
+  the reset.
+
 Add a decision here, dated, when Chris makes one that outlives the run.
