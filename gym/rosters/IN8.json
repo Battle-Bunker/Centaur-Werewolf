@@ -1,0 +1,20 @@
+{
+ "id": "IN8",
+ "name": "Eight Thieves' Fire",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "hollowsage",
+  "phoenix",
+  "lure",
+  "stoker",
+  "sage",
+  "rustler",
+  "cutpurse",
+  "centaur",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {},
+ "note": "Designed for interest, not for balance alone: a third Pyre card so that the Phoenix usually has a partner, and card-looks made by thieves (Rustler, Cutpurse), so that a true look can go stale. Forecast from its counts 36/36/28. See docs/balance/INTERESTING.md. (30 Dec 2026, run gbo3)"
+}
