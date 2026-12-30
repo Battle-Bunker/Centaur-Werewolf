@@ -98,6 +98,13 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 - 12:10, are the new tables better? The designer's blind pairs, 28 of 40: 6.29 against 6.11, not shown. Fewer dull games (1 against 8) and fewer very good ones (5 against 10): too many players
   invent stories at once. I read two whole games: the talk is the most natural so far, but honest Centaurs lie as a habit, and six of the players share one dialect. Both went to the authors.
 - 12:10, targets cut to 24 a deck, because the queue had filled DF5 and IN5 first and the quota allows about 200 more games.
+- 12:28, **two registered ideas refuted** on the new tables (116 gbo5 games read blind). A small team with a partner: forecast +0.8, refuted under 0.4, found -0.27 (give or take 0.36). Three-Pyre over
+  two-Pyre decks: forecast +0.4, found -0.48 (0.26). Judge IN5 to IN7 on balance alone. Old against new tables, all 42 pairs: +0.12 (0.36), not shown; the narrower spread did not hold up either.
+  What holds in both sets: Haiku seats cost marks, and longer talks are marked higher.
+- 12:30, *about the process*: across 40 decks and two kinds of table, no deck has been shown to be more interesting than another. What moves the marks is who plays and how long they talk. The next
+  test uses the talk clock, which gbo5 draws by chance (5, 7 or 10 minutes): marks by the clock given, not by the length played.
+- 12:30, gbo5 changes course: 139 games in, 300 an hour now with 24 workers. The rest go to what Chris can use: the built-in decks (Pyre Six, Assayer Six, Pyre Seven, Pyre Eight) and the best
+  alternatives (DF6, TD6, AF6, WP6, TS7) on the more human tables. Question: do Pyre Six and Assayer Six still lean to the Werewolves (57% and 46% on the old ones)? Yes if above 45% over 30 games.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

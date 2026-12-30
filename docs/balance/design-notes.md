@@ -2,6 +2,36 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 12:30 UTC: two of my ideas fail on the new tables
+
+116 games of gbo5 read blind (DF5, DF6, IN5, IN6, a few IN7 and TD6). Haiku share allowed for.
+
+| registered idea | forecast | found | verdict |
+|---|---|---|---|
+| a night where a small team has a partner, over x-1-1 (84 games with all three teams) | +0.8, refuted under 0.4 | -0.27 ± 0.36 | **refuted here** |
+| both small teams doubled, over one | +0.2, refuted under 0 | +0.93 ± 0.52 (only 7 such nights) | open |
+| three-Pyre decks over two-Pyre decks | +0.4 | -0.48 ± 0.26 | **refuted here** |
+
+- On the old tables the first gap was 0.85 to 1.06. Two readings: it was picked for its size out of many ideas; or livelier players fill a 3-1-1 night with a story of their own, so the partner is no longer needed.
+  The old and new tables differ in too much to tell which.
+- So a third Pyre card is **not** a way to more interest. Judge IN5 to IN7 by balance alone, like any deck.
+- What holds in every set: weaker players cost marks (Haiku share from none to all: -3.2 ± 0.8 here, -2.2 before), and longer talks score higher (+0.5 ± 0.2 for ten more messages here).
+- DF6 has the best average (7.40 in 15 games). Decks topped tables before and fell back (TS7), so this is a question for fresh games and not a finding.
+
+**A guess to test, registered 12:33 UTC before reading more than two games of TD6 or any of WP6.** In the DF6 stories the lone Werewolf often sees that the suspect is the Phoenix and must save them by telling the
+truth, which nobody believes. New players grasp the Pyre's rule, so even a 3-1-1 night has this three-way bind. DF6 and TD6 also hide one of their two Werewolves behind a Foal's face. If that helps, TD6
+should be marked about 0.4 above WP6, which has two plain Werewolves. Refuted at 0 or below, with about 20 games of each. The standard error will be about 0.5, so only a clear failure or a clear success would show.
+
+**The talk clock, forecast written 12:36 UTC before any mark was compared by clock.** gbo5 draws 5, 7 or 10 minutes by chance for each night, so the clock given is an experiment; how long a game ran is not.
+Allowing for deck and Haiku share, 10 minutes over 5: forecast +0.3. Worth telling Chris at +0.5 or more with the standard error under half the gap; no effect if within 0.2 of zero with a standard error
+under 0.25; otherwise not shown. For skewed over unskewed nights: forecast -0.2 (one side has less to say), with the caution that unskewed nights were chosen by the players and skewed ones drawn at random.
+
+## 30 December, 12:17 UTC: the new tables, all 42 pairs
+
+- 6.19 on the new tables against 6.07 on the old: +0.12 ± 0.36. By the registered rule: **no difference shown**, neither better nor worse. My forecast was +0.4.
+- The narrower spread did not hold up. In the last 14 pairs dull games were 4 (new) against 3 (old) and very good ones 4 against 4. Over all pairs: dull 5 against 11, very good 9 against 14.
+- Decks: DF5, IN5, IN6, IN7. Players, clock and night choices changed together. New games take about 4 minutes instead of 12 to 28 (the lead's figure), so level marks are still worth having.
+
 ## 30 December, 12:12 UTC: are the new tables better? 28 of 40 pairs
 
 Registered at 11:45 UTC, before any gym-4 game was read: +0.4 marks for the new tables; better if above +0.7 at 40 pairs, worse if below -0.3, otherwise not shown. Each pair is one gym-3 and one gym-4 game of
