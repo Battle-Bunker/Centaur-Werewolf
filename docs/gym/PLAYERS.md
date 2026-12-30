@@ -56,9 +56,10 @@ was stopped. If the check stops seats again, take the new text out; do not hunt 
 
 ## Open
 
-- `.claude/agents/seat.md` defines a seat with Bash as its only tool, which should be cheaper. Still unproven: in its only test (30 Dec) the
-  local Convex server was down, the runner crashed at the start, and five seats polled for up to 74 minutes. Read the runner's log before
-  launching seats, and give sim/seat.ts a point at which it tells the seat to give up on a game that never starts.
+- `.claude/agents/seat.md` defines a seat with Bash as its only tool. Workers must use it from now on ([WORKER.md](WORKER.md)): on 30 December one player seems to have
+  called the live app's chat tool. Checked: such an agent has no ToolSearch and no connector tool. Not yet tried in a game, so begin the next run with one worker and one batch.
+- Read the runner's log before launching seats: on 30 December the local Convex server was down, so the game never started, and five of these
+  seats polled for up to 74 minutes. sim/seat.ts should tell a seat to give up on such a game.
 - A power whose answer comes in mid-talk (the Day Mare) may not reach the player: `seatBlock` shows what the night taught.
 - Longer clocks do make better games: 7 or 10 minutes beat 5 (docs/research/results/gbo5.md).
 - Some Haiku seats fall silent in long games: in gbo5-P7-d11-r1-3-34 a Haiku Werewolf never spoke, and the game still counted as valid.

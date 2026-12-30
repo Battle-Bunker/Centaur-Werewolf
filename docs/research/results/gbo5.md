@@ -45,6 +45,8 @@ Under 20 games a row is only a lead.
 
 ## Next run, first
 
+0. Before anything else: one worker, one batch with players of type `seat`, whose only tool is Bash ([WORKER.md](../../gym/WORKER.md)). On 30 December a player in gbo5-WP6-d5-r1-3-18 seems to have
+   called the live app's chat tool. The connector held no room grant, so it was almost certainly refused. gbo5-TD6-d15-r1-3-28 counts: its stray call came after the game had ended.
 1. 7 against 10 minutes of talk, dropping 5. Does a table of people agree?
 2. Six seats: DF6 against TD6 and AF6 on these tables, 60 games each. Is there a two-Pyre deck where the Pyre wins between 17% and 33%?
 3. The authors' second round of players: does it raise marks? Seat the old and the new versions together.
