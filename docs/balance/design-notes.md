@@ -2,6 +2,23 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 10:40 UTC: what the cards do decide
+
+If counts settle balance and players settle suspense, what is left for cards? Counted per night, how much of each thing the deck explains:
+
+| per night | explained by the deck |
+|---|---|
+| players who end the night on another team | 28% |
+| a Centaur saw a true Pyre player | 4% |
+| a look was falsified; a Centaur saw a true Werewolf; a Centaur cleared someone | 0 to 2% |
+
+So the one thing a host really picks with the cards is **how much the teams shift in the night**. Players per night who change team: DF5 0.1, HD7 and PF5 0.4, TS7 0.5, AS6 0.6, TD6 0.8,
+TS6 1.0, PY6 1.1, P7 1.7, P8 1.9, CA8 2.4. It costs no fairness: seats that changed team win about as often as those that kept theirs (784 seats: Centaur to Werewolf 43%,
+Centaur to Pyre 30%, Werewolf or Pyre to Centaur 34%; unchanged 46, 31 and 36%), and most know it by the vote.
+Use: when several balanced decks exist for a table size, offer a **calm** one and a **shifting** one instead of ranking them. At six: DF6 or KA6 against TD6. At seven: TS7 against P7.
+At eight both known decks shift (P8 1.9, CA8 2.4); the calm one is
+**KE8**, P8 with a Kindler for the Ember-Carrier (5-3-3, the Rustler its only swapper). Registered: 37/34/29, and under 1.0 changes of team per night.
+
 ## 30 December, 10:35 UTC: one ladder of decks instead of one deck per table
 
 Asked of the size model for every make-up of 5 to 8 seats with three and with four centre cards. The best counts turn out to depend on the
