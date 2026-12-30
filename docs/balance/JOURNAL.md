@@ -40,6 +40,14 @@ still count; the nights are new.
   stay over 46% at 50 games. DF6 goes on to 80 games.
 - 10:10, **Process.** New `suspense.ts` asks whether the talk's second half matters. In 77% of 1,293 games the front suspect at half-time is the one
   eliminated. Rosters differ no more than chance in it (F 1.2), so it is a trait of the talk, not of decks. What the 23% have in common is the question.
+- 10:15, from the designer ([design-notes.md](design-notes.md)): with the team sizes taken out, rosters hardly differ any more, so a one-card swap inside a team shows
+  nothing in under about 1,000 games. Hence off the queue: TS6, MF6, AM6, DF8, MP6, CD7, CA7. My 09:48 explanation of MF6 (two disguises) is
+  probably wrong: with the Moonsage and no Pale Foal dealt it went as badly. It is a 4-3-2 deck like the rest.
+- 10:15 to 10:35, new questions, with the predictions in the roster files: does one deck serve two table sizes, with a fourth card in the centre (WP5, WP6, WP7;
+  the gym had never played four, and most of the games people played on 23 December did)? Do overlooked cards play as evenly as familiar ones when the counts are right
+  (NH7, NH8, KC8, KE8)?
+- 10:35, 329 games, none invalid, 24 workers. **Question 1: yes.** DF6 (5-2-2) stands at 31/39/29 over 79 games, inside the 25 to 42% asked for. The three
+  5-2-2 decks together: 37/36/26 over 139 games, forecast 34/40/25.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
