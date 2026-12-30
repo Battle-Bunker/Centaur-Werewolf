@@ -48,6 +48,12 @@ still count; the nights are new.
   (NH7, NH8, KC8, KE8)?
 - 10:35, 329 games, none invalid, 24 workers. **Question 1: yes.** DF6 (5-2-2) stands at 31/39/29 over 79 games, inside the 25 to 42% asked for. The three
   5-2-2 decks together: 37/36/26 over 139 games, forecast 34/40/25.
+- 10:39, 341 games, from Chris (INTENT, "What a good roster is now"): the even split is no longer the aim. Balance is a relaxed range from a team's share of the players to an
+  even share, and good rosters are those that often make interesting games, judged also by reading them. `report.ts` and the scheduler now use the range. By it
+  the 4-3-2 decks still fall out (Werewolves 46 to 57% with two or three players of six), and decks that were called Centaur-heavy are fine: TD6 45/32/22, AF6, P8, PF5.
+  My bar for question 1 (25 to 42% each) is void; DF6 is inside the new range too.
+- 10:41, **quota**: perhaps 75 to 85% of the week is gone, and what is left buys more by reading games and building better players than by playing more with today's. Workers cut from 24 to 6;
+  they spread over 10 decks at 25 games each, for variety to read. The designer builds the reading panel, a new thread ("Make AI werewolf games feel human") the players.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

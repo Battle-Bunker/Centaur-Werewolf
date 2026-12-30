@@ -1,7 +1,7 @@
 /**
  * What a deck's make-up says about its balance, before anyone plays it (docs/balance/README.md, "Screen decks first").
  *
- *   npx tsx sim/balance/deals.ts                 the most even make-ups for 5 to 8 seats
+ *   npx tsx sim/balance/deals.ts                 the make-ups nearest the middle of the fair range (report.ts), 5 to 8 seats
  *   npx tsx sim/balance/deals.ts AF6 KA6 P8      forecasts for these rosters, beside what they did
  *   npx tsx sim/balance/deals.ts --check         does it work? each roster forecast from the games of all the others
  *
@@ -95,7 +95,8 @@ if (process.argv[1]?.endsWith("deals.ts")) {
   else for (const n of [5, 6, 7, 8]) {
     const all: { cards: Sizes; f: Forecast }[] = [];
     for (let w = 2; w <= 4; w++) for (let p = 1; p <= 4; p++) { const c = n + 3 - w - p; if (c >= 3) all.push({ cards: [c, w, p], f: forecast(model, [c, w, p], n) }); }
-    console.log(`\n${n} seats, 3 in the centre, most even first:`);
-    all.sort((a, b) => Math.min(...b.f.shares) - Math.min(...a.f.shares)).slice(0, 6).forEach(x => console.log(`  ${x.cards.join("-")}  ${split(x.f.shares)}  lopsided deals ${pc(x.f.lopsided)}%`));
+    console.log(`\n${n} seats, 3 in the centre, nearest the middle of the fair range first:`);
+    const off = ({ cards, f }: typeof all[number]) => Math.max(...cards.map((x, t) => Math.abs(f.shares[t] - (x / (n + 3) + 1 / 3) / 2)));
+    all.sort((a, b) => off(a) - off(b)).slice(0, 6).forEach(x => console.log(`  ${x.cards.join("-")}  ${split(x.f.shares)}  lopsided deals ${pc(x.f.lopsided)}%`));
   }
 }
