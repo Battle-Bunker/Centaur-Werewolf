@@ -1,0 +1,71 @@
+{
+ "id": "gbo5",
+ "rosters": [
+  "IN5",
+  "DF5",
+  "IN6",
+  "DF6",
+  "IN7",
+  "HD7",
+  "WP6",
+  "TD6",
+  "P7",
+  "TS7"
+ ],
+ "draws": 300,
+ "probe": 30,
+ "maxGames": 340,
+ "members": [
+  "odette",
+  "bastian",
+  "marlowe",
+  "winifred",
+  "casimir",
+  "philippa",
+  "dragan",
+  "isolde",
+  "fergus",
+  "tallulah",
+  "ledger",
+  "sphinx",
+  "prosecutor"
+ ],
+ "models": [
+  "opus",
+  "opus",
+  "sonnet",
+  "sonnet",
+  "haiku"
+ ],
+ "seating": "distinct",
+ "order": "explore",
+ "perBatch": 1,
+ "skew": {
+  "every": 4,
+  "pairs": [
+   [
+    "opus",
+    "sonnet"
+   ]
+  ]
+ },
+ "night": "played",
+ "talkSeconds": [
+  300,
+  420,
+  600
+ ],
+ "note": "30 Dec 2026, epoch gym-4 (docs/gym/PLAYERS.md). Three-Pyre decks (IN5 IN6 IN7 WP6 P7) against two-Pyre decks (DF5 DF6 HD7 TD6 TS7), one replay a night, on the more human tables. Also the first games of the ten new players, for their authors' second round. Follows gbo4, which stopped early because its tables were replaced.",
+ "target": {
+  "IN5": 34,
+  "IN6": 34,
+  "IN7": 34,
+  "WP6": 34,
+  "P7": 34,
+  "DF5": 34,
+  "DF6": 34,
+  "HD7": 34,
+  "TD6": 34,
+  "TS7": 34
+ }
+}
