@@ -1,0 +1,67 @@
+{
+ "id": "gbo4",
+ "rosters": [
+  "IN6",
+  "IN5",
+  "IN7",
+  "IN8",
+  "DF6",
+  "DF5",
+  "HD7",
+  "CD8",
+  "WP7",
+  "NH7",
+  "KC8",
+  "WP6"
+ ],
+ "later": [],
+ "draws": 300,
+ "probe": 30,
+ "maxGames": 250,
+ "members": [
+  "gambler",
+  "ledger",
+  "mouse",
+  "prosecutor",
+  "shepherd",
+  "skeptic",
+  "sphinx",
+  "storyteller"
+ ],
+ "models": [
+  "opus",
+  "opus",
+  "sonnet",
+  "sonnet",
+  "haiku"
+ ],
+ "seating": "distinct",
+ "order": "explore",
+ "perBatch": 1,
+ "skew": {
+  "every": 5,
+  "pairs": [
+   [
+    "opus",
+    "sonnet"
+   ]
+  ]
+ },
+ "night": "random",
+ "target": {
+  "IN5": 50,
+  "IN6": 50,
+  "IN7": 50,
+  "IN8": 50,
+  "DF5": 106,
+  "DF6": 122,
+  "HD7": 91,
+  "CD8": 54,
+  "WP7": 30,
+  "NH7": 30,
+  "KC8": 30,
+  "WP6": 30
+ },
+ "weight": {},
+ "note": "30 Dec, balance run 4, second part: games to be read (docs/balance/INTERESTING.md). Three Pyre cards (IN5 to IN8) against two (DF5, DF6, HD7, CD8), one replay a night, mostly Opus and Sonnet, few skewed nights. Targets count games of any campaign."
+}
