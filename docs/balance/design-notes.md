@@ -2,6 +2,21 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 10:40 UTC: a fourth centre card
+
+People use four centre cards: 8 of the 12 recorded app games of 23 December had them. Every AI game in epochs gym-1 to gym-3 had three. So the
+most common real setting has never been measured. It may also be useful: **one deck could serve two table sizes**, with the card of the missing player going to
+the centre. Predicted from team sizes, and `deals.ts` agrees within 4 points:
+
+| roster | what it is | counts C-W-P | predicted C/W/P | refuted if, at 40 games |
+|---|---|---|---|---|
+| WP6 | the deck of P7, six seats and four centre cards | 5-2-3 | 32/37/31 | any team 15 or more off |
+| WP7 | the deck of P8, seven seats and four centre cards | 5-3-3 | 31/37/32 | any team 15 or more off |
+
+WP6 would be the most even six-seat table we have (P(lopsided deal) 2 to 12% against 20% for AS6). What the counts cannot see: a fourth hidden card makes counting
+claims harder, which may help the liars; then the Centaurs come out under their forecast in *both*.
+Not every deck moves down: TS7's (5-3-2) at six seats leans to the Werewolves (33/44/23), DF6's (5-2-2) at five to the Centaurs (44/35/21).
+
 ## 30 December, 10:25 UTC: what reopens a table, and how open a night is
 
 **What reopens the question.** Read five gbo3 games where the front suspect at half-time was not eliminated and four where it was, then counted
