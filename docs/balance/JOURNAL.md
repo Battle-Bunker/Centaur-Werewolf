@@ -81,6 +81,17 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
   readers answer that. So each new deck gets no more games than its readers' test needs, and a new card gets a test of its use (is it used, and when) before any test of its effect. The
   Day Mare's planned comparison, 40 games a side for a difference it could not have seen, was cut to 25 games of one deck for that reason.
 
+- 11:20, **new tables**: in the first test game of the new players Anthropic's safety check stopped 8 of 12 seats at their first turn ("reasoning_extraction"). The new prompt had asked
+  players to write out their private thoughts. That request is gone: notes are now one line of claims and suspects. If it happens again, the new players stay out tonight and only the
+  cheaper seats and the speaking clock are used. Never ask a seat to write out its reasoning.
+- 11:20, the Day Mare (pull request 150) waits for the next run: in the new layout an answer learned during the talk may not reach the player in time.
+- 11:27, **epoch gym-4** (pull request 152, [PLAYERS.md](../gym/PLAYERS.md)): a clock that counts speaking time, questions usually answered next, nights chosen by the players where the
+  game is not skewed, ten new players by five rival authors. Without the request for private thoughts no seat was stopped. Trial: two workers took six games, two of them skewed at seven
+  seats; the rest stay on the old commit until those are recorded clean.
+- 11:27, campaign gbo5 replaces gbo4 when the trial is clean: the same question on the new tables, three-Pyre IN5 IN6 IN7 WP6 P7 against two-Pyre DF5 DF6 HD7 TD6 TS7, 34 games each, so
+  about 170 a side. No eight-seat decks: they cost most and the ladder needs them least. One night in four is skewed.
+- To try a commit with a few workers: move PIN and live.json, wait until enough workers have claimed (`ledger/claims`), move both back. It took four minutes for two workers.
+
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
 Budget: the rest of a normal weekly limit (roughly 650 games). Chris: exhaust it, with moderate emphasis on skill, and improve
