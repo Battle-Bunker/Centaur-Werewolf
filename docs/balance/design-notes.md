@@ -2,7 +2,25 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
-## 30 December, 10:35 UTC: corrections, and DF6
+## 30 December, 10:35 UTC: one ladder of decks instead of one deck per table
+
+Asked of the size model for every make-up of 5 to 8 seats with three and with four centre cards. The best counts turn out to depend on the
+**number of cards in the deck**, hardly on how they split between players and centre:
+
+| cards in the deck | Centaur-Werewolf-Pyre | three centre cards | four centre cards | added |
+|---|---|---|---|---|
+| 8 | 4-2-2 | 5 seats: 36/38/25 | | |
+| 9 | 5-2-2 | 6 seats: 36/37/27 | 5 seats: 42/34/24 | a Centaur |
+| 10 | 5-2-3 | 7 seats: 34/30/36 | 6 seats: 31/35/34 | a Pyre card |
+| 11 | 5-3-3 | 8 seats: 33/33/34 | 7 seats: 31/37/32 | a Werewolf |
+| 12 | 6-3-3 | | 8 seats: 38/31/31 | a Centaur |
+
+So a table that grows adds one card per player, always to the same deck, and every rung is within 12 points of even. For five seats and four centre cards 4-2-3 is
+better still (31/38/31). This is the simplest thing to tell a host, and it could be a hint in the deck builder.
+WP6 and WP7 test the four-centre column, where nothing has been played; if both hold, the ladder does.
+New: **WP5**, KA6's deck (4-2-3) at five seats with four centre cards, registered at 31/38/31.
+
+## 30 December, 10:25 UTC: corrections, and DF6
 
 - **Correction.** The 10:11 note says that what team sizes leave over does not repeat between epochs (-0.3, -0.5, -0.4). With 57 more games the same figures are +0.35, +0.06 and
   -0.39. Nine rosters are too few for such a number, so it says nothing either way. What stands: the leftover is small (now 5/3/0 points of true spread, against 10/8/0 before
@@ -11,8 +29,8 @@ Newest first. Why decks play as they do, what was predicted, and how the predict
   Wrangler for the Sentry, is 8 above. Both leaned the same way in gym-2 (-8 and +8), which makes it the best lead for a card effect so far, about 2 standard errors, picked from
   many. Against it: if the Sentry did it, nights with the Sentry *dealt* should be the bad ones. They are the better ones (-6 dealt, -19 in the centre). So I
   read it as nights, not as the card. Refuted if DF6 stays 10 or more under its sizes over the next 40 games on nights with the Sentry dealt.
-- For six seats: do not wait for DF6. AF6 (62/14/24 after 21 games, 8 nights) runs the other way with the same 5-2-2 counts, and the three 5-2-2 decks together stand
-  close to their forecast.
+- For six seats: do not wait for DF6. AF6 (62/14/24 after 21 games, 8 nights) runs the other way with the same 5-2-2 counts, and the three 5-2-2 decks together (AF6, DF6, TD6)
+  stand at 37/36/26 over 139 games, against a registered 36/39/25.
 
 ## 30 December, 10:15 UTC: a fourth centre card
 
