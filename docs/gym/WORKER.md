@@ -24,7 +24,7 @@ sh sim/gym/worker.sh        # goes to the pinned commit, installs, starts the lo
    It records the last batch, follows the pin if it moved, claims games that fit in 20 seats, starts them, and prints
    one line per seat: `model<TAB>prompt`. For skewed games it first waits a few seconds for dawn, because the models are
    dealt by team then ([SKILL.md](../balance/SKILL.md)): use exactly the model each line names.
-2. At once launch ONE general-purpose subagent per printed line, **all in a single message**: `model` from the line, the
+2. At once launch ONE subagent of type `seat` per printed line, **all in a single message**: `model` from the line, the
    prompt verbatim, description "seat". The day clock is running; a seat launched later is a dead seat.
 3. When all have returned, go to 1. Do not read transcripts, analyse, summarise or post between batches: other
    sessions do that, and your context has to last for 20 or more batches.
@@ -43,3 +43,5 @@ so in your thread and stop.
 - If a seat is stopped by a safety check, say so in your thread and finish the batch. Two such batches in a row: stop. Do not change a brief to get past it.
 - "convex did not start" after the pin moved BACK to an older commit: the local database holds rooms of the newer one. Move `.convex/local`
   aside, remove `/tmp/gym-env-ok-4` and `/tmp/convex.log`, and run `sh sim/gym/worker.sh` again. Recorded games are safe in the ledger.
+- Players must be of type `seat` (`.claude/agents/seat.md`), whose only tool is Bash. Any other type can reach Chris's connectors, and with them the live app's rooms and
+  presets. If `seat` is not among your agent types, stop and say so in your thread; never use another type instead.
