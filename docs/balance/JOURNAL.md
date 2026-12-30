@@ -54,6 +54,13 @@ still count; the nights are new.
   My bar for question 1 (25 to 42% each) is void; DF6 is inside the new range too.
 - 10:41, **quota**: perhaps 75 to 85% of the week is gone, and what is left buys more by reading games and building better players than by playing more with today's. Workers cut from 24 to 6;
   they spread over 10 decks at 25 games each, for variety to read. The designer builds the reading panel, a new thread ("Make AI werewolf games feel human") the players.
+- 10:57, **quota**, Chris's reading: 68% at 10:56 UTC with 392 games of this run recorded. It was 33% at 21:39 UTC the day before, so at least 11 games per 1% (double usage). My guess of
+  75 to 85% was wrong because memory gives the figure of a normal week. 32% left: 12 workers now, 24 again once the new tables are ready.
+- 10:58, the readers work ([INTERESTING.md](INTERESTING.md)): 690 blind readings of 474 games. Marks agree between readers (order of a pair 80%), but a deck explains no more of them than chance.
+  Evenly mixed teams, a second Pyre player and a Werewolf card that changes hands do. Good Centaur deductions are rare: 29 brilliant ones in 582 full readings, against 113 deceptions.
+- 10:58, campaign gbo4: the designer's three-Pyre decks IN5 to IN8, 50 games each, against two-Pyre DF5, DF6, HD7 and CD8. Registered: pooled, the three-Pyre decks get half a mark more and
+  more games of 8 or above. Refuted if the difference is under 0.2 at about 160 games a side. One replay a night, because replays are as different as two nights; Haiku in one seat of
+  five and only every fifth night skewed, because Haiku tables are dull and 823 skewed games have answered whether skill counts.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
