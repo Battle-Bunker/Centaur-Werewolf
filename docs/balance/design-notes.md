@@ -2,6 +2,42 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 10:25 UTC: what reopens a table, and how open a night is
+
+**What reopens the question.** Read five gbo3 games where the front suspect at half-time was not eliminated and four where it was, then counted
+in all games with enough leans (962 of gym-3, 1,143 of gym-2; errors by night). Share of games in which the half-time front escaped:
+
+| | gym-3 | gym-2 |
+|---|---|---|
+| all games | 25% | 33% |
+| someone withdrew a false role claim for the true one in the second half | **31 +-4** | **38 +-3** |
+| nobody did | 24 +-1 | 30 +-2 |
+| the front suspect was a Centaur | **33 +-3** | **38 +-3** |
+| the front suspect was on the Werewolf team | 19 +-3 | 25 +-3 |
+
+- *In the games read*, the turn came from a player who gave up a bait or a cover story: the Assayer who had posed as the Sage
+  (AF6-d1-r1), a Cutpurse who named the moved Phoenix only once two others had claimed it (CD8-d5-r2), a wolf who let the census slip (DF8-d2-r3), a
+  Lure who said "still burns the Phoenix" (MF6-d17-r2). In the games that stayed put, two early claims contradicted each other on a card count and nothing new came.
+- In eight of the nine the question of the second half was not "who lies?" but **"is this liar a Werewolf or the Phoenix?"** It is what makes
+  a caught liar worth arguing about, so the Pyre earns its place at every size even where two teams would balance more easily.
+- **No card does it.** None of 20 cards moves the escape rate by more than 2 standard errors in both epochs. The number of swaps dealt does not either (gym-3: 21, 26, 26, 24% for
+  none to three; it rose in gym-2, 28 to 44%). So there is no card to prefer for suspense; a retraction is a player's choice, open in every deck.
+- As a measure, *escaped* is sound but only for changes of rule or of players' briefs. It cannot rank decks.
+
+**How open is a night?** If only team sizes mattered, two replays of one night would end alike 38% of the time. They end alike 43% (178 unskewed nights
+of gym-3, difference +5 +-3). In gym-2 it was 54% against 42% (+12 +-2). So under live talk the night's events (who saw what, which card moved) decide
+almost nothing beyond how many each team holds. A deal with even sizes *is* an open night, which is Chris's definition of a good roster. For evenness, make the counts right and stop there.
+
+**How much is left to win?** By sizes, the likeliest team wins 44 to 46% of a night in the best decks of 5 to 8 seats, and 33% would be perfect. The good decks we have
+(5-3-2 at seven, 5-3-3 at eight, 5-2-2 at six) are already there. More games on balance will mostly confirm; the open goals are skill, and what
+people enjoy.
+
+**Skill, by team** (559 skewed games, gain over what the sizes predict): against Haiku every team gains (Centaurs +35, Werewolves +34, Pyre +49, all +-4). Against
+Sonnet the Centaurs gain least: +11 +-5, Werewolves +27 +-4, Pyre +21 +-5. gbo2 and gbo3 agree. A slightly cleverer team of liars profits more than a
+slightly cleverer team of hunters. Why is open. One guess: Sonnet's lies are already good enough that catching them needs a fact, not a cleverer reader; then more facts that players can check
+against each other should raise the Centaurs' gain. Checked at once, and
+the guess fails: against Sonnet they gain +11 +-7 on nights with three or more looking Centaurs, +12 +-9 with fewer. So no card is proposed for it.
+
 ## 30 December, 10:15 UTC: after team sizes, the choice of cards hardly shows
 
 Tested on 953 games of epoch gym-3 (live talk), without the centre-rule decks, and again on the 1,146 of gym-2 (old talk) as a second, independent sample.
@@ -39,5 +75,5 @@ but leaves the card's own power mostly unused in typed talk. No reason to change
 | NH8 | Mirage, Spooker, Drover, Kindler, Cutpurse at eight | 5-3-3, as P8 | 37/34/29 | any team 15 or more off |
 
 NH7 and NH8 break the one-card rule on purpose: if only counts matter, a deck of quite other cards must play the same. If they hold, every overlooked
-primary card has a home, and new homes can be made by counting instead of by playing. AM6 (40/40/20 after 15 games) should fall back towards 28/47/25.
+primary card has a home, and new homes can be made by counting instead of by playing. AM6 (40/40/20 after 15 games) should fall back towards 28/47/25 (10:13: 35/47/18 after 17).
 
