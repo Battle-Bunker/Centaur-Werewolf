@@ -1,0 +1,21 @@
+{
+ "id": "WP6",
+ "name": "Pyre Seven at six seats",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "embercarrier",
+  "sage",
+  "rustler",
+  "sentry",
+  "centaur",
+  "pickpocket"
+ ],
+ "center": 4,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "The deck of P7 with one more card in the centre: one deck for six or seven players. Predicted from team sizes 32/36/32, more even than any six-seat deck with three centre cards. (30 Dec 2026, from P7)"
+}
