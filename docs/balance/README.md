@@ -13,6 +13,7 @@ that becomes the **lead** and follows this page.
 | [JOURNAL.md](JOURNAL.md) | what earlier runs found, decided and left open |
 | [SKILL.md](SKILL.md) | how far skill decides a roster: the measure, the skewed games, what is known |
 | [../gym/WORKER.md](../gym/WORKER.md) | how a worker thread plays games |
+| [../gym/PLAYERS.md](../gym/PLAYERS.md) | how the AI players are written, by rival authors, and how they learn between games |
 | [../gym/PREDICT.md](../gym/PREDICT.md) | how the rival predictors forecast and are scored |
 | [../design/gym.md](../design/gym.md) | the statistics and the ledger |
 | [../gym/GAMEDB.md](../gym/GAMEDB.md) | finding played games by what happened in them |
