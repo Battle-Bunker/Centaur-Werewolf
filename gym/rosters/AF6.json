@@ -1,0 +1,20 @@
+{
+ "id": "AF6",
+ "name": "Assayer Six with a second Foal for the Moonsage",
+ "deck": [
+  "werewolf",
+  "werewolf",
+  "phoenix",
+  "lure",
+  "sage",
+  "centaur",
+  "rustler",
+  "assayer",
+  "centaur"
+ ],
+ "center": 3,
+ "rules": {
+  "bloodPriceCondemned": true
+ },
+ "note": "Moonsage -> Foal: two Werewolf cards that are both plain Werewolves, no mirror of the Sage. (30 Dec 2026, from AS6)"
+}
