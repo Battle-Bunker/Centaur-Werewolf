@@ -129,6 +129,8 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 **Process, looking back.** The best result came from a thing set by chance in every game, the clock. The worst use of quota was the first 390 games: win shares of decks whose balance could have been
 forecast from their counts. Next time start with the readers and a few such settings, and play only decks that pass `deals.ts`. Save results early: the end came without warning, and nothing was lost
 only because the interim results were already merged. What the next run asks first: [gbo5.md](../research/results/gbo5.md), "Next run, first".
+- 14:05, **players must not reach the live app.** One player seems to have called the live app's chat tool (gbo5-WP6-d5-r1-3-18, void). From the next run every player is an agent of type `seat`, which has Bash
+  and nothing else (checked by asking one). First step of the next run: one worker, one batch, to see that it plays.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

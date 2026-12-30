@@ -56,7 +56,7 @@ was stopped. If the check stops seats again, take the new text out; do not hunt 
 
 ## Open
 
-- `.claude/agents/seat.md` defines a seat with Bash as its only tool. It would keep seats from opening anything else and make them cheaper, since
-  a general-purpose agent carries every tool's description. Untested: agent types load when a session starts. Try one game with it first.
+- `.claude/agents/seat.md` defines a seat with Bash as its only tool. Workers must use it from now on ([WORKER.md](WORKER.md)): on 30 December one player seems to have
+  called the live app's chat tool. Checked: such an agent has no ToolSearch and no connector tool. Not yet tried in a game, so begin the next run with one worker and one batch.
 - A power whose answer comes in mid-talk (the Day Mare) may not reach the player: `seatBlock` shows what the night taught.
 - Do longer clocks make better games, or only longer ones? `talkSeconds` is in the ledger rows for this.
