@@ -112,6 +112,8 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 - 12:56, 262 games on the new tables, 769 in the run, all recorded games valid. Interim results in [gbo5.md](../research/results/gbo5.md), written now because the quota may run out at any moment.
   Assayer Six gives the Pyre 0 of 20 games here, against 28% before; Pyre Six again leans to the Werewolves (52% of 21). Two Pyre cards are too few and three too many at some sizes,
   so the counts have to be tuned again whenever the players change.
+- 13:22, **the clock result is confirmed** on 185 fresh games with the bar set beforehand (at least 0.5): 7 and 10 minutes together +0.80 (give or take 0.24) over 5. All 343 games: 7 minutes +0.88
+  (0.20), 10 minutes +1.11 (0.22). Partners and a third Pyre card stay refuted on 343 games.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

@@ -2,6 +2,28 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 13:22 UTC: the clock result holds on fresh games
+
+185 games recorded after the first 158, read blind, scored by the rule registered at 12:48.
+
+| talk clock (fresh games only) | games | mark | very good (8+) | dull (4 or less) | late earned Centaur wins |
+|---|---|---|---|---|---|
+| 5 minutes | 63 | 5.81 | 6% | 16% | 10% |
+| 7 minutes | 66 | 6.61 | 35% | 14% | 14% |
+| 10 minutes | 56 | 7.07 | 43% | 0% | 20% |
+
+- **7 and 10 together over 5: +0.80 ± 0.24. Confirmed** (bar 0.5, forecast +0.8). Looked at four times on the way (+1.77, +0.93, +0.39, +0.70); the stopping time was fixed beforehand.
+- All 343 games, 240 nights: 7 over 5 +0.88 ± 0.20; 10 over 5 +1.11 ± 0.22. The gap between 7 and 10 (0.2) is not settled.
+- The first set made late Centaur wins look rarer at 5 minutes than they are (1 of 54). All read games: 7 of 117 (6%) at 5 minutes, 32 of 226 (14%) above it.
+- Partly length: with the number of messages allowed for, 7 and 10 minutes still gain 0.7 to 0.8.
+- No steady lean to one team by clock: Werewolves won 44%, 28% and 42% of all recorded games at 5, 7 and 10 minutes. Watch it.
+- The other ideas on all 343: a partner for a small team over none +0.26 ± 0.24 (forecast +0.8: still refuted); both doubled over one +0.15 ± 0.22 (open); three-Pyre over two-Pyre decks -0.27 ± 0.16 (still
+  refuted); skewed over unskewed nights -0.23 ± 0.19 (matches the forecast of -0.2, not shown).
+- TD6 against WP6: 6.61 (18 games) against 6.20 (10), too few to say; the prediction stays open. Best averages: AS6 7.14 (29 games), DF6 6.92 (36). AS6 leans to the Werewolves: 19 of 33 wins.
+- Two readers took a rule for a scoring fault: in some decks a Centaur whom only the Werewolf team voted for does not count. One case was checked and the engine was right. The readers' BRIEF.md now says so.
+
+**Next Wednesday, in this order:** the Day Mare (DM6, up to 25 games, conditions in PR 150); TD6 against WP6 up to 20 each; 7 against 10 minutes, dropping 5. Read each game blind as before.
+
 ## 30 December, 12:44 UTC: a longer talk clock makes better games
 
 158 games of gbo5, 116 nights, clock drawn by chance for each night; deck, Haiku share and skew allowed for; errors by night.

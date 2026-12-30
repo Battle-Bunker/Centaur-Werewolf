@@ -10,9 +10,9 @@ from the new tables (epoch gym-4, 116 games of campaign gbo5). Marks run from 1 
 2. **Most of the interest is made at the table, not by the deck.** Two replays of the same night are no more alike than two random games. Better players matter more than any card: a table of
    Haiku only would score 2.4 marks below one without any.
 3. **No way of building a deck has yet been shown to raise interest.** On the old tables, nights that gave a small team a partner were marked about 1 higher, and we advised three Pyre cards. On the
-   new tables, with a forecast written down first, neither held: partner -0.27 ± 0.36, three-Pyre decks -0.48 ± 0.26. Choose the counts for balance.
-   **Time to talk does.** The clock was drawn by chance on the new tables: 7 or 10 minutes are marked 1.1 ± 0.3 above 5, with fewer dull games (7% against 19%) and twice as many earned deductions. Most
-   of the gain comes by 7 minutes, about five messages a player at a table of five (design-notes.md, 30 December, 12:44 UTC).
+   new tables, with a forecast written down first, neither held (343 games): partner +0.26 ± 0.24 against a forecast of +0.8, three-Pyre decks -0.27 ± 0.16. Choose the counts for balance.
+   **Time to talk does.** The clock was drawn by chance on the new tables: over 343 games, 7 minutes are marked 0.9 ± 0.2 above 5, and 10 minutes 1.1 ± 0.2. A second set of 185 games, with the
+   bar written down first, confirmed it (+0.80 ± 0.24). Very good games: 11% at 5 minutes, 35% above it (design-notes.md, 30 December, 12:44 and 13:22 UTC).
 4. **A true look that has gone stale beats a true look**, perhaps: when the Werewolf card changed hands in the night, marks were 0.6 higher. Old tables only.
 5. **Do not do what readers wish for without testing it.** They asked again and again for a Sentry, to test the thief's story. Games with a Sentry dealt were not better; if anything a little worse.
 
