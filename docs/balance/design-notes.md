@@ -2,6 +2,24 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
+## 30 December, 10:45 UTC: which rules earn their words, and DF6 again
+
+Every vote of gym-2 and gym-3 (2,569 games) counted again under another rule, votes unchanged. It shows how often a rule decides the winner, not how play would adapt.
+
+| rule | winner changes without it (gym-3) |
+|---|---|
+| a burning denies the Werewolves (`burningDeniesWolves`) | 25% |
+| with no Phoenix held, a fallen Kindler pays the Pyre (`pyreFallback`) | 7% |
+| the Blood Price | 5% |
+| **"Blood Price counts the condemned"** (`bloodPriceCondemned`: a Centaur whom only Werewolves voted for is not counted) | **3%** |
+
+- The last is an exception to an exception, on at six and eight seats and off at five and seven. It decides about 10% of nights with **as many Werewolves as Centaurs** (3-3-1, 2-3-1, 2-2-2,
+  3-3-2) and 2 of 1,079 other games. It was made for exactly those deals, and they are common only in 4-3-2 decks. A deck with the ladder's counts deals them on 12% (5-2-2) to 18% (5-3-3) of nights, so there
+  it decides 1 to 2 games in 100, always from a Centaur to a Werewolf win.
+- **Proposal, for Chris to decide** because it changes the presets: once six seats use a 5-2-2 or 5-2-3 deck, turn this rule off everywhere. One rule less to explain, the same at every
+  table size. Risk: a Werewolf bloc that knows the rule can force ties at equal numbers, which AI players seldom try and people might.
+- **DF6 came back.** After 78 games 31/40/29, its nights' sizes give 34/37/29. The 10:25 reading (nights, not the Sentry) holds.
+
 ## 30 December, 10:40 UTC: what the cards do decide
 
 If counts settle balance and players settle suspense, what is left for cards? Counted per night, how much of each thing the deck explains:
