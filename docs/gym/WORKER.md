@@ -41,3 +41,5 @@ so in your thread and stop.
 - Never edit ledger files, never merge or push, never start games any other way.
 
 - If a seat is stopped by a safety check, say so in your thread and finish the batch. Two such batches in a row: stop. Do not change a brief to get past it.
+- "convex did not start" after the pin moved BACK to an older commit: the local database holds rooms of the newer one. Move `.convex/local`
+  aside, remove `/tmp/gym-env-ok-4` and `/tmp/convex.log`, and run `sh sim/gym/worker.sh` again. Recorded games are safe in the ledger.

@@ -91,6 +91,8 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 - 11:27, campaign gbo5 replaces gbo4 when the trial is clean: the same question on the new tables, three-Pyre IN5 IN6 IN7 WP6 P7 against two-Pyre DF5 DF6 HD7 TD6 TS7, 34 games each, so
   about 170 a side. No eight-seat decks: they cost most and the ladder needs them least. One night in four is skewed.
 - To try a commit with a few workers: move PIN and live.json, wait until enough workers have claimed (`ledger/claims`), move both back. It took four minutes for two workers.
+- 11:38, **the trial is clean**: six games, two skewed at seven seats among them, all valid, no missed turn, no seat stopped. A game now takes 3.5 to 6 minutes instead of 10 to 20, with 19 to 31
+  messages. All workers move to gbo5. Twelve workers now play about as fast as 48 did, so there is no need for 24; targets go up to 60 games a deck.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 
