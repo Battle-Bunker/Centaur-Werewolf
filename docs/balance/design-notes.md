@@ -2,7 +2,19 @@
 
 Newest first. Why decks play as they do, what was predicted, and how the prediction did.
 
-## 30 December, 10:40 UTC: a fourth centre card
+## 30 December, 10:35 UTC: corrections, and DF6
+
+- **Correction.** The 10:11 note says that what team sizes leave over does not repeat between epochs (-0.3, -0.5, -0.4). With 57 more games the same figures are +0.35, +0.06 and
+  -0.39. Nine rosters are too few for such a number, so it says nothing either way. What stands: the leftover is small (now 5/3/0 points of true spread, against 10/8/0 before
+  subtracting sizes), and no single card shows an effect in both epochs.
+- **DF6 misses its forecast.** Predicted 36/39/25, stands at 21/48/31 after 58 games (22 nights, +-6): the Centaurs 12 below what its own nights' sizes give. TD6, the same deck with a
+  Wrangler for the Sentry, is 8 above. Both leaned the same way in gym-2 (-8 and +8), which makes it the best lead for a card effect so far, about 2 standard errors, picked from
+  many. Against it: if the Sentry did it, nights with the Sentry *dealt* should be the bad ones. They are the better ones (-6 dealt, -19 in the centre). So I
+  read it as nights, not as the card. Refuted if DF6 stays 10 or more under its sizes over the next 40 games on nights with the Sentry dealt.
+- For six seats: do not wait for DF6. AF6 (62/14/24 after 21 games, 8 nights) runs the other way with the same 5-2-2 counts, and the three 5-2-2 decks together stand
+  close to their forecast.
+
+## 30 December, 10:15 UTC: a fourth centre card
 
 People use four centre cards: 8 of the 12 recorded app games of 23 December had them. Every AI game in epochs gym-1 to gym-3 had three. So the
 most common real setting has never been measured. It may also be useful: **one deck could serve two table sizes**, with the card of the missing player going to
@@ -17,7 +29,7 @@ WP6 would be the most even six-seat table we have (P(lopsided deal) 2 to 12% aga
 claims harder, which may help the liars; then the Centaurs come out under their forecast in *both*.
 Not every deck moves down: TS7's (5-3-2) at six seats leans to the Werewolves (33/44/23), DF6's (5-2-2) at five to the Centaurs (44/35/21).
 
-## 30 December, 10:25 UTC: what reopens a table, and how open a night is
+## 30 December, 10:14 UTC: what reopens a table, and how open a night is
 
 **What reopens the question.** Read five gbo3 games where the front suspect at half-time was not eliminated and four where it was, then counted
 in all games with enough leans (962 of gym-3, 1,143 of gym-2; errors by night). Share of games in which the half-time front escaped:
@@ -53,7 +65,7 @@ slightly cleverer team of hunters. Why is open. One guess: Sonnet's lies are alr
 against each other should raise the Centaurs' gain. Checked at once, and
 the guess fails: against Sonnet they gain +11 +-7 on nights with three or more looking Centaurs, +12 +-9 with fewer. So no card is proposed for it.
 
-## 30 December, 10:15 UTC: after team sizes, the choice of cards hardly shows
+## 30 December, 10:11 UTC: after team sizes, the choice of cards hardly shows
 
 Tested on 953 games of epoch gym-3 (live talk), without the centre-rule decks, and again on the 1,146 of gym-2 (old talk) as a second, independent sample.
 All errors count one night's replays as one night, not as separate games.
