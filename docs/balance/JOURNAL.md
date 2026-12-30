@@ -93,6 +93,11 @@ tongue is part of a real table, so the result stands, but a draft posted by acci
 - To try a commit with a few workers: move PIN and live.json, wait until enough workers have claimed (`ledger/claims`), move both back. It took four minutes for two workers.
 - 11:38, **the trial is clean**: six games, two skewed at seven seats among them, all valid, no missed turn, no seat stopped. A game now takes 3.5 to 6 minutes instead of 10 to 20, with 19 to 31
   messages. All workers move to gbo5. Twelve workers now play about as fast as 48 did, so there is no need for 24; targets go up to 60 games a deck.
+- 12:10, 33 games on the new tables, all valid. **Correction: they take about 15 minutes, not 4.** The six trial games ran at 7 seconds a turn; with every worker on the new tables a turn takes about
+  25. The cause is not known. So 12 workers would have left quota over, and 12 more were asked for. Judge pace by a full load, not by a trial.
+- 12:10, are the new tables better? The designer's blind pairs, 28 of 40: 6.29 against 6.11, not shown. Fewer dull games (1 against 8) and fewer very good ones (5 against 10): too many players
+  invent stories at once. I read two whole games: the talk is the most natural so far, but honest Centaurs lie as a habit, and six of the players share one dialect. Both went to the authors.
+- 12:10, targets cut to 24 a deck, because the queue had filled DF5 and IN5 first and the quota allows about 200 more games.
 
 ## Run 3: 24 December 2026, campaign gbo2 (epoch gym-3)
 

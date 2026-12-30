@@ -26,7 +26,7 @@ if (process.argv.includes("--collect")) {
   const rows: string[] = [];
   for (const f of readdirSync(join(out, "out")).filter(f => f.endsWith(".json")))
     for (const r of JSON.parse(readFileSync(join(out, "out", f), "utf8")) as Row[]) {
-      const g = key[String(r.game).replace(".txt", "")];
+      const g = key[`G${String(r.game).replace(/\D/g, "").padStart(3, "0")}`];
       if (!g) throw new Error(`${f}: unknown game ${r.game}`);
       const { game: _g, rank: _r, deception, deduction, close, from, ...rest } = r;
       rows.push(JSON.stringify({ at: new Date().toISOString(), ...g, reader: f.split("-")[0], ...rest, tags: [`deception:${deception}`, `deduction:${deduction}`, `close:${close}`, `from:${from}`], batch: f.slice(0, -5), model: arg("model", "sonnet") }));
@@ -50,6 +50,10 @@ if (process.argv.includes("--collect")) {
   const want = Number(arg("games", "60")), picked: Row[] = [];
   for (let i = 0; picked.length < want && [...byRoster.values()].some(v => v.length > i); i++) for (const v of byRoster.values()) if (v[i] && picked.length < want) picked.push(v[i]);
 
+  // --ids FILE: read exactly these games, given as one array of labels per reader (to compare matched pairs in one stack).
+  const stacks = arg("ids") ? JSON.parse(readFileSync(arg("ids"), "utf8")) as string[][] : null;
+  if (stacks) picked.splice(0, picked.length, ...stacks.flat().map(id => all("SELECT id, roster, night_key FROM games WHERE id = ?", id)[0]));
+
   const byName = new Map(Object.values(ROLES).map(r => [r.name, r]));
   const transcript = (id: string) => {
     const g = all("SELECT * FROM games WHERE id = ?", id)[0], seats = all("SELECT * FROM seats WHERE game = ? ORDER BY seat", id);
@@ -68,10 +72,10 @@ if (process.argv.includes("--collect")) {
   const personas = JSON.parse(readFileSync(join(here, "personas.json"), "utf8")) as Record<string, string>, names = Object.keys(personas);
   for (const d of ["", "jobs", "out"]) mkdirSync(join(out, d), { recursive: true });
   writeFileSync(join(out, "BRIEF.md"), readFileSync(join(here, "BRIEF.md")));
-  const key: Record<string, { label: string; roster: string }> = {}, count = Math.ceil(picked.length / 6);
+  const key: Record<string, { label: string; roster: string }> = {}, count = stacks?.length ?? Math.ceil(picked.length / 6);
   let n = 0;
   for (let b = 0; b < count; b++) {
-    const files = shuffle(picked.filter((_, i) => i % count === b)).map(g => {
+    const files = shuffle(picked.filter((g, i) => (stacks ? stacks[b].includes(g.id) : i % count === b))).map(g => {
       const k = `G${String(++n).padStart(3, "0")}`; key[k] = { label: g.id, roster: g.roster };
       writeFileSync(join(out, `${k}.txt`), transcript(g.id)); return `- ${join(out, `${k}.txt`)}`;
     });
