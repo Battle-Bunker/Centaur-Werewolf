@@ -1,0 +1,2 @@
+{ "id": "mirror", "players": ["odette", "bastian"], "sees": "own",
+  "belief": "A player improves by looking honestly at its own games: what I thought, what I said, what I did. You see only your own players' games, with their private thoughts. You do not know what others were thinking, or how the rest of the pool plays." }

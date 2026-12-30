@@ -29,7 +29,7 @@ sh sim/gym/worker.sh        # goes to the pinned commit, installs, starts the lo
 3. When all have returned, go to 1. Do not read transcripts, analyse, summarise or post between batches: other
    sessions do that, and your context has to last for 20 or more batches.
 
-A batch takes 10 to 25 minutes (one voice at a time, about 25 s a turn). An invalid game now and then is normal. If two batches in a row record nothing valid, say
+A batch takes 5 to 25 minutes (one voice at a time). An invalid game now and then is normal. If two batches in a row record nothing valid, say
 so in your thread and stop.
 
 ## Ending
@@ -39,3 +39,5 @@ so in your thread and stop.
 - A usage or rate limit in a subagent's result is the normal end of a campaign: run `record` once and stop. Seats that
   report a limit may still have finished their game, so always record.
 - Never edit ledger files, never merge or push, never start games any other way.
+
+- If a seat is stopped by a safety check, say so in your thread and finish the batch. Two such batches in a row: stop. Do not change a brief to get past it.

@@ -33,7 +33,7 @@ import { internalQuery, type MutationCtx, type QueryCtx } from "./_generated/ser
 import { internalMutation } from "./recorded";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { AI_LIMITS, commandsFor, parseDecision, type AiDecision, type AiTurnKind } from "../shared/ai";
+import { AI_LIMITS, askedBy, commandsFor, mentions, parseDecision, spokenSeconds, type AiDecision, type AiTurnKind } from "../shared/ai";
 import { secureRng, shuffle } from "../shared/engine";
 import { rulesOf } from "../shared/settings";
 import { gateOf } from "./presence";
@@ -155,7 +155,13 @@ const messagesOf = (ctx: QueryCtx, room: Doc<"rooms">) => ctx.db.query("messages
 const peopleSeated = async (ctx: QueryCtx, room: Doc<"rooms">) => { const g = room.game as Game; return (await playersOf(ctx, room._id)).some(p => g.seats.includes(p._id) && !p.ai && !p.bot); };
 const isOut = (t: Turn) => t.kind === "speak" && (t.status === "pending" || t.status === "claimed" || t.status === "answered");
 /** Mentions of a seat by name or number in messages it has not heard. */
-const addressed = (name: string, seat: number, texts: string[]) => texts.some(t => t.toLowerCase().includes(name.toLowerCase()) || new RegExp(`seat ${seat}\\b`, "i").test(t));
+const addressed = (name: string, seat: number, texts: string[]) => texts.some(t => mentions(t, name, seat));
+/** Seconds of talk left on the table clock, or null where the table has none (or a person sits there: they have the real one). */
+async function talkLeft(ctx: QueryCtx, room: Doc<"rooms">): Promise<number | null> {
+  const total = room.ai?.talkSeconds;
+  if (!total || room.phase !== "day" || (await peopleSeated(ctx, room))) return null;
+  return total - spokenSeconds((await messagesOf(ctx, room)).filter(m => m.phase === "day").map(m => m.text));
+}
 
 /** Offers the floor after `ms` (default: the table's breath). An offer already due sooner stands. */
 async function soon(ctx: MutationCtx, room: Doc<"rooms">, ms?: number) {
@@ -181,6 +187,11 @@ export const tick = internalMutation({
 /** Gives the floor to one AI seat, unless one has it. A seat that keeps it too long loses it, but may still finish (`land`). */
 async function offerFloor(ctx: MutationCtx, room: Doc<"rooms">) {
   const game = room.game as Game, now = Date.now();
+  const left = await talkLeft(ctx, room);
+  if (left !== null && left <= 0) { // the discussion timer has run out: the vote opens, whoever was about to speak
+    for (const s of await aiSeats(ctx, room)) if (!game.ready?.[s.seat]) await dispatchAs(ctx, room, s.player._id, "day.ready", { ready: true });
+    return;
+  }
   const turns = (await turnsOf(ctx, room)).filter(t => t.kind === "speak"), out = turns.filter(isOut);
   const held = Math.max(0, ...out.map(t => t.createdAt + floorMs() - now));
   if (held > 0) return soon(ctx, room, held);
@@ -192,6 +203,14 @@ async function offerFloor(ctx: MutationCtx, room: Doc<"rooms">) {
     return { ...s, fresh, named: addressed(s.player.name, s.seat, fresh), ready: !!game.ready?.[s.seat], asked: mine.length, quietAsked: !!last?.quiet && (last.chatSeen ?? 0) >= msgs.length };
   });
   const able = seats.filter(s => s.asked < AI_LIMITS.runawayTurns);
+  // A question put to someone by name is usually theirs to answer next, as at any table.
+  const latest = msgs[msgs.length - 1];
+  if (latest) {
+    const all = await aiSeats(ctx, room), by = game.seats.findIndex(id => id === latest.player);
+    const asked = askedBy(latest.text, by < 0 ? null : by, all.map(s => ({ seat: s.seat, name: s.player.name })));
+    const next = able.filter(s => asked.includes(s.seat) && s.fresh.length);
+    if (next.length && secureRng() < AI_LIMITS.answersNext) return giveFloor(ctx, room, next[Math.floor(secureRng() * next.length)], {});
+  }
   const give = (s: typeof seats[number], opts: { quiet?: boolean } = {}) => giveFloor(ctx, room, s, opts);
   // Someone who has not spoken to what was said (or not been asked at all yet). A ready seat is left alone unless named or a good deal was said.
   const keen = able.filter(s => (s.ready ? s.named || s.fresh.length >= AI_LIMITS.readyStirs : !s.asked || s.fresh.length > 0));
@@ -376,12 +395,14 @@ export const claim = internalMutation({
       const scope = (await loadScope(ctx, { player: t.player }, room.code))!;
       const c = contextOf(scope);
       await ctx.db.patch(t._id, { status: "claimed", claimedAt: now, claimedBy: a.by });
+      const left = await talkLeft(ctx, room);
       out.push({
         turn: t._id, kind: t.kind, code: room.code, player: t.player, seat: t.seat, deadline: t.deadline, tier: room.ai?.tier ?? "strong",
         notes: last?.notes ?? "", chatSeen: last?.chatSeen ?? 0,
         /** This seat's earlier turns of this game, for the conversation format (only turns with a recorded exchange). */
         prior: prior.filter(x => x.sent !== undefined && x.reply !== undefined).map(x => ({ user: x.sent!, reply: x.reply, seatBlock: x.seatBlock ?? "", chatSeen: x.chatSeen ?? 0 })),
         quiet: !!t.quiet, ...(t.draft !== undefined ? { draft: t.draft } : {}),
+        ...(left !== null ? { talkLeft: left } : {}), ...(room.ai?.talkSeconds ? { talkSeconds: room.ai.talkSeconds } : {}),
         powers: c.phase === "day" ? powerTexts(c.chatPower) : [],
       });
     }

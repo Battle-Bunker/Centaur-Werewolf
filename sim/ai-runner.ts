@@ -21,7 +21,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { tmpdir } from "node:os";
-import { memberLayer } from "../shared/aiPrompt";
+import { aiName } from "../shared/ai";
+import { memberLayer, openCore, type PlayerSpec } from "../shared/aiPrompt";
 import { SITE_URL, connectSeat, run, token, tool, view } from "./lib";
 import { Budget } from "./budget";
 
@@ -34,8 +35,9 @@ const BUDGET_FILE = resolve(flag("budget", "docs/research/ai-players/budget.json
 /** --brain files: where the seats' request and answer files live (one game per runner process). */
 const SEAT_DIR = resolve(flag("seat-dir", resolve(tmpdir(), "cw-seats"))!);
 /** Request format: "conversation" (each turn only what is new; the seat keeps its own context) or "oneshot". The
+ * "agent" format is a conversation whose answers keep a one-line score card for the records. The
  * `claude -p` brain is one-shot by nature; the files brain's seats are long-lived sessions, so they default to it. */
-const FORMAT = flag("format", BRAIN === "files" ? "conversation" : "oneshot")!;
+const FORMAT = flag("format", BRAIN === "files" ? "conversation" : BRAIN === "agent" ? "agent" : "oneshot")!;
 const PER_CALL_MAX = Number(flag("per-call-max", "0.6"));
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
@@ -254,7 +256,7 @@ function agentBrain(dir: string) {
 // ───────────── serving turns ─────────────
 
 /** Claims and answers turns for one runner key until `stop()` says so. Scripted answers (fixed plans) bypass the brain. */
-async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; aids?: string[]; layer?: (seat: number) => string; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
+async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>, opts: { stop: () => boolean; scripted?: (t: Turn) => unknown | undefined; heuristics?: string[]; aids?: string[]; layer?: (seat: number, system: string) => string; onAnswer?: (a: Answered) => void; onRequest?: (t: Turn, a: Answered) => void; budget?: Budget }) {
   const inFlight = new Set<string>();
   // Cache warming: the first call with a new system prompt writes it to the prompt cache; calls started at the same
   // moment would each write it again. So the first turn with a new system prompt goes alone, the rest wait for it.
@@ -273,7 +275,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
     for (const t of turns) {
       if (inFlight.has(t.turn)) continue;
       inFlight.add(t.turn);
-      if (opts.layer) t.request.system += opts.layer(t.seat);
+      if (opts.layer) t.request.system = opts.layer(t.seat, t.request.system);
       void (async () => {
         let a: Answered;
         const fixed = opts.scripted?.(t);
@@ -282,7 +284,7 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
         else a = { turn: t.turn, seat: t.seat, kind: t.kind, ...(await (BRAIN === "queue" || BRAIN === "seat" ? brain(t) : warm(t.request.system, () => brain(t))).catch(e => ({ costUsd: 0, ms: 0, systemChars: 0, userChars: 0, text: "", error: String(e) }))) };
         opts.onAnswer?.(a);
         opts.onRequest?.(t, a);
-        await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}), ...(FORMAT === "conversation" && a.text ? { sent: t.request.user, reply: a.text, seatBlock: t.request.seatBlock } : {}) }).catch(e => console.error(`answer failed: ${e}`));
+        await post("/ai/answer", key, { turn: t.turn, answer: a.text, chatSeen: t.request.chatCount, meta: { driver: "runner", costUsd: a.costUsd, ms: a.ms, prompt: t.request.promptVersion, scripted: !!a.scripted }, ...(a.error ? { error: a.error } : {}), ...(FORMAT !== "oneshot" && a.text && !a.scripted ? { sent: t.request.user, reply: a.text, seatBlock: t.request.seatBlock } : {}) }).catch(e => console.error(`answer failed: ${e}`));
         inFlight.delete(t.turn);
       })();
     }
@@ -293,13 +295,22 @@ async function serve(key: string, brain: (t: Turn) => Promise<Omit<Answered, "tu
 
 // ───────────── all-AI games ─────────────
 
-interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; /** Required cards by team (setup.setMustDeal). */ mustDeal?: Record<string, string[]>; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
+interface GameSpec { label: string; deck: string[]; center: number; /** Load the built-in recommended preset for this many seats instead of deck/center/rules. */ recommended?: number; rules?: Record<string, boolean | number | string>; timers?: { dusk: number; day: number; vote: number }; tier?: string; heuristics?: string[]; aids?: string[]; playtest?: boolean; model?: string; effort?: string; nightOrder?: string[]; /** Required cards by team (setup.setMustDeal). */ mustDeal?: Record<string, string[]>; scenario?: { cards?: string[]; seed?: number; dealSeed?: number; /** "random": every seat without a plan gets random-target rules (no model call), so deal + night are a fixed draw and only the day is played. */ night?: "random"; plans?: Record<string, { step: string; plan: unknown; as?: string }[]> }; replays?: number; stopRule?: "sequential"; project?: number; note?: string; /** Seconds of talk, counted as if spoken aloud, before the discussion ends (shared/ai.ts spokenSeconds). */ talkSeconds?: number; /** Family members by seat (seat s plays players[s % length]); see docs/design/ai-family.md. */ players?: string[] }
 
-/** Appends each seat's own family layer (gym/family/players/<id>.json) to its system prompt. */
-function memberLayers(g: GameSpec): ((seat: number) => string) | undefined {
-  if (!g.players?.length) return undefined;
-  const layers = g.players.map(id => memberLayer(JSON.parse(readFileSync(resolve(`gym/family/players/${id}.json`), "utf8"))));
-  return seat => layers[seat % layers.length];
+/** The family member behind each seat (gym/family/players/<id>.json). */
+const membersOf = (g: GameSpec) => (g.players ?? []).map(id => JSON.parse(readFileSync(resolve(`gym/family/players/${id}.json`), "utf8")) as PlayerSpec);
+/** Makes the shared system prompt this seat's own: the core its member plays with, and its member's layer at the end. */
+function memberLayers(g: GameSpec): ((seat: number, system: string) => string) | undefined {
+  const all = membersOf(g);
+  if (!all.length) return undefined;
+  return (seat, system) => { const p = all[seat % all.length]; return (p.core === "open" ? openCore(system) : system) + memberLayer(p, all); };
+}
+
+/** Players with a name of their own keep it from game to game; the others get one not in use. */
+function namesOf(g: GameSpec, seats: number): string[] {
+  const all = membersOf(g), out: string[] = [];
+  for (let i = 0; i < seats; i++) { const own = all[i % all.length].name; out.push(own && !out.includes(own) ? own : aiName([...out, ...all.flatMap(p => p.name ?? [])])); }
+  return out;
 }
 
 async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (g: GameSpec) => (t: Turn) => Promise<Omit<Answered, "turn" | "seat" | "kind">>) {
@@ -310,7 +321,7 @@ async function playGame(g: GameSpec, outDir: string, budget: Budget, brainFor: (
   const host = token();
   const { code } = (await run("room.create", host, undefined, { name: "Host", ...(g.scenario || g.playtest ? { playtest: true } : {}) })) as { code: string };
   await run("room.sitOut", host, code, { out: true });
-  const { key } = (await run("ai.connectRunner", host, code)) as { key: string };
+  const { key } = (await run("ai.connectRunner", host, code, { ...(g.talkSeconds ? { talkSeconds: g.talkSeconds } : {}), ...(g.players?.length && membersOf(g).some(p => p.name) ? { names: namesOf(g, seats) } : {}) })) as { key: string };
   for (let i = 0; i < seats; i++) await run("room.addAI", host, code);
   if (g.recommended) {
     await run("setup.useRecommended", host, code);
@@ -375,7 +386,7 @@ function summarise(g: GameSpec, code: string, v: Record<string, any>, answers: A
   for (const a of answers) { const k = (byKind[a.kind] ??= { n: 0, usd: 0, ms: 0, userChars: 0 }); k.n++; k.usd += a.costUsd; k.ms += a.ms; k.userChars += a.userChars; }
   const chat = ((v.chat ?? []) as { from: string; text: string; phase: string }[]).filter(m => m.phase === "day");
   return {
-    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, ...(g.mustDeal ? { mustDeal: g.mustDeal } : {}), talk: "flow", scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
+    label: g.label, code, at: new Date().toISOString(), seats: g.deck.length - g.center, deck: g.deck, center: g.center, rules: g.rules ?? {}, ...(g.mustDeal ? { mustDeal: g.mustDeal } : {}), talk: "flow", talkSeconds: g.talkSeconds ?? null, scenario: !!g.scenario, heuristics: g.heuristics ?? null, players: g.players ?? null, model: g.model ?? null, dealSeed: g.scenario?.dealSeed ?? null, nightSeed: g.scenario?.seed ?? null, aids: g.aids ?? null, note: g.note ?? null, format: FORMAT, brain: BRAIN,
     winner: r.headline ?? "(no result)", winningTeam: r.winningTeam ?? null, pyreWon: r.pyreWon ?? null,
     seatsResult: (r.seats ?? []).map((s: Record<string, unknown>) => ({ seat: s.seat, player: g.players?.length ? g.players[(s.seat as number) % g.players.length] : undefined, dealt: s.dealt, held: s.endedHolding, team: s.endedOnTeam, bitten: s.bitten || undefined, won: s.won, eliminated: s.eliminated, votedFor: s.votedFor, randomVote: s.voteWasRandom || undefined, votes: s.votesReceived })),
     centre: r.dealtCentre ?? null,

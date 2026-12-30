@@ -48,7 +48,24 @@ export const AI_LIMITS = {
   runawayTurns: 60,
   /** Characters per message. */
   sayMax: 600,
+  /** After a message that puts a question to someone by name, how often that person is the next to have the floor. */
+  answersNext: 0.8,
+  /** Table clock (AI-only tables that ask for it): seconds a message takes to say, plus characters said per second (about 150 words a minute). */
+  beatS: 2,
+  charsPerS: 14,
 };
+
+/** How long these messages take to say aloud, in seconds: the clock of a table of AI players, whose own thinking takes minutes a person never needs. */
+export const spokenSeconds = (texts: readonly string[]) => texts.reduce((s, t) => s + AI_LIMITS.beatS + t.length / AI_LIMITS.charsPerS, 0);
+
+const wordRe = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu");
+/** Is this player meant by name or seat number? */
+export const mentions = (text: string, name: string, seat: number) => wordRe(name).test(text) || new RegExp(`seat ${seat}\\b`, "i").test(text);
+/** The seats a message puts a question to: those named in a sentence that ends in a question mark, never the speaker. */
+export function askedBy(text: string, speaker: number | null, players: readonly { seat: number; name: string }[]): number[] {
+  const questions = text.match(/[^.!?\n]*\?/g) ?? [];
+  return players.filter(p => p.seat !== speaker && questions.some(q => mentions(q, p.name, p.seat))).map(p => p.seat);
+}
 
 // ───────────── what the view looks like (the fields read here; convex/agent.ts `view`) ─────────────
 
@@ -77,6 +94,13 @@ export interface TurnInput {
    * Absent: the one-shot format (the whole state and the seat's notes in every request).
    */
   conversation?: PriorTurn[];
+  /**
+   * Conversation format for a seat that is one long agent session (sim/seat.ts): as `conversation`, but each answer still
+   * carries a one-line score card in "notes", which the game records keep.
+   */
+  scoreCard?: boolean;
+  /** Seconds of talk left on the table clock (spokenSeconds), where the table has one. */
+  talkLeft?: number;
   /** Deduction aids to add to SPEAK and VOTE requests (AI_AIDS ids; default none). */
   aids?: string[];
 }
@@ -193,6 +217,26 @@ function talk(view: SeatView, chatSeen: number, onlyNew = false): string {
 }
 
 const NOTES_FIELD = `"notes": "<your private notes>", `;
+const SCORE_FIELD = `"notes": "<your score card, one line: what you have claimed, whom you suspect>", `;
+
+/** What anybody at a real table notices without counting: who has said how much, and who was asked something and has not answered. */
+export function tableSense(view: SeatView): string {
+  const players = ((view.players ?? []) as { seat: number | null; name: string }[]).filter(p => p.seat !== null) as { seat: number; name: string }[];
+  const chat = ((view.chat ?? []) as { from: string; seat?: number | null; text: string; phase: string }[]).filter(m => m.phase === "day");
+  if (!chat.length || !players.length) return "";
+  const seatOf = (m: { from: string; seat?: number | null }) => m.seat ?? players.find(p => m.from.startsWith(p.name))?.seat ?? null;
+  const spoke = players.map(p => ({ ...p, n: chat.filter(m => seatOf(m) === p.seat).length }));
+  const waiting = new Map<number, string>();
+  for (const m of chat) {
+    const by = seatOf(m);
+    if (by !== null) waiting.delete(by);
+    for (const s of askedBy(m.text, by, players)) if (!waiting.has(s)) waiting.set(s, players.find(p => p.seat === by)?.name ?? "someone");
+  }
+  return lines([
+    `Times spoken: ${spoke.map(p => `${p.name} ${p.n}`).join(", ")}.`,
+    waiting.size ? `Asked something and silent since: ${[...waiting].map(([s, by]) => `${players.find(p => p.seat === s)!.name} (by ${by})`).join(", ")}.` : null,
+  ]);
+}
 
 function planAsk(view: SeatView): string {
   const steps = ((view.yourNightSteps ?? []) as SeatView[]).filter(s => s.choices);
@@ -227,7 +271,8 @@ function speakAsk(view: SeatView, input: TurnInput): string {
   const powers = powerOptions(view);
   return lines([
     input.draft !== undefined ? "# Now: others spoke before you could. SPEAK or pass" : input.quiet ? "# Now: the table has gone quiet. SPEAK or pass" : "# Now: SPEAK or pass",
-    `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${day.discussionEnds?.secondsLeft ?? "?"}s.`,
+    `Ready to vote: ${(day.ready ?? []).join(", ") || "nobody"}. Discussion time left: ${input.talkLeft !== undefined ? `${Math.max(0, Math.round(input.talkLeft))}s of talk` : `${day.discussionEnds?.secondsLeft ?? "?"}s`}.${input.talkLeft !== undefined && input.talkLeft < 60 ? " The timer is about to run out: only a few more words from anyone, then the vote." : ""}`,
+    tableSense(view) || null,
     input.draft !== undefined ? `You were about to say: "${input.draft}". NOBODY HEARD IT: the newest messages came first. Say it, change it, or drop it, now that you have heard them.` : null,
     input.quiet ? "Nobody has more to say so far. If nobody speaks now, the talk ends." : null,
     powers.length ? `Your once-per-game powers (use at most one, via "power"): ${powers.join(" | ")}` : null,
@@ -292,7 +337,8 @@ function buildConversationTurn(input: TurnInput, prior: PriorTurn[]): AiRequest 
   const system = `${pack.text}\n\n${tableDigest(view, input.rulesText)}`;
   const seat = seatBlock(view);
   const last = prior[prior.length - 1];
-  const ask = (kind === "plan" ? planAsk(view) : kind === "speak" ? speakAsk(view, input) : voteAsk(view)).replace(NOTES_FIELD, "").replace('"notes": "...", ', "");
+  const asked = kind === "plan" ? planAsk(view) : kind === "speak" ? speakAsk(view, input) : voteAsk(view);
+  const ask = input.scoreCard ? asked.replace(NOTES_FIELD, SCORE_FIELD) : asked.replace(NOTES_FIELD, "").replace('"notes": "...", ', "");
   const user = !last
     ? lines([seat, "", kind === "plan" ? null : talk(view, 0), kind === "plan" ? null : "", ask])
     : lines([

@@ -10,7 +10,8 @@ import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
 import { ROLE } from "../shared/roles";
-import { AI_LIMITS, aiName, buildRequest, commandsFor, extractJson, parseDecision, tableDigest } from "../shared/ai";
+import { AI_LIMITS, aiName, askedBy, buildRequest, commandsFor, extractJson, parseDecision, spokenSeconds, tableDigest, tableSense } from "../shared/ai";
+import { memberLayer, openCore, playerPrompt } from "../shared/aiPrompt";
 import { GAME_RULES } from "../convex/agent";
 import { callModel } from "../convex/aiModel";
 
@@ -322,5 +323,40 @@ describe("a game of AI players", () => {
     const digests = await Promise.all(ps.seats.map(async p => tableDigest((await t.query(internal.agent.view, { player: p, code, now: Date.now() }))!, GAME_RULES)));
     expect(new Set(digests).size).toBe(1);
     expect(digests[0]).toContain("Chiron");
+  });
+});
+
+describe("talk as at a table", () => {
+  const players = [{ seat: 0, name: "Moss" }, { seat: 1, name: "Rook" }, { seat: 2, name: "Pike" }];
+  test("a question belongs to whoever it names; a name inside another word does not count", () => {
+    expect(askedBy("I trust Moss. Rook, what did you see?", 2, players)).toEqual([1]);
+    expect(askedBy("Mossy ground. Who is lying? Pike, I am.", 0, players)).toEqual([]);
+    expect(askedBy("Seat 2, really?", 0, players)).toEqual([2]);
+  });
+  test("everyone sees who has spoken and who owes an answer", () => {
+    const say = (seat: number, text: string) => ({ from: `${players[seat].name} (seat ${seat})`, seat, text, phase: "day" });
+    const view = { players, chat: [say(0, "Rook, what are you?"), say(2, "Me first: Sage. Moss, and you?"), say(0, "Foal.")] };
+    expect(tableSense(view)).toBe("Times spoken: Moss 2, Rook 0, Pike 1.\nAsked something and silent since: Rook (by Moss).");
+  });
+  test("a table clock ends the talk by speaking time, and named players sit down", async () => {
+    const t = convexTest(schema, modules);
+    const { code } = (await cmd(t, undefined, "room.create", { playtest: true })) as { code: string };
+    await cmd(t, code, "room.sitOut", { out: true });
+    await cmd(t, code, "ai.connectRunner", { talkSeconds: 30, names: ["Nellie", "Augustin"] });
+    for (let i = 0; i < 5; i++) await cmd(t, code, "room.addAI");
+    await t.run(async ctx => {
+      const room = (await ctx.db.query("rooms").first())!, ps = await ctx.db.query("players").collect();
+      expect(room.ai?.talkSeconds).toBe(30);
+      expect(ps.filter(p => p.ai).map(p => p.name).slice(0, 2)).toEqual(["Nellie", "Augustin"]);
+    });
+    expect(spokenSeconds(["x".repeat(140), "x".repeat(140)])).toBe(24);
+  });
+  test("the open core replaces the default pack and tells no strategy; its player knows only those who are seated", () => {
+    const system = `${playerPrompt(undefined, { conversation: true }).text}\n\n# This table`;
+    expect(openCore(system)).toMatch(/^You are one player[\s\S]*\n\n# This table$/);
+    expect(openCore(system)).not.toMatch(/claim your true role/i);
+    const p = { id: "a", rev: 0, core: "open", name: "Ann", playbook: { centaur: "c", werewolf: "w", pyre: "p" }, knows: { b: "talks", d: "never seated" } };
+    const layer = memberLayer(p, [p, { id: "b", rev: 0, name: "Bea" }]);
+    expect(layer).toContain("- Bea: talks"); expect(layer).not.toContain("never seated");
   });
 });
