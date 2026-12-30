@@ -58,5 +58,25 @@ was stopped. If the check stops seats again, take the new text out; do not hunt 
 
 - `.claude/agents/seat.md` defines a seat with Bash as its only tool. Workers must use it from now on ([WORKER.md](WORKER.md)): on 30 December one player seems to have
   called the live app's chat tool. Checked: such an agent has no ToolSearch and no connector tool. Not yet tried in a game, so begin the next run with one worker and one batch.
+- Read the runner's log before launching seats: on 30 December the local Convex server was down, so the game never started, and five of these
+  seats polled for up to 74 minutes. sim/seat.ts should tell a seat to give up on such a game.
 - A power whose answer comes in mid-talk (the Day Mare) may not reach the player: `seatBlock` shows what the night taught.
-- Do longer clocks make better games, or only longer ones? `talkSeconds` is in the ledger rows for this.
+- Longer clocks do make better games: 7 or 10 minutes beat 5 (docs/research/results/gbo5.md).
+- Some Haiku seats fall silent in long games: in gbo5-P7-d11-r1-3-34 a Haiku Werewolf never spoke, and the game still counted as valid.
+- Centaurs still lose games to ties.
+
+## The second round (not run on 30 Dec; first thing for the next run)
+
+The first ten players are still the only ones. In 42 pairs, blind readers did not separate their tables from the old ones: +0.12 marks, give
+or take 0.36. Fewer were called dull (5 against 11), but fewer very good too (9 against 14). What to tell the authors:
+
+1. Too many players invent at once, so the truth is out of reach. An honest Centaur tells the truth by default, and bluffs once at most, for a
+   purpose it can name, and takes it back in time. A liar defends one story before changing it.
+2. The voices are too alike ("pet", "love", "old son"). Each author gets a different age, register and manner.
+3. A player who says "I'm voting X" votes X unless something new was said. Nobody votes for a confessed Lure, which loses.
+4. Late in the talk, Centaurs settle on one name, so that a tie does not lose the game.
+5. Good games to learn from: gbo5-IN6-d2-r1-3-29, gbo5-IN5-d4-r3-3-19, gbo5-DF5-d4-r2-3-17, gbo5-DF5-d16-r1-3-19, gbo5-IN5-d1-r1-3-17. The best turn
+   on moved cards, and on lies built from a true part of the night. Theatre may see these; the others only as `sees` allows.
+
+Give the second versions new ids beside the first, and seat both on the same nights with 7 or 10 minutes of talk. sim/gym/studio.ts does
+not allow for this yet: `brief` tells authors to raise `rev` in the same file, and `check` refuses a name that is taken.
